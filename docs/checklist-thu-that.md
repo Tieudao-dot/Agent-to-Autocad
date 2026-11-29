@@ -173,6 +173,8 @@ là lần chạy thật đầu tiên.
 | J19 | ○ | Vẽ hình chữ nhật và hình tròn bên trong, nhờ "tạo vùng, trừ lỗ tròn, cho biết diện tích" | Còn 1 region, diện tích đúng | ☐ | ☐ | 2D-19 |
 | J20 | ★ | Lưu file `toa-do.xlsx` (cột Tên, X, Y theo VN-2000), nhờ "vẽ polyline qua các điểm trong D:\…\toa-do.xlsx, đổi trục, trừ gốc điểm đầu, ×1000, ghi tên" | Polyline đúng hình, tên điểm cạnh từng điểm | ☐ | ☐ | 2D-20 |
 | J21 | ○ | Nhờ "chèn ảnh D:\…\anh.png rộng 5000 tại gốc" và "ghép bản vẽ D:\…\mau.dwg tại 10000,0" | Ảnh hiện đúng tỷ lệ; bản vẽ ghép thành block | ☐ | ☐ | 2D-21 |
+| J22 | ○ | Nhờ "vẽ 2 đoạn thẳng 0,0→2000,0 và 1500,0→4000,0 trên layer A-WALL" | Thẻ Tự kiểm báo "nét chồng nhau" rồi Claude gộp (overkill), cuối cùng ✓ | ☐ | ☐ | 2D-22 |
+| J23 | ○ | Nhờ "vẽ đoạn thẳng từ 0,0,3000 đến 1000,0,3000" | Thẻ Tự kiểm báo "cao độ Z khác 0" | ☐ | ☐ | 2D-23 |
 
 ## Gửi lại gì khi lỗi
 

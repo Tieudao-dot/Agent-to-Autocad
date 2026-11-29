@@ -174,6 +174,16 @@ ngoài bảng bị từ chối, trừ khi bạn tự nêu tên layer đó trong 
 có thì plugin tự tạo đúng màu / nét / lineweight. Chữ không ghi chiều cao lấy theo bảng chữ của skill × tỷ lệ in trên
 thanh ngữ cảnh.
 
+Ngoài vẽ / sửa cơ bản, có thể nhờ Claude:
+
+- kéo giãn, cắt đứt, nối dài, căn chỉnh, chép thuộc tính, đưa hatch ra sau chữ, dọn nét trùng;
+- hatch một vùng kín chỉ bằng một điểm bên trong;
+- vẽ tường đôi nét theo đường tim (góc, giao chữ T tự sạch) và lưới trục có bong bóng;
+- ghi dim độ dài cung, dấu tâm, dung sai, chữ diện tích tự cập nhật, đánh số phòng / cột tự động;
+- chia đều / theo bước dọc một đường, tạo group / region (cộng trừ diện tích);
+- nhập bảng tọa độ `.csv` / `.xlsx`, chèn ảnh, ghép bản vẽ `.dwg` / `.dxf` khác (đưa đường dẫn đầy đủ của file);
+- hoàn tác nhiều lượt chat gần nhất ("hoàn tác 3 lượt vừa rồi"), khi bạn chưa sửa tay xen giữa.
+
 ### 5.2 Chọn đối tượng và lấy điểm
 
 - ⬚ **Chọn đối tượng**: quét chọn trên bản vẽ → chip *"Kèm N đối tượng"* được gửi kèm tin nhắn. Đã chọn sẵn trên bản vẽ

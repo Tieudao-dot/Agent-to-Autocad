@@ -240,11 +240,14 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | 2D-19 | region trừ lỗ, diện tích (J19) | ⬜ chưa chạy | |
 | 2D-20 | nhập .xlsx tọa độ VN-2000, đổi trục, trừ gốc, ghi tên (J20) | ⬜ chưa chạy | |
 | 2D-21 | chèn ảnh, ghép DWG (J21) | ⬜ chưa chạy | |
+| 2D-22 | verify_drawing OVERLAP → overkill (J22) | ⬜ chưa chạy | |
+| 2D-23 | verify_drawing NONZERO_Z (J23) | ⬜ chưa chạy | |
 
 ## Đã kiểm chứng tự động trên cloud (Linux)
 
 | Ngày | Hạng mục | Kết quả |
 | --- | --- | --- |
+| 2026-11-29 | Tool 2D đợt 4: `verify_drawing` 16 mã (`OVERLAP`, `NONZERO_Z`); `dotnet test` lõi 313/313 (3 test mới); `npm test` 211/211 (`skills.test.ts` kiểm cả tên tool mới trong skill); build net48 + net8 + net10 ✅ | ✅ |
 | 2026-11-29 | Tool 2D đợt 3: `dotnet test` lõi 310/310 (thêm `ImportRulesTests` 9: CSV có tiêu đề và dấu phẩy thập phân, đổi trục VN-2000 + ×1000 + trừ gốc, không tiêu đề + tên trong ngoặc kép, số có dấu phẩy hàng nghìn, .xlsx sheet đầu + shared strings + ô trống, từ chối .xls, divide / measure, thứ tự đánh số, tâm phòng); `npm test` 211/211; danh sách tool 102 tool, 133 166 ký tự; build net48 + net8 + net10 ✅. Đợt 1: CI Windows run 46290158181 xanh | ✅ |
 | 2026-11-29 | Tool 2D đợt 2: `dotnet test` lõi 301/301 (thêm `WallGridRulesTests` 10: tường thẳng / góc L vát / phòng kín 2 vòng / căn trái phải / nối tuyến đầu-đầu / 4 tuyến thành phòng kín / chữ T không nối / ghép đoạn thành vòng / nhãn trục bỏ I, O / vị trí bong bóng); `npm test` 207/207; build net48 + net8 + net10 ✅ | ✅ |
 | 2026-11-29 | Tool 2D đợt 1 (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 291/291 (thêm `EditRulesTests`: align 1 / 2 cặp điểm, lengthen 3 chế độ, stretch trong cửa sổ, overkill trùng / dài 0 / gộp trùng phương / để nguyên nối đầu và khác layer); `npm test` 205/205 (thêm `tools2d.test.ts`: schema từng kind, bộ lọc block / chữ, undo turns, cổng xác nhận, ngưỡng kích thước danh sách tool 135 000 ký tự); build net48 + net8 + net10 ✅ | ✅ |

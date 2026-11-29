@@ -156,3 +156,27 @@ Không merge `main`, không phát hành.
   / `name_column` của nhập điểm.
 - **Kích thước danh sách tool:** 102 tool, 133 166 ký tự (+13,8 % so với `main`, kế hoạch ước +13 %).
 - **Test:** lõi 310/310, trợ lý 211/211, build 3 target đạt. Thử thật: checklist J15–J21.
+
+### Đợt 4 (29/11/2026)
+
+- **`verify_drawing` lên 16 mã:**
+  - `OVERLAP`: các đoạn thẳng cùng layer, trùng phương, chồng một phần. Dùng lại luật của `overkill_entities`; bản
+    trùng y hệt vẫn là `DUPLICATE`. Gợi ý sửa là gọi `overkill_entities`.
+  - `NONZERO_Z`: đối tượng của lượt có Z khác 0, theo extents.
+  - Cả 2 mã không tự sửa.
+- **"Polyline gần khép mà chưa khép"** đã có từ trước (`OPEN_POLY`, ngưỡng khe hở của skill).
+- **3 skill mẫu:** thêm cách sửa 2 mã mới. `skills.test.ts` kiểm cả tên các tool mới khi skill nhắc tới.
+- **Tài liệu:** hướng dẫn sử dụng có mục các lệnh mới; checklist J22–J23.
+- **Test:** lõi 313/313, trợ lý 211/211, build 3 target đạt.
+
+### Tổng kết
+
+| | Trước (`main` @77713d4) | Sau |
+| --- | --- | --- |
+| Số tool | 92 | 102 (+10) |
+| Danh sách tool gửi Claude mỗi lượt | 117 036 ký tự | 133 244 ký tự (+13,8 %, ~+4 nghìn token, có cache) |
+| Mã `verify_drawing` | 14 | 16 |
+| Test lõi / trợ lý | 278 / 198 | 313 / 211 |
+
+Việc còn lại: thử thật trên AutoCAD theo checklist phần J (J1–J23). Phần gọi AutoCAD của các tool mới chưa chạy được
+trên CI.

@@ -144,6 +144,8 @@ Kiểm bằng **số đo của công cụ**, không chỉ nhìn ảnh. Plugin b�
 | `TEXT_HEIGHT` | `edit_text` về chiều cao theo bảng chữ × tỷ lệ in |
 | `TEXT_OVERLAP` | `move_entities` chữ / dim cho khỏi chồng |
 | `STRAY` / `COUNT` | xem lại tọa độ / danh mục: vẽ thêm phần thiếu, xóa phần thừa |
+| `OVERLAP` | gộp các nét chồng nhau bằng `overkill_entities` với các handle được báo |
+| `NONZERO_Z` | vẽ lại bằng điểm 2 tọa độ `[x, y]` (bản vẽ 2D giữ Z = 0) |
 | `DIM_STYLE` | dùng dim style `KT-<tỷ lệ>` của mục 4 (`create_dim_style` rồi `set_current_styles`), vẽ lại dim |
 
 3. **Kiểm thêm phần máy không đo được:**

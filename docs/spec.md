@@ -228,7 +228,7 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `get_bounding_box` | `handles[]` |  |
 | `get_drawing_info` |  | đơn vị, extents, số entity, layer hiện hành, style hiện hành |
 | `count_entities` | cùng filter với `list_entities` | đếm nhanh không trả chi tiết |
-| `verify_drawing` | `handles[]?`, `expect?{layer: số}`, `gap?` (mm; mặc định dòng "Ngưỡng khe hở" của skill, không có thì 10), `auto_fix?` (mặc định true) | tự kiểm đối tượng của lượt: 14 mã lỗi (khe hở, nét thừa, polyline chưa đóng, dài 0, trùng, cung không chạm, layer 0, chữ đè, đối tượng lạc, thiếu / thừa theo `expect`; theo bảng của skill: layer ngoài chuẩn, thuộc tính gán riêng, chiều cao chữ, dim style); tự sửa lỗi an toàn trên đối tượng của lượt; mọi mã đều phải sửa; hook Stop bắt chạy trước khi báo xong (`docs/ke-hoach-tu-kiem.md`) |
+| `verify_drawing` | `handles[]?`, `expect?{layer: số}`, `gap?` (mm; mặc định dòng "Ngưỡng khe hở" của skill, không có thì 10), `auto_fix?` (mặc định true) | tự kiểm đối tượng của lượt: 16 mã lỗi (khe hở, nét thừa, polyline chưa đóng, dài 0, trùng, nét chồng một phần, cao độ Z khác 0, cung không chạm, layer 0, chữ đè, đối tượng lạc, thiếu / thừa theo `expect`; theo bảng của skill: layer ngoài chuẩn, thuộc tính gán riêng, chiều cao chữ, dim style); tự sửa lỗi an toàn trên đối tượng của lượt; mọi mã đều phải sửa; hook Stop bắt chạy trước khi báo xong (`docs/ke-hoach-tu-kiem.md`) |
 | `get_snap_points` | `handles[]` (≤ 50) | điểm end / mid / cen / ins của từng đối tượng và giao điểm giữa chúng |
 
 ### 7.7. View và tài liệu

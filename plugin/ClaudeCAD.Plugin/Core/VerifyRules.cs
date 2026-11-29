@@ -42,6 +42,8 @@ namespace ClaudeCAD.Plugin.Core
         public double TextHeight;
         /// <summary>DIM: overall scale (DIMSCALE, 0 = annotative) and text height on paper (DIMTXT).</summary>
         public double DimScale, DimTextHeight;
+        /// <summary>Largest |Z| of the object (elevation, end points, insertion point): a 2D drawing keeps it 0.</summary>
+        public double Z;
     }
 
     /// <summary>A safe automatic repair of one issue (verify_drawing auto_fix).</summary>
@@ -187,7 +189,7 @@ namespace ClaudeCAD.Plugin.Core
         public static readonly string[] Codes =
         {
             "GAP", "OVERSHOOT", "OPEN_POLY", "ZERO_LEN", "DUPLICATE", "ARC_MISMATCH", "LAYER_0", "TEXT_OVERLAP", "STRAY", "COUNT",
-            "LAYER_UNKNOWN", "PROP_OVERRIDE", "TEXT_HEIGHT", "DIM_STYLE",
+            "LAYER_UNKNOWN", "PROP_OVERRIDE", "TEXT_HEIGHT", "DIM_STYLE", "OVERLAP", "NONZERO_Z",
         };
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -399,6 +401,8 @@ namespace ClaudeCAD.Plugin.Core
             CheckStray(liveTurn, all);
             CheckCount(turn, o, all);
             CheckStandard(liveTurn, o, all);
+            CheckOverlap(live, all, o);
+            CheckZ(liveTurn, all, o);
 
             var rep = new VReport { Checked = turn.Count };
             foreach (var i in all)
@@ -905,6 +909,41 @@ namespace ClaudeCAD.Plugin.Core
             }
         }
 
+        // ---- OVERLAP / NONZERO_Z
+
+        /// <summary>Collinear lines of one layer that overlap in part (exact copies are DUPLICATE), one of them of the turn.</summary>
+        private static void CheckOverlap(List<VShape> live, List<VIssue> all, VOptions o)
+        {
+            var dupHandles = new HashSet<string>(all.Where(i => i.Code == "DUPLICATE").SelectMany(i => i.Handles), StringComparer.OrdinalIgnoreCase);
+            var lines = live.Where(s => s.Type == "LINE" && s.Pts.Count >= 2 && !dupHandles.Contains(s.Handle)).ToList();
+            if (!lines.Any(s => s.OfTurn)) return;
+            var plan = EditRules.Overkill(lines, o.Tol);
+            var byHandle = lines.ToDictionary(s => s.Handle, StringComparer.OrdinalIgnoreCase);
+            foreach (var m in plan.Merges)
+            {
+                var hs = new[] { m.Keep }.Concat(m.Erase).ToList();
+                if (!hs.Any(h => byHandle[h].OfTurn)) continue;
+                all.Add(new VIssue
+                {
+                    Code = "OVERLAP", Handles = hs, At = m.Start,
+                    Message = $"{hs.Count} đoạn thẳng chồng lên nhau trên cùng phương (layer {byHandle[m.Keep].Layer})",
+                    Hint = $"Merge them into one: overkill_entities with handles [{string.Join(", ", hs)}].",
+                });
+            }
+        }
+
+        private static void CheckZ(List<VShape> liveTurn, List<VIssue> all, VOptions o)
+        {
+            var bad = liveTurn.Where(s => Math.Abs(s.Z) > o.Tol).ToList();
+            if (bad.Count == 0) return;
+            all.Add(new VIssue
+            {
+                Code = "NONZERO_Z", Handles = bad.Select(s => s.Handle).ToList(), At = First(bad[0]),
+                Message = $"{bad.Count} đối tượng có cao độ Z khác 0 (lớn nhất {Mm(bad.Max(s => Math.Abs(s.Z)))} mm)",
+                Hint = "A 2D drawing keeps Z = 0: redraw these with 2-value points [x, y], or move them by [0, 0, -z].",
+            });
+        }
+
         // ------------------------------------------------------------------ fixes
 
         /// <summary>The automatic repairs of a report, without conflicts: erases first, then one move per end.</summary>
@@ -959,7 +998,7 @@ namespace ClaudeCAD.Plugin.Core
             Center = s.Center, Radius = s.Radius, StartAngle = s.StartAngle, EndAngle = s.EndAngle,
             Box = s.Box, Min = s.Min, Max = s.Max, Text = s.Text, Insert = s.Insert,
             ColorOverride = s.ColorOverride, LinetypeOverride = s.LinetypeOverride, LineweightOverride = s.LineweightOverride,
-            TextHeight = s.TextHeight, DimScale = s.DimScale, DimTextHeight = s.DimTextHeight,
+            TextHeight = s.TextHeight, DimScale = s.DimScale, DimTextHeight = s.DimTextHeight, Z = s.Z,
         };
 
         /// <summary>Short Vietnamese label of a code (the "Tự kiểm" card).</summary>
@@ -981,6 +1020,8 @@ namespace ClaudeCAD.Plugin.Core
                 case "PROP_OVERRIDE": return "thuộc tính gán riêng";
                 case "TEXT_HEIGHT": return "chiều cao chữ";
                 case "DIM_STYLE": return "dim sai chuẩn";
+                case "OVERLAP": return "nét chồng nhau";
+                case "NONZERO_Z": return "cao độ Z khác 0";
                 default: return code;
             }
         }
