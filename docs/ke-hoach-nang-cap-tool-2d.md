@@ -1,0 +1,104 @@
+# Kế hoạch: nâng cấp tool vẽ 2D (10 mục)
+
+Thread "Tự kiểm trước khi báo xong" (gói "Công cụ vẽ & tự kiểm"), 29/11/2026. Yêu cầu của chủ dự án qua thread QnA,
+luồng chính chuyển. Không làm 3D. **Chưa code**: chờ chủ dự án duyệt kế hoạch này.
+
+Nền: `main` @77713d4 có 92 tool, danh sách tool gửi Claude mỗi lượt khoảng 117 nghìn ký tự (~30 nghìn token, có
+cache).
+
+## 1. Nguyên tắc
+
+- **Không làm phình danh sách tool.** Tool gần nhau gộp bằng tham số `kind`. Việc chỉ là thêm lựa chọn cho tool có sẵn
+  thì thêm tham số, không tạo tool mới.
+- **Giữ nguyên tool cũ:** tham số cũ, macro và mẫu lệnh đã lưu chạy như trước.
+- **Mọi tool mới dùng được trong `batch_execute`**, nhận bắt điểm (`{"snap": ...}`), và đi qua áp chuẩn layer /
+  `verify_drawing` như tool vẽ hiện có.
+- **Phần tính toán thuần** viết ở `Core/` để test trên Linux (tường, lưới trục, đánh số, chia đều, overkill, align,
+  đọc CSV). Phần gọi AutoCAD chỉ build được trên CI; chạy thật phải thử trên AutoCAD (checklist).
+
+## 2. Từng mục: làm bằng tool nào
+
+| # | Mục | Cách làm | Tool |
+| --- | --- | --- | --- |
+| 1 | stretch, break, lengthen, align | **1 tool mới** `edit_geometry`, `kind`: `stretch` (cửa sổ crossing + dời: chỉ đỉnh nằm trong cửa sổ đi theo), `break` (tại 1 điểm hoặc bỏ đoạn giữa 2 điểm), `lengthen` (`delta` / `total` / `percent` ở đầu gần điểm chọn), `align` (1–2 cặp điểm nguồn → đích, tùy chọn co giãn) | mới |
+| 1 | matchprop | `match_properties`: chép layer, màu, nét, lineweight, tỷ lệ nét; chữ thì cả style / chiều cao; dim thì dim style | mới |
+| 1 | draw order | `set_draw_order`, `kind`: `front` / `back` / `above` / `below` (so với một đối tượng) | mới |
+| 1 | overkill | `overkill_entities`: xóa bản trùng, gộp đoạn thẳng trùng phương chồng lên nhau, xóa đoạn dài 0. Dùng lại luật `DUPLICATE` / `ZERO_LEN` của `verify_drawing` | mới |
+| 2 | Hatch bằng điểm bên trong | `draw_hatch` thêm `inside_points: [[x, y], ...]`. Plugin tự tìm biên như HATCH pick point (`Editor.TraceBoundary`, có đảo bên trong). Tùy chọn `keep_boundary` để giữ lại polyline biên | thêm tham số |
+| 3 | Tường đôi nét | `draw_wall`: đường tim (điểm hoặc handle polyline), `thickness`, `justify` (tim / trái / phải), nhiều đoạn một lần. Plugin tự xử lý giao chữ T / L / chữ thập bằng cách hợp vùng (`Region` union) rồi trả về nét tường sạch | mới |
+| 3 | Lưới trục có bong bóng | `draw_grid`: bước trục theo X / Y, ký hiệu `1, 2, 3…` / `A, B, C…`, đầu bong bóng (một / hai đầu), đường kính, layer trục / ký hiệu theo skill | mới |
+| 4 | Chọn mạnh hơn | Đã có: lọc `window` / `crossing` / màu / layer / loại (`list_entities`, `count_entities`); giao điểm (`get_snap_points`, snap `int`). **Thêm** vào bộ lọc chung: `block` (tên block, có `*`), `text_contains` | thêm tham số |
+| 5 | Undo nhiều bước | `undo_last_turn` thêm `count` (xem câu hỏi ở mục 7) | thêm tham số |
+| 6 | Dim độ dài cung, center mark | **1 tool mới** `add_annotation_extra`, `kind`: `arc_length`, `center_mark` (dấu tâm, có hoặc không đường tâm), `area_field` (MText chứa field diện tích của một polyline / hatch, tự cập nhật khi sửa hình, đơn vị m²), `numbering` (đánh số tự động: tại các điểm, hoặc tâm các polyline kín như phòng / cột, có tiền tố, số bắt đầu, bước) | mới |
+| 6 | Dung sai | Tham số `tolerance: {"upper", "lower"}` cho các `add_dim_*` (dung sai ±). Khung dung sai hình học (FCF) không làm | thêm tham số |
+| 7 | Divide / measure | `divide_curve`, `kind`: `divide` (chia N phần) / `measure` (mỗi đoạn dài L). Đặt điểm hoặc block, block xoay theo đường | mới |
+| 8 | Group, region | **1 tool mới** `combine_entities`, `kind`: `group` / `ungroup` / `region` (tạo region từ biên kín) / `union` / `subtract` / `intersect`. Trả diện tích sau khi cộng / trừ | mới |
+| 9 | Nhập dữ liệu | **1 tool mới** `import_file`, `kind`: `points` (file `.csv` / `.xlsx`: cột X, Y, (Z), (tên), vẽ điểm / polyline / block, đổi trục và trừ gốc như skill hạ tầng), `image` (chèn ảnh raster, giữ tỷ lệ), `drawing` (ghép `.dwg` / `.dxf` khác: chèn dạng block hoặc nổ ra). Bảng Excel dán vào khung chat vẫn dùng được như hiện nay | mới |
+| 10 | verify_drawing kiểm thêm | Đã có: `OPEN_POLY` (polyline gần khép), `DUPLICATE` (nét trùng y hệt). **Thêm 2 mã:** `OVERLAP` (hai đoạn thẳng trùng phương chồng một phần) và `NONZERO_Z` (đối tượng của lượt có Z / elevation khác 0) → 16 mã | thêm mã |
+
+**Tổng:** 10 tool mới (92 → 102) và 6 chỗ thêm tham số.
+
+## 3. Token tăng thêm mỗi lượt
+
+| | Ký tự | Token (ước tính) |
+| --- | --- | --- |
+| Hiện nay (92 tool) | ~117 000 | ~30 000 |
+| 10 tool mới (~1 300 ký tự / tool, mô tả gọn) | +13 000 | +3 300 |
+| Tham số thêm cho tool cũ | +2 000 | +500 |
+| **Sau nâng cấp** | **~132 000 (+13 %)** | **~34 000** |
+
+Phần này nằm trong prompt cache, nên lượt sau trả khoảng 10 % giá. Nếu làm mỗi lệnh thành một tool riêng (~25 tool)
+thì tăng khoảng 28 %. Có test chặn danh sách tool vượt ngưỡng, để lần sau thêm tool không phình âm thầm.
+
+## 4. Chia đợt
+
+| Đợt | Mục | Việc | Công | CI |
+| --- | --- | --- | --- | --- |
+| 1 | 1, 2, 4, 5 | `edit_geometry`, `match_properties`, `set_draw_order`, `overkill_entities`, hatch bằng điểm, bộ lọc, undo nhiều bước | 3,5–4 ngày | 1–2 lượt |
+| 2 | 3 | `draw_wall`, `draw_grid` (phần khó nhất: giao T / L), cập nhật skill kiến trúc dùng 2 tool này | 1,5–2 ngày | 1 lượt |
+| 3 | 6, 7, 8, 9 | `add_annotation_extra`, dung sai dim, `divide_curve`, `combine_entities`, `import_file` | 3–3,5 ngày | 1–2 lượt |
+| 4 | 10 | `OVERLAP`, `NONZERO_Z`, tài liệu, checklist | 0,5 ngày | 1 lượt |
+| | | **Tổng** | **8,5–10 ngày công** | **4–6 lượt (~8 phút / lượt)** |
+
+Mỗi đợt:
+- Build đủ net48 / net8 / net10 (xóa `obj` / `bin` giữa các lần).
+- Chạy test lõi + trợ lý.
+- 1 lượt CI Windows với `release: "false"`.
+- Commit, push nhánh.
+- Báo cáo về luồng chính.
+
+Không merge `main`, không phát hành.
+
+## 5. Test
+
+- **Lõi (Linux):**
+  - Hình tường và giao T / L trên dữ liệu hình học thuần.
+  - Thứ tự ký hiệu trục (A…Z, AA…), đánh số.
+  - Vị trí chia đều / theo bước trên line / cung / polyline.
+  - Ma trận align.
+  - Overkill trùng phương.
+  - Đọc CSV / XLSX (dấu phẩy thập phân, cột thiếu).
+  - 2 mã verify mới.
+- **Trợ lý:**
+  - Schema từng tool và từng `kind`.
+  - Mọi tool mới có handler C#; có nhãn tiếng Việt trong danh sách bước.
+  - Test ngưỡng kích thước danh sách tool.
+- **Checklist thử thật:** thêm phần J, mỗi tool 1 bước ★ / ○, vì phần gọi AutoCAD không chạy được trên CI.
+
+## 6. Rủi ro
+
+- **Hợp vùng tường** dựa vào `Region` của AutoCAD: chắc tay với tường thẳng. Tường cong làm sau nếu cần.
+- **`TraceBoundary`** (hatch bằng điểm) cần vùng kín nhìn thấy được trên màn hình. Không tìm được biên thì báo lỗi rõ
+  và gợi ý `boundary_points`.
+- **Field diện tích** chỉ tự cập nhật khi AutoCAD regen (`REGEN` / mở lại bản vẽ), như field bình thường.
+- **Nhập file:** chỉ đọc file người dùng đưa đường dẫn. Ảnh và DWG ghép vào gắn theo đường dẫn tuyệt đối, nên chuyển
+  bản vẽ sang máy khác thì phải mang theo file ảnh.
+- **Undo nhiều bước:** xem mục 7.
+
+## 7. Câu hỏi cho chủ dự án
+
+1. Duyệt kế hoạch và thứ tự đợt.
+2. Nhánh làm việc (thread này đang được giao nhánh `claude/tu-kiem-tra`).
+3. "Undo N thao tác" nghĩa là gì:
+   - hoàn tác N **lượt chat** gần nhất (mỗi lượt vẫn là một lần U, an toàn); hay
+   - hoàn tác N **thao tác trong một lượt** (phải bỏ quy ước "một U cho cả lượt").
