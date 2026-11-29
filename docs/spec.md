@@ -144,6 +144,8 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `draw_hatch` | `pattern`, `scale`, `angle`, `boundary_handles[]`, `inside_points[]` (tự tìm biên như HATCH pick point, `keep_boundary?`) hoặc `boundary_points[]` | solid và pattern chuẩn |
 | `draw_wipeout` | `points[]` |  |
 | `draw_revcloud` | `points[]`, `arc_length` | mây sửa đổi |
+| `draw_wall` | `thickness`, `walls[]{points, closed?, thickness?}` hoặc `path_handles[]`, `justify?` | tường đôi nét; góc vát, giao T / L / X tự sạch (hợp vùng); ra polyline kín |
+| `draw_grid` | `origin`, `x_spacings[]`, `y_spacings[]`, `bubbles?`, `x_labels?`, `y_labels?`, `layer?`, `tag_layer?` | lưới trục 1, 2, 3… / A, B, C… (bỏ I, O) có bong bóng, kích thước theo tỷ lệ in |
 
 ### 7.2. Ghi chú và kích thước
 

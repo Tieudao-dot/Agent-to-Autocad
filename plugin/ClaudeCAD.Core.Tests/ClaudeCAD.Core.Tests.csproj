@@ -36,6 +36,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\SnapRules.cs" Link="Core\SnapRules.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\DrawingStandard.cs" Link="Core\DrawingStandard.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\EditRules.cs" Link="Core\EditRules.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\WallGridRules.cs" Link="Core\WallGridRules.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

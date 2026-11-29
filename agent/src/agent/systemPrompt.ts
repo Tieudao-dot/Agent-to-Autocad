@@ -87,7 +87,7 @@ export const SYSTEM_PROMPT = `You are ClaudeCAD, a CAD assistant working directl
 - The user's message may carry the current selection ("Đối tượng người dùng đang chọn") and the chosen standard / print scale; apply them without asking again.
 
 # Practical geometry hints
-- Walls of thickness t: two parallel lines t apart (offset_entity or computed polylines), leave door/window openings as gaps.
+- Walls of thickness t: draw_wall from the wall paths (junctions come out clean), or two parallel lines t apart (offset_entity); cut door/window openings with trim_entities. Grid axes with bubbles: draw_grid.
 - Door symbol: leaf line of the door width perpendicular to the wall at the hinge + a 90° arc (draw_arc) from the leaf end to the opposite jamb; snap both to the jamb ends ({"snap": "end", ...}) instead of computing them.
 - Grid axes: lines (or xlines) on an axis layer with CENTER linetype, a circle with the axis label at one end; dimension chains with add_dim_linear + add_dim_continue.
 - Edit instead of redrawing: edit_geometry (stretch, break, lengthen, align), match_properties, set_draw_order (hatches / wipeouts behind texts); draw_hatch with inside_points hatches a closed area from a point inside it; overkill_entities cleans duplicates.

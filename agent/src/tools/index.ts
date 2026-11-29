@@ -18,6 +18,7 @@ import { styleTools } from './styles.js';
 import { verifyTools } from './verify.js';
 import { systemTools } from './system.js';
 import { viewTools } from './view.js';
+import { wallGridTools } from './wallgrid.js';
 
 export const MCP_SERVER_NAME = 'claudecad';
 
@@ -32,6 +33,7 @@ export function buildTools(bridge: ToolBridge): AnyTool[] {
     ...layerTools(bridge),
     ...modifyTools(bridge),
     ...editTools(bridge),
+    ...wallGridTools(bridge),
     ...annotationTools(bridge),
     ...blockTools(bridge),
     ...styleTools(bridge),

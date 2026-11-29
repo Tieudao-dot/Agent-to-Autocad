@@ -163,6 +163,9 @@ là lần chạy thật đầu tiên.
 | J9 | ○ | Nhờ "đếm số block CUA-* " và "tìm các chữ có WC" | Số đếm đúng | ☐ | ☐ | 2D-9 |
 | J10 | ★ | Chat 3 lượt vẽ liền nhau, rồi "hoàn tác 2 lượt vừa rồi" | Mất đúng phần vẽ của 2 lượt cuối, lượt đầu còn | ☐ | ☐ | 2D-10 |
 | J11 | ○ | Như J10 nhưng sửa tay 1 đối tượng trước khi nhờ hoàn tác 2 lượt | Claude báo không hoàn tác nhiều lượt được, không mất phần sửa tay | ☐ | ☐ | 2D-11 |
+| J12 | ★ | Skill kiến trúc: "vẽ tường 220 cho căn 2 phòng 4x6m và 3x6m cạnh nhau" | Tường đôi nét liền, góc và chỗ giao chữ T giữa 2 phòng sạch (không có nét thừa ở giữa tường); là polyline kín trên `A-WALL` | ☐ | ☐ | 2D-12 |
+| J13 | ★ | "vẽ lưới trục 3 bước 4000 theo X, 2 bước 6000 theo Y" (tỷ lệ 1:100) | Trục 1–4 và A–C, vòng Ø800, chữ 350 giữa vòng, trục vượt 1500; layer `A-AXIS` / `A-AXIS-TAG` | ☐ | ☐ | 2D-13 |
+| J14 | ○ | Sau J12, nhờ "mở cửa đi 900 ở tường giữa" | Lỗ cửa cắt đúng cả hai nét tường | ☐ | ☐ | 2D-14 |
 
 ## Gửi lại gì khi lỗi
 

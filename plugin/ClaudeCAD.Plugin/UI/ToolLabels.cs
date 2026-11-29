@@ -80,6 +80,8 @@ namespace ClaudeCAD.Plugin.UI
             ["match_properties"] = "Chép thuộc tính",
             ["set_draw_order"] = "Đổi thứ tự hiển thị",
             ["overkill_entities"] = "Dọn nét trùng",
+            ["draw_wall"] = "Vẽ tường đôi",
+            ["draw_grid"] = "Vẽ lưới trục",
             ["zoom_window"] = "Zoom cửa sổ",
             ["regen"] = "Regen",
             ["save_drawing"] = "Lưu bản vẽ",

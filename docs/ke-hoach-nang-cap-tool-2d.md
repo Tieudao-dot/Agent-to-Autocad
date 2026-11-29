@@ -119,3 +119,18 @@ Không merge `main`, không phát hành.
 - **Kích thước danh sách tool:** 96 tool, 124 689 ký tự (+6,5 % so với `main`). Test `tools2d.test.ts` chặn ở
   135 000 ký tự.
 - **Test:** lõi 291/291, trợ lý 205/205, build net48 / net8 / net10 đạt. Thử thật: checklist phần J (J1–J11).
+
+### Đợt 2 (29/11/2026)
+
+- **`draw_wall`** (`Drawing/WallGridTools.cs`, phần tính ở `Core/WallGridRules.cs`):
+  - Mỗi tuyến tường thành đường bao có góc vát đúng với mọi góc, giới hạn 4 × độ dày ở góc rất nhọn.
+  - Các tuyến chạm đầu nhau (đúng 2 đầu tại một điểm, cùng độ dày) được nối thành một, kể cả thành phòng kín.
+  - Mọi đường bao hợp vùng bằng `Region`, nên giao T / X sạch. Kết quả ghép lại thành polyline kín.
+  - Chỉ tường thẳng; polyline có đoạn cong bị từ chối.
+- **`draw_grid`:**
+  - Nhãn 1, 2, 3… / A, B, C… (bỏ I, O, sau Z là AA). Bong bóng ở đầu / cuối / cả hai.
+  - Kích thước mặc định theo tỷ lệ in: vòng 8 mm, chữ 3.5 mm, trục vượt 15 mm trên giấy.
+  - Layer trục / ký hiệu lấy theo bảng layer của skill (tên có AXIS / GRID / TRUC, và TAG).
+- **Skill `ve-kien-truc`** hướng dẫn dùng `draw_wall` / `draw_grid`.
+- **Kích thước danh sách tool:** 98 tool, 127 697 ký tự (+9,1 % so với `main`).
+- **Test:** lõi 301/301, trợ lý 207/207, build 3 target đạt. Thử thật: checklist J12–J14.

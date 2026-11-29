@@ -67,6 +67,22 @@ describe('round 1: edit tools', () => {
   });
 });
 
+describe('round 2: walls and grid', () => {
+  it('draw_wall takes runs or existing paths', () => {
+    ok('draw_wall', { thickness: 220, walls: [{ points: [[0, 0], [4000, 0], [4000, 3000]] }, { points: [[2000, 0], [2000, 3000]], thickness: 110 }] });
+    ok('draw_wall', { thickness: 220, walls: [{ points: [[0, 0], [4000, 0], [4000, 3000], [0, 3000]], closed: true }], justify: 'left', layer: 'A-WALL' });
+    ok('draw_wall', { thickness: 110, path_handles: ['2A', '2B'] });
+    bad('draw_wall', { walls: [{ points: [[0, 0], [1, 0]] }] }); // thickness is required
+    bad('draw_wall', { thickness: 220, walls: [{ points: [[0, 0]] }] });
+  });
+
+  it('draw_grid takes spacings and optional labels', () => {
+    ok('draw_grid', { origin: [0, 0], x_spacings: [4000, 4000], y_spacings: [6000] });
+    ok('draw_grid', { origin: { snap: 'end', of: '2A', near: [0, 0] }, x_spacings: [3600], y_spacings: [4200], bubbles: 'both', x_labels: ['1', '2'], y_labels: ['A', 'B'] });
+    bad('draw_grid', { origin: [0, 0], x_spacings: [], y_spacings: [6000] });
+  });
+});
+
 describe('tool list size', () => {
   it('stays under the budget of docs/ke-hoach-nang-cap-tool-2d.md (raise it there first, with the reason)', () => {
     const n = toolListChars();
