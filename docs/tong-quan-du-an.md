@@ -39,11 +39,12 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | 4 | **Mô tả trang Release v0.9.6 / v0.9.7 / v0.9.8:** chưa có "Điểm mới" (đăng trước khi CI tự nối). Từ bản sau CI tự nối mục C của `docs/ghi-chu-phat-hanh-nhap.md` (tiêu đề file phải ghi đúng phiên bản mới). Bản cũ muốn có thì dán tay | Cậu (nếu muốn) |
 | 5 | **Thử key K-5 … K-16:** mạng (K-5, K-6), chỉnh đồng hồ (K-7), chép giấy phép sang máy khác (K-11 … K-16) | Chưa có người làm |
 | 6 | **AutoCAD 2027:** ghi là hỗ trợ, chưa thử trên máy thật | Khi có máy / bản dùng thử |
-| 7 | **Ghi "Đã gỡ lúc"** khi khách gỡ plugin | Để sau, nằm ở `claude/device-management` (`53bb1bf`) |
+| 7 | **Ghi "Đã gỡ lúc"** khi khách gỡ plugin | Đã làm trong "Quản lý thiết bị bản 2" (mục 12): bộ cài báo gỡ cài đặt |
 | 8 | **Tách `ChatControl.cs`** cho dễ bảo trì | Để sau |
 | 9 | **Hướng dẫn sử dụng:** rà lại theo giao diện thật | Sau khi thử thật |
-| 10 | **Skill nhận .docx và Google Docs** (yêu cầu từ QnA 25/11) | Thread đẩy skill, nhánh `claude/skill-docx-gdocs`. Code xong @b2452fa (CI xanh ở 5df4569, run 45531742310; lõi 270, trợ lý 192), rà bảo mật xong. Máy chủ Google đã cập nhật (25/11). Bộ cài thử 0.9.8 lần 2: run 45540291856. **Chờ cậu:** thử rồi quyết phát hành |
-| 11 | **Sửa skill: chọn cách mở** (yêu cầu từ QnA 25/11). Nút Sửa có menu: ứng dụng mặc định / Chọn ứng dụng khác… / Word. Skill You: lưu là ghi đè. Skill Default / Admin: lưu thì hiện popup "Tạo skill mới" (Tên + Mô tả), thay cách tự chép sang `<tên>-sua`. Không làm sửa skill trên Google Docs phía khách | Thread đẩy skill, `claude/skill-docx-gdocs`. Code xong @dd83838, CI xanh (run 45538946273; lõi 278). Có trong bộ cài thử 0.9.8 lần 2 (run 45540291856). Chờ cậu thử |
+| 10 | **Skill nhận .docx và Google Docs** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
+| 11 | **Sửa skill: chọn cách mở** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
+| 12 | **Quản lý thiết bị bản 2** (kế hoạch `docs/ke-hoach-quan-ly-thiet-bi-v2.md`, cậu duyệt 9 đề xuất): máy chủ có thêm cột, trang Phiên bản / Tổng quan / Nhật ký, tô màu, email thứ Hai, báo gỡ cài đặt, thông báo ký CCN1; plugin có thẻ "Có phiên bản X" (Tải về / Để sau), tin nhắn chủ plugin hiện 1 lần, kiểm tra trạng thái mỗi giờ | Thread bảo mật, `claude/device-management` @a50617e, CI xanh run 46285667392 (lõi 287, trợ lý 208). **Chờ cậu:** (1) cập nhật máy chủ Google theo hướng dẫn thread bảo mật; (2) quyết gộp vào 0.9.9 |
 
 ## 3. Chi phí khi dùng
 
@@ -153,6 +154,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 29/11 | Thread bảo mật xong "Quản lý thiết bị bản 2" (`claude/device-management` @a50617e, CI xanh run 46285667392). Chờ cậu cập nhật máy chủ Google và quyết gộp vào 0.9.9 |
 | 25/11 | Xong 2 cải thiện phát hành (PR #10, `main` @77713d4, CI xanh run 45564468349, không phát hành bản mới): CI tự nối "Điểm mới" vào mô tả Release (`bundle/release-highlights.mjs`, trợ lý 198 test); nhánh phát hành đổi thành `claude/release`, nhánh cũ giữ |
 | 25/11 | Rà cải thiện. Cậu chọn: CI tự đưa "Điểm mới" lên trang Release + đổi tên nhánh phát hành (giao thread gộp nhánh). Để sau: kênh thử beta theo máy, tách `ChatControl.cs`, `/compact` các thread dài |
 | 25/11 | **Phát hành v0.9.8** (PR #9, `main` @0f728f9, run 45556187621): skill từ .docx, skill từ Google Docs qua Sheet, sửa skill chọn cách mở, nút ⌄ xem skill. Tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.8/ClaudeCAD-Setup.exe (SHA-256 1E294C87…ADE6CCA0). Chưa thử trên AutoCAD thật. Báo cáo: [`tong-quan-plugin-0.9.8.md`](tong-quan-plugin-0.9.8.md) |
