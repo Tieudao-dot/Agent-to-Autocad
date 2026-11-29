@@ -1,7 +1,7 @@
 # Kế hoạch: nâng cấp tool vẽ 2D (10 mục)
 
 Thread "Tự kiểm trước khi báo xong" (gói "Công cụ vẽ & tự kiểm"), 29/11/2026. Yêu cầu của chủ dự án qua thread QnA,
-luồng chính chuyển. Không làm 3D. **Chưa code**: chờ chủ dự án duyệt kế hoạch này.
+luồng chính chuyển. Không làm 3D. Chủ dự án đã duyệt (mục 7); đang làm theo đợt ở mục 4.
 
 Nền: `main` @77713d4 có 92 tool, danh sách tool gửi Claude mỗi lượt khoảng 117 nghìn ký tự (~30 nghìn token, có
 cache).
@@ -99,4 +99,4 @@ Không merge `main`, không phát hành.
 
 1. "Undo N thao tác" là hoàn tác **N lượt chat** gần nhất. Giữ quy ước một lần U cho mỗi lượt.
 2. Làm trên nhánh **`claude/tu-kiem-tra`**, cập nhật theo `main` @77713d4. Không tách nhánh mới.
-3. Duyệt kế hoạch và thứ tự đợt: chờ trả lời.
+3. **Đã duyệt** kế hoạch, làm cả 4 đợt theo thứ tự ở mục 4.
