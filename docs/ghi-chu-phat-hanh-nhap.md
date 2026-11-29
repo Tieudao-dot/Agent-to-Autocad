@@ -1,87 +1,90 @@
-# Ghi chú phát hành ClaudeCAD 0.9.8
+# Ghi chú phát hành ClaudeCAD 0.9.9
 
-*Soạn 25/11/2026 trên nhánh gộp. Chủ dự án đồng ý phát hành 25/11 khi chưa thử trên máy thật (xem danh sách thử ở
-cuối file). Kế hoạch và chi tiết:
-[`ke-hoach-skill-docx-gdocs.md`](ke-hoach-skill-docx-gdocs.md).*
+*Soạn 29/11/2026 trên nhánh `claude/release`. Nội dung từ nhánh `claude/tu-kiem-tra` @ `e010074`. Chi tiết kỹ thuật:
+[`ke-hoach-nang-cap-tool-2d.md`](ke-hoach-nang-cap-tool-2d.md) mục 8. Bản này phát hành khi chưa có bộ cài thử và
+chưa thử trên AutoCAD thật (xem cuối file).*
 
 ---
 
-## A. Điểm mới so với v0.9.7 (viết cho người dùng)
+## A. Điểm mới so với v0.9.8 (viết cho người dùng)
 
-### 1. Thêm skill từ file Word
+### 1. Claude sửa hình 2D được nhiều hơn
 
-- **+ Add skill** nhận file `.docx`: plugin tự chuyển sang `SKILL.md`, giữ tiêu đề, danh sách, bảng, chữ đậm / nghiêng.
-- Bảng có cột **Layer** tự thành *Bảng layer chuẩn*, nên Claude áp chuẩn và tự kiểm theo bảng đó.
-- File chưa có tên / mô tả ở đầu thì plugin hỏi **Tên + Mô tả** trong một hộp thoại.
-- Phần Word không chuyển được (ảnh, hộp chữ, ô gộp, chú thích) được báo rõ là đã bỏ.
+- **Kéo giãn, cắt đứt, nối dài / rút ngắn, căn chỉnh** (STRETCH, BREAK, LENGTHEN, ALIGN).
+- **Chép thuộc tính** từ đối tượng này sang đối tượng khác (MATCHPROP).
+- **Đổi thứ tự hiển thị** (DRAWORDER), ví dụ đưa hatch ra sau chữ.
+- **Dọn nét trùng** (OVERKILL).
 
-### 2. Chủ plugin soạn skill trên Google Docs
+### 2. Vẽ nhanh hơn cho kiến trúc
 
-- Chủ plugin dán link Google Docs vào trang **Skill** của bảng thiết bị rồi gán cho máy; máy nhận skill nhãn **Admin**
-  như skill gửi thường.
-- Sửa doc là máy nhận bản mới ở lần kiểm tra kế tiếp (khi mở AutoCAD và khoảng 6 giờ một lần).
-- Máy của người dùng không tự tải link nào: nội dung do máy chủ của chủ plugin đọc, ký số rồi gửi xuống.
+- **Tường đôi nét** theo đường tim, nhiều đoạn một lần; góc và chỗ giao chữ T / L / chữ thập tự sạch.
+- **Lưới trục có bong bóng** 1, 2, 3… / A, B, C… theo tỷ lệ in.
+- **Hatch bằng điểm bên trong** vùng kín, plugin tự tìm biên.
 
-### 3. Sửa skill: chọn cách mở
+### 3. Ghi chú, chia đều, nhóm
 
-- Nút **Sửa** có menu ▾: mở bằng ứng dụng mặc định, **Chọn ứng dụng khác…**, hoặc **Word** (plugin chuyển qua lại
-  giữa `.md` và `.docx`).
-- Skill **You**: lưu là ghi đè skill đó.
-- Skill **Default / Admin**: bản gốc không bị ghi đè. Khi lưu, plugin hỏi **Tạo skill mới** (Tên + Mô tả) và lưu
-  phần sửa thành skill riêng của bạn. (Bản 0.9.6–0.9.7 tự chép sang `<tên>-sua`.)
+- Dim độ dài cung, dấu tâm, dung sai ± cho dim, chữ diện tích tự cập nhật khi sửa hình, đánh số tự động (phòng, cột).
+- **Chia đều / chia theo bước** (DIVIDE / MEASURE) bằng điểm hoặc block.
+- **Group và region** (cộng / trừ / giao vùng, có diện tích).
 
-### 4. Xem nội dung skill ngay trong danh sách
+### 4. Nhập file
 
-- Nút **⌄** ở mỗi skill mở khung xem nội dung đã định dạng (tiêu đề, danh sách, bảng layer), có thanh cuộn, chỉ xem.
-  Bấm **⌃** để thu gọn.
+- Bảng tọa độ `.csv` / `.xlsx` (đổi trục VN-2000, trừ gốc), ảnh raster, ghép bản vẽ `.dwg` / `.dxf` khác.
 
-### 5. Lưu ý khi nâng cấp từ v0.9.7
+### 5. Chọn và hoàn tác
+
+- Chọn đối tượng **theo tên block** và **theo chữ** trong bản vẽ.
+- **Hoàn tác nhiều lượt** ("hoàn tác 3 lượt vừa rồi"). Plugin không làm khi giữa các lượt bạn đã sửa tay.
+
+### 6. Tự kiểm thêm 2 lỗi
+
+- Nét thẳng chồng lên nhau một phần; đối tượng có cao độ Z khác 0. Hai lỗi này Claude phải sửa, plugin không tự sửa.
+
+### 7. Lưu ý khi nâng cấp từ v0.9.8
 
 - Cập nhật như thường; không phải kích hoạt lại. Skill, macro, lịch sử chat được giữ nguyên.
-- Riêng chủ plugin: tính năng Google Docs cần máy chủ đã cập nhật `Code.gs` và cấp quyền xem Drive (đã làm 25/11).
+- 3 skill mẫu có bản mới (dùng tường đôi nét, lưới trục, 2 lỗi tự kiểm mới). Máy đã cài nhận bản mới ở lần mở
+  AutoCAD đầu tiên nếu bạn chưa sửa skill đó; skill đã sửa được giữ nguyên.
+- Danh sách lệnh gửi cho Claude mỗi lượt dài hơn khoảng 14 % (khoảng 4 nghìn token, có cache), nên mỗi lượt tốn hạn
+  mức hơn một chút.
 
 ---
 
 ## B. Dòng "Lịch sử phiên bản" trong `bo-cai/README.md`
 
-Đã đổi nhãn thành `**0.9.8**` và thêm phần nút ⌄.
+Đã đổi dòng "Bản kế tiếp" thành `**0.9.9**`.
 
 ---
 
 ## C. Mô tả bản phát hành trên GitHub Releases (CI tự nối vào cuối mô tả)
 
-*Từ bản sau 0.9.8: khi phát hành, CI (`bundle/release-highlights.mjs`) lấy khối markdown đầu tiên của mục C này nối
-vào dưới phần link tải + SHA-256. Chỉ lấy khi dòng tiêu đề đầu file ghi đúng số phiên bản đang phát hành; thiếu mục C
-hoặc khối rỗng thì mô tả giữ như CI tự sinh. Bản 0.9.8 đã phát hành trước thay đổi này nên khối dưới đây chưa có trên
-trang Release.*
+*Khi phát hành, CI (`bundle/release-highlights.mjs`) lấy khối markdown đầu tiên của mục C này nối vào dưới phần link
+tải + SHA-256. Chỉ lấy khi dòng tiêu đề đầu file ghi đúng số phiên bản đang phát hành; thiếu mục C hoặc khối rỗng thì
+mô tả giữ như CI tự sinh.*
 
 ```markdown
 ### Điểm mới
-- **Thêm skill từ file Word (.docx):** tự chuyển sang SKILL.md, bảng có cột Layer thành bảng layer chuẩn, hỏi Tên + Mô tả khi thiếu, báo phần bị bỏ.
-- **Skill soạn trên Google Docs** (chủ plugin): dán link vào trang Skill, gán cho máy; sửa doc là máy nhận bản mới.
-- **Xem nội dung skill ngay trong danh sách:** nút ⌄ ở mỗi skill, chỉ xem.
-- **Sửa skill: chọn cách mở** (mặc định / ứng dụng khác / Word); sửa skill Default / Admin thì lưu thành skill mới, bản gốc giữ nguyên.
+- **Claude sửa hình 2D:** kéo giãn, cắt đứt, nối dài / rút ngắn, căn chỉnh, chép thuộc tính, đổi thứ tự hiển thị, dọn nét trùng.
+- **Tường đôi nét** theo đường tim (góc và chỗ giao tự sạch), **lưới trục có bong bóng**, **hatch bằng điểm bên trong**.
+- **Ghi chú thêm:** dim độ dài cung, dấu tâm, dung sai, chữ diện tích tự cập nhật, đánh số tự động; chia đều / chia theo bước; group và region.
+- **Nhập file:** bảng tọa độ .csv / .xlsx, ảnh, ghép bản vẽ .dwg / .dxf.
+- **Chọn theo tên block và theo chữ; hoàn tác nhiều lượt.**
+- **Tự kiểm thêm 2 lỗi:** nét chồng một phần, đối tượng có Z khác 0.
 
-Nâng cấp từ 0.9.7 không phải kích hoạt lại.
+Nâng cấp từ 0.9.8 không phải kích hoạt lại. Các lệnh mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
 ```
 
 ---
 
-## Thử thật (chưa làm trước khi phát hành; thử trên bản v0.9.8)
+## Chưa thử trên AutoCAD thật
 
-1. **+ Add skill** một file `.docx` có bảng layer → skill xuất hiện, bảng layer đọc được (không có cảnh báo bảng chuẩn).
-2. Một `.docx` thiếu tên / mô tả → hiện hộp thoại Tên + Mô tả.
-3. Dán một link Google Docs vào trang **Skill** của Sheet, gán cho máy → máy nhận skill nhãn **Admin**.
-4. Sửa doc → máy nhận bản mới ở lần kiểm tra kế tiếp.
-5. Sửa skill (`test-log.md` S-8 … S-10): skill You → ghi đè; skill Default → hộp Tạo skill mới; sửa bằng Word → lưu xong
-   bảng layer vẫn đúng.
-6. Nút **⌄** ở một skill → khung xem nội dung, chỉ xem (`test-log.md` S-11; phần này không có trong bộ cài thử).
-7. Cài đè bằng bộ cài này khi AutoCAD đang mở → hộp tiếng Việt "đóng AutoCAD rồi bấm Retry" (`test-log.md` I-6, phần sửa
-   của 0.9.7 chưa được xác nhận trên máy thật).
+- Phần gọi AutoCAD của 10 lệnh mới chưa chạy trên AutoCAD thật lần nào; CI chỉ build và chạy test lõi / giao diện.
+  Thử theo phần J của [`checklist-thu-that.md`](checklist-thu-that.md) (J1–J23), ghi kết quả vào `test-log.md` (2D-1 …).
+- Các mục của 0.9.8 cũng chưa thử: `test-log.md` S-8 … S-11, I-6.
 
 ## Bước phát hành (thread gộp nhánh & phát hành)
 
-1. Đã gộp `claude/skill-docx-gdocs` @ `2164323` (nút ⌄), tài liệu luồng chính và sổ `claude/luu-tru-bo-cai`.
-2. CI `release: "false"` xanh trên commit cuối của nhánh, rồi PR + merge `main` (CI tự phát hành) sau khi chủ dự án
-   đồng ý trực tiếp.
-3. Gửi thread lưu trữ bộ cài link tải trực tiếp + kích thước + SHA-256; báo luồng chính.
+1. Gộp `claude/tu-kiem-tra` @ `e010074`, nâng phiên bản lên 0.9.9.
+2. CI `release: "false"` xanh trên commit cuối của `claude/release`, rồi PR + merge `main` (CI tự phát hành) sau khi
+   chủ dự án đồng ý trực tiếp.
+3. Gửi thread lưu trữ bộ cài link tải trực tiếp + kích thước + SHA-256; báo luồng chính và thread tự kiểm.

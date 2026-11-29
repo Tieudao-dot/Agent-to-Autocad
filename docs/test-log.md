@@ -219,11 +219,38 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | TK-11 | Layer ngoài bảng chuẩn chỉ được dùng khi người dùng nêu tên (I11) | ⬜ chưa chạy | |
 | TK-12 | Chữ không ghi chiều cao lấy theo bảng chữ × tỷ lệ 1:50 (I12) | ⬜ chưa chạy | |
 | TK-13 | Thêm skill có bảng chuẩn sai định dạng → báo ngay, danh sách Skill có ⚠ (I13) | ⬜ chưa chạy | |
+| 2D-1 | edit_geometry stretch: cạnh phòng dời, nét nối theo (J1) | ⬜ chưa chạy | |
+| 2D-2 | edit_geometry break giữa hai điểm (J2) | ⬜ chưa chạy | |
+| 2D-3 | edit_geometry lengthen delta / total (J3) | ⬜ chưa chạy | |
+| 2D-4 | edit_geometry align hai cặp điểm (J4) | ⬜ chưa chạy | |
+| 2D-5 | match_properties chữ (J5) | ⬜ chưa chạy | |
+| 2D-6 | set_draw_order hatch ra sau chữ (J6) | ⬜ chưa chạy | |
+| 2D-7 | overkill_entities trùng + chồng một phần (J7) | ⬜ chưa chạy | |
+| 2D-8 | draw_hatch inside_points có đảo (J8) | ⬜ chưa chạy | |
+| 2D-9 | lọc theo block / chữ (J9) | ⬜ chưa chạy | |
+| 2D-10 | undo_last_turn turns = 2 (J10) | ⬜ chưa chạy | |
+| 2D-11 | undo nhiều lượt bị từ chối khi có sửa tay xen giữa (J11) | ⬜ chưa chạy | |
+| 2D-12 | draw_wall 2 phòng, giao T sạch (J12) | ⬜ chưa chạy | |
+| 2D-13 | draw_grid có bong bóng theo tỷ lệ (J13) | ⬜ chưa chạy | |
+| 2D-14 | cắt lỗ cửa trên tường của draw_wall (J14) | ⬜ chưa chạy | |
+| 2D-15 | field diện tích tự cập nhật sau STRETCH + REGEN (J15) | ⬜ chưa chạy | |
+| 2D-16 | đánh số phòng từ trái sang (J16) | ⬜ chưa chạy | |
+| 2D-17 | dim độ dài cung, dấu tâm (J17) | ⬜ chưa chạy | |
+| 2D-18 | divide bằng block xoay theo đường (J18) | ⬜ chưa chạy | |
+| 2D-19 | region trừ lỗ, diện tích (J19) | ⬜ chưa chạy | |
+| 2D-20 | nhập .xlsx tọa độ VN-2000, đổi trục, trừ gốc, ghi tên (J20) | ⬜ chưa chạy | |
+| 2D-21 | chèn ảnh, ghép DWG (J21) | ⬜ chưa chạy | |
+| 2D-22 | verify_drawing OVERLAP → overkill (J22) | ⬜ chưa chạy | |
+| 2D-23 | verify_drawing NONZERO_Z (J23) | ⬜ chưa chạy | |
 
 ## Đã kiểm chứng tự động trên cloud (Linux)
 
 | Ngày | Hạng mục | Kết quả |
 | --- | --- | --- |
+| 2026-11-29 | Tool 2D đợt 4: `verify_drawing` 16 mã (`OVERLAP`, `NONZERO_Z`); `dotnet test` lõi 313/313 (3 test mới); `npm test` 211/211 (`skills.test.ts` kiểm cả tên tool mới trong skill); build net48 + net8 + net10 ✅ | ✅ |
+| 2026-11-29 | Tool 2D đợt 3: `dotnet test` lõi 310/310 (thêm `ImportRulesTests` 9: CSV có tiêu đề và dấu phẩy thập phân, đổi trục VN-2000 + ×1000 + trừ gốc, không tiêu đề + tên trong ngoặc kép, số có dấu phẩy hàng nghìn, .xlsx sheet đầu + shared strings + ô trống, từ chối .xls, divide / measure, thứ tự đánh số, tâm phòng); `npm test` 211/211; danh sách tool 102 tool, 133 166 ký tự; build net48 + net8 + net10 ✅. Đợt 1: CI Windows run 46290158181 xanh | ✅ |
+| 2026-11-29 | Tool 2D đợt 2: `dotnet test` lõi 301/301 (thêm `WallGridRulesTests` 10: tường thẳng / góc L vát / phòng kín 2 vòng / căn trái phải / nối tuyến đầu-đầu / 4 tuyến thành phòng kín / chữ T không nối / ghép đoạn thành vòng / nhãn trục bỏ I, O / vị trí bong bóng); `npm test` 207/207; build net48 + net8 + net10 ✅ | ✅ |
+| 2026-11-29 | Tool 2D đợt 1 (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 291/291 (thêm `EditRulesTests`: align 1 / 2 cặp điểm, lengthen 3 chế độ, stretch trong cửa sổ, overkill trùng / dài 0 / gộp trùng phương / để nguyên nối đầu và khác layer); `npm test` 205/205 (thêm `tools2d.test.ts`: schema từng kind, bộ lọc block / chữ, undo turns, cổng xác nhận, ngưỡng kích thước danh sách tool 135 000 ký tự); build net48 + net8 + net10 ✅ | ✅ |
 | 2026-11-22 | Tự kiểm đợt 2 (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 236/236 (thêm `SnapRulesTests` 15: 7 kiểu bắt điểm, near / offset / from, điểm mơ hồ, không có giao điểm, ghi lại `[x, y]` cho macro; `DrawingStandardTests` 23: đọc bảng của 3 skill mẫu, bảng sai định dạng báo theo dòng, 4 mã mới, từ chối layer, "layer 0" khi người dùng nêu tên, cảnh báo skill; bỏ 1 test của `ignore` đã gỡ); `npm test` 172/172 (thêm `snap.test.ts`; `skills.test.ts` kiểm bắt điểm, mục kiểm tra, định dạng bảng layer); build net48 + net8 + net10 ✅; CI Windows run 45009114005 (`release: false`) xanh cả UI test và bộ cài thử | ✅ |
 | 2026-11-22 | Tự kiểm trước khi báo xong (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 199/199 (thêm `VerifyRulesTests` 35 test: khe hở góc / thân nét và tự nối, ngưỡng 10 mm, dung sai 0,01 mm, nét thừa, polyline chưa đóng và tự đóng, dài 0, trùng (đảo chiều, dời điểm đầu), cung cửa chạm / không chạm, layer 0, chữ đè (cả chữ xoay), đối tượng lạc, `expect`, bỏ qua mã, giới hạn 30 lỗi, sửa không chồng nhau, lưu thẻ vào lịch sử chat); `npm test` 156/156 (thêm `selfCheck.test.ts`: hook Stop chặn / cho qua, 2 vòng sửa, 2 lần nhắc, Dừng, schema tool, mã lỗi khớp C#); build net48 + net8 + net10 ✅; UI test `SelfCheckCardShowsCleanAndOpenIssues` đạt trên CI Windows (run 45002618380, `release: false`, bộ cài thử build được) | ✅ |
 | 2026-11-11 | Tự kiểm tra mở rộng (nhánh `claude/test-checklist`): luật ✓ / ✗ tách ra `Core/SelfTestRules.cs` — `dotnet test` lõi 160/160 (thêm nhóm `SelfTestRulesTests`: bản build theo đời AutoCAD R24.1–R26.0, DLL sai bản / sai thư mục, tương phản chữ, theme không đọc được, thu gọn mất tin, hàng chờ kẹt, skill hỏng, bản vẽ bị đổi handle / số đối tượng / DBMOD); build `-f net48` và `-f net8.0-windows` riêng, 0 warning; UI test mới `SelfTestProbeTests` (3 test) chỉ chạy trên Windows CI | ✅ |

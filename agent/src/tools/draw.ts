@@ -109,7 +109,8 @@ export function drawTools(b: ToolBridge): AnyTool[] {
     }),
 
     cadTool(b, 'draw_hatch',
-      'Create a HATCH. Boundary either from existing closed curves (boundary_handles: closed polylines, circles, ellipses — preferred, associative) ' +
+      'Create a HATCH. Boundary from existing closed curves (boundary_handles: closed polylines, circles, ellipses — associative), ' +
+        'from points inside closed areas (inside_points: the plugin finds the boundary like HATCH pick point, islands included), ' +
         'or from a polygon of points (boundary_points). pattern: "SOLID" for solid fill or a standard acadiso.pat name ' +
         '(ANSI31 diagonal lines, ANSI37 cross, AR-CONC concrete, AR-SAND sand, AR-BRSTD brick, GRAVEL, EARTH, NET, DOTS). ' +
         'scale multiplies the pattern spacing (for mm drawings ANSI31 usually needs 20-100).' + RET,
@@ -120,6 +121,8 @@ export function drawTools(b: ToolBridge): AnyTool[] {
         boundary_handles: handles.optional(),
         boundary_points: points(3, 'boundary vertices').optional(),
         boundary_bulges: z.array(z.number()).optional().describe('Optional bulges for boundary_points segments.'),
+        inside_points: points(1, 'points inside the areas to hatch').optional(),
+        keep_boundary: z.boolean().optional().describe('inside_points: keep the found boundary as polylines (associative hatch). Default false.'),
         associative: z.boolean().optional().describe('Keep the hatch associative to boundary_handles. Default true.'),
         ...entityProps,
       }),

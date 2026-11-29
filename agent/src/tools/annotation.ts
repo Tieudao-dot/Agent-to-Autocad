@@ -14,6 +14,9 @@ const dimCommon = {
   ...entityProps,
 };
 
+/** ± tolerance after the measured value (only on linear / aligned dimensions, to keep the tool list small). */
+const tolerance = z.object({ upper: z.number(), lower: z.number().optional() }).optional();
+
 /** Spec §7.2 — annotation and dimensions. */
 export function annotationTools(b: ToolBridge): AnyTool[] {
   return [
@@ -52,11 +55,12 @@ export function annotationTools(b: ToolBridge): AnyTool[] {
         p1: point, p2: point, dim_line_point: point,
         orientation: z.enum(['auto', 'horizontal', 'vertical']).optional(),
         rotation: angle('Dimension line rotation').optional(),
+        tolerance,
         ...dimCommon,
       }),
 
     cadTool(b, 'add_dim_aligned', 'Aligned dimension parallel to p1→p2, dimension line through dim_line_point.' + RET, {
-      p1: point, p2: point, dim_line_point: point, ...dimCommon,
+      p1: point, p2: point, dim_line_point: point, tolerance, ...dimCommon,
     }),
 
     cadTool(b, 'add_dim_angular',
