@@ -59,6 +59,8 @@ namespace ClaudeCAD.Plugin.Drawing
         double? PrintScale { get; }
         /// <summary>The user asked for this layer by name in the turn's message, or picked it with the Layer button.</summary>
         bool UserAllowsLayer(string layer);
+        /// <summary>Previous chat turns that one U each undoes safely (no manual change in between).</summary>
+        int UndoableTurns { get; }
     }
 
     /// <summary>

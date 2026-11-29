@@ -217,7 +217,12 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var s = new VShape { Handle = e.Handle.ToString(), Layer = e.Layer, Type = "OTHER" };
             var ext = EntityInfo.Extents(e);
-            if (ext.HasValue) { s.Min = P2(ext.Value.MinPoint); s.Max = P2(ext.Value.MaxPoint); }
+            if (ext.HasValue)
+            {
+                s.Min = P2(ext.Value.MinPoint);
+                s.Max = P2(ext.Value.MaxPoint);
+                s.Z = Math.Max(Math.Abs(ext.Value.MinPoint.Z), Math.Abs(ext.Value.MaxPoint.Z));
+            }
             try
             {
                 s.ColorOverride = !e.Color.IsByLayer;

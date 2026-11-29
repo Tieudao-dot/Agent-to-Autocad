@@ -241,7 +241,7 @@ namespace ClaudeCAD.Core.Tests
                 Assert.Contains(c, VerifyRules.Codes);
                 Assert.NotEqual(c, VerifyRules.Label(c));
             }
-            Assert.Equal(14, VerifyRules.Codes.Length);
+            Assert.Equal(16, VerifyRules.Codes.Length);
         }
     }
 }
