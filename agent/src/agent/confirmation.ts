@@ -33,6 +33,7 @@ const DESTRUCTIVE: Record<string, (p: Record<string, unknown>) => number> = {
   edit_geometry: (p) => (p.kind === 'break' || p.kind === 'lengthen' ? 1 : len(p.handles)),
   match_properties: (p) => len(p.handles),
   overkill_entities: (p) => len(p.handles),
+  combine_entities: (p) => (p.kind === 'union' || p.kind === 'subtract' || p.kind === 'intersect' || (p.kind === 'region' && p.keep_sources === false) ? len(p.handles) : 0),
 };
 
 function len(v: unknown): number {

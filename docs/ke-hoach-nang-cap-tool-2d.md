@@ -118,7 +118,8 @@ Không merge `main`, không phát hành.
   - Lý do: mỗi tham số điểm thêm khoảng 300 ký tự schema.
 - **Kích thước danh sách tool:** 96 tool, 124 689 ký tự (+6,5 % so với `main`). Test `tools2d.test.ts` chặn ở
   135 000 ký tự.
-- **Test:** lõi 291/291, trợ lý 205/205, build net48 / net8 / net10 đạt. Thử thật: checklist phần J (J1–J11).
+- **Test:** lõi 291/291, trợ lý 205/205, build net48 / net8 / net10 đạt. CI Windows run 46290158181 xanh. Thử thật: checklist
+  phần J (J1–J11).
 
 ### Đợt 2 (29/11/2026)
 
@@ -134,3 +135,24 @@ Không merge `main`, không phát hành.
 - **Skill `ve-kien-truc`** hướng dẫn dùng `draw_wall` / `draw_grid`.
 - **Kích thước danh sách tool:** 98 tool, 127 697 ký tự (+9,1 % so với `main`).
 - **Test:** lõi 301/301, trợ lý 207/207, build 3 target đạt. Thử thật: checklist J12–J14.
+
+### Đợt 3 (29/11/2026)
+
+- **`add_annotation_extra`** (`Drawing/AnnotateImportTools.cs`):
+  - `arc_length`: `ArcDimension`.
+  - `center_mark`: dấu chữ thập + đường tâm, bằng line.
+  - `area_field`: MText có field `AcObjProp … .Area` đổi ra m². Field lỗi thì ghi số tại thời điểm vẽ và báo
+    `field: false`.
+  - `numbering`: tâm polyline kín / tâm tròn / điểm chèn block; thứ tự as_given / left_to_right / top_to_bottom.
+- **Dung sai:** `tolerance` chỉ cho `add_dim_linear` / `add_dim_aligned`. Kế hoạch là mọi `add_dim_*`; thu hẹp để
+  danh sách tool không phình thêm khoảng 1 nghìn ký tự.
+- **`divide_curve`:** điểm hoặc block xoay theo đường.
+- **`combine_entities`:** group / ungroup / region / union / subtract / intersect.
+- **`import_file`:**
+  - Bảng tọa độ `.csv` / `.txt` / `.xlsx`, đọc bằng `Core/ImportRules.cs`, không cần thư viện ngoài.
+  - Ảnh raster gắn theo đường dẫn.
+  - `.dwg` / `.dxf` ghép thành block, hoặc nổ ra.
+- **Lược bớt khỏi schema để gọn** (plugin vẫn nhận): `digits` / `size` của ghi chú, `x_column` / `y_column` / `z_column`
+  / `name_column` của nhập điểm.
+- **Kích thước danh sách tool:** 102 tool, 133 166 ký tự (+13,8 % so với `main`, kế hoạch ước +13 %).
+- **Test:** lõi 310/310, trợ lý 211/211, build 3 target đạt. Thử thật: checklist J15–J21.

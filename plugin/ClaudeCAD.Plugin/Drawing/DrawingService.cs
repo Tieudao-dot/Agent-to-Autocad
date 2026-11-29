@@ -70,6 +70,7 @@ namespace ClaudeCAD.Plugin.Drawing
             // 2D tools upgrade (docs/ke-hoach-nang-cap-tool-2d.md)
             RegisterEdit(d);
             RegisterWallGrid(d);
+            RegisterAnnotateImport(d);
         }
 
         private static void RegisterSystem(ToolDispatcher d, ITurnHost host)

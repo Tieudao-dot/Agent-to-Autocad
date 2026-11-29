@@ -166,6 +166,13 @@ là lần chạy thật đầu tiên.
 | J12 | ★ | Skill kiến trúc: "vẽ tường 220 cho căn 2 phòng 4x6m và 3x6m cạnh nhau" | Tường đôi nét liền, góc và chỗ giao chữ T giữa 2 phòng sạch (không có nét thừa ở giữa tường); là polyline kín trên `A-WALL` | ☐ | ☐ | 2D-12 |
 | J13 | ★ | "vẽ lưới trục 3 bước 4000 theo X, 2 bước 6000 theo Y" (tỷ lệ 1:100) | Trục 1–4 và A–C, vòng Ø800, chữ 350 giữa vòng, trục vượt 1500; layer `A-AXIS` / `A-AXIS-TAG` | ☐ | ☐ | 2D-13 |
 | J14 | ○ | Sau J12, nhờ "mở cửa đi 900 ở tường giữa" | Lỗ cửa cắt đúng cả hai nét tường | ☐ | ☐ | 2D-14 |
+| J15 | ★ | Sau J12, nhờ "ghi diện tích từng phòng" rồi tự kéo giãn một phòng (STRETCH) và gõ `REGEN` | Chữ "S = … m²" đổi theo diện tích mới | ☐ | ☐ | 2D-15 |
+| J16 | ○ | Nhờ "đánh số các phòng P.101, P.102… từ trái sang" | Số đúng thứ tự, nằm giữa phòng | ☐ | ☐ | 2D-16 |
+| J17 | ○ | Vẽ cung, nhờ "ghi kích thước độ dài cung" và "đánh dấu tâm" | Dim cung có ký hiệu cung; dấu tâm có đường tâm | ☐ | ☐ | 2D-17 |
+| J18 | ○ | Nhờ "chia đường này thành 6 phần bằng block cột" | 5 block cách đều, xoay theo đường | ☐ | ☐ | 2D-18 |
+| J19 | ○ | Vẽ hình chữ nhật và hình tròn bên trong, nhờ "tạo vùng, trừ lỗ tròn, cho biết diện tích" | Còn 1 region, diện tích đúng | ☐ | ☐ | 2D-19 |
+| J20 | ★ | Lưu file `toa-do.xlsx` (cột Tên, X, Y theo VN-2000), nhờ "vẽ polyline qua các điểm trong D:\…\toa-do.xlsx, đổi trục, trừ gốc điểm đầu, ×1000, ghi tên" | Polyline đúng hình, tên điểm cạnh từng điểm | ☐ | ☐ | 2D-20 |
+| J21 | ○ | Nhờ "chèn ảnh D:\…\anh.png rộng 5000 tại gốc" và "ghép bản vẽ D:\…\mau.dwg tại 10000,0" | Ảnh hiện đúng tỷ lệ; bản vẽ ghép thành block | ☐ | ☐ | 2D-21 |
 
 ## Gửi lại gì khi lỗi
 

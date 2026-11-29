@@ -6,10 +6,9 @@ import { cadTool, handle, handles, point, points, type AnyTool, type ToolBridge 
 export function editTools(b: ToolBridge): AnyTool[] {
   return [
     cadTool(b, 'edit_geometry',
-      'STRETCH / BREAK / LENGTHEN / ALIGN. stretch: crossing window + displacement; what is fully inside moves, ends / vertices / dim ' +
-        'points inside move (optional handles limit it). break: handle + point (split), + point2 (remove the part between; closed curves: ' +
-        'counter-clockwise). lengthen: handle (line, arc, open polyline) + mode + value at the end nearest point (default: the end). align: ' +
-        'handles + source_points → target_points (1 or 2 pairs; 2 pairs also rotate, scale=true also scales).',
+      'stretch: crossing window + displacement (inside objects move, ends / vertices inside move; handles limit it). break: handle + point, ' +
+        '+ point2 removes the part between (closed: counter-clockwise). lengthen: handle + mode + value at the end nearest point. align: ' +
+        'handles + 1-2 source_points → target_points (2 pairs rotate; scale=true scales).',
       {
         kind: z.enum(['stretch', 'break', 'lengthen', 'align']),
         handles: handles.optional(),

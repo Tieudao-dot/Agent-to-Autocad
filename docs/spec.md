@@ -161,6 +161,12 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `add_dim_continue` / `add_dim_baseline` | `base_dim_handle`, `points[]` | chuỗi kích thước |
 | `add_mleader` | `arrow_point`, `text_point`, `text` |  |
 | `add_table` | `position`, `rows`, `cols`, `col_widths[]`, `data[][]` | bảng thống kê |
+| `add_annotation_extra` | `kind`: `arc_length` (`handle`, `position?`), `center_mark` (`handles`), `area_field` (`handle`, `position?`, `prefix?`, `decimals?`), `numbering` (`points` hoặc `handles`, `prefix?`, `start?`, `step?`, `order?`) | dim độ dài cung, dấu tâm, MText có field diện tích tự cập nhật (m²), đánh số tự động |
+| `divide_curve` | `handle`, `kind` divide / measure, `value`, `block?`, `align?` | DIVIDE / MEASURE bằng điểm hoặc block |
+| `combine_entities` | `kind` group / ungroup / region / union / subtract / intersect, `handles`, `name?`, `keep_sources?` | group, region và cộng / trừ / giao vùng (trả diện tích m²) |
+| `import_file` | `kind` points (`path` .csv / .txt / .xlsx, `swap_xy?`, `scale?`, `origin?`, `draw?`, `labels?`) / image (`path`, `position`, `width?`) / drawing (`path` .dwg / .dxf, `position`, `explode?`) | nhập tọa độ, ảnh raster, ghép bản vẽ khác |
+
+`add_dim_linear` / `add_dim_aligned` nhận thêm `tolerance: {upper, lower?}` (dung sai ± sau số đo).
 
 ### 7.3. Block và thuộc tính
 

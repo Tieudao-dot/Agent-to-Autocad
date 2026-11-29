@@ -9,6 +9,7 @@ import { blockTools } from './blocks.js';
 import { captureTools } from './capture.js';
 import { drawTools } from './draw.js';
 import { editTools } from './edit.js';
+import { extraTools } from './extras.js';
 import { layerTools } from './layers.js';
 import { layoutTools } from './layouts.js';
 import { modifyTools } from './modify.js';
@@ -34,6 +35,7 @@ export function buildTools(bridge: ToolBridge): AnyTool[] {
     ...modifyTools(bridge),
     ...editTools(bridge),
     ...wallGridTools(bridge),
+    ...extraTools(bridge),
     ...annotationTools(bridge),
     ...blockTools(bridge),
     ...styleTools(bridge),

@@ -37,6 +37,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\DrawingStandard.cs" Link="Core\DrawingStandard.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\EditRules.cs" Link="Core\EditRules.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\WallGridRules.cs" Link="Core\WallGridRules.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ImportRules.cs" Link="Core\ImportRules.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

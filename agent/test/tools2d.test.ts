@@ -83,6 +83,37 @@ describe('round 2: walls and grid', () => {
   });
 });
 
+describe('round 3: annotation extras, divide, regions, import', () => {
+  it('add_annotation_extra kinds', () => {
+    ok('add_annotation_extra', { kind: 'arc_length', handle: '2A', position: [100, 100] });
+    ok('add_annotation_extra', { kind: 'center_mark', handles: ['2A', '2B'], size: 250 });
+    ok('add_annotation_extra', { kind: 'area_field', handle: '2C', prefix: 'S = ', decimals: 2 });
+    ok('add_annotation_extra', { kind: 'numbering', handles: ['2C', '2D'], prefix: 'P.', start: 101, order: 'left_to_right' });
+    bad('add_annotation_extra', { kind: 'leader' });
+  });
+
+  it('dimensions take a tolerance', () => {
+    ok('add_dim_linear', { p1: [0, 0], p2: [1000, 0], dim_line_point: [500, -500], tolerance: { upper: 0.5, lower: 0.2 } });
+  });
+
+  it('divide_curve, combine_entities, import_file', () => {
+    ok('divide_curve', { handle: '2A', kind: 'divide', value: 5, block: 'COT' });
+    ok('divide_curve', { handle: '2A', kind: 'measure', value: 1200 });
+    ok('combine_entities', { kind: 'group', handles: ['2A', '2B'], name: 'PHONG-1' });
+    ok('combine_entities', { kind: 'subtract', handles: ['2A', '2B'] });
+    ok('import_file', { kind: 'points', path: 'D:\\toa-do.xlsx', swap_xy: true, scale: 1000, draw: 'polyline', labels: true });
+    ok('import_file', { kind: 'image', path: 'D:\\anh.png', position: [0, 0], width: 5000 });
+    ok('import_file', { kind: 'drawing', path: 'D:\\mau.dwg', position: [0, 0], explode: true });
+    bad('import_file', { kind: 'pdf', path: 'D:\\a.pdf' });
+  });
+
+  it('consuming regions or source curves is counted for the confirmation', () => {
+    assert.equal(affectedCount('combine_entities', { kind: 'subtract', handles: ['1', '2', '3'] }), 3);
+    assert.equal(affectedCount('combine_entities', { kind: 'region', handles: ['1'], keep_sources: false }), 1);
+    assert.equal(affectedCount('combine_entities', { kind: 'group', handles: ['1', '2'] }), 0);
+  });
+});
+
 describe('tool list size', () => {
   it('stays under the budget of docs/ke-hoach-nang-cap-tool-2d.md (raise it there first, with the reason)', () => {
     const n = toolListChars();
