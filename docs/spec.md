@@ -141,9 +141,11 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `draw_point` | `position` |  |
 | `draw_xline` | `base`, `direction` | đường trục vô hạn |
 | `draw_ray` | `base`, `direction` |  |
-| `draw_hatch` | `pattern`, `scale`, `angle`, `boundary_handles[]` hoặc `boundary_points[]` | solid và pattern chuẩn |
+| `draw_hatch` | `pattern`, `scale`, `angle`, `boundary_handles[]`, `inside_points[]` (tự tìm biên như HATCH pick point, `keep_boundary?`) hoặc `boundary_points[]` | solid và pattern chuẩn |
 | `draw_wipeout` | `points[]` |  |
 | `draw_revcloud` | `points[]`, `arc_length` | mây sửa đổi |
+| `draw_wall` | `thickness`, `walls[]{points, closed?, thickness?}` hoặc `path_handles[]`, `justify?` | tường đôi nét; góc vát, giao T / L / X tự sạch (hợp vùng); ra polyline kín |
+| `draw_grid` | `origin`, `x_spacings[]`, `y_spacings[]`, `bubbles?`, `x_labels?`, `y_labels?`, `layer?`, `tag_layer?` | lưới trục 1, 2, 3… / A, B, C… (bỏ I, O) có bong bóng, kích thước theo tỷ lệ in |
 
 ### 7.2. Ghi chú và kích thước
 
@@ -159,6 +161,12 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `add_dim_continue` / `add_dim_baseline` | `base_dim_handle`, `points[]` | chuỗi kích thước |
 | `add_mleader` | `arrow_point`, `text_point`, `text` |  |
 | `add_table` | `position`, `rows`, `cols`, `col_widths[]`, `data[][]` | bảng thống kê |
+| `add_annotation_extra` | `kind`: `arc_length` (`handle`, `position?`), `center_mark` (`handles`), `area_field` (`handle`, `position?`, `prefix?`, `decimals?`), `numbering` (`points` hoặc `handles`, `prefix?`, `start?`, `step?`, `order?`) | dim độ dài cung, dấu tâm, MText có field diện tích tự cập nhật (m²), đánh số tự động |
+| `divide_curve` | `handle`, `kind` divide / measure, `value`, `block?`, `align?` | DIVIDE / MEASURE bằng điểm hoặc block |
+| `combine_entities` | `kind` group / ungroup / region / union / subtract / intersect, `handles`, `name?`, `keep_sources?` | group, region và cộng / trừ / giao vùng (trả diện tích m²) |
+| `import_file` | `kind` points (`path` .csv / .txt / .xlsx, `swap_xy?`, `scale?`, `origin?`, `draw?`, `labels?`) / image (`path`, `position`, `width?`) / drawing (`path` .dwg / .dxf, `position`, `explode?`) | nhập tọa độ, ảnh raster, ghép bản vẽ khác |
+
+`add_dim_linear` / `add_dim_aligned` nhận thêm `tolerance: {upper, lower?}` (dung sai ± sau số đo).
 
 ### 7.3. Block và thuộc tính
 
@@ -203,12 +211,16 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `set_entity_props` | `handles[]`, `layer?`, `color?`, `linetype?`, `lineweight?` | đổi thuộc tính |
 | `edit_text` | `handle`, `text?`, `height?` | sửa nội dung text/mtext/dim override |
 | `edit_polyline` | `handle`, `vertices?`, `closed?` | thay đỉnh polyline |
+| `edit_geometry` | `kind`: `stretch` (`window`, `displacement`, `handles?`), `break` (`handle`, `point`, `point2?`), `lengthen` (`handle`, `mode` delta / total / percent, `value`, `point?`), `align` (`handles`, `source_points`, `target_points`, `scale?`) | STRETCH / BREAK / LENGTHEN / ALIGN (`docs/ke-hoach-nang-cap-tool-2d.md`) |
+| `match_properties` | `source`, `handles[]`, `properties[]?` | MATCHPROP: layer, màu, nét, lineweight, tỷ lệ nét, chữ, dim style, hatch |
+| `set_draw_order` | `handles[]`, `kind` front / back / above / below, `target?` | DRAWORDER |
+| `overkill_entities` | `handles[]` hoặc `layers[]` (+ `types[]`), `tolerance?` | OVERKILL: xóa bản trùng / dài 0, gộp đoạn thẳng trùng phương chồng nhau |
 
 ### 7.6. Đọc và truy vấn
 
 | Tool | Tham số chính | Ghi chú |
 | --- | --- | --- |
-| `list_entities` | `types[]?`, `layers[]?`, `window?{p1,p2,crossing}`, `limit?` | bộ lọc kết hợp; trả handle + tóm tắt từng entity |
+| `list_entities` | `types[]?`, `layers[]?`, `color?`, `blocks[]?`, `text_contains?`, `window?{p1,p2,crossing}`, `limit?` | bộ lọc kết hợp; trả handle + tóm tắt từng entity |
 | `get_entity` | `handle` | toàn bộ thuộc tính hình học |
 | `find_text` | `query`, `match_case?` | tìm text/mtext/attribute chứa chuỗi |
 | `measure_distance` | `p1`, `p2` |  |
@@ -216,7 +228,7 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `get_bounding_box` | `handles[]` |  |
 | `get_drawing_info` |  | đơn vị, extents, số entity, layer hiện hành, style hiện hành |
 | `count_entities` | cùng filter với `list_entities` | đếm nhanh không trả chi tiết |
-| `verify_drawing` | `handles[]?`, `expect?{layer: số}`, `gap?` (mm; mặc định dòng "Ngưỡng khe hở" của skill, không có thì 10), `auto_fix?` (mặc định true) | tự kiểm đối tượng của lượt: 14 mã lỗi (khe hở, nét thừa, polyline chưa đóng, dài 0, trùng, cung không chạm, layer 0, chữ đè, đối tượng lạc, thiếu / thừa theo `expect`; theo bảng của skill: layer ngoài chuẩn, thuộc tính gán riêng, chiều cao chữ, dim style); tự sửa lỗi an toàn trên đối tượng của lượt; mọi mã đều phải sửa; hook Stop bắt chạy trước khi báo xong (`docs/ke-hoach-tu-kiem.md`) |
+| `verify_drawing` | `handles[]?`, `expect?{layer: số}`, `gap?` (mm; mặc định dòng "Ngưỡng khe hở" của skill, không có thì 10), `auto_fix?` (mặc định true) | tự kiểm đối tượng của lượt: 16 mã lỗi (khe hở, nét thừa, polyline chưa đóng, dài 0, trùng, nét chồng một phần, cao độ Z khác 0, cung không chạm, layer 0, chữ đè, đối tượng lạc, thiếu / thừa theo `expect`; theo bảng của skill: layer ngoài chuẩn, thuộc tính gán riêng, chiều cao chữ, dim style); tự sửa lỗi an toàn trên đối tượng của lượt; mọi mã đều phải sửa; hook Stop bắt chạy trước khi báo xong (`docs/ke-hoach-tu-kiem.md`) |
 | `get_snap_points` | `handles[]` (≤ 50) | điểm end / mid / cen / ins của từng đối tượng và giao điểm giữa chúng |
 
 ### 7.7. View và tài liệu
@@ -228,7 +240,7 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `regen` |  |  |
 | `save_drawing` |  | chỉ gọi khi người dùng yêu cầu |
 | `purge_unused` |  | dọn block/layer/style thừa |
-| `undo_last_turn` |  | hoàn tác undo group của lượt gần nhất |
+| `undo_last_turn` | `turns?` (1–10) | hoàn tác N lượt chat gần nhất, mỗi lượt một U; từ chối nhiều lượt khi có sửa tay xen giữa |
 
 ### 7.8. Batch
 

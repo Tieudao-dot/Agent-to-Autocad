@@ -379,6 +379,38 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void PartlyOverlappingCollinearLinesAreReported()
+        {
+            var a = Line(0, 0, 2000, 0);
+            var b = Line(1500, 0, 4000, 0);
+            var i = Assert.Single(VerifyRules.Check(new List<VShape> { a, b }).Issues, x => x.Code == "OVERLAP");
+            Assert.Equal(2, i.Handles.Count);
+            Assert.Contains("overkill_entities", i.Hint);
+            // end to end is fine, exact copies are DUPLICATE (not also OVERLAP)
+            Assert.DoesNotContain(VerifyRules.Check(new List<VShape> { Line(0, 0, 2000, 0), Line(2000, 0, 4000, 0) }).Issues, x => x.Code == "OVERLAP");
+            Assert.DoesNotContain(VerifyRules.Check(new List<VShape> { Line(0, 0, 2000, 0), Line(0, 0, 2000, 0) }).Issues, x => x.Code == "OVERLAP");
+        }
+
+        [Fact]
+        public void OverlapAmongNeighboursOnlyIsNotTheTurns()
+        {
+            var r = VerifyRules.Check(new List<VShape> { Line(0, 0, 2000, 0, turn: false), Line(1500, 0, 4000, 0, turn: false), Line(0, 3000, 100, 3000) });
+            Assert.DoesNotContain(r.Issues, x => x.Code == "OVERLAP");
+        }
+
+        [Fact]
+        public void ObjectsOffZeroElevationAreReported()
+        {
+            var a = Line(0, 0, 1000, 0);
+            a.Z = 3000;
+            var b = Line(0, 500, 1000, 500);
+            var i = Assert.Single(VerifyRules.Check(new List<VShape> { a, b }).Issues);
+            Assert.Equal("NONZERO_Z", i.Code);
+            Assert.Equal(new[] { a.Handle }, i.Handles);
+            Assert.Contains("3000", i.Message);
+        }
+
+        [Fact]
         public void EveryCodeHasALabel()
         {
             foreach (var c in VerifyRules.Codes) Assert.NotEqual(c, VerifyRules.Label(c));
