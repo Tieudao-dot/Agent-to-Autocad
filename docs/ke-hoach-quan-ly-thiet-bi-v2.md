@@ -1,7 +1,7 @@
 # Kế hoạch: nâng cấp quản lý thiết bị (bản 2)
 
 Yêu cầu của chủ dự án, chuyển từ thread QnA ngày 29/11/2026 (kèm bổ sung cột "Kiểu thông báo" cùng ngày). Thread làm: **Bảo mật, khóa key & quản lý thiết bị**
-(nhánh `claude/device-management`, dựa trên `main` @77713d4). **Chưa code**: chờ chủ dự án duyệt kế hoạch này.
+(nhánh `claude/device-management`, dựa trên `main` @77713d4). **Đã duyệt** (29/11, nguyên 9 đề xuất) và **đã code** trên nhánh; cách dùng chính thức ở [`activation/README.md`](../activation/README.md#quản-lý-thiết-bị-bản-2-máy-chủ--plugin-099).
 
 ## 1. Tóm tắt cho chủ dự án
 
@@ -66,6 +66,7 @@ Câu trả lời `?action=status` của máy **Active** có thêm trường `not
 CCN1|<mã máy>|<yyyyMMddHHmmss>|base64url(JSON)|<chữ ký>
 JSON: { "v": 1,
         "mode":    "" | "none" | "notify" | "download",
+        "pin":     "0.9.9" | null,
         "update":  { "version": "0.9.9", "min": "0.9.8" } | null,
         "message": { "id": "<sha256 nội dung>", "text": "…" } | null }
 ```
@@ -83,6 +84,9 @@ JSON: { "v": 1,
 - Máy chủ chỉ gửi `update` khi bản máy đang chạy (cột Phiên bản, từ tham số `ver`) **khác** bản được chọn, hoặc
   **thấp hơn** phiên bản tối thiểu. Plugin bản cũ không biết `notice` thì bỏ qua, không lỗi.
 - Phiên bản tối thiểu: một ô trên trang **Tổng quan** (mặc định trống = tắt).
+- *(Thêm khi code)* `pin` = bản chọn ở "Cập nhật lên bản", gửi cả khi máy đã chạy đúng bản đó: máy được chủ plugin chọn
+  bản riêng thì **không** bị nhắc bản mới nhất (latest.json) chồng lên. Dưới bản tối thiểu: dùng bản chọn nếu đủ cao,
+  không thì bản mới nhất.
 
 **Cột "Kiểu thông báo" áp cho cả hai nguồn** (bản chọn ở "Cập nhật lên bản" và bản mới nhất từ latest.json):
 
