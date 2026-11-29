@@ -18,8 +18,10 @@ namespace ClaudeCAD.Plugin.Sidecar
     /// turns a right key into a signed licence ("activate") and answers which machines the owner allows
     /// ("status": signed CCS1 line, saved in status.txt). The installer does the same; the plugin checks again at
     /// every AutoCAD start so copying the bundle folder or installing from the .zip does not skip the key, and it
-    /// re-checks the owner's Active/Disabled decision at start and every ~6 hours — a machine that cannot reach
-    /// the service keeps running on its last signed status for at most LicenseLogic.StatusMaxAgeDays days.
+    /// re-checks the owner's Active/Disabled decision at start and every hour (v0.9.9; ~6 hours before) — a machine
+    /// that cannot reach the service keeps running on its last signed status for at most
+    /// LicenseLogic.StatusMaxAgeDays days. v0.9.9: an Active machine also gets the owner's signed notice (CCN1:
+    /// version to offer, "Kiểu thông báo", message), kept in notice.txt.
     /// </summary>
     public static class Activation
     {
@@ -309,6 +311,94 @@ namespace ClaudeCAD.Plugin.Sidecar
             catch (Exception ex) { Logger.Warn("skills pushed handler: " + ex.Message); }
         }
 
+        // ------------------------------------------------------------------ v0.9.9: owner notices per machine
+
+        /// <summary>Raised (on a worker thread) after every status check that brought a valid notice.</summary>
+        public static event Action<NoticeCheck> NoticeReceived;
+
+        private static string NoticeFile => Path.Combine(Root, "notice.txt");
+        private static readonly object NoticeLock = new object();
+        private static bool _noticeLoaded;
+        private static NoticeCheck _notice;
+        private static string _noticeLine = "";
+        private static List<string> _shownMessages = new List<string>();
+
+        /// <summary>
+        /// The owner's last notice for this machine (notice.txt, signature checked again at every start, so a machine
+        /// without network keeps the "Kiểu thông báo" the owner chose), or null when there is none.
+        /// </summary>
+        public static NoticeCheck Notice
+        {
+            get { lock (NoticeLock) { LoadNotice(); return _notice; } }
+        }
+
+        private static void LoadNotice()
+        {
+            if (_noticeLoaded) return;
+            _noticeLoaded = true;
+            try
+            {
+                var (line, shown) = NoticeLogic.ParseState(File.Exists(NoticeFile) ? File.ReadAllText(NoticeFile, Encoding.UTF8) : "");
+                _shownMessages = shown;
+                if (line.Length == 0) return;
+                var c = NoticeLogic.Verify(line, MachineCode, "");
+                if (c.Ok) { _notice = c; _noticeLine = line; }
+                else Logger.Warn("notice.txt refused: " + c.Reason);
+            }
+            catch (Exception ex) { Logger.Warn("notice.txt unreadable: " + ex.Message); }
+        }
+
+        private static void SaveNoticeState()
+        {
+            try
+            {
+                Directory.CreateDirectory(Root);
+                File.WriteAllText(NoticeFile, NoticeLogic.FormatState(_noticeLine, _shownMessages), new UTF8Encoding(false));
+            }
+            catch (Exception ex) { Logger.Warn("notice.txt unsaved: " + ex.Message); }
+        }
+
+        /// <summary>A CCN1 line from the owner: kept only when signed for this machine and not older than the kept one.</summary>
+        private static void ApplyNotice(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            NoticeCheck c;
+            lock (NoticeLock)
+            {
+                LoadNotice();
+                c = NoticeLogic.Verify(line, MachineCode, _notice?.Issued ?? "");
+                if (!c.Ok) { Logger.Warn("notice refused: " + c.Reason); return; }
+                line = line.Trim();
+                if (_notice != null && c.Issued == _notice.Issued && line != _noticeLine)
+                { Logger.Warn("notice refused: same time as the kept one, other content"); return; }
+                if (line != _noticeLine)
+                {
+                    _notice = c;
+                    _noticeLine = line;
+                    SaveNoticeState();
+                }
+            }
+            try { NoticeReceived?.Invoke(c); }
+            catch (Exception ex) { Logger.Warn("notice handler: " + ex.Message); }
+        }
+
+        /// <summary>True once the owner's message with this id was shown on this machine (Windows user).</summary>
+        public static bool MessageShown(string id)
+        {
+            lock (NoticeLock) { LoadNotice(); return _shownMessages.Contains(id); }
+        }
+
+        public static void MarkMessageShown(string id)
+        {
+            lock (NoticeLock)
+            {
+                LoadNotice();
+                if (string.IsNullOrEmpty(id) || _shownMessages.Contains(id)) return;
+                _shownMessages.Add(id);
+                SaveNoticeState();
+            }
+        }
+
         /// <summary>Writes a verified CCS1 line to status.txt and refreshes the cached status.</summary>
         private static void SaveStatus(string line, StatusCheck verified)
         {
@@ -331,6 +421,7 @@ namespace ClaudeCAD.Plugin.Sidecar
                 new KeyValuePair<string, string>("action", "status"),
                 new KeyValuePair<string, string>("machine", MachineCode),
                 new KeyValuePair<string, string>("ver", UpdateService.CurrentVersion?.ToString(3) ?? ""),
+                new KeyValuePair<string, string>("nt", "1"), // v0.9.9: the owner's notice (version to offer, message)
             }.Concat(Skills == null ? new KeyValuePair<string, string>[0]
                 : new[] { new KeyValuePair<string, string>("sk", PackState().digest) })); // v0.9.6: skills per machine
             try
@@ -357,7 +448,11 @@ namespace ClaudeCAD.Plugin.Sidecar
                         }
                     }
                     Logger.Info("device status: " + st.Status + " (" + MachineCode + ")");
-                    if (st.Status == "active") ApplySkillPack(SkillPackLogic.FromResponse(body));
+                    if (st.Status == "active")
+                    {
+                        ApplyNotice(NoticeLogic.FromResponse(body));
+                        ApplySkillPack(SkillPackLogic.FromResponse(body));
+                    }
                     if (st.Status == "disabled") return (true, BlockedMessage);
                     if (st.Status == "active") return (true, IsActivated
                         ? "Máy này đang được chủ plugin cho phép dùng."

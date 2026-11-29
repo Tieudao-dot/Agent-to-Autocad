@@ -706,7 +706,9 @@ function noticeFor(sh, row, machine, ver) {
   var update = null;
   if (target && target !== cur) update = { version: target };
   if (info.min && cur && cmpVersion(cur, info.min) < 0) {
-    if (!update) update = { version: info.latest && cmpVersion(info.latest, info.min) >= 0 ? info.latest : info.min };
+    // below the minimum: the chosen version if it is high enough, else the newest release (or the minimum itself)
+    if (!update || cmpVersion(update.version, info.min) < 0)
+      update = { version: info.latest && cmpVersion(info.latest, info.min) >= 0 ? info.latest : info.min };
     update.min = info.min;
   }
   if (update) noteOnce(machine, 'upd', update.version + (update.min ? '/' + update.min : ''), function () {
@@ -719,7 +721,9 @@ function noticeFor(sh, row, machine, ver) {
     sh.getRange(row, c.messageSent).setValue(nowText());
     logEvent(machine, 'Đã gửi thông báo', text);
   });
-  return { v: 1, mode: mode, update: update, message: message };
+  // pin: the version chosen for this machine, also once it runs it — the plugin then does not offer the newest
+  // release (latest.json) on top of the owner's choice
+  return { v: 1, mode: mode, pin: target || null, update: update, message: message };
 }
 
 /** Runs fn the first time <value> is seen for this machine and kind (script properties). */

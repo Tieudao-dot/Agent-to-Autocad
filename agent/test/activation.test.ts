@@ -854,7 +854,7 @@ describe('device management 2 (Apps Script, docs/ke-hoach-quan-ly-thiet-bi-v2.md
     let n = notice(r.notice);
     assert.equal(n.machine, machine);
     assert.match(n.issued, /^\d{14}$/);
-    assert.deepEqual(n.body, { v: 1, mode: '', update: null, message: null });
+    assert.deepEqual(n.body, { v: 1, mode: '', pin: null, update: null, message: null });
     const row = s.row(machine)!;
     row[col(s, 'Kiểu thông báo')] = 'Báo + nút Tải về';
     row[col(s, 'Cập nhật lên bản')] = 'v0.9.8';
@@ -863,6 +863,7 @@ describe('device management 2 (Apps Script, docs/ke-hoach-quan-ly-thiet-bi-v2.md
     n = notice(r.notice);
     assert.equal(n.body.mode, 'download');
     assert.deepEqual(n.body.update, { version: '0.9.8' });
+    assert.equal(n.body.pin, '0.9.8');
     assert.equal(n.body.message.text, 'Chiều nay 17h bảo trì máy chủ.\nLưu bản vẽ trước nhé.');
     assert.match(n.body.message.id, /^[A-Za-z0-9_-]{43}$/);
     assert.ok(String(row[col(s, 'Thông báo đã gửi lúc')]).length > 0);
@@ -874,6 +875,7 @@ describe('device management 2 (Apps Script, docs/ke-hoach-quan-ly-thiet-bi-v2.md
     // already on the chosen version: no update
     n = notice(s.get({ action: 'status', machine, ver: '0.9.8', nt: '1' }).notice);
     assert.equal(n.body.update, null);
+    assert.equal(n.body.pin, '0.9.8', 'still pinned once it runs the chosen version');
     for (const [cell, mode] of [['Không báo', 'none'], ['Chỉ báo', 'notify'], ['  chỉ  BÁO ', 'notify'], ['gì đó', '']]) {
       row[col(s, 'Kiểu thông báo')] = cell;
       assert.equal(notice(s.get({ action: 'status', machine, nt: '1' }).notice).body.mode, mode);
@@ -893,6 +895,16 @@ describe('device management 2 (Apps Script, docs/ke-hoach-quan-ly-thiet-bi-v2.md
     assert.deepEqual(n.body.update, { version: '0.9.8', min: '0.9.8' });
     n = notice(s.get({ action: 'status', machine, ver: '0.9.10', nt: '1' }).notice);
     assert.equal(n.body.update, null, '0.9.10 is above 0.9.8 (numbers, not text)');
+    // chosen version below the minimum: the minimum wins; chosen version high enough: it is kept
+    s.row(machine)![col(s, 'Cập nhật lên bản')] = '0.9.7';
+    n = notice(s.get({ action: 'status', machine, ver: '0.9.6', nt: '1' }).notice);
+    assert.deepEqual(n.body.update, { version: '0.9.8', min: '0.9.8' });
+    s.sheets.get('Tổng quan')!.rows[2][1] = '0.9.7';
+    s.cache.delete('vinfo');
+    s.row(machine)![col(s, 'Cập nhật lên bản')] = '0.9.7';
+    n = notice(s.get({ action: 'status', machine, ver: '0.9.6', nt: '1' }).notice);
+    assert.deepEqual(n.body.update, { version: '0.9.7', min: '0.9.7' });
+    s.row(machine)![col(s, 'Cập nhật lên bản')] = '';
     s.row(machine)![col(s, 'Thông báo')] = 'x'.repeat(800);
     n = notice(s.get({ action: 'status', machine, nt: '1' }).notice);
     assert.equal(n.body.message.text.length, 500);

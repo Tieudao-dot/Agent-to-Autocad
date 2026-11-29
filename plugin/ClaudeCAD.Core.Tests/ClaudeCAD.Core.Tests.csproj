@@ -23,6 +23,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\SkillStore.cs" Link="Core\SkillStore.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\SampleSkills.cs" Link="Core\SampleSkills.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\SkillPack.cs" Link="Core\SkillPack.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\Notice.cs" Link="Core\Notice.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\DocxToMarkdown.cs" Link="Core\DocxToMarkdown.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\MarkdownToDocx.cs" Link="Core\MarkdownToDocx.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\SkillEdit.cs" Link="Core\SkillEdit.cs" />
