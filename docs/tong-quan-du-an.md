@@ -44,7 +44,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | 9 | **Hướng dẫn sử dụng:** rà lại theo giao diện thật | Sau khi thử thật |
 | 10 | **Skill nhận .docx và Google Docs** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
 | 11 | **Sửa skill: chọn cách mở** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
-| 12 | **Quản lý thiết bị bản 2** (kế hoạch `docs/ke-hoach-quan-ly-thiet-bi-v2.md`, cậu duyệt 9 đề xuất): máy chủ có thêm cột, trang Phiên bản / Tổng quan / Nhật ký, tô màu, email thứ Hai, báo gỡ cài đặt, thông báo ký CCN1; plugin có thẻ "Có phiên bản X" (Tải về / Để sau), tin nhắn chủ plugin hiện 1 lần, kiểm tra trạng thái mỗi giờ | Thread bảo mật, `claude/device-management` @a50617e, CI xanh run 46285667392 (lõi 287, trợ lý 208). **Chờ cậu:** (1) cập nhật máy chủ Google theo hướng dẫn thread bảo mật; (2) quyết gộp vào 0.9.9 |
+| 12 | **Quản lý thiết bị bản 2** (kế hoạch `docs/ke-hoach-quan-ly-thiet-bi-v2.md`, cậu duyệt 9 đề xuất): máy chủ có thêm cột, trang Phiên bản / Tổng quan / Nhật ký, tô màu, email thứ Hai, báo gỡ cài đặt, thông báo ký CCN1; plugin có thẻ "Có phiên bản X" (Tải về / Để sau), tin nhắn chủ plugin hiện 1 lần, kiểm tra trạng thái mỗi giờ | Thread bảo mật, `claude/device-management` @a50617e, CI xanh run 46285667392 (lõi 287, trợ lý 208). **Chờ cậu:** (1) cập nhật máy chủ Google theo hướng dẫn thread bảo mật; (2) gộp vào 0.9.9: cậu chọn **để sau** (29/11) |
 
 ## 3. Chi phí khi dùng
 
@@ -154,7 +154,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
-| 29/11 | Thread bảo mật xong "Quản lý thiết bị bản 2" (`claude/device-management` @a50617e, CI xanh run 46285667392). Chờ cậu cập nhật máy chủ Google và quyết gộp vào 0.9.9 |
+| 29/11 | Thread bảo mật xong "Quản lý thiết bị bản 2" (`claude/device-management` @a50617e, CI xanh run 46285667392). Cậu chọn để sau, chưa gộp vào 0.9.9 |
 | 25/11 | Xong 2 cải thiện phát hành (PR #10, `main` @77713d4, CI xanh run 45564468349, không phát hành bản mới): CI tự nối "Điểm mới" vào mô tả Release (`bundle/release-highlights.mjs`, trợ lý 198 test); nhánh phát hành đổi thành `claude/release`, nhánh cũ giữ |
 | 25/11 | Rà cải thiện. Cậu chọn: CI tự đưa "Điểm mới" lên trang Release + đổi tên nhánh phát hành (giao thread gộp nhánh). Để sau: kênh thử beta theo máy, tách `ChatControl.cs`, `/compact` các thread dài |
 | 25/11 | **Phát hành v0.9.8** (PR #9, `main` @0f728f9, run 45556187621): skill từ .docx, skill từ Google Docs qua Sheet, sửa skill chọn cách mở, nút ⌄ xem skill. Tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.8/ClaudeCAD-Setup.exe (SHA-256 1E294C87…ADE6CCA0). Chưa thử trên AutoCAD thật. Báo cáo: [`tong-quan-plugin-0.9.8.md`](tong-quan-plugin-0.9.8.md) |
