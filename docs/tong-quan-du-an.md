@@ -45,6 +45,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | 10 | **Skill nhận .docx và Google Docs** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
 | 11 | **Sửa skill: chọn cách mở** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
 | 12 | **Quản lý thiết bị bản 2** (kế hoạch `docs/ke-hoach-quan-ly-thiet-bi-v2.md`, cậu duyệt 9 đề xuất): máy chủ có thêm cột, trang Phiên bản / Tổng quan / Nhật ký, tô màu, email thứ Hai, báo gỡ cài đặt, thông báo ký CCN1; plugin có thẻ "Có phiên bản X" (Tải về / Để sau), tin nhắn chủ plugin hiện 1 lần, kiểm tra trạng thái mỗi giờ | Thread bảo mật, `claude/device-management` @a50617e, CI xanh run 46285667392 (lõi 287, trợ lý 208). **Chờ cậu:** (1) cập nhật máy chủ Google theo hướng dẫn thread bảo mật; (2) gộp vào 0.9.9: cậu chọn **để sau** (29/11) |
+| 13 | **Nâng cấp tool vẽ 2D** (yêu cầu qua QnA 29/11, không làm 3D): 10 mục, gồm lệnh sửa còn thiếu (stretch, break, lengthen, align, matchprop, draw order, overkill), hatch bằng điểm trong vùng kín, tường đôi nét + lưới trục, chọn đối tượng mạnh hơn, undo từng bước, ghi chú thêm, divide/measure, group/region, nhập Excel/CSV/ảnh/DWG, verify kiểm thêm | Thread tự kiểm. Bước 1: trình kế hoạch + chi phí token để cậu duyệt rồi mới code |
 
 ## 3. Chi phí khi dùng
 
@@ -154,6 +155,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 29/11 | Cậu yêu cầu (qua QnA) 10 nâng cấp tool vẽ 2D, không làm 3D. Giao thread tự kiểm, trình kế hoạch trước khi code |
 | 29/11 | Thread bảo mật xong "Quản lý thiết bị bản 2" (`claude/device-management` @a50617e, CI xanh run 46285667392). Cậu chọn để sau, chưa gộp vào 0.9.9 |
 | 25/11 | Xong 2 cải thiện phát hành (PR #10, `main` @77713d4, CI xanh run 45564468349, không phát hành bản mới): CI tự nối "Điểm mới" vào mô tả Release (`bundle/release-highlights.mjs`, trợ lý 198 test); nhánh phát hành đổi thành `claude/release`, nhánh cũ giữ |
 | 25/11 | Rà cải thiện. Cậu chọn: CI tự đưa "Điểm mới" lên trang Release + đổi tên nhánh phát hành (giao thread gộp nhánh). Để sau: kênh thử beta theo máy, tách `ChatControl.cs`, `/compact` các thread dài |
