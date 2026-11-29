@@ -32,7 +32,15 @@ interface Mail { to: string; subject: string; body: string }
 /** One sheet of a fake spreadsheet: a 2D array with the few Range methods the script uses. */
 class FakeSheet {
   rows: unknown[][] = [];
+  formulas = new Map<string, string>();
+  cfRules: unknown[] = [];
+  constructor(public name = '') {}
+  getName() { return this.name; }
   getLastRow() { return this.rows.length; }
+  getLastColumn() { return this.rows.reduce((n, r) => Math.max(n, r.length), 0); }
+  deleteRows(at: number, n: number) { this.rows.splice(at - 1, n); }
+  getConditionalFormatRules() { return [...this.cfRules]; }
+  setConditionalFormatRules(r: unknown[]) { this.cfRules = [...r]; }
   appendRow(r: unknown[]) { this.rows.push([...r]); }
   setFrozenRows(_n: number) {}
   private cell(r: number, c: number): unknown[] {
@@ -58,9 +66,16 @@ class FakeSheet {
       setNumberFormat() { return range; },
       setWrap() { return range; },
       setDataValidation() { return range; }, // the dropdown is cosmetic; rowStatus() tolerates any text
+      setFormula(f: string) { sheet.formulas.set(`${row},${col}`, f); sheet.cell(row, col)[col - 1] = f; return range; },
+      setBackground() { return range; },
     };
     return range;
   }
+}
+
+/** The GitHub releases Atom feed (the part the service reads). */
+function releasesFeed(versions: string[]): string {
+  return '<feed>' + versions.map(v => `<entry><link rel="alternate" type="text/html" href="https://github.com/Tieudao-dot/Agent-to-Autocad/releases/tag/v${v}"/><title>v${v}</title></entry>`).join('') + '</feed>';
 }
 
 function loadService(opts: { noSecrets?: boolean } = {}) {
@@ -81,10 +96,12 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
   const fetches: string[] = [];
   const props = new Map<string, string>();
   const hooks: { onLock?: () => void } = {};
+  const triggers: string[] = [];
+  const feed = { code: 200, text: releasesFeed(['0.9.8', '0.9.7', '0.9.6']), reads: 0 };
   const sheets = new Map<string, FakeSheet>();
   const spreadsheet = {
     getSheetByName: (n: string) => sheets.get(n) ?? null,
-    insertSheet: (n: string) => { const s = new FakeSheet(); sheets.set(n, s); return s; },
+    insertSheet: (n: string) => { const s = new FakeSheet(n); sheets.set(n, s); return s; },
   };
   const sandbox: Record<string, unknown> = {
     Utilities: {
@@ -118,12 +135,20 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
       }),
     },
     console: { log: () => {} },
-    CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string, t?: number) => { ttls.set(k, t ?? 600); return cache.set(k, v); } }) },
+    CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string, t?: number) => { ttls.set(k, t ?? 600); return cache.set(k, v); }, remove: (k: string) => cache.delete(k) }) },
     SpreadsheetApp: {
       getActive: () => spreadsheet,
       getActiveSpreadsheet: () => spreadsheet,
       newDataValidation: () => {
-        const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) };
+        const b = { requireValueInList: () => b, requireValueInRange: () => b, setAllowInvalid: () => b, build: () => ({}) };
+        return b;
+      },
+      newConditionalFormatRule: () => {
+        let formula = '';
+        const b = {
+          whenFormulaSatisfied: (f: string) => { formula = f; return b; }, setBackground: () => b, setRanges: () => b,
+          build: () => ({ formula, getBooleanCondition: () => ({ getCriteriaValues: () => [formula] }) }),
+        };
         return b;
       },
     },
@@ -141,9 +166,19 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
         return { getMimeType: () => d.mime ?? 'application/vnd.google-apps.document', getLastUpdated: () => d.updated };
       },
     },
-    ScriptApp: { getOAuthToken: () => 'test-token' },
+    ScriptApp: {
+      getOAuthToken: () => 'test-token',
+      WeekDay: { MONDAY: 'MONDAY' },
+      newTrigger: (fn: string) => {
+        const b = { timeBased: () => b, onWeekDay: () => b, atHour: () => b, inTimezone: () => b, create: () => { triggers.push(fn); return {}; } };
+        return b;
+      },
+      getProjectTriggers: () => triggers.map(fn => ({ getHandlerFunction: () => fn, fn })),
+      deleteTrigger: (t: { fn: string }) => { triggers.splice(triggers.indexOf(t.fn), 1); },
+    },
     UrlFetchApp: {
       fetch: (url: string, o: { headers?: Record<string, string> }) => {
+        if (url.endsWith('/releases.atom')) { feed.reads++; return { getResponseCode: () => feed.code, getContentText: () => feed.text }; }
         fetches.push(url);
         const m = /files\/([^/]+)\/export\?mimeType=text%2Fmarkdown$/.exec(url);
         const d = m ? docs.get(decodeURIComponent(m[1])) : undefined;
@@ -159,7 +194,7 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
     JSON.parse(((sandbox.doGet as (e: unknown) => { content: string })({ parameter: params })).content);
   const sheet = () => sheets.get('Thiết bị');
   const row = (machine: string) => sheet()?.rows.find(r => r[0] === machine);
-  return { get, mails, cache, props, hooks, publicKey, sandbox, quota, sheet, row, sheets, docs, fetches, ttls };
+  return { get, mails, cache, props, hooks, publicKey, sandbox, quota, sheet, row, sheets, docs, fetches, ttls, triggers, feed };
 }
 
 const verify = (license: string, key: crypto.KeyObject) => {
@@ -709,7 +744,8 @@ describe('Apps Script permissions (appsscript.json, security review 25/11)', () 
       DriveApp: 'https://www.googleapis.com/auth/drive.readonly',
       UrlFetchApp: 'https://www.googleapis.com/auth/script.external_request',
       // no scope of their own
-      Utilities: null, CacheService: null, LockService: null, PropertiesService: null, ContentService: null, ScriptApp: null, Logger: null, MimeType: null,
+      Utilities: null, CacheService: null, LockService: null, PropertiesService: null, ContentService: null, Logger: null, MimeType: null,
+      ScriptApp: 'https://www.googleapis.com/auth/script.scriptapp', // weekly email trigger (batEmailHangTuan)
     };
     const used = new Set(code.match(/\b[A-Z][A-Za-z]+(?:App|Service)\b/g) ?? []);
     for (const svc of used) assert.ok(svc in needs, `Code.gs uses ${svc}: add its scope to appsscript.json and to this test`);
@@ -731,5 +767,222 @@ describe('Apps Script permissions (appsscript.json, security review 25/11)', () 
     s.docs.set(old, { md: '---\nname: a\ndescription: x\n---\n', updated: new Date(Date.now() - 3_600_000) });
     (s.sandbox.docsContent as (i: string) => unknown)(old);
     assert.equal(s.ttls.get([...s.ttls.keys()].find(k => k.startsWith('doc:' + old))!), 21600);
+  });
+});
+
+describe('device management 2 (Apps Script, docs/ke-hoach-quan-ly-thiet-bi-v2.md)', () => {
+  const machine = 'CC-1A2B-3C4D-5E6F';
+  const notice = (line: string) => {
+    const p = line.split('|');
+    assert.equal(p.length, 5);
+    assert.equal(p[0], 'CCN1');
+    return { machine: p[1], issued: p[2], body: JSON.parse(Buffer.from(p[3], 'base64url').toString('utf8')) };
+  };
+  const col = (s: ReturnType<typeof loadService>, header: string) => (s.sheet()!.rows[0] as string[]).indexOf(header);
+  const active = (s: ReturnType<typeof loadService>, m = machine) => {
+    s.get({ action: 'request', machine: m, device: 'PC', user: 'u' });
+    s.row(m)![col(s, 'Trạng thái')] = 'Active';
+  };
+
+  it('an older 9-column sheet gets the new columns, dates, colours, versions, overview and log', () => {
+    const s = loadService();
+    const old = new FakeSheet('Thiết bị');
+    old.rows = [
+      ['Mã máy', 'Thiết bị', 'User Windows', 'Ngày xin', 'Ngày kích hoạt', 'Trạng thái', 'Lần cuối dùng', 'Phiên bản', 'Ghi chú'],
+      [machine, 'PC', 'u', '01/11/2026 08:00', '', 'Active', '02/11/2026 09:30', '0.9.7', 'khách A'],
+    ];
+    s.sheets.set('Thiết bị', old);
+    s.feed.text = releasesFeed(['0.9.8', '0.9.7']);
+    (s.sandbox.caiDat as () => void)();
+    assert.deepEqual(old.rows[0].slice(9), ['Cập nhật lên bản', 'Kiểu thông báo', 'Thông báo', 'Thông báo đã gửi lúc', 'Đã gỡ lúc']);
+    assert.equal(old.rows[1][8], 'khách A', 'data kept');
+    const seen = old.rows[1][6] as Date;
+    assert.equal(typeof seen.getTime, 'function', 'Lần cuối dùng is a real date now');
+    assert.equal(seen.getDate(), 2);
+    assert.equal(old.cfRules.length, 2);
+    (s.sandbox.caiDat as () => void)(); // idempotent
+    assert.equal(old.cfRules.length, 2);
+    assert.equal(old.rows[0].length, 14);
+    const vs = s.sheets.get('Phiên bản')!;
+    assert.deepEqual(vs.rows.slice(1).map(r => r[0]), ['0.9.8', '0.9.7']);
+    const ov = s.sheets.get('Tổng quan')!;
+    assert.equal(ov.rows[3][1], '0.9.8', 'newest release in B4');
+    assert.match(String(ov.rows[6][1]), /^=COUNTIF\('Thiết bị'!F2:F,"Chờ duyệt"\)$/);
+    assert.ok([...ov.formulas.values()].some(f => f.includes("'Thiết bị'!G2:G<TODAY()-7")));
+    assert.equal(s.sheets.get('Nhật ký')!.rows[0][2], 'Sự kiện');
+  });
+
+  it('columns are found by their header: moved columns still work, a renamed Trạng thái is an error mailed once', () => {
+    const s = loadService();
+    active(s);
+    const sh = s.sheet()!;
+    // the owner moves "Trạng thái" to the end (and "Mã máy" second)
+    sh.rows = sh.rows.map(r => { const x = [...r]; const st = x.splice(5, 1)[0]; x.push(st); const m = x.shift(); x.splice(1, 0, m); return x; });
+    s.cache.clear();
+    const r = s.get({ action: 'status', machine });
+    assert.match(r.status, /\|active\|/);
+    // the owner renames the header: no guess, an error (plugins keep their last status for up to 7 days)
+    sh.rows[0][sh.rows[0].indexOf('Trạng thái')] = 'Tình trạng';
+    const before = s.mails.length;
+    const bad = s.get({ action: 'status', machine });
+    assert.equal(bad.ok, false);
+    assert.match(bad.error, /Trạng thái/);
+    s.get({ action: 'status', machine });
+    assert.equal(s.mails.length, before + 1, 'one alert, not one per request');
+    assert.match(s.mails.at(-1)!.subject, /mất cột tiêu đề/);
+  });
+
+  it('a device sheet renamed after it existed is an error, never a new empty sheet that would lock everyone', () => {
+    const s = loadService();
+    active(s);
+    s.sheets.set('Thiết bị (cũ)', s.sheets.get('Thiết bị')!);
+    s.sheets.delete('Thiết bị');
+    const r = s.get({ action: 'status', machine });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /Không thấy trang "Thiết bị"/);
+    assert.equal(s.sheets.get('Thiết bị'), undefined);
+    assert.match(s.mails.at(-1)!.subject, /mất trang Thiết bị/);
+  });
+
+  it('nt=1 gets a signed notice: mode, the version chosen for the machine, the owner message once', () => {
+    const s = loadService();
+    (s.sandbox.caiDat as () => void)();
+    active(s);
+    assert.equal(s.get({ action: 'status', machine, ver: '0.9.7' }).notice, undefined, 'older plugins (no nt) get nothing new');
+    let r = s.get({ action: 'status', machine, ver: '0.9.7', nt: '1' });
+    assert.ok(verify(r.notice, s.publicKey));
+    let n = notice(r.notice);
+    assert.equal(n.machine, machine);
+    assert.match(n.issued, /^\d{14}$/);
+    assert.deepEqual(n.body, { v: 1, mode: '', update: null, message: null });
+    const row = s.row(machine)!;
+    row[col(s, 'Kiểu thông báo')] = 'Báo + nút Tải về';
+    row[col(s, 'Cập nhật lên bản')] = 'v0.9.8';
+    row[col(s, 'Thông báo')] = 'Chiều nay 17h bảo trì máy chủ.\nLưu bản vẽ trước nhé.';
+    r = s.get({ action: 'status', machine, ver: '0.9.7', nt: '1' });
+    n = notice(r.notice);
+    assert.equal(n.body.mode, 'download');
+    assert.deepEqual(n.body.update, { version: '0.9.8' });
+    assert.equal(n.body.message.text, 'Chiều nay 17h bảo trì máy chủ.\nLưu bản vẽ trước nhé.');
+    assert.match(n.body.message.id, /^[A-Za-z0-9_-]{43}$/);
+    assert.ok(String(row[col(s, 'Thông báo đã gửi lúc')]).length > 0);
+    const log = s.sheets.get('Nhật ký')!.rows.map(x => x[2]);
+    assert.ok(log.includes('Đã gửi thông báo') && log.includes('Báo phiên bản'));
+    // sent again (the plugin shows it once), logged once
+    s.get({ action: 'status', machine, ver: '0.9.7', nt: '1' });
+    assert.equal(s.sheets.get('Nhật ký')!.rows.filter(x => x[2] === 'Đã gửi thông báo').length, 1);
+    // already on the chosen version: no update
+    n = notice(s.get({ action: 'status', machine, ver: '0.9.8', nt: '1' }).notice);
+    assert.equal(n.body.update, null);
+    for (const [cell, mode] of [['Không báo', 'none'], ['Chỉ báo', 'notify'], ['  chỉ  BÁO ', 'notify'], ['gì đó', '']]) {
+      row[col(s, 'Kiểu thông báo')] = cell;
+      assert.equal(notice(s.get({ action: 'status', machine, nt: '1' }).notice).body.mode, mode);
+    }
+    // a pending / disabled machine gets no notice
+    row[col(s, 'Trạng thái')] = 'Disabled';
+    assert.equal(s.get({ action: 'status', machine, nt: '1' }).notice, undefined);
+  });
+
+  it('below the minimum version of Tổng quan: update to the newest release, marked min; message capped at 500', () => {
+    const s = loadService();
+    (s.sandbox.caiDat as () => void)();
+    active(s);
+    s.sheets.get('Tổng quan')!.rows[2][1] = '0.9.8'; // B3: the owner's minimum
+    s.cache.delete('vinfo');
+    let n = notice(s.get({ action: 'status', machine, ver: '0.9.6', nt: '1' }).notice);
+    assert.deepEqual(n.body.update, { version: '0.9.8', min: '0.9.8' });
+    n = notice(s.get({ action: 'status', machine, ver: '0.9.10', nt: '1' }).notice);
+    assert.equal(n.body.update, null, '0.9.10 is above 0.9.8 (numbers, not text)');
+    s.row(machine)![col(s, 'Thông báo')] = 'x'.repeat(800);
+    n = notice(s.get({ action: 'status', machine, nt: '1' }).notice);
+    assert.equal(n.body.message.text.length, 500);
+  });
+
+  it('the version list merges GitHub releases with versions typed by the owner, newest first', () => {
+    const s = loadService();
+    (s.sandbox.caiDat as () => void)();
+    const vs = s.sheets.get('Phiên bản')!;
+    vs.rows.push(['0.9.5'], ['bản lạ']);
+    s.feed.text = releasesFeed(['0.9.10', '0.9.9']);
+    (s.sandbox.refreshVersions as (f: boolean) => void)(true);
+    assert.deepEqual(vs.rows.slice(1, 7).map(r => r[0]), ['0.9.10', '0.9.9', '0.9.8', '0.9.7', '0.9.6', '0.9.5']);
+    assert.equal(s.sheets.get('Tổng quan')!.rows[3][1], '0.9.10');
+    // GitHub unreachable: the list stays, nothing breaks; read at most every 6 hours otherwise
+    s.feed.code = 503;
+    (s.sandbox.refreshVersions as (f: boolean) => void)(true);
+    assert.equal(vs.rows[1][0], '0.9.10');
+    const reads = s.feed.reads;
+    (s.sandbox.refreshVersions as (f: boolean) => void)(false);
+    assert.equal(s.feed.reads, reads);
+  });
+
+  it('an uninstall is noted in "Đã gỡ lúc" only and cleared when the machine runs again', () => {
+    const s = loadService();
+    assert.deepEqual(s.get({ action: 'uninstall', machine, ver: '0.9.9' }), { ok: true, noted: false });
+    active(s);
+    s.get({ action: 'status', machine, ver: '0.9.9' });
+    assert.deepEqual(s.get({ action: 'uninstall', machine, ver: '0.9.9' }), { ok: true, noted: true });
+    const row = s.row(machine)!;
+    assert.match(String(row[col(s, 'Đã gỡ lúc')]), /\(0\.9\.9\)$/);
+    assert.equal(row[col(s, 'Trạng thái')], 'Active', 'a note only');
+    assert.deepEqual(s.get({ action: 'uninstall', machine }), { ok: true, noted: false }, 'once per 30 minutes');
+    s.get({ action: 'status', machine, ver: '0.9.9' }); // reinstalled
+    assert.equal(row[col(s, 'Đã gỡ lúc')], '');
+    assert.ok(s.sheets.get('Nhật ký')!.rows.some(x => x[2] === 'Đã gỡ cài đặt'));
+  });
+
+  it('onEdit logs the owner changing Trạng thái / Cập nhật lên bản / Kiểu thông báo / Thông báo, old → new', () => {
+    const s = loadService();
+    active(s);
+    const sh = s.sheet()!;
+    const at = (header: string) => col(s, header) + 1;
+    const edit = (c: number, oldValue: unknown, value: unknown, rows = 1, cols = 1, sheet = sh) => (s.sandbox.onEdit as (e: unknown) => void)({
+      oldValue, value,
+      range: { getSheet: () => sheet, getRow: () => 2, getColumn: () => c, getNumRows: () => rows, getNumColumns: () => cols, getA1Notation: () => 'F2:G3' },
+    });
+    edit(at('Trạng thái'), 'Active', 'Disabled');
+    edit(at('Thông báo'), undefined, 'Xin chào');
+    edit(at('Ghi chú'), '', 'không ghi'); // not watched
+    edit(at('Trạng thái'), undefined, undefined, 2, 2);
+    edit(at('Trạng thái'), 'a', 'b', 1, 1, s.sheets.get('Nhật ký')!); // another sheet
+    const log = s.sheets.get('Nhật ký')!.rows.slice(1).filter(x => String(x[2]).startsWith('Sửa'));
+    assert.deepEqual(log.map(x => [x[1], x[2], x[3]]), [
+      [machine, 'Sửa Trạng thái', 'Active → Disabled'],
+      [machine, 'Sửa Thông báo', '(trống) → Xin chào'],
+      ['', 'Sửa nhiều ô', 'trang Thiết bị, F2:G3'],
+    ]);
+  });
+
+  it('the log keeps the newest 5 000 rows', () => {
+    const s = loadService();
+    (s.sandbox.caiDat as () => void)();
+    const lg = s.sheets.get('Nhật ký')!;
+    for (let i = 0; i < 5200; i++) lg.rows.push([new Date(), '', 'x', String(i)]);
+    (s.sandbox.logEvent as (m: string, e: string, d: string) => void)('', 'mới', 'cuối');
+    assert.equal(lg.rows.length, 5001);
+    assert.equal(lg.rows.at(-1)![3], 'cuối');
+  });
+
+  it('weekly email: one trigger however often it is turned on, and a summary of what needs a look', () => {
+    const s = loadService();
+    (s.sandbox.batEmailHangTuan as () => void)();
+    (s.sandbox.batEmailHangTuan as () => void)();
+    assert.deepEqual(s.triggers, ['guiEmailHangTuan']);
+    (s.sandbox.tatEmailHangTuan as () => void)();
+    assert.deepEqual(s.triggers, []);
+    (s.sandbox.caiDat as () => void)();
+    active(s);
+    active(s, 'CC-0000-0000-0001');
+    const old = s.row('CC-0000-0000-0001')!;
+    old[col(s, 'Lần cuối dùng')] = new Date(Date.now() - 40 * 86400000);
+    old[col(s, 'Phiên bản')] = '0.9.6';
+    const before = s.mails.length;
+    (s.sandbox.guiEmailHangTuan as () => void)();
+    assert.equal(s.mails.length, before + 1);
+    const m = s.mails.at(-1)!;
+    assert.match(m.subject, /Tóm tắt thiết bị tuần/);
+    assert.match(m.body, /Tổng: 2 máy — Chờ duyệt 0, Active 2, Disabled 0/);
+    assert.match(m.body, /Lâu không dùng ≥ 30 ngày \(1\):\n {2}- CC-0000-0000-0001/);
+    assert.match(m.body, /Chưa ở bản mới nhất \(1\):\n {2}- CC-0000-0000-0001 — PC \(u\), bản 0\.9\.6/);
   });
 });
