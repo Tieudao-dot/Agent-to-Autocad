@@ -28,7 +28,7 @@ cache).
 | 3 | Tường đôi nét | `draw_wall`: đường tim (điểm hoặc handle polyline), `thickness`, `justify` (tim / trái / phải), nhiều đoạn một lần. Plugin tự xử lý giao chữ T / L / chữ thập bằng cách hợp vùng (`Region` union) rồi trả về nét tường sạch | mới |
 | 3 | Lưới trục có bong bóng | `draw_grid`: bước trục theo X / Y, ký hiệu `1, 2, 3…` / `A, B, C…`, đầu bong bóng (một / hai đầu), đường kính, layer trục / ký hiệu theo skill | mới |
 | 4 | Chọn mạnh hơn | Đã có: lọc `window` / `crossing` / màu / layer / loại (`list_entities`, `count_entities`); giao điểm (`get_snap_points`, snap `int`). **Thêm** vào bộ lọc chung: `block` (tên block, có `*`), `text_contains` | thêm tham số |
-| 5 | Undo nhiều bước | `undo_last_turn` thêm `count` (xem câu hỏi ở mục 7) | thêm tham số |
+| 5 | Undo nhiều bước | `undo_last_turn` thêm `turns: N`: hoàn tác N lượt chat gần nhất, mỗi lượt vẫn là một lần U. Từ chối khi giữa các lượt người dùng đã sửa tay (như nút Hoàn tác lượt này) | thêm tham số |
 | 6 | Dim độ dài cung, center mark | **1 tool mới** `add_annotation_extra`, `kind`: `arc_length`, `center_mark` (dấu tâm, có hoặc không đường tâm), `area_field` (MText chứa field diện tích của một polyline / hatch, tự cập nhật khi sửa hình, đơn vị m²), `numbering` (đánh số tự động: tại các điểm, hoặc tâm các polyline kín như phòng / cột, có tiền tố, số bắt đầu, bước) | mới |
 | 6 | Dung sai | Tham số `tolerance: {"upper", "lower"}` cho các `add_dim_*` (dung sai ±). Khung dung sai hình học (FCF) không làm | thêm tham số |
 | 7 | Divide / measure | `divide_curve`, `kind`: `divide` (chia N phần) / `measure` (mỗi đoạn dài L). Đặt điểm hoặc block, block xoay theo đường | mới |
@@ -93,12 +93,10 @@ Không merge `main`, không phát hành.
 - **Field diện tích** chỉ tự cập nhật khi AutoCAD regen (`REGEN` / mở lại bản vẽ), như field bình thường.
 - **Nhập file:** chỉ đọc file người dùng đưa đường dẫn. Ảnh và DWG ghép vào gắn theo đường dẫn tuyệt đối, nên chuyển
   bản vẽ sang máy khác thì phải mang theo file ảnh.
-- **Undo nhiều bước:** xem mục 7.
+- **Undo nhiều bước:** chỉ hoàn tác các lượt liền nhau không có sửa tay xen giữa; có sửa tay thì báo người dùng tự gõ U.
 
-## 7. Câu hỏi cho chủ dự án
+## 7. Quyết định của chủ dự án (29/11/2026)
 
-1. Duyệt kế hoạch và thứ tự đợt.
-2. Nhánh làm việc (thread này đang được giao nhánh `claude/tu-kiem-tra`).
-3. "Undo N thao tác" nghĩa là gì:
-   - hoàn tác N **lượt chat** gần nhất (mỗi lượt vẫn là một lần U, an toàn); hay
-   - hoàn tác N **thao tác trong một lượt** (phải bỏ quy ước "một U cho cả lượt").
+1. "Undo N thao tác" là hoàn tác **N lượt chat** gần nhất. Giữ quy ước một lần U cho mỗi lượt.
+2. Làm trên nhánh **`claude/tu-kiem-tra`**, cập nhật theo `main` @77713d4. Không tách nhánh mới.
+3. Duyệt kế hoạch và thứ tự đợt: chờ trả lời.
