@@ -141,7 +141,7 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `draw_point` | `position` |  |
 | `draw_xline` | `base`, `direction` | đường trục vô hạn |
 | `draw_ray` | `base`, `direction` |  |
-| `draw_hatch` | `pattern`, `scale`, `angle`, `boundary_handles[]` hoặc `boundary_points[]` | solid và pattern chuẩn |
+| `draw_hatch` | `pattern`, `scale`, `angle`, `boundary_handles[]`, `inside_points[]` (tự tìm biên như HATCH pick point, `keep_boundary?`) hoặc `boundary_points[]` | solid và pattern chuẩn |
 | `draw_wipeout` | `points[]` |  |
 | `draw_revcloud` | `points[]`, `arc_length` | mây sửa đổi |
 
@@ -203,12 +203,16 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `set_entity_props` | `handles[]`, `layer?`, `color?`, `linetype?`, `lineweight?` | đổi thuộc tính |
 | `edit_text` | `handle`, `text?`, `height?` | sửa nội dung text/mtext/dim override |
 | `edit_polyline` | `handle`, `vertices?`, `closed?` | thay đỉnh polyline |
+| `edit_geometry` | `kind`: `stretch` (`window`, `displacement`, `handles?`), `break` (`handle`, `point`, `point2?`), `lengthen` (`handle`, `mode` delta / total / percent, `value`, `point?`), `align` (`handles`, `source_points`, `target_points`, `scale?`) | STRETCH / BREAK / LENGTHEN / ALIGN (`docs/ke-hoach-nang-cap-tool-2d.md`) |
+| `match_properties` | `source`, `handles[]`, `properties[]?` | MATCHPROP: layer, màu, nét, lineweight, tỷ lệ nét, chữ, dim style, hatch |
+| `set_draw_order` | `handles[]`, `kind` front / back / above / below, `target?` | DRAWORDER |
+| `overkill_entities` | `handles[]` hoặc `layers[]` (+ `types[]`), `tolerance?` | OVERKILL: xóa bản trùng / dài 0, gộp đoạn thẳng trùng phương chồng nhau |
 
 ### 7.6. Đọc và truy vấn
 
 | Tool | Tham số chính | Ghi chú |
 | --- | --- | --- |
-| `list_entities` | `types[]?`, `layers[]?`, `window?{p1,p2,crossing}`, `limit?` | bộ lọc kết hợp; trả handle + tóm tắt từng entity |
+| `list_entities` | `types[]?`, `layers[]?`, `color?`, `blocks[]?`, `text_contains?`, `window?{p1,p2,crossing}`, `limit?` | bộ lọc kết hợp; trả handle + tóm tắt từng entity |
 | `get_entity` | `handle` | toàn bộ thuộc tính hình học |
 | `find_text` | `query`, `match_case?` | tìm text/mtext/attribute chứa chuỗi |
 | `measure_distance` | `p1`, `p2` |  |
@@ -228,7 +232,7 @@ Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn c
 | `regen` |  |  |
 | `save_drawing` |  | chỉ gọi khi người dùng yêu cầu |
 | `purge_unused` |  | dọn block/layer/style thừa |
-| `undo_last_turn` |  | hoàn tác undo group của lượt gần nhất |
+| `undo_last_turn` | `turns?` (1–10) | hoàn tác N lượt chat gần nhất, mỗi lượt một U; từ chối nhiều lượt khi có sửa tay xen giữa |
 
 ### 7.8. Batch
 

@@ -100,3 +100,22 @@ Không merge `main`, không phát hành.
 1. "Undo N thao tác" là hoàn tác **N lượt chat** gần nhất. Giữ quy ước một lần U cho mỗi lượt.
 2. Làm trên nhánh **`claude/tu-kiem-tra`**, cập nhật theo `main` @77713d4. Không tách nhánh mới.
 3. **Đã duyệt** kế hoạch, làm cả 4 đợt theo thứ tự ở mục 4.
+
+## 8. Đã làm
+
+### Đợt 1 (29/11/2026)
+
+- **Tool mới:** `edit_geometry` (`stretch`, `break`, `lengthen`, `align`), `match_properties`, `set_draw_order`,
+  `overkill_entities` (`Drawing/EditTools.cs`). Phần tính toán ở `Core/EditRules.cs`.
+- **Tham số thêm:**
+  - `draw_hatch.inside_points` / `keep_boundary` (`Editor.TraceBoundary`).
+  - Bộ lọc chung thêm `blocks` / `text_contains`.
+  - `undo_last_turn.turns`: plugin đếm số lượt liền nhau có thể hoàn tác. Lệnh khác hoặc sửa tay đưa về 0; mỗi `U`
+    trừ 1.
+- **Khác kế hoạch:**
+  - `stretch` chỉ nhận `displacement` (bỏ `from` / `to`); `lengthen` dùng `point` làm điểm chọn đầu.
+  - `overkill_entities` lọc bằng `handles` hoặc `layers` (+ `types`).
+  - Lý do: mỗi tham số điểm thêm khoảng 300 ký tự schema.
+- **Kích thước danh sách tool:** 96 tool, 124 689 ký tự (+6,5 % so với `main`). Test `tools2d.test.ts` chặn ở
+  135 000 ký tự.
+- **Test:** lõi 291/291, trợ lý 205/205, build net48 / net8 / net10 đạt. Thử thật: checklist phần J (J1–J11).

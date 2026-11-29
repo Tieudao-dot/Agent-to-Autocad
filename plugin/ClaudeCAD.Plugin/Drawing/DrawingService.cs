@@ -67,6 +67,8 @@ namespace ClaudeCAD.Plugin.Drawing
             // self-check before a turn reports done (docs/ke-hoach-tu-kiem.md)
             RegisterVerify(d, host);
             RegisterSnap(d);
+            // 2D tools upgrade (docs/ke-hoach-nang-cap-tool-2d.md)
+            RegisterEdit(d);
         }
 
         private static void RegisterSystem(ToolDispatcher d, ITurnHost host)

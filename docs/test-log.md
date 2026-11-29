@@ -219,11 +219,23 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | TK-11 | Layer ngoài bảng chuẩn chỉ được dùng khi người dùng nêu tên (I11) | ⬜ chưa chạy | |
 | TK-12 | Chữ không ghi chiều cao lấy theo bảng chữ × tỷ lệ 1:50 (I12) | ⬜ chưa chạy | |
 | TK-13 | Thêm skill có bảng chuẩn sai định dạng → báo ngay, danh sách Skill có ⚠ (I13) | ⬜ chưa chạy | |
+| 2D-1 | edit_geometry stretch: cạnh phòng dời, nét nối theo (J1) | ⬜ chưa chạy | |
+| 2D-2 | edit_geometry break giữa hai điểm (J2) | ⬜ chưa chạy | |
+| 2D-3 | edit_geometry lengthen delta / total (J3) | ⬜ chưa chạy | |
+| 2D-4 | edit_geometry align hai cặp điểm (J4) | ⬜ chưa chạy | |
+| 2D-5 | match_properties chữ (J5) | ⬜ chưa chạy | |
+| 2D-6 | set_draw_order hatch ra sau chữ (J6) | ⬜ chưa chạy | |
+| 2D-7 | overkill_entities trùng + chồng một phần (J7) | ⬜ chưa chạy | |
+| 2D-8 | draw_hatch inside_points có đảo (J8) | ⬜ chưa chạy | |
+| 2D-9 | lọc theo block / chữ (J9) | ⬜ chưa chạy | |
+| 2D-10 | undo_last_turn turns = 2 (J10) | ⬜ chưa chạy | |
+| 2D-11 | undo nhiều lượt bị từ chối khi có sửa tay xen giữa (J11) | ⬜ chưa chạy | |
 
 ## Đã kiểm chứng tự động trên cloud (Linux)
 
 | Ngày | Hạng mục | Kết quả |
 | --- | --- | --- |
+| 2026-11-29 | Tool 2D đợt 1 (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 291/291 (thêm `EditRulesTests`: align 1 / 2 cặp điểm, lengthen 3 chế độ, stretch trong cửa sổ, overkill trùng / dài 0 / gộp trùng phương / để nguyên nối đầu và khác layer); `npm test` 205/205 (thêm `tools2d.test.ts`: schema từng kind, bộ lọc block / chữ, undo turns, cổng xác nhận, ngưỡng kích thước danh sách tool 135 000 ký tự); build net48 + net8 + net10 ✅ | ✅ |
 | 2026-11-22 | Tự kiểm đợt 2 (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 236/236 (thêm `SnapRulesTests` 15: 7 kiểu bắt điểm, near / offset / from, điểm mơ hồ, không có giao điểm, ghi lại `[x, y]` cho macro; `DrawingStandardTests` 23: đọc bảng của 3 skill mẫu, bảng sai định dạng báo theo dòng, 4 mã mới, từ chối layer, "layer 0" khi người dùng nêu tên, cảnh báo skill; bỏ 1 test của `ignore` đã gỡ); `npm test` 172/172 (thêm `snap.test.ts`; `skills.test.ts` kiểm bắt điểm, mục kiểm tra, định dạng bảng layer); build net48 + net8 + net10 ✅; CI Windows run 45009114005 (`release: false`) xanh cả UI test và bộ cài thử | ✅ |
 | 2026-11-22 | Tự kiểm trước khi báo xong (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 199/199 (thêm `VerifyRulesTests` 35 test: khe hở góc / thân nét và tự nối, ngưỡng 10 mm, dung sai 0,01 mm, nét thừa, polyline chưa đóng và tự đóng, dài 0, trùng (đảo chiều, dời điểm đầu), cung cửa chạm / không chạm, layer 0, chữ đè (cả chữ xoay), đối tượng lạc, `expect`, bỏ qua mã, giới hạn 30 lỗi, sửa không chồng nhau, lưu thẻ vào lịch sử chat); `npm test` 156/156 (thêm `selfCheck.test.ts`: hook Stop chặn / cho qua, 2 vòng sửa, 2 lần nhắc, Dừng, schema tool, mã lỗi khớp C#); build net48 + net8 + net10 ✅; UI test `SelfCheckCardShowsCleanAndOpenIssues` đạt trên CI Windows (run 45002618380, `release: false`, bộ cài thử build được) | ✅ |
 | 2026-11-11 | Tự kiểm tra mở rộng (nhánh `claude/test-checklist`): luật ✓ / ✗ tách ra `Core/SelfTestRules.cs` — `dotnet test` lõi 160/160 (thêm nhóm `SelfTestRulesTests`: bản build theo đời AutoCAD R24.1–R26.0, DLL sai bản / sai thư mục, tương phản chữ, theme không đọc được, thu gọn mất tin, hàng chờ kẹt, skill hỏng, bản vẽ bị đổi handle / số đối tượng / DBMOD); build `-f net48` và `-f net8.0-windows` riêng, 0 warning; UI test mới `SelfTestProbeTests` (3 test) chỉ chạy trên Windows CI | ✅ |

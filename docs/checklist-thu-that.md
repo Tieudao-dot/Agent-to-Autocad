@@ -144,6 +144,26 @@ Cần bản cài có nhánh `claude/tu-kiem-tra`. Hỏng thì ghi lại, không 
 | I12 | ○ | Đổi tỷ lệ trên thanh ngữ cảnh sang 1:50, nhờ "ghi chữ GHI CHÚ ở giữa phòng" (không nói chiều cao) | Chữ cao 125 (2.5 mm × 50) | ☐ | ☐ | TK-12 |
 | I13 | ○ | **+ Add skill** một file `.md` có "Bảng layer chuẩn" nhưng tên layer không nằm trong dấu \` \` | Thẻ báo "plugin không đọc được bảng chuẩn" + dòng sai; danh sách Skill ghi ⚠ dưới skill đó; skill vẫn dùng được | ☐ | ☐ | TK-13 |
 
+## J. Lệnh vẽ / sửa 2D mới (~6 phút)
+
+Cần bản cài có các tool 2D mới (nhánh `claude/tu-kiem-tra`, kế hoạch [`docs/ke-hoach-nang-cap-tool-2d.md`](ke-hoach-nang-cap-tool-2d.md)).
+Hỏng thì ghi lại, không chặn phát hành. Phần gọi AutoCAD của các lệnh này chưa chạy được trên CI, nên các bước dưới đây
+là lần chạy thật đầu tiên.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| J1 | ★ | Vẽ phòng 4x3m, nhờ "kéo giãn cạnh phải thêm 1000" | Cạnh phải dời 1000, các cạnh nối theo; tường không hở góc | ☐ | ☐ | 2D-1 |
+| J2 | ★ | Nhờ "cắt đoạn giữa cạnh dưới từ x=1000 đến x=1900" | Cạnh dưới mất đúng đoạn 900 | ☐ | ☐ | 2D-2 |
+| J3 | ○ | Nhờ "nối dài đường X thêm 500" / "rút ngắn còn 2000" | Chiều dài đúng (đo `LIST`) | ☐ | ☐ | 2D-3 |
+| J4 | ○ | Vẽ hình chữ nhật nghiêng, nhờ "căn hình này cho cạnh dài nằm ngang tại gốc tọa độ" | Hình xoay và dời đúng | ☐ | ☐ | 2D-4 |
+| J5 | ○ | Nhờ "chép thuộc tính của chữ A sang các chữ còn lại" | Layer, style, chiều cao giống chữ A | ☐ | ☐ | 2D-5 |
+| J6 | ★ | Hatch đặc một phòng rồi "đưa hatch ra sau chữ tên phòng" | Chữ hiện trên hatch | ☐ | ☐ | 2D-6 |
+| J7 | ★ | Vẽ 2 line trùng nhau và 2 line chồng một phần trên cùng layer, nhờ "dọn nét trùng layer đó" (Đồng ý khi được hỏi) | Còn 1 line ở chỗ trùng, 1 line dài gộp ở chỗ chồng | ☐ | ☐ | 2D-7 |
+| J8 | ★ | Nhờ "hatch ANSI31 phòng này" và chỉ bấm / nói một điểm bên trong phòng (không chọn biên) | Hatch đúng vùng kín, có chừa đảo (cột) bên trong | ☐ | ☐ | 2D-8 |
+| J9 | ○ | Nhờ "đếm số block CUA-* " và "tìm các chữ có WC" | Số đếm đúng | ☐ | ☐ | 2D-9 |
+| J10 | ★ | Chat 3 lượt vẽ liền nhau, rồi "hoàn tác 2 lượt vừa rồi" | Mất đúng phần vẽ của 2 lượt cuối, lượt đầu còn | ☐ | ☐ | 2D-10 |
+| J11 | ○ | Như J10 nhưng sửa tay 1 đối tượng trước khi nhờ hoàn tác 2 lượt | Claude báo không hoàn tác nhiều lượt được, không mất phần sửa tay | ☐ | ☐ | 2D-11 |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

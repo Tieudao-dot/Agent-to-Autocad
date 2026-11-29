@@ -1,0 +1,75 @@
+/**
+ * 2D tools upgrade (docs/ke-hoach-nang-cap-tool-2d.md): schemas of the new tools / kinds / parameters, the
+ * confirmation gate for the ones that change existing objects, and a ceiling on the size of the tool list.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { z } from 'zod';
+import { affectedCount } from '../src/agent/confirmation.js';
+import { buildTools } from '../src/tools/index.js';
+
+const tools = buildTools({ call: async () => ({ id: 'x', ok: true, result: {} }), status: () => {} });
+const schemaOf = (name: string) => {
+  const t = tools.find((x) => x.name === name);
+  assert.ok(t, `missing tool ${name}`);
+  return z.object(t.inputSchema as z.ZodRawShape);
+};
+const ok = (name: string, args: unknown) => assert.equal(schemaOf(name).safeParse(args).success, true, `${name} ${JSON.stringify(args)}`);
+const bad = (name: string, args: unknown) => assert.equal(schemaOf(name).safeParse(args).success, false, `${name} ${JSON.stringify(args)}`);
+
+/** Characters Claude receives for the whole tool list (descriptions + JSON schemas), every turn. */
+export function toolListChars(): number {
+  let n = 0;
+  for (const t of tools) n += JSON.stringify(z.toJSONSchema(z.object(t.inputSchema as z.ZodRawShape))).length + t.description.length;
+  return n;
+}
+
+describe('round 1: edit tools', () => {
+  it('edit_geometry accepts each kind', () => {
+    ok('edit_geometry', { kind: 'stretch', window: { p1: [0, 0], p2: [100, 100] }, displacement: [500, 0] });
+    ok('edit_geometry', { kind: 'break', handle: '2A', point: [100, 0], point2: [300, 0] });
+    ok('edit_geometry', { kind: 'lengthen', handle: '2A', mode: 'delta', value: 500, point: { snap: 'end', of: '2A', near: [0, 0] } });
+    ok('edit_geometry', { kind: 'align', handles: ['2A'], source_points: [[0, 0], [1, 0]], target_points: [[5, 5], [5, 6]], scale: true });
+    bad('edit_geometry', { kind: 'twist', handle: '2A' });
+    bad('edit_geometry', { kind: 'align', handles: ['2A'], source_points: [[0, 0], [1, 0], [2, 0]] });
+  });
+
+  it('match_properties, set_draw_order, overkill_entities', () => {
+    ok('match_properties', { source: '2A', handles: ['2B'], properties: ['layer', 'text'] });
+    bad('match_properties', { source: '2A', handles: ['2B'], properties: ['size'] });
+    ok('set_draw_order', { handles: ['2B'], kind: 'below', target: '2A' });
+    bad('set_draw_order', { handles: ['2B'], kind: 'middle' });
+    ok('overkill_entities', { layers: ['A-WALL'] });
+    ok('overkill_entities', { handles: ['2A', '2B'], tolerance: 0.5 });
+  });
+
+  it('draw_hatch takes points inside closed areas', () => {
+    ok('draw_hatch', { pattern: 'ANSI31', scale: 20, inside_points: [[2000, 3000]], keep_boundary: true });
+  });
+
+  it('the entity filter selects by block name and text content', () => {
+    ok('list_entities', { blocks: ['CUA-*'] });
+    ok('count_entities', { text_contains: 'WC', layers: ['A-TEXT'] });
+  });
+
+  it('undo_last_turn undoes up to 10 turns', () => {
+    ok('undo_last_turn', {});
+    ok('undo_last_turn', { turns: 3 });
+    bad('undo_last_turn', { turns: 0 });
+    bad('undo_last_turn', { turns: 11 });
+  });
+
+  it('changing existing objects goes through the confirmation count', () => {
+    assert.equal(affectedCount('edit_geometry', { kind: 'stretch', handles: ['1', '2', '3'] }), 3);
+    assert.equal(affectedCount('edit_geometry', { kind: 'break', handle: '1' }), 1);
+    assert.equal(affectedCount('match_properties', { source: '1', handles: ['2', '3'] }), 2);
+    assert.equal(affectedCount('overkill_entities', { handles: ['2', '3'] }), 2);
+  });
+});
+
+describe('tool list size', () => {
+  it('stays under the budget of docs/ke-hoach-nang-cap-tool-2d.md (raise it there first, with the reason)', () => {
+    const n = toolListChars();
+    assert.ok(n < 135_000, `tool list is ${n} characters`);
+  });
+});

@@ -464,7 +464,7 @@ namespace ClaudeCAD.Plugin.Core
 
         private static bool Near(double[] p, double[] q, double tol) => p != null && q != null && Dist(p, q) <= tol;
 
-        private static bool SameGeometry(VShape a, VShape b, double tol)
+        public static bool SameGeometry(VShape a, VShape b, double tol)
         {
             switch (a.Type)
             {

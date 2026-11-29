@@ -30,6 +30,9 @@ const DESTRUCTIVE: Record<string, (p: Record<string, unknown>) => number> = {
   trim_entities: (p) => len(p.handles),
   extend_entities: (p) => len(p.handles),
   reset_dynamic_block: (p) => len(p.handles),
+  edit_geometry: (p) => (p.kind === 'break' || p.kind === 'lengthen' ? 1 : len(p.handles)),
+  match_properties: (p) => len(p.handles),
+  overkill_entities: (p) => len(p.handles),
 };
 
 function len(v: unknown): number {
