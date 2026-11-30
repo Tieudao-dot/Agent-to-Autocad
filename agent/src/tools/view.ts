@@ -20,8 +20,9 @@ export function viewTools(b: ToolBridge): AnyTool[] {
       { destructive: true }),
 
     cadTool(b, 'undo_last_turn',
-      'Undo the previous chat turn (all of its changes, as one U). Call it at the start of a turn when the user asks to undo / "hoàn tác", ' +
+      'Undo the previous chat turn (all of its changes, as one U), or the last "turns" chat turns (one U each; refused when the user ' +
+        'changed the drawing by hand in between). Call it at the start of a turn when the user asks to undo / "hoàn tác", ' +
         'before changing anything else, and do not draw in the same turn.',
-      {}),
+      { turns: z.number().int().min(1).max(10).optional().describe('How many previous chat turns to undo, default 1.') }),
   ];
 }

@@ -38,12 +38,12 @@ Quy ước chung: đơn vị mm, WCS. Tỷ lệ in mặc định **1:100** (nế
 ## 3. Tường, cột, trục
 
 - **Tường 220** (tường bao, tường gạch đặc): hai nét cách nhau 220, đối xứng qua trục tường (mỗi bên 110). **Tường 110** (tường ngăn): hai nét cách nhau 110, đối xứng qua trục.
-- **Không tự tính tọa độ cả hai nét tường.** Vẽ **một** nét bằng `draw_polyline` kín (`closed: true`, layer `A-WALL`), nét còn lại tạo bằng `offset_entity` đúng bề dày tường (220 hoặc 110) về phía trong. Hai nét luôn song song và khép kín, không hở góc.
+- **Không tự tính tọa độ cả hai nét tường.** Cách nhanh nhất: `draw_wall` với đường tim tường (`thickness` 220 / 110, layer `A-WALL`, nhiều đoạn một lần; giao chữ T / L tự sạch). Hoặc vẽ **một** nét bằng `draw_polyline` kín (`closed: true`, layer `A-WALL`), nét còn lại tạo bằng `offset_entity` đúng bề dày tường (220 hoặc 110) về phía trong. Hai nét luôn song song và khép kín, không hở góc.
 - Lỗ cửa: vẽ hai **mép lỗ** bằng `draw_line` ngắn nối thẳng từ nét này sang nét kia (đúng bằng bề dày tường, không vượt ra ngoài), rồi `trim_entities` hai nét tường với `cutting_handles` là hai mép lỗ, `pick_points` nằm trên đoạn tường giữa hai mép. Không vẽ tường thành nhiều polyline rời rồi tự chừa lỗ.
 - Tường giao nhau (chữ T, chữ L giữa các phòng): dùng `trim_entities` / `extend_entities` để nét gặp nhau đúng giao điểm, không để nét chồng hay hụt.
 - Hatch tường (khi người dùng muốn tô): `draw_hatch` pattern `ANSI31`, scale 15, layer `A-WALL-PAT`, biên là polyline kín của phần tường.
 - Cột BTCT: `draw_rectangle` tâm tại giao trục, kích thước mặc định 220x220 (hoặc theo người dùng), layer `A-COL`, hatch `SOLID` màu 8.
-- Trục: `draw_line` (không dùng xline để in gọn) vượt ra ngoài công trình 1500 mỗi đầu, layer `A-AXIS`. Ký hiệu trục: vòng tròn đường kính 800 (`draw_circle` radius 400, layer `A-AXIS-TAG`) ở đầu trục, chữ trong vòng cao 350, justify `middle_center`. Trục đứng đánh số 1, 2, 3… từ trái sang; trục ngang đánh chữ A, B, C… từ dưới lên.
+- Lưới trục: `draw_grid` (bước trục `x_spacings` / `y_spacings`, layer `A-AXIS`, `tag_layer` `A-AXIS-TAG`) vẽ đủ trục, vòng và chữ theo các số dưới đây. Vẽ tay thì: trục `draw_line` (không dùng xline để in gọn) vượt ra ngoài công trình 1500 mỗi đầu, layer `A-AXIS`. Ký hiệu trục: vòng tròn đường kính 800 (`draw_circle` radius 400, layer `A-AXIS-TAG`) ở đầu trục, chữ trong vòng cao 350, justify `middle_center`. Trục đứng đánh số 1, 2, 3… từ trái sang; trục ngang đánh chữ A, B, C… từ dưới lên.
 - Kích thước trục: một chuỗi `add_dim_linear` + `add_dim_continue` giữa các trục, cộng một dim tổng (`add_dim_baseline` hoặc dim riêng) ở ngoài, layer `A-DIM`.
 
 ## 4. Chữ và kích thước theo tỷ lệ in
@@ -144,6 +144,8 @@ Kiểm bằng **số đo của công cụ**, không chỉ nhìn ảnh. Plugin b�
 | `TEXT_HEIGHT` | `edit_text` về chiều cao theo bảng chữ × tỷ lệ in |
 | `TEXT_OVERLAP` | `move_entities` chữ / dim cho khỏi chồng |
 | `STRAY` / `COUNT` | xem lại tọa độ / danh mục: vẽ thêm phần thiếu, xóa phần thừa |
+| `OVERLAP` | gộp các nét chồng nhau bằng `overkill_entities` với các handle được báo |
+| `NONZERO_Z` | vẽ lại bằng điểm 2 tọa độ `[x, y]` (bản vẽ 2D giữ Z = 0) |
 | `DIM_STYLE` | dùng dim style `KT-<tỷ lệ>` của mục 4 (`create_dim_style` rồi `set_current_styles`), vẽ lại dim |
 
 3. **Kiểm thêm phần máy không đo được:**

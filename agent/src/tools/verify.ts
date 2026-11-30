@@ -17,6 +17,8 @@ export const VERIFY_CODES = [
   'PROP_OVERRIDE',
   'TEXT_HEIGHT',
   'DIM_STYLE',
+  'OVERLAP',
+  'NONZERO_Z',
 ] as const;
 
 export const VERIFY_TOOL = 'verify_drawing';
@@ -33,7 +35,8 @@ export function verifyTools(b: ToolBridge): AnyTool[] {
         'overlapping), STRAY (an object far from the rest of what this turn drew), COUNT (new objects per layer differ from "expect"); with a ' +
         'skill that has a layer table / text table: LAYER_UNKNOWN (layer not in the standard, unless the user asked for it by name), ' +
         'PROP_OVERRIDE (color / linetype / lineweight set on the object instead of ByLayer), TEXT_HEIGHT (height not in the skill\'s table × ' +
-        'print scale), DIM_STYLE (dimension scale / text height not the skill\'s). ' +
+        'print scale), DIM_STYLE (dimension scale / text height not the skill\'s); OVERLAP (collinear lines overlapping in part), NONZERO_Z ' +
+        '(objects off Z = 0). ' +
         'auto_fix (default true) repairs the safe ones on this turn\'s objects only, in the same undo step: joins GAPs, closes OPEN_POLYs, erases ' +
         'DUPLICATE / ZERO_LEN copies. Every other issue must be fixed with the normal tools, then call it again. ' +
         'Returns {checked, ok, issues: [{code, objects, message, fix, at}], fixed?, more?}.',

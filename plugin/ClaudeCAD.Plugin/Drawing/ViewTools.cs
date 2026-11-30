@@ -39,7 +39,7 @@ namespace ClaudeCAD.Plugin.Drawing
             d.Register(new ToolDef("regen", false, (ctx, p) => { ctx.Ed.Regen(); return new Dictionary<string, object> { ["ok"] = true }; }, noTransaction: true));
             d.Register(new ToolDef("save_drawing", false, SaveDrawing, noTransaction: true));
             d.Register(new ToolDef("purge_unused", true, PurgeUnused, batchForbidden: true));
-            d.Register(new ToolDef("undo_last_turn", false, (ctx, p) => UndoLastTurn(ctx, host), noTransaction: true));
+            d.Register(new ToolDef("undo_last_turn", false, (ctx, p) => UndoLastTurn(ctx, p, host), noTransaction: true));
         }
 
         /// <summary>Sets the current view to a WCS window (plan view assumed, like ZOOM W).</summary>
@@ -161,16 +161,26 @@ namespace ClaudeCAD.Plugin.Drawing
             return r;
         }
 
-        private static object UndoLastTurn(ToolContext ctx, ITurnHost host)
+        public const int MaxUndoTurns = 10;
+
+        private static object UndoLastTurn(ToolContext ctx, Params p, ITurnHost host)
         {
             if (host.Undo.IsOpen)
                 throw ToolException.Invalid("undo_last_turn: this turn has already changed the drawing. Call undo_last_turn first in a turn, before any drawing change, or tell the user to type U.");
-            // Queue a single U: it reverts the previous turn's undo group once AutoCAD is idle.
-            ctx.Doc.SendStringToExecute("_.U ", true, false, false);
+            int turns = p.Int("turns", 1, 1, MaxUndoTurns);
+            int safe = host.UndoableTurns;
+            // several turns: only when they are the top of the undo stack, with no manual change in between
+            if (turns > 1 && turns > safe)
+                throw ToolException.Invalid(safe == 0
+                    ? "undo_last_turn: the drawing was changed by hand after the chat turns (or they changed nothing), so undoing several turns could undo the user's own work. Undo one turn at most, or ask the user to type U."
+                    : $"undo_last_turn: only the last {safe} turn(s) can be undone safely (a manual change comes before them). Undo {safe} turn(s), or ask the user to type U.");
+            // one U per turn: each reverts one turn's undo group once AutoCAD is idle
+            for (int i = 0; i < turns; i++) ctx.Doc.SendStringToExecute("_.U ", true, false, false);
             return new Dictionary<string, object>
             {
                 ["queued"] = true,
-                ["note"] = "AutoCAD will run U right after this turn's tool call; the previous chat turn is undone as one group. Do not draw anything else in this turn.",
+                ["turns"] = turns,
+                ["note"] = $"AutoCAD will run U {turns} time(s) right after this tool call; the last {turns} chat turn(s) are undone, each as one group. Do not draw anything else in this turn.",
             };
         }
     }

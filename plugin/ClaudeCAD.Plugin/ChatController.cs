@@ -64,6 +64,8 @@ namespace ClaudeCAD.Plugin
         // drawing interaction
         private PickedSelection _selection;                 // feature 1
         private bool _undoAvailable;                        // feature 5
+        /// <summary>Chat turns at the top of the undo stack, one U each, with no manual change in between (undo_last_turn turns).</summary>
+        private int _undoableTurns;
         private bool _editing;                              // feature 20
         private ComposedMessage _afterUndo;
         private bool _foreignChangeDuringTurn;              // user ran commands while Claude worked
@@ -303,6 +305,7 @@ namespace ClaudeCAD.Plugin
                 else _changes.Erased(h, erased);
                 return;
             }
+            _undoableTurns = 0;
             if (!_undoAvailable) return;
             _undoAvailable = false;
             Ui.SetUndoAvailable(false);
@@ -829,6 +832,7 @@ namespace ClaudeCAD.Plugin
             _transcriptDoc = doc;
             _transcript = _store.Load(KeyFor(doc), SafeDocName(doc));
             _undoAvailable = false;
+            _undoableTurns = 0;
             _selection = null;
             Ui.SetSelectionChip(null, false);
             Ui.LoadTranscript(_transcript, false);
@@ -1239,7 +1243,9 @@ namespace ClaudeCAD.Plugin
             // same Dispatcher queue as the streamed text/tool rows → runs after them
             Ui.Enqueue(() => MainThread.RunInAppContext(() =>
             {
-                bool wrote = Undo.IsOpen && !_foreignChangeDuringTurn;
+                bool hadGroup = Undo.IsOpen;
+                bool wrote = hadGroup && !_foreignChangeDuringTurn;
+                if (hadGroup) _undoableTurns = wrote ? _undoableTurns + 1 : 0;
                 Undo.End();
                 var macroCalls = _recorder.Take();
                 var changes = BuildChangeSummary(turnDb);
@@ -1382,6 +1388,8 @@ namespace ClaudeCAD.Plugin
             if (name.StartsWith("CLAUDECAD_", StringComparison.OrdinalIgnoreCase)) return;
             if (name.Equals("U", StringComparison.OrdinalIgnoreCase))
             {
+                // every U (the button, undo_last_turn, the user's own) removes the top undo group
+                if (_undoableTurns > 0) _undoableTurns--;
                 var p = System.Threading.Interlocked.Exchange(ref _afterUndo, null);
                 if (p != null) { Send(p, true); return; }
             }
@@ -1391,6 +1399,7 @@ namespace ClaudeCAD.Plugin
                 _foreignChangeDuringTurn = true;
                 return;
             }
+            if (!name.Equals("U", StringComparison.OrdinalIgnoreCase)) _undoableTurns = 0; // a manual command is on top of the stack now
             if (_undoAvailable)
             {
                 // any other command (or the user's own U) makes "Hoàn tác lượt này" unsafe
@@ -2518,6 +2527,8 @@ namespace ClaudeCAD.Plugin
         }
 
         public void RecordSelfCheck(SelfCheckSummary summary) => _selfCheck = summary;
+
+        public int UndoableTurns => _undoableTurns;
 
         /// <summary>A macro replays what the user saved: no standard is enforced on it.</summary>
         public DrawingStandard Standard => _macroRunning ? null : _turnStandard;

@@ -13,7 +13,7 @@ import { buildTools } from '../src/tools/index.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillsDir = path.resolve(here, '..', '..', '..', 'skills');
 const toolNames = new Set(buildTools({ call: async () => ({ id: '', ok: true, result: {} }), status: () => {} }).map((t) => t.name));
-const TOOL_PREFIX = /^(draw|add|create|list|set|get|insert|define|find|measure|count|move|copy|rotate|scale|mirror|offset|array|fillet|chamfer|explode|join|erase|edit|zoom|regen|save|purge|undo|batch|trim|extend|verify|capture)_[a-z0-9_]+$/;
+const TOOL_PREFIX = /^(draw|add|create|list|set|get|insert|define|find|measure|count|move|copy|rotate|scale|mirror|offset|array|fillet|chamfer|explode|join|erase|edit|zoom|regen|save|purge|undo|batch|trim|extend|verify|capture|overkill|match|divide|combine|import)_[a-z0-9_]+$/;
 
 function frontmatter(md: string): Record<string, string> {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(md);

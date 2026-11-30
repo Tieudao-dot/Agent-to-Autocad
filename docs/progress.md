@@ -256,7 +256,7 @@ Cần test trên AutoCAD thật: S-6, S-7.
 - Test: `agent/test/release-highlights.test.ts` (6 bài), agent 198.
 - **Nhánh phát hành đổi tên (25/11):** từ `claude/release-0.9.5` sang `claude/release`, tách từ `main` @ `0f728f9`. Nhánh cũ giữ nguyên. Tên cũ trong các mục lịch sử (sổ bộ cài, nhật ký) để nguyên vì đúng với thời điểm đó.
 
-### Quản lý thiết bị bản 2 ✅ code xong (nhánh `claude/device-management`, chưa gộp `main`, chưa phát hành)
+### Quản lý thiết bị bản 2 ✅ code xong (đã gộp vào `claude/release` 30/11 cho bản 0.9.9 phát hành lại)
 
 - **Yêu cầu (29/11, chuyển từ thread QnA, chủ dự án duyệt nguyên 9 đề xuất):** kế hoạch [`ke-hoach-quan-ly-thiet-bi-v2.md`](ke-hoach-quan-ly-thiet-bi-v2.md).
 - **Máy chủ (`Code.gs.template`):** tìm cột theo tiêu đề (mất cột / trang → dừng + email, không tạo trang trống); 5 cột mới; trang Phiên bản (tự đọc trang phát hành GitHub), Tổng quan (phiên bản tối thiểu B3, công thức đếm), Nhật ký (`onEdit` + sự kiện máy chủ, 5.000 dòng); tô vàng / đỏ máy ≥ 7 / ≥ 30 ngày không dùng; email thứ Hai 8:00 (`batEmailHangTuan`); `?action=uninstall`; dòng **CCN1** có chữ ký cho máy Active gửi `nt=1` (`mode`, `pin`, `update`, `message`). Thêm quyền `script.scriptapp`.
