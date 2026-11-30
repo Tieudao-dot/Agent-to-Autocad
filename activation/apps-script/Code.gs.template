@@ -6,7 +6,7 @@
  * Đổi ô Trạng thái là đủ:
  *   - "Chờ duyệt" (tự thêm khi có máy mới): máy chưa dùng được.
  *   - "Active": máy được dùng — lần mở AutoCAD kế tiếp là tự kích hoạt (hoặc bấm "Kiểm tra lại" để dùng ngay).
- *   - "Disabled": máy bị khóa ở lần kiểm tra kế tiếp (plugin kiểm tra mỗi lần mở AutoCAD và ~6 giờ/lần;
+ *   - "Disabled": máy bị khóa ở lần kiểm tra kế tiếp (plugin kiểm tra mỗi lần mở AutoCAD và mỗi giờ (≥ 0.9.9; trước đó ~6 giờ);
  *     máy mất mạng dùng được tối đa 7 ngày kể từ lần kiểm tra cuối rồi tự khóa tới khi có mạng).
  *   - Xóa dòng = máy quay về "Chờ duyệt" ở lần kiểm tra kế tiếp.
  *
@@ -21,6 +21,14 @@
  *         nên được duyệt qua Sheet là tự kích hoạt, không cần key. Cập nhật "Lần cuối dùng" + "Phiên bản".
  *       &sk=<mã băm bộ skill máy đang có> (plugin ≥ 0.9.6): máy Active có bộ skill được gán khác mã băm đó nhận
  *         thêm "skills": gói skill có chữ ký (CCP1|máy|thời điểm|nội dung|chữ ký).
+ *       &nt=1 (plugin ≥ 0.9.9): máy Active nhận thêm "notice" (CCN1|máy|thời điểm|nội dung|chữ ký): Kiểu thông báo,
+ *         bản cần cập nhật (chỉ số phiên bản; link tải do plugin tự ghép) và Thông báo của chủ plugin.
+ *   ?action=uninstall&machine=CC-XXXX-XXXX-XXXX&ver=... (bộ cài, sau khi gỡ): ghi "Đã gỡ lúc" — chỉ ghi chú.
+ *
+ * QUẢN LÝ THIẾT BỊ BẢN 2 (docs/ke-hoach-quan-ly-thiet-bi-v2.md): cột tìm theo TIÊU ĐỀ (được chèn / đổi chỗ cột);
+ * cột Cập nhật lên bản / Kiểu thông báo / Thông báo / Thông báo đã gửi lúc / Đã gỡ lúc; trang "Phiên bản" (tự lấy
+ * từ GitHub), "Tổng quan" (công thức; ô Phiên bản tối thiểu), "Nhật ký" (onEdit + sự kiện máy chủ); tô vàng / đỏ máy
+ * lâu không dùng; email tóm tắt thứ Hai (chạy batEmailHangTuan một lần).
  *
  * ĐẨY SKILL THEO MÁY (docs/ke-hoach-day-skill.md):
  *   - Trang "Skill": Tên | Phiên bản | Nội dung SKILL.md | Ghi chú. Sửa nội dung thì tăng Phiên bản.
@@ -41,6 +49,28 @@ var TIME_ZONE = 'Asia/Ho_Chi_Minh';
 var MAY_THU_CONG = 'CC-0000-0000-0000';
 var SHEET_NAME = 'Thiết bị';
 var STATUS_VALUES = ['Chờ duyệt', 'Active', 'Disabled'];
+// v0.9.9 device management 2 (docs/ke-hoach-quan-ly-thiet-bi-v2.md): columns are found by their header, so the
+// owner may move / insert columns; new columns are added after the last one.
+var COLS = {
+  machine: 'Mã máy', device: 'Thiết bị', user: 'User Windows', asked: 'Ngày xin', activated: 'Ngày kích hoạt',
+  status: 'Trạng thái', lastSeen: 'Lần cuối dùng', version: 'Phiên bản', note: 'Ghi chú',
+  target: 'Cập nhật lên bản', mode: 'Kiểu thông báo', message: 'Thông báo', messageSent: 'Thông báo đã gửi lúc',
+  uninstalled: 'Đã gỡ lúc',
+};
+var COL_ORDER = ['machine', 'device', 'user', 'asked', 'activated', 'status', 'lastSeen', 'version', 'note',
+  'target', 'mode', 'message', 'messageSent', 'uninstalled'];
+var MODE_VALUES = ['Không báo', 'Chỉ báo', 'Báo + nút Tải về'];
+var MODES = { 'không báo': 'none', 'chỉ báo': 'notify', 'báo + nút tải về': 'download' }; // empty = as before
+var VERSIONS_SHEET = 'Phiên bản';
+var OVERVIEW_SHEET = 'Tổng quan';
+var LOG_SHEET = 'Nhật ký';
+var LOG_MAX_ROWS = 5000;
+var MAX_NOTICE_CHARS = 500;
+var IDLE_WARN_DAYS = 7;
+var IDLE_ALERT_DAYS = 30;
+var VERSIONS_RECHECK_SECONDS = 21600; // the release list is read from GitHub at most every 6 hours
+var RELEASES_FEED = 'https://github.com/Tieudao-dot/Agent-to-Autocad/releases.atom';
+var VERSION_RE = /^v?(\d{1,4}\.\d{1,4}\.\d{1,4})$/;
 var LOCKED_MSG = 'Máy này đã bị chủ plugin tạm khóa.';
 // Anti-spam: the web app URL is inside every installer. Without a limit, ~100 made-up requests would use up the
 // Gmail quota of the day (≈ 100 emails) and real users could not get a key until tomorrow.
@@ -73,6 +103,7 @@ var B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford: no I, L, O, U
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var out;
+  _cols = null; // column positions are read once per request
   try {
     var action = String(p.action || '');
     if (action === 'ping') out = { ok: true, service: 'ClaudeCAD activation', ready: !secretsMissing() };
@@ -80,6 +111,7 @@ function doGet(e) {
     else if (action === 'request') out = handleRequest(p);
     else if (action === 'activate') out = handleActivate(p);
     else if (action === 'status') out = handleStatus(p);
+    else if (action === 'uninstall') out = handleUninstall(p);
     else out = { ok: false, error: 'Yêu cầu không hợp lệ.' };
   } catch (err) {
     out = { ok: false, error: 'Lỗi máy chủ kích hoạt: ' + err };
@@ -95,25 +127,322 @@ function secretsMissing() {
 
 // ======================================================================= Google Sheet "Thiết bị"
 
-/** The device sheet; creates it (headers, frozen row, status dropdown) the first time. */
+/**
+ * The device sheet. Created the first time; once it existed, a missing sheet (renamed / deleted by mistake) is an
+ * error mailed to the owner — never a new empty sheet, which would turn every machine into "Chờ duyệt".
+ * Plugins keep working up to 7 days on their last signed status meanwhile.
+ */
 function getSheet() {
   var ss = SpreadsheetApp.getActive();
   if (!ss) throw new Error('Script chưa gắn với Google Sheet — tạo lại theo activation/README.md (mở Sheet → Tiện ích mở rộng → Apps Script → dán file này).');
-  return ss.getSheetByName(SHEET_NAME) || caiDat();
+  var sh = ss.getSheetByName(SHEET_NAME);
+  var props = PropertiesService.getScriptProperties();
+  if (sh) {
+    if (!props.getProperty('deviceSheet')) props.setProperty('deviceSheet', '1');
+    return sh;
+  }
+  if (props.getProperty('deviceSheet')) {
+    var why = 'Không thấy trang "' + SHEET_NAME + '" trong bảng tính (bị đổi tên hoặc xóa?). Đổi tên trang về đúng "' +
+      SHEET_NAME + '" hoặc khôi phục bằng Tệp → Nhật ký phiên bản. Trong lúc đó các máy vẫn dùng được tối đa 7 ngày.';
+    alertOwner('mất trang Thiết bị', why);
+    throw new Error(why);
+  }
+  return caiDat();
 }
 
-/** Run once from the editor (or called by itself): builds / repairs the "Thiết bị" sheet. */
+/** Run once from the editor (or called by itself): builds / repairs every sheet; data is kept. */
 function caiDat() {
   var ss = SpreadsheetApp.getActive();
   if (!ss) throw new Error('Script chưa gắn với Google Sheet — mở Google Sheet rồi vào Tiện ích mở rộng → Apps Script và dán file này ở đó.');
-  var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-  var headers = ['Mã máy', 'Thiết bị', 'User Windows', 'Ngày xin', 'Ngày kích hoạt', 'Trạng thái', 'Lần cuối dùng', 'Phiên bản', 'Ghi chú'];
-  sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+  _cols = null;
+  var sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.getRange(1, 1, 1, COL_ORDER.length).setValues([COL_ORDER.map(function (k) { return COLS[k]; })]);
+  }
+  var c = cols(sh); // adds the columns an older sheet does not have yet
+  sh.getRange(1, 1, 1, maxCol(c)).setFontWeight('bold');
   sh.setFrozenRows(1);
-  var rule = SpreadsheetApp.newDataValidation().requireValueInList(STATUS_VALUES, true).setAllowInvalid(false).build();
-  sh.getRange(2, 6, 998, 1).setDataValidation(rule);
+  var list = function (values) { return SpreadsheetApp.newDataValidation().requireValueInList(values, true).setAllowInvalid(false).build(); };
+  sh.getRange(2, c.status, 998, 1).setDataValidation(list(STATUS_VALUES));
+  sh.getRange(2, c.mode, 998, 1).setDataValidation(list(MODE_VALUES));
+  sh.getRange(2, c.message, 998, 1).setNumberFormat('@').setWrap(true);
+  // "Lần cuối dùng" holds real dates (colours, the weekly email); older text values are converted once
+  sh.getRange(2, c.lastSeen, 998, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+  if (sh.getLastRow() > 1) {
+    var seen = sh.getRange(2, c.lastSeen, sh.getLastRow() - 1, 1).getValues();
+    var changed = false;
+    for (var i = 0; i < seen.length; i++) {
+      if (!isDate(seen[i][0]) && String(seen[i][0]).trim()) { var d = parseDate(seen[i][0]); if (d) { seen[i][0] = d; changed = true; } }
+    }
+    if (changed) sh.getRange(2, c.lastSeen, seen.length, 1).setValues(seen);
+  }
+  caiDatColors(sh, c);
+  PropertiesService.getScriptProperties().setProperty('deviceSheet', '1');
   caiDatSkill(ss);
+  var vs = caiDatVersions(ss);
+  sh.getRange(2, c.target, 998, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInRange(vs.getRange(2, 1, 199, 1), true).setAllowInvalid(false).build());
+  caiDatOverview(ss, c);
+  caiDatLog(ss);
+  refreshVersions(true);
   return sh;
+}
+
+// ---- columns by header
+
+var _cols = null;
+
+function normHeader(h) {
+  return String(h == null ? '' : h).replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/**
+ * { key: column number } of the device sheet, by header text. "Mã máy" and "Trạng thái" must be there (a renamed
+ * header is an error mailed to the owner, never a guess); any other missing column is added after the last one.
+ */
+function cols(sh) {
+  if (_cols && _cols.sheet === sh) return _cols.map;
+  var last = Math.max(sh.getLastColumn(), 1);
+  var head = sh.getRange(1, 1, 1, last).getValues()[0];
+  var byName = {};
+  for (var i = 0; i < head.length; i++) {
+    var h = normHeader(head[i]);
+    if (h && !(h in byName)) byName[h] = i + 1;
+  }
+  var map = {}, missing = [];
+  for (var k = 0; k < COL_ORDER.length; k++) {
+    var at = byName[normHeader(COLS[COL_ORDER[k]])];
+    if (at) map[COL_ORDER[k]] = at; else missing.push(COL_ORDER[k]);
+  }
+  if (!map.machine || !map.status) {
+    var why = 'Trang "' + SHEET_NAME + '" thiếu cột tiêu đề "' + COLS.machine + '" hoặc "' + COLS.status +
+      '" (tiêu đề bị sửa?). Sửa lại đúng chữ ở dòng 1. Trong lúc đó các máy vẫn dùng được tối đa 7 ngày.';
+    alertOwner('mất cột tiêu đề', why);
+    throw new Error(why);
+  }
+  var next = last + 1;
+  for (var m = 0; m < missing.length; m++) {
+    sh.getRange(1, next).setValue(COLS[missing[m]]).setFontWeight('bold');
+    map[missing[m]] = next++;
+  }
+  _cols = { sheet: sh, map: map };
+  return map;
+}
+
+function maxCol(c) {
+  var n = 0;
+  for (var k in c) if (c[k] > n) n = c[k];
+  return n;
+}
+
+function colLetter(n) {
+  var s = '';
+  while (n > 0) { var r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+
+/** The machine's row as an array (index = column - 1). */
+function rowValues(sh, c, row) {
+  return sh.getRange(row, 1, 1, maxCol(c)).getValues()[0];
+}
+
+/** Mails the owner about a broken sheet, at most once per 6 hours per kind (best effort: never throws). */
+function alertOwner(kind, text) {
+  try {
+    var cache = CacheService.getScriptCache();
+    if (cache.get('alert:' + kind)) return;
+    cache.put('alert:' + kind, '1', 21600);
+    MailApp.sendEmail(EMAIL, '[ClaudeCAD] Cảnh báo máy chủ kích hoạt: ' + kind, text);
+  } catch (err) {
+    console.log('alert not sent: ' + err);
+  }
+}
+
+// ---- dates and versions
+
+function isDate(v) {
+  return !!v && typeof v === 'object' && typeof v.getTime === 'function' && !isNaN(v.getTime());
+}
+
+/** A cell as a Date: a real date, or text "dd/MM/yyyy[ HH:mm]" (older sheets); null otherwise. */
+function parseDate(v) {
+  if (isDate(v)) return v;
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(String(v || '').trim());
+  if (!m) return null;
+  return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0));
+}
+
+function daysSince(v) {
+  var d = parseDate(v);
+  return d ? (Date.now() - d.getTime()) / 86400000 : null;
+}
+
+/** "0.9.8" from "0.9.8" / "v0.9.8" / " 0.9.8 "; "" otherwise. */
+function normVersion(v) {
+  var m = VERSION_RE.exec(String(v == null ? '' : v).trim());
+  return m ? m[1] : '';
+}
+
+function cmpVersion(a, b) {
+  var x = String(a).split('.'), y = String(b).split('.');
+  for (var i = 0; i < 3; i++) {
+    var d = Number(x[i] || 0) - Number(y[i] || 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+// ---- the other sheets
+
+/** Yellow rows: not used for 7 days or more; red: 30 days or more (column "Lần cuối dùng"). */
+function caiDatColors(sh, c) {
+  var L = colLetter(c.lastSeen);
+  var range = sh.getRange(2, 1, 998, maxCol(c));
+  var rule = function (days, color) {
+    return SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=AND(N("claudecad")=0,$' + L + '2<>"",$' + L + '2<TODAY()-' + days + ')')
+      .setBackground(color).setRanges([range]).build();
+  };
+  var keep = sh.getConditionalFormatRules().filter(function (r) {
+    try { return String(r.getBooleanCondition().getCriteriaValues()[0]).indexOf('N("claudecad")') < 0; } catch (e) { return true; }
+  });
+  sh.setConditionalFormatRules(keep.concat([rule(IDLE_ALERT_DAYS, '#f4c7c3'), rule(IDLE_WARN_DAYS, '#fce8b2')]));
+}
+
+/** "Phiên bản": the released versions (from GitHub), newest first — the list of the "Cập nhật lên bản" dropdown. */
+function caiDatVersions(ss) {
+  var vs = ss.getSheetByName(VERSIONS_SHEET) || ss.insertSheet(VERSIONS_SHEET);
+  vs.getRange(1, 1, 1, 2).setValues([['Phiên bản', 'Ghi chú']]).setFontWeight('bold');
+  vs.getRange(1, 2).setValue('Máy chủ tự điền từ trang phát hành GitHub (tối đa 6 giờ/lần). Có thể gõ thêm bản vào cột A.');
+  vs.setFrozenRows(1);
+  vs.getRange(2, 1, 199, 1).setNumberFormat('@');
+  return vs;
+}
+
+/** Reads the release list (GitHub releases feed, public: no token) into "Phiên bản"; the newest goes to Tổng quan. */
+function refreshVersions(force) {
+  var cache = CacheService.getScriptCache();
+  if (!force && cache.get('versions-checked')) return;
+  cache.put('versions-checked', '1', VERSIONS_RECHECK_SECONDS);
+  var found = [];
+  try {
+    var resp = UrlFetchApp.fetch(RELEASES_FEED, { muteHttpExceptions: true });
+    if (resp.getResponseCode() === 200) {
+      var re = /releases\/tag\/v(\d{1,4}\.\d{1,4}\.\d{1,4})["<]/g, m, text = resp.getContentText();
+      while ((m = re.exec(text))) found.push(m[1]);
+    } else console.log('versions: HTTP ' + resp.getResponseCode());
+  } catch (err) {
+    console.log('versions: ' + err);
+  }
+  var ss = SpreadsheetApp.getActive();
+  var vs = ss.getSheetByName(VERSIONS_SHEET) || caiDatVersions(ss);
+  var have = vs.getLastRow() > 1 ? vs.getRange(2, 1, vs.getLastRow() - 1, 1).getValues() : [];
+  var all = {};
+  found.forEach(function (v) { all[v] = 1; });
+  have.forEach(function (r) { var v = normVersion(r[0]); if (v) all[v] = 1; }); // versions typed by the owner stay
+  var list = Object.keys(all).sort(function (a, b) { return cmpVersion(b, a); });
+  if (list.length) vs.getRange(2, 1, list.length, 1).setValues(list.map(function (v) { return [v]; }));
+  var ov = ss.getSheetByName(OVERVIEW_SHEET);
+  if (ov && list.length) ov.getRange(4, 2).setValue(list[0]);
+  cache.remove('vinfo');
+}
+
+/** { latest, min } from Tổng quan (B4 newest release, B3 minimum version set by the owner); cached 5 minutes. */
+function versionInfo() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('vinfo');
+  if (hit) return JSON.parse(hit);
+  var ov = SpreadsheetApp.getActive().getSheetByName(OVERVIEW_SHEET);
+  var info = { latest: '', min: '' };
+  if (ov) {
+    info.min = normVersion(ov.getRange(3, 2).getValue());
+    info.latest = normVersion(ov.getRange(4, 2).getValue());
+  }
+  cache.put('vinfo', JSON.stringify(info), 300);
+  return info;
+}
+
+/** "Tổng quan": counts and lists as Google Sheets formulas (always up to date, nothing for the server to work out). */
+function caiDatOverview(ss, c) {
+  var ov = ss.getSheetByName(OVERVIEW_SHEET) || ss.insertSheet(OVERVIEW_SHEET);
+  var q = "'" + SHEET_NAME + "'!";
+  var col = function (key) { var L = colLetter(c[key]); return q + L + '2:' + L; };
+  var cell = function (r, k, v, bold) { var g = ov.getRange(r, k); g.setValue(v); if (bold) g.setFontWeight('bold'); };
+  var formula = function (r, k, f) { ov.getRange(r, k).setFormula(f); };
+  cell(1, 1, 'Tổng quan ClaudeCAD', true);
+  cell(3, 1, 'Phiên bản tối thiểu', true);
+  ov.getRange(3, 3).setValue('← chủ plugin gõ (vd. 0.9.8): máy chạy bản thấp hơn sẽ được nhắc cập nhật. Để trống = tắt.');
+  ov.getRange(3, 2).setNumberFormat('@'); // the owner's value is kept
+  cell(4, 1, 'Bản mới nhất (GitHub)', true);
+  ov.getRange(4, 2).setNumberFormat('@');
+  cell(6, 1, 'Trạng thái', true); cell(6, 2, 'Số máy', true);
+  for (var i = 0; i < STATUS_VALUES.length; i++) {
+    cell(7 + i, 1, STATUS_VALUES[i]);
+    formula(7 + i, 2, '=COUNTIF(' + col('status') + ',"' + STATUS_VALUES[i] + '")');
+  }
+  cell(10, 1, 'Tổng', true);
+  formula(10, 2, '=COUNTA(' + col('machine') + ')');
+  cell(12, 1, 'Theo phiên bản', true);
+  formula(13, 1, '=IFERROR(QUERY({' + col('version') + "},\"select Col1, count(Col1) where Col1 <> '' group by Col1 label Col1 'Phiên bản', count(Col1) 'Số máy'\",0),\"(chưa có)\")");
+  cell(6, 4, 'Máy Active chưa ở bản mới nhất', true);
+  formula(7, 4, '=IFERROR(FILTER({' + col('machine') + ',' + col('device') + ',' + col('version') + '},' + col('version') + '<>"",' +
+    col('version') + '<>$B$4,' + col('status') + '="Active"),"(không có)")');
+  cell(6, 8, 'Máy lâu không dùng (≥ ' + IDLE_WARN_DAYS + ' ngày)', true);
+  formula(7, 8, '=IFERROR(SORT(FILTER({' + col('machine') + ',' + col('device') + ',' + col('lastSeen') + '},' + col('lastSeen') + '<>"",' +
+    col('lastSeen') + '<TODAY()-' + IDLE_WARN_DAYS + '),3,TRUE),"(không có)")');
+  return ov;
+}
+
+/** "Nhật ký": time, machine, event, details — owner edits (onEdit) and service events; the newest 5 000 rows. */
+function caiDatLog(ss) {
+  var lg = ss.getSheetByName(LOG_SHEET) || ss.insertSheet(LOG_SHEET);
+  lg.getRange(1, 1, 1, 4).setValues([['Lúc', 'Mã máy', 'Sự kiện', 'Chi tiết']]).setFontWeight('bold');
+  lg.setFrozenRows(1);
+  lg.getRange(2, 1, 998, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  return lg;
+}
+
+/** Best effort: a log line never breaks a request. */
+function logEvent(machine, event, detail) {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var lg = ss.getSheetByName(LOG_SHEET) || caiDatLog(ss);
+    lg.appendRow([new Date(), machine || '', event, cellText(clip(detail, 300))]);
+    var n = lg.getLastRow();
+    if (n > LOG_MAX_ROWS + 200) lg.deleteRows(2, n - 1 - LOG_MAX_ROWS);
+  } catch (err) {
+    console.log('log failed: ' + err);
+  }
+}
+
+/**
+ * Simple trigger: the owner (or anyone allowed to edit the sheet) changed a cell. Changes of Trạng thái, Cập nhật lên
+ * bản, Kiểu thông báo and Thông báo go to "Nhật ký" with the old and new value. A consumer Gmail account does not
+ * tell a simple trigger who edited, so the log says what and when.
+ */
+function onEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    var sh = e.range.getSheet();
+    if (sh.getName() !== SHEET_NAME || e.range.getRow() < 2) return;
+    _cols = null;
+    var c = cols(sh);
+    var watched = {};
+    ['status', 'target', 'mode', 'message'].forEach(function (k) { watched[c[k]] = COLS[k]; });
+    if (e.range.getNumRows() === 1 && e.range.getNumColumns() === 1) {
+      var name = watched[e.range.getColumn()];
+      if (!name) return;
+      var machine = String(sh.getRange(e.range.getRow(), c.machine).getValue());
+      var was = e.oldValue === undefined || e.oldValue === '' ? '(trống)' : e.oldValue;
+      var now = e.value === undefined || e.value === '' ? '(trống)' : e.value;
+      logEvent(machine, 'Sửa ' + name, was + ' → ' + now);
+    } else {
+      logEvent('', 'Sửa nhiều ô', 'trang ' + SHEET_NAME + ', ' + e.range.getA1Notation());
+    }
+  } catch (err) {
+    console.log('onEdit: ' + err);
+  }
 }
 
 /** Builds / repairs the "Skill" and "Gán skill" sheets (data kept). */
@@ -137,7 +466,7 @@ function nowText() {
 function findRow(sh, machine) {
   var n = sh.getLastRow();
   if (n < 2) return 0;
-  var vals = sh.getRange(2, 1, n - 1, 1).getValues();
+  var vals = sh.getRange(2, cols(sh).machine, n - 1, 1).getValues();
   for (var i = 0; i < vals.length; i++)
     if (String(vals[i][0]).replace(/\s+/g, '').toUpperCase() === machine) return i + 2;
   return 0;
@@ -146,7 +475,7 @@ function findRow(sh, machine) {
 /** 'active' / 'disabled' / 'pending' from the Trạng thái cell (typos and unknown machines count as pending). */
 function rowStatus(sh, row) {
   if (!row) return 'pending';
-  var s = String(sh.getRange(row, 6).getValue()).replace(/\s+/g, ' ').trim().toLowerCase();
+  var s = String(sh.getRange(row, cols(sh).status).getValue()).replace(/\s+/g, ' ').trim().toLowerCase();
   if (s === 'active') return 'active';
   if (s === 'disabled') return 'disabled';
   return 'pending';
@@ -154,14 +483,31 @@ function rowStatus(sh, row) {
 
 /** Adds the machine as "Chờ duyệt" (new) or refreshes device / user (existing). Returns the row. */
 function upsertDevice(sh, machine, device, user) {
+  var c = cols(sh);
   var row = findRow(sh, machine);
   if (!row) {
-    sh.appendRow([machine, cellText(device || '(không rõ)'), cellText(user || '(không rõ)'), nowText(), '', STATUS_VALUES[0], '', '', '']);
+    var vals = [];
+    for (var i = 0; i < maxCol(c); i++) vals.push('');
+    vals[c.machine - 1] = machine;
+    vals[c.device - 1] = cellText(device || '(không rõ)');
+    vals[c.user - 1] = cellText(user || '(không rõ)');
+    vals[c.asked - 1] = nowText();
+    vals[c.status - 1] = STATUS_VALUES[0];
+    sh.appendRow(vals);
+    logEvent(machine, 'Máy mới xin kích hoạt', (device || '(không rõ)') + ' (' + (user || '(không rõ)') + ')');
     return findRow(sh, machine);
   }
-  if (device && device !== '(không rõ)') sh.getRange(row, 2).setValue(cellText(device));
-  if (user && user !== '(không rõ)') sh.getRange(row, 3).setValue(cellText(user));
+  if (device && device !== '(không rõ)') sh.getRange(row, c.device).setValue(cellText(device));
+  if (user && user !== '(không rõ)') sh.getRange(row, c.user).setValue(cellText(user));
+  clearUninstalled(sh, row); // asking again = installed again
   return row;
+}
+
+/** The machine is back (installer / plugin talked to the service again): the "Đã gỡ lúc" note goes away. */
+function clearUninstalled(sh, row) {
+  if (!row) return;
+  var cell = sh.getRange(row, cols(sh).uninstalled);
+  if (String(cell.getValue()).trim()) cell.setValue('');
 }
 
 // ======================================================================= actions
@@ -226,6 +572,7 @@ function handleRequest(p) {
       for (var i = 0; i < all.length; i++) if (all[i].indexOf('mailsDay:') === 0 && all[i] !== dayKey) props.deleteProperty(all[i]);
     }
     cache.put(seen, '1', 1800);
+    logEvent(machine, 'Đã gửi email xin key', device + ' (' + user + ')');
     console.log('request mailed: ' + machine + ' ' + device + ' (' + user + ')');
     return { ok: true, sent: true };
   } finally {
@@ -269,6 +616,7 @@ function handleActivate(p) {
     return { ok: false, error: 'Key không đúng với máy này (mã máy ' + machine + '). Kiểm tra lại key, hoặc xin key mới.' };
   }
   markActive(sh, machine, '(kích hoạt bằng key)');
+  logEvent(machine, 'Kích hoạt bằng key', '');
   console.log('activated: ' + machine);
   return { ok: true, license: makeLicense(machine), status: makeStatus(machine, 'active') };
 }
@@ -278,10 +626,11 @@ function markActive(sh, machine, device) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return;
   try {
+    var c = cols(sh);
     var row = upsertDevice(sh, machine, device, '');
     if (row) {
-      sh.getRange(row, 6).setValue('Active');
-      if (!String(sh.getRange(row, 5).getValue()).trim()) sh.getRange(row, 5).setValue(nowText());
+      sh.getRange(row, c.status).setValue('Active');
+      if (!String(sh.getRange(row, c.activated).getValue()).trim()) sh.getRange(row, c.activated).setValue(nowText());
     }
   } finally {
     lock.releaseLock();
@@ -302,9 +651,11 @@ function handleStatus(p) {
       var lock = LockService.getScriptLock();
       if (lock.tryLock(5000)) {
         try {
-          sh.getRange(row, 7).setValue(nowText());
+          var c = cols(sh);
+          sh.getRange(row, c.lastSeen).setValue(new Date());
           var ver = clip(p.ver, 20);
-          if (ver) sh.getRange(row, 8).setValue(cellText(ver));
+          if (ver) sh.getRange(row, c.version).setValue(cellText(ver));
+          clearUninstalled(sh, row); // the plugin runs here again
           cache.put(mark, '1', 1800);
         } finally {
           lock.releaseLock();
@@ -314,6 +665,14 @@ function handleStatus(p) {
   }
   var out = { ok: true, status: makeStatus(machine, status) };
   if (status === 'active') out.license = makeLicense(machine); // approved via the sheet: no key needed
+  if (status === 'active' && row && p.nt) {
+    // plugin ≥ 0.9.9: how to show version notices on this machine + the owner's message, signed (never a link)
+    try {
+      out.notice = signedNotice(machine, noticeFor(sh, row, machine, p.ver));
+    } catch (err) {
+      console.log('notice failed for ' + machine + ': ' + err); // never blocks the status answer
+    }
+  }
   if (status === 'active' && p.sk) {
     // after "status": the installer's JSON reader looks for the first "status":"…"
     try {
@@ -324,6 +683,150 @@ function handleStatus(p) {
     }
   }
   return out;
+}
+
+// ======================================================================= notices per machine (v0.9.9)
+
+/**
+ * What this machine should be told (docs/ke-hoach-quan-ly-thiet-bi-v2.md §3.1):
+ *   mode    — "Kiểu thông báo": '' as before | none | notify | download (applies to every version notice);
+ *   update  — a version for this machine: "Cập nhật lên bản" when it runs another one, or the newest release when
+ *             it runs below the minimum version of Tổng quan (update.min then says so);
+ *   message — "Thông báo" (plain text, ≤ 500 characters), with an id the plugin shows once.
+ * Only version numbers travel: the plugin builds the download link itself, on the project's GitHub releases.
+ */
+function noticeFor(sh, row, machine, ver) {
+  var c = cols(sh);
+  var rv = rowValues(sh, c, row);
+  var mode = MODES[normHeader(rv[c.mode - 1])] || '';
+  var target = normVersion(rv[c.target - 1]);
+  var cur = normVersion(ver);
+  refreshVersions(false); // at most every 6 hours, whoever asks
+  var info = versionInfo();
+  var update = null;
+  if (target && target !== cur) update = { version: target };
+  if (info.min && cur && cmpVersion(cur, info.min) < 0) {
+    // below the minimum: the chosen version if it is high enough, else the newest release (or the minimum itself)
+    if (!update || cmpVersion(update.version, info.min) < 0)
+      update = { version: info.latest && cmpVersion(info.latest, info.min) >= 0 ? info.latest : info.min };
+    update.min = info.min;
+  }
+  if (update) noteOnce(machine, 'upd', update.version + (update.min ? '/' + update.min : ''), function () {
+    logEvent(machine, 'Báo phiên bản', update.version + (update.min ? ' (dưới bản tối thiểu ' + update.min + ')' : ''));
+  });
+  var text = String(rv[c.message - 1] == null ? '' : rv[c.message - 1]).replace(/\r\n?/g, '\n').trim();
+  if (text.length > MAX_NOTICE_CHARS) text = text.substr(0, MAX_NOTICE_CHARS);
+  var message = text ? { id: sha256(text), text: text } : null;
+  if (message) noteOnce(machine, 'msg', message.id, function () {
+    sh.getRange(row, c.messageSent).setValue(nowText());
+    logEvent(machine, 'Đã gửi thông báo', text);
+  });
+  // pin: the version chosen for this machine, also once it runs it — the plugin then does not offer the newest
+  // release (latest.json) on top of the owner's choice
+  return { v: 1, mode: mode, pin: target || null, update: update, message: message };
+}
+
+/** Runs fn the first time <value> is seen for this machine and kind (script properties). */
+function noteOnce(machine, kind, value, fn) {
+  var props = PropertiesService.getScriptProperties();
+  var key = kind + ':' + machine;
+  if (props.getProperty(key) === value) return;
+  props.setProperty(key, value);
+  try { fn(); } catch (err) { console.log('note ' + kind + ': ' + err); }
+}
+
+/** CCN1|<machine>|<yyyyMMddHHmmss UTC>|<base64url JSON>|<signature> — checked by plugin Core/Notice.cs. */
+function signedNotice(machine, body) {
+  return signLine('CCN1|' + machine + '|' + Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss') + '|' +
+    b64url(utf8Bytes(JSON.stringify(body))));
+}
+
+/**
+ * The installer just removed ClaudeCAD from this machine: note the time in "Đã gỡ lúc". A note only — the url is in
+ * every installer, so anyone could send this for any machine code: it never changes Trạng thái, never locks a
+ * machine and never adds a row. One write per machine per 30 minutes.
+ */
+function handleUninstall(p) {
+  var machine = normMachine(p.machine);
+  if (!machine) return { ok: false, error: 'Mã máy không hợp lệ.' };
+  var sh = getSheet();
+  if (!findRow(sh, machine)) return { ok: true, noted: false }; // a machine the owner never saw
+  var cache = CacheService.getScriptCache();
+  var mark = 'uninst:' + machine;
+  if (cache.get(mark)) return { ok: true, noted: false };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false, error: 'Máy chủ kích hoạt đang bận.' };
+  try {
+    var row = findRow(sh, machine);
+    if (!row) return { ok: true, noted: false };
+    var ver = normVersion(p.ver);
+    sh.getRange(row, cols(sh).uninstalled).setValue(nowText() + (ver ? ' (' + ver + ')' : ''));
+    cache.put(mark, '1', 1800);
+    cache.remove('seen:' + machine); // a reinstall right after must clear the note at its first status
+    logEvent(machine, 'Đã gỡ cài đặt', ver ? 'bản ' + ver : '');
+    return { ok: true, noted: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ======================================================================= weekly summary email (v0.9.9)
+
+/** Run once from the editor (▶): every Monday 8:00 (Vietnam time) the owner gets guiEmailHangTuan's summary. */
+function batEmailHangTuan() {
+  tatEmailHangTuan();
+  ScriptApp.newTrigger('guiEmailHangTuan').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).inTimezone(TIME_ZONE).create();
+  Logger.log('Đã bật email tóm tắt mỗi thứ Hai 8:00. Tắt: chạy tatEmailHangTuan.');
+}
+
+function tatEmailHangTuan() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'guiEmailHangTuan') ScriptApp.deleteTrigger(t);
+  });
+}
+
+/** The summary: new machines, machines not used for a while, machines on an old version, uninstalls. */
+function guiEmailHangTuan() {
+  if (secretsMissing()) return;
+  _cols = null;
+  refreshVersions(true);
+  var sh = getSheet();
+  var c = cols(sh);
+  var info = versionInfo();
+  var n = sh.getLastRow() - 1;
+  var rows = n > 0 ? sh.getRange(2, 1, n, maxCol(c)).getValues() : [];
+  var count = {}, fresh = [], idle7 = [], idle30 = [], old = [], below = [], gone = [];
+  rows.forEach(function (r) {
+    var machine = String(r[c.machine - 1]).trim();
+    if (!machine) return;
+    var who = machine + ' — ' + r[c.device - 1] + ' (' + r[c.user - 1] + ')';
+    var st = String(r[c.status - 1]).trim() || STATUS_VALUES[0];
+    count[st] = (count[st] || 0) + 1;
+    var asked = daysSince(r[c.asked - 1]);
+    if (asked !== null && asked <= 7) fresh.push(who + ', ' + st);
+    var idle = daysSince(r[c.lastSeen - 1]);
+    if (idle !== null && idle >= IDLE_ALERT_DAYS) idle30.push(who + ', ' + Math.floor(idle) + ' ngày');
+    else if (idle !== null && idle >= IDLE_WARN_DAYS) idle7.push(who + ', ' + Math.floor(idle) + ' ngày');
+    var v = normVersion(r[c.version - 1]);
+    if (v && st === 'Active' && info.min && cmpVersion(v, info.min) < 0) below.push(who + ', bản ' + v);
+    else if (v && st === 'Active' && info.latest && cmpVersion(v, info.latest) < 0) old.push(who + ', bản ' + v);
+    var u = parseDate(String(r[c.uninstalled - 1]).replace(/\s*\(.*$/, ''));
+    if (u && (Date.now() - u.getTime()) / 86400000 <= 7) gone.push(who);
+  });
+  var list = function (title, items) { return title + ' (' + items.length + ')' + (items.length ? ':\n  - ' + items.join('\n  - ') : '') + '\n\n'; };
+  var body = 'Tóm tắt thiết bị ClaudeCAD, ' + nowText() + '\n\n' +
+    'Tổng: ' + rows.filter(function (r) { return String(r[c.machine - 1]).trim(); }).length + ' máy — ' +
+    STATUS_VALUES.map(function (s) { return s + ' ' + (count[s] || 0); }).join(', ') + '\n' +
+    'Bản mới nhất: ' + (info.latest || '?') + (info.min ? ', phiên bản tối thiểu: ' + info.min : '') + '\n\n' +
+    list('Máy mới trong 7 ngày', fresh) +
+    list('Lâu không dùng ≥ ' + IDLE_ALERT_DAYS + ' ngày', idle30) +
+    list('Lâu không dùng ' + IDLE_WARN_DAYS + '–' + (IDLE_ALERT_DAYS - 1) + ' ngày', idle7) +
+    list('Dưới phiên bản tối thiểu', below) +
+    list('Chưa ở bản mới nhất', old) +
+    list('Đã gỡ cài đặt trong 7 ngày', gone) +
+    'Chi tiết: trang "' + SHEET_NAME + '" và "' + OVERVIEW_SHEET + '" của bảng tính.';
+  MailApp.sendEmail(EMAIL, '[ClaudeCAD] Tóm tắt thiết bị tuần ' + Utilities.formatDate(new Date(), TIME_ZONE, 'dd/MM/yyyy'), body);
+  logEvent('', 'Email tóm tắt tuần', 'đã gửi');
 }
 
 // ======================================================================= skills per machine
@@ -670,6 +1173,14 @@ function kiemTra() {
   var pack = signedPack(machine, []);
   if (pack.indexOf('CCP1|' + machine + '|') !== 0 || pack.split('|').length !== 5) throw new Error('Tự kiểm tra thất bại: gói skill sai định dạng.');
   if (digest([]) !== '47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU') throw new Error('Tự kiểm tra thất bại: mã băm bộ skill khác plugin.');
+  if (st.notice) throw new Error('Tự kiểm tra thất bại: plugin cũ (không gửi nt) không được nhận thông báo.');
+  var nt = handleStatus({ machine: machine, ver: '0.0.1', nt: '1' });
+  if (!nt.notice || nt.notice.indexOf('CCN1|' + machine + '|') !== 0 || nt.notice.split('|').length !== 5)
+    throw new Error('Tự kiểm tra thất bại: dòng thông báo (CCN1) sai định dạng.');
+  var sh = getSheet(), c = cols(sh);
+  ['target', 'mode', 'message', 'messageSent', 'uninstalled'].forEach(function (k) {
+    if (!c[k]) throw new Error('Tự kiểm tra thất bại: thiếu cột "' + COLS[k] + '".');
+  });
   MailApp.sendEmail(EMAIL, '[ClaudeCAD] Máy chủ kích hoạt hoạt động',
     'Đã cài xong máy chủ kích hoạt + quản lý thiết bị ClaudeCAD.\n' +
     'Trang "' + SHEET_NAME + '" trong Google Sheet là nơi duyệt (Active) / khóa (Disabled) từng máy.\n' +

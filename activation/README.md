@@ -10,20 +10,22 @@ Mỗi máy muốn dùng ClaudeCAD cần được **chủ plugin cho phép**. Ch�
    - **Duyệt qua Sheet (khuyên dùng):** đổi ô **Trạng thái** của dòng đó thành `Active`. Người dùng bấm **Next** cài tiếp không cần key; lần mở AutoCAD kế tiếp plugin tự hỏi máy chủ, nhận giấy phép và dùng được (đang mở AutoCAD thì bấm **Kiểm tra lại** trên thẻ 🔒 để dùng ngay).
    - **Gửi key qua Zalo:** gửi KEY trong email cho người đó; họ dán vào ô **Key kích hoạt** của bộ cài (hoặc khung chat). Key đúng thì máy nhận giấy phép và dòng trong Sheet tự chuyển thành `Active`.
 4. Giấy phép đã ký lưu ở `%LocalAppData%\ClaudeCAD\license.txt`; plugin kiểm tra chữ ký mỗi lần mở AutoCAD. Chép thư mục plugin sang máy khác, hoặc cài bằng `.zip` / `install.ps1`, thì khung chat chỉ hiện thẻ **🔒 Kích hoạt** (thẻ này cũng tự gửi yêu cầu cho chủ plugin, có nút Kiểm tra lại và ô dán key).
-5. Plugin **hỏi lại trạng thái** với máy chủ mỗi lần mở AutoCAD và ~6 giờ/lần (câu trả lời có chữ ký số, lưu ở `status.txt`). Nhờ đó chủ plugin khóa / mở máy từ xa được, và cột **Lần cuối dùng** + **Phiên bản** trong Sheet luôn mới (ghi tối đa 30 phút/lần).
+5. Plugin **hỏi lại trạng thái** với máy chủ mỗi lần mở AutoCAD và **mỗi giờ** (plugin 0.9.9; bản cũ ~6 giờ/lần) (câu trả lời có chữ ký số, lưu ở `status.txt`). Nhờ đó chủ plugin khóa / mở máy từ xa được, và cột **Lần cuối dùng** + **Phiên bản** trong Sheet luôn mới (ghi tối đa 30 phút/lần).
 
 Cập nhật bản mới, cài đè hay gỡ ra cài lại trên cùng máy đều **không** hỏi lại key. Cài lại Windows hoặc thay mainboard/ổ cứng thì mã máy đổi, máy xin duyệt lại như máy mới.
 
 ## Bảng "Thiết bị" — duyệt, khóa, theo dõi (chủ plugin)
 
-Mỗi dòng là một máy: **Mã máy · Thiết bị · User Windows · Ngày xin · Ngày kích hoạt · Trạng thái · Lần cuối dùng · Phiên bản · Ghi chú** (cột Ghi chú để chủ plugin ghi tùy ý, ví dụ tên người dùng thật).
+Mỗi dòng là một máy: **Mã máy · Thiết bị · User Windows · Ngày xin · Ngày kích hoạt · Trạng thái · Lần cuối dùng · Phiên bản · Ghi chú** (cột Ghi chú để chủ plugin ghi tùy ý, ví dụ tên người dùng thật). Từ máy chủ 0.9.9 có thêm **Cập nhật lên bản · Kiểu thông báo · Thông báo · Thông báo đã gửi lúc · Đã gỡ lúc** (xem mục *Quản lý thiết bị bản 2* bên dưới).
+
+Máy chủ 0.9.9 tìm cột **theo chữ tiêu đề**: kéo đổi thứ tự cột, chèn cột riêng của cậu đều được, nhưng **đừng đổi chữ tiêu đề** của các cột trên. Mất cột chính (Mã máy, Trạng thái…) hoặc đổi tên trang "Thiết bị" thì máy chủ dừng và gửi email báo (tối đa 1 lần / 6 giờ) thay vì đoán; máy khách vẫn chạy tối đa 7 ngày bằng trạng thái đã lưu.
 
 | Muốn | Làm |
 | --- | --- |
 | Cho máy mới dùng | Đổi **Trạng thái** thành `Active` (chọn trong danh sách thả xuống). Lần mở AutoCAD kế tiếp máy đó tự dùng được (hoặc bấm **Kiểm tra lại** để dùng ngay) — không cần key. |
 | Ngưng cho dùng | Đổi thành `Disabled`. Máy đó bị khóa ở lần kiểm tra kế tiếp: khung chat hiện *"Máy này đã bị chủ plugin tạm khóa. Liên hệ Zalo owner: 0344644415"*; trợ lý dừng; key cũ cũng không kích hoạt lại được. |
 | Cho dùng lại | Đổi lại thành `Active`. Máy bấm **Kiểm tra lại** (hoặc đợi lần kiểm tra kế tiếp) là dùng tiếp ngay, không cần key mới. |
-| Xem máy nào còn dùng | Cột **Lần cuối dùng** (cập nhật mỗi lần máy kiểm tra, tối đa 30 phút/lần) và **Phiên bản**. |
+| Xem máy nào còn dùng | Cột **Lần cuối dùng** (cập nhật mỗi lần máy kiểm tra, tối đa 30 phút/lần) và **Phiên bản**. Từ máy chủ 0.9.9 dòng tự tô **vàng** khi máy ≥ 7 ngày không dùng, **đỏ** khi ≥ 30 ngày. |
 | Bỏ một máy khỏi danh sách | Xóa dòng — máy đó quay về "Chờ duyệt" ở lần kiểm tra kế tiếp (bị khóa cho tới khi duyệt lại). |
 
 Lưu ý:
@@ -31,6 +33,42 @@ Lưu ý:
 - **Máy mất mạng** (hoặc cố tình chặn mạng) dùng được tối đa **7 ngày** kể từ lần kiểm tra thành công gần nhất, sau đó plugin tự khóa tới khi máy kiểm tra lại được. Vì vậy lệnh `Disabled` chậm nhất 7 ngày là có hiệu lực với mọi máy.
 - Trạng thái chỉ nhận `Active` / `Disabled` (không phân biệt hoa thường); mọi giá trị khác — kể cả gõ nhầm — được coi là "Chờ duyệt" (máy bị khóa), nên lỗi gõ không bao giờ mở nhầm quyền.
 - Tên thiết bị và user Windows do máy kia **tự khai** — xác nhận người xin qua Zalo trước khi duyệt.
+
+## Quản lý thiết bị bản 2 (máy chủ + plugin 0.9.9)
+
+Kế hoạch đã duyệt: [`docs/ke-hoach-quan-ly-thiet-bi-v2.md`](../docs/ke-hoach-quan-ly-thiet-bi-v2.md).
+
+**Cột mới trên trang "Thiết bị"** (`kiemTra` / `caiDat` tự thêm vào cuối, không đụng dữ liệu cũ):
+
+| Cột | Ai ghi | Dùng thế nào |
+| --- | --- | --- |
+| **Cập nhật lên bản** | Cậu (thả xuống) | Chọn một bản đã phát hành cho riêng máy đó. Máy chạy bản khác thì khung chat hiện thẻ **"Có phiên bản X cho máy này"**. Trống = không yêu cầu. Đã chọn bản cho máy thì máy đó **không** bị nhắc bản mới nhất chồng lên. |
+| **Kiểu thông báo** | Cậu (thả xuống) | Máy đó thấy thông báo phiên bản thế nào, áp cho **cả** bản cậu chọn **lẫn** bản mới nhất tự động (bảng dưới). |
+| **Thông báo** | Cậu | Tin nhắn tới máy đó, tối đa 500 ký tự, hiện **một lần** trong khung chat dạng chữ thường (không link bấm được). Sửa nội dung = tin mới. |
+| **Thông báo đã gửi lúc** | Máy chủ | Giờ tin được gửi tới máy lần đầu. |
+| **Đã gỡ lúc** | Máy chủ | Bộ cài 0.9.9 báo về khi máy gỡ ClaudeCAD (giờ + phiên bản). **Chỉ là ghi chú**, không khóa máy. Máy chạy lại thì ô tự xóa trống. |
+
+| Kiểu thông báo | Bản cậu chọn ("Cập nhật lên bản") | Bản mới nhất tự động |
+| --- | --- | --- |
+| *(trống)* | Thẻ + nút **Tải về** | Như cũ: dòng ghi chú "Gõ CLAUDECHATUPDATE để tải" (mỗi ngày một lần) |
+| `Không báo` | Không hiện gì | Không hiện gì |
+| `Chỉ báo` | Thẻ, **không có nút** | Thẻ, không nút, không gợi ý lệnh |
+| `Báo + nút Tải về` | Thẻ + nút **Tải về** | Thẻ + nút **Tải về** |
+
+- Thẻ có nút **Tải về** (mở trình duyệt tải `ClaudeCAD-Setup.exe` của đúng bản đó trên trang phát hành GitHub của dự án) và **Để sau** (ẩn tới lần mở AutoCAD sau). Thẻ hiện lại **mỗi lần mở AutoCAD** tới khi máy chạy đúng bản.
+- Lệnh `CLAUDECHATUPDATE` vẫn dùng được với mọi kiểu (người dùng tự gõ), chỉ là không được gợi ý.
+- **Phiên bản tối thiểu** (ô **B3** trang **Tổng quan**, trống = tắt): máy chạy bản thấp hơn luôn thấy thẻ cam **"Máy này cần cập nhật lên bản X"**, kể cả khi để `Không báo` (khi đó thẻ không có nút). Chỉ nhắc, không khóa.
+
+**Trang mới** (tự tạo):
+
+- **Phiên bản**: danh sách bản đã phát hành cho ô thả xuống, máy chủ tự đọc từ trang phát hành GitHub (tối đa 6 giờ/lần). Cậu gõ thêm bản vào cột A cũng được, máy chủ gộp lại.
+- **Tổng quan**: phiên bản tối thiểu (B3, cậu điền), bản mới nhất (B4, máy chủ điền), số máy theo trạng thái, theo phiên bản, máy Active chưa ở bản mới nhất, máy lâu không dùng. Toàn công thức Google Sheets, tự cập nhật.
+- **Nhật ký**: giờ · mã máy · sự kiện · chi tiết. Ghi khi cậu sửa tay Trạng thái / Cập nhật lên bản / Kiểu thông báo / Thông báo (cũ → mới), và khi máy xin key, kích hoạt bằng key, được báo phiên bản, nhận thông báo, gỡ cài đặt. Giữ 5.000 dòng mới nhất.
+
+**Email tóm tắt thứ Hai 8:00** (giờ Việt Nam): tổng số máy theo trạng thái, máy mới trong tuần, máy lâu không dùng, máy dưới bản tối thiểu / chưa ở bản mới nhất, máy đã gỡ. Bật một lần bằng hàm **`batEmailHangTuan`** (chạy lại không tạo trùng), tắt bằng **`tatEmailHangTuan`**.
+
+- Plugin 0.9.8 trở về trước vẫn chạy bình thường với máy chủ mới, chỉ không có thẻ cập nhật / tin nhắn.
+- **Ai sửa được bảng tính là gửi được tin tới máy khách.** Người khác chỉ nên có quyền **Người xem**.
 
 ## Đẩy skill tới từng máy (chủ plugin, từ plugin 0.9.6)
 
@@ -71,7 +109,7 @@ Hai trang trong cùng Google Sheet. `caiDat` / `kiemTra` tự tạo, kèm tiêu 
 - **Gán skill**: Mã máy · Tên skill · Hành động · Ghi chú. Mỗi dòng là một skill cho một máy; một máy có thể có
   nhiều dòng.
 
-| Hành động | Trên máy khách (ở lần kiểm tra kế tiếp: mở AutoCAD, ~6 giờ/lần, hoặc bấm **Kiểm tra lại**) |
+| Hành động | Trên máy khách (ở lần kiểm tra kế tiếp: mở AutoCAD, mỗi giờ — plugin cũ ~6 giờ/lần —, hoặc bấm **Kiểm tra lại**) |
 | --- | --- |
 | **Thêm** | Skill vào **Thư viện** với nhãn **Admin**, kèm toast báo. Skill **không tự bật**: người dùng bấm **+** để dùng. Đổi nội dung + Phiên bản thì máy nhận bản mới. |
 | **Ẩn** | File giữ trên máy nhưng skill biến khỏi Thư viện, và Claude không nạp nữa, kể cả với đoạn chat đang dùng. Chọn lại **Thêm** là hiện lại ngay, không phải tải lại. |
@@ -141,6 +179,17 @@ Dự án Apps Script gồm **2 file**:
      `kiemTra` **trước** khi tạo phiên bản mới. Nếu có hỏng, plugin trên máy khách vẫn chạy tối đa 7 ngày.
 4. Quản lý triển khai → ✏️ → **Phiên bản mới** → mở `URL?action=ping`, phải thấy `"ready":true`.
 
+**Cập nhật lên máy chủ 0.9.9** (quản lý thiết bị bản 2, làm một lần, khoảng 5 phút):
+
+1. Dán đè `Code.gs` bằng `activation/apps-script/Code.gs.template` mới → 💾 Lưu. Không đụng `BiMat.gs`.
+2. `appsscript.json` (Cài đặt dự án → Hiển thị tệp kê khai): trong `"oauthScopes"` **thêm một dòng**
+   `"https://www.googleapis.com/auth/script.scriptapp"` (quyền tạo lịch gửi email thứ Hai), so với
+   [`apps-script/appsscript.json`](apps-script/appsscript.json). Giữ nguyên các dòng khác.
+3. Chạy **`kiemTra`**. Google hỏi quyền lại một lần (thêm "chạy khi bạn vắng mặt"). Xong thì trang Thiết bị có 5 cột
+   mới và tô màu, có thêm trang Phiên bản / Tổng quan / Nhật ký, email kiểm tra về hộp thư.
+4. Chạy **`batEmailHangTuan`** một lần (bật email thứ Hai).
+5. Quản lý triển khai → ✏️ → **Phiên bản mới** → mở `URL?action=ping`, phải thấy `"ready":true`.
+
 Nâng cấp máy chủ về sau: **chỉ thay file `Code.gs`** (không đụng `BiMat.gs`) → 💾 Lưu → chạy **`kiemTra`** một lần (để Google hỏi thêm quyền nếu bản mới cần) → **Triển khai → Quản lý triển khai** (Manage deployments) → ✏️ → Phiên bản: **Phiên bản mới** (New version) → Triển khai. Làm như vậy thì URL giữ nguyên. Nếu bấm "Tùy chọn triển khai mới", URL sẽ đổi và bộ cài đã phát hành sẽ không gọi được máy chủ mới.
 
 **Cập nhật lên bản có đẩy skill (0.9.6), đồng thời chuyển từ 1 file sang 2 file** (máy chủ đang chạy `Code.gs` còn chứa 3 dòng bí mật, làm một lần):
@@ -200,6 +249,30 @@ Key vẫn riêng cho từng máy. Cài ngầm mà không có `/KEY=` thì plugin
     đọc lại trang Skill.
   - **Mã băm** = SHA-256 base64url của `name:act:rev:sha256\n` (sắp theo tên). Vector cố định nằm trong
     `SkillPackTests` và `agent/test/activation.test.ts`.
+- **Thông báo theo máy (0.9.9):**
+  - Plugin gửi `?action=status&…&nt=1`. Máy `Active` được trả thêm `"notice"`:
+
+    ```
+    CCN1|<mã máy>|<yyyyMMddHHmmss UTC>|<base64url JSON>|<chữ ký>
+    JSON: {"v":1, "mode":""|"none"|"notify"|"download", "pin":"0.9.9"|null,
+           "update":{"version":"0.9.9","min":"0.9.8"}|null, "message":{"id":"<sha256>","text":"…"}|null}
+    ```
+
+    Cùng khóa, cùng kiểu chữ ký với CCL1 / CCS1 / CCP1. `mode` = cột Kiểu thông báo; `pin` = cột Cập nhật lên bản
+    (cả khi máy đã chạy đúng bản đó); `update` chỉ có khi bản máy đang chạy khác bản chọn, hoặc dưới phiên bản tối
+    thiểu (khi đó `version` = bản chọn nếu đủ cao, không thì bản mới nhất, kèm `min`).
+  - Plugin (`Core/Notice.cs`, `NoticeLogic.Verify`) kiểm chữ ký, mã máy, thời điểm không cũ hơn dòng đã lưu
+    (`%LocalAppData%\ClaudeCAD\notice.txt`, kèm mã các tin đã hiện), số phiên bản `^\d+\.\d+\.\d+$`, tin ≤ 500 ký tự
+    không ký tự điều khiển. **Máy chủ không gửi link**: plugin tự ghép
+    `https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v<X>/ClaudeCAD-Setup.exe`.
+  - `NoticeLogic.Decide` chọn đúng **một** thẻ (bản chủ plugin chọn / dưới tối thiểu trước, rồi mới tới latest.json)
+    theo bảng Kiểu thông báo ở trên. Bản mới nhất từ latest.json được nhớ ở `updates\latest-version.txt` để thẻ hiện
+    lại mỗi lần mở AutoCAD.
+  - `?action=uninstall&machine=…&ver=…` (bộ cài, `CurUninstallStepChanged`, chờ tối đa ~8 giây): chỉ ghi "Đã gỡ lúc"
+    cho máy đã có dòng, tối đa 1 lần / 30 phút / máy, không đổi Trạng thái (ai cũng gửi được tin này).
+  - Trang Phiên bản đọc `https://github.com/Tieudao-dot/Agent-to-Autocad/releases.atom` (CacheService 6 giờ). `onEdit`
+    (trình kích hoạt đơn giản) ghi Nhật ký. Email tuần dùng trình kích hoạt theo giờ (`ScriptApp`, quyền
+    `script.scriptapp`).
 - **Google Sheet:** script phải **gắn với bảng tính** (tạo từ Tiện ích mở rộng → Apps Script) vì dùng `SpreadsheetApp.getActive()`. `request` thêm dòng Chờ duyệt; `activate`/`taoKeyThuCong` đặt Active; `status` cập nhật Lần cuối dùng + Phiên bản (tối đa 30 phút/lần/máy, có LockService); `Disabled` chặn cả `request` (không email) lẫn `activate` (key đúng cũng từ chối). Máy lạ gọi `status` không được thêm dòng.
 - **Hai file Apps Script:** `Code.gs.template` (xử lý, không bí mật, dán nguyên văn làm `Code.gs`) + `BiMat.gs` (sinh từ `BiMat.gs.template`, bí mật, **không bao giờ commit**). Apps Script dùng chung biến toàn cục giữa các file của một dự án. Thiếu `BiMat.gs` thì mọi yêu cầu trả lỗi rõ ràng, `?action=ping` trả `"ready":false`.
 - **Tạo lại `BiMat.gs`** (đổi email, hoặc mất file) — chạy trong lệnh kín, không mở / in file kết quả:
@@ -210,7 +283,7 @@ Key vẫn riêng cho từng máy. Cài ngầm mà không có `/KEY=` thì plugin
 - **Đổi cặp khóa** (lộ khóa riêng): tạo khóa mới bằng `openssl genrsa -out license-private.pem 2048`, chạy `--print-public` để lấy khóa công khai, cập nhật `LicenseLogic.PublicModulus`, rồi phát hành bản mới. Lưu ý: giấy phép cũ sẽ hết hiệu lực trên bản mới, nên mọi máy phải kích hoạt lại.
 - **Giới hạn:** mã nguồn đang công khai. Người biết lập trình có thể sửa mã để bỏ bước kiểm tra rồi tự build lại. Key + trạng thái chặn được người dùng thông thường; muốn chặn cả trường hợp này thì phải để repo ở chế độ riêng tư.
 - **Chống spam:** tối đa **30 máy mới mỗi giờ** được thêm vào Sheet (mã máy bịa không làm đầy bảng được) và 10 email xin key mỗi giờ; chừa lại 5 lượt trong hạn mức email ngày (~100 với Gmail thường) cho `taoKeyThuCong` / `kiemTra`. Một máy hỏi lại trong vòng 30 phút không tạo email mới (nhưng vẫn được ghi vào Sheet); máy đã `Active` xin lại (mất giấy phép, cài lại) không tạo email — `status` trả lại giấy phép.
-- **Máy chờ duyệt** cũng hỏi `status` khi mở AutoCAD và ~6 giờ/lần, nên đổi `Active` là máy tự mở khóa ở lần mở AutoCAD kế tiếp.
+- **Máy chờ duyệt** cũng hỏi `status` khi mở AutoCAD và mỗi giờ (plugin cũ ~6 giờ/lần), nên đổi `Active` là máy tự mở khóa ở lần mở AutoCAD kế tiếp.
 - **Trần email theo ngày:** tối đa **40 email xin key mỗi ngày** (đếm trong PropertiesService, vì bộ nhớ đệm CacheService chỉ giữ tối đa 6 giờ), cộng với giới hạn 10/giờ và phần chừa lại trong hạn mức Gmail. Hết lượt thì máy vẫn được ghi vào Sheet, chỉ không có email. Một máy gửi 2 yêu cầu cùng lúc chỉ tạo 1 email (kiểm tra trùng lần nữa khi đã giữ khóa LockService).
 - **Chống công thức độc trong Sheet:** tên máy, user Windows, phiên bản do máy kia gửi lên; giá trị bắt đầu bằng `=` `+` `-` `@` được thêm dấu `'` phía trước để Google Sheets coi là chữ, không chạy như công thức (chặn `=IMAGE(...)` / `=HYPERLINK(...)` lấy dữ liệu bảng gửi ra ngoài).
 - **Link máy chủ nằm trong DLL của plugin** (nhúng từ `activation/activation.json` lúc build). Xóa hay sửa file `Contents\activation.json` trên máy người dùng không tắt được việc kiểm tra trạng thái. Biến môi trường `CLAUDECAD_ACTIVATION_URL` chỉ đổi được link, không xóa được (link lạ không có chữ ký của chủ plugin, nên sau 7 ngày máy vẫn khóa).
