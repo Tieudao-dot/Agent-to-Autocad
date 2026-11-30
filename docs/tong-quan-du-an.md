@@ -6,9 +6,9 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 
 ## 1. Tình hình
 
-- **Bản đang phát hành: v0.9.9** (đăng 29/11, đăng lại 30/11/2026 có thêm Quản lý thiết bị bản 2). Trước đó: v0.9.8 (25/11/2026).
-  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.9/ClaudeCAD-Setup.exe
-  - SHA-256: `6E49B722A5CA9787E1EEC1BC86B14A7A5B35987563E0303AAED4128DA98CA0EF` (bản 29/11 cũ: 842EE931…CB76A, đã bị thay). Trang: [Releases v0.9.9](https://github.com/Tieudao-dot/Agent-to-Autocad/releases/tag/v0.9.9).
+- **Bản đang phát hành: v0.9.10** (30/11/2026), thay cho 0.9.9 (0.9.9 đăng 2 lần cùng số nên máy cài bản 29/11 không được báo cập nhật).
+  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.10/ClaudeCAD-Setup.exe
+  - SHA-256: `9D016A773718B887DE717FF449CFA480604003E657ADFCFD8EF131E3CB7FB166`. Trang: [Releases v0.9.10](https://github.com/Tieudao-dot/Agent-to-Autocad/releases/tag/v0.9.10).
   - `main` @6e90240 (PR [Tieudao-dot/Agent-to-Autocad#8](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/8)).
 - **Hai bản ra trong ngày 22/11:**
   - **v0.9.6** (PR [Tieudao-dot/Agent-to-Autocad#7](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/7)):
@@ -135,6 +135,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 | 0.9.5 | • Khóa key theo máy + quản lý thiết bị.<br>• ~30 bản sửa sau rà soát, rồi 3 đợt sửa tiếp.<br>• Skill theo đoạn chat.<br>• Giao diện kiểu AutoCAD.<br>• AutoCAD 2026 / 2027.<br>• Checklist thử thật + tự kiểm tra mở rộng | Đã phát hành 18/11 |
 | 0.9.6 | • Đẩy skill theo máy, nhãn Admin / Default / You.<br>• Tự kiểm bản vẽ 14 mã, bắt điểm theo đối tượng, áp chuẩn lúc vẽ.<br>• 3 skill mẫu viết lại + tự cập nhật. Chi tiết: [`tong-quan-plugin-0.9.6.md`](tong-quan-plugin-0.9.6.md) | **Đã phát hành 22/11** (PR #7, `main` @8e38ee5, run 45034681870). Chưa thử trên AutoCAD thật |
 | 0.9.7 | Bộ cài: khi cài đè mà AutoCAD đang mở thì hỏi Thử lại / Hủy, dừng tiến trình của plugin. Plugin và trợ lý giống 0.9.6 | Đã phát hành 22/11 (PR #8). Chưa thử trên Windows thật |
+| 0.9.10 | Như 0.9.9 + nút Tải về chỉ hiện khi bộ cài có thật, lệnh CLAUDECHATUPDATE đọc latest.json mới. Ra số mới để mọi máy 0.9.9 được báo cập nhật | Đã phát hành 30/11 (PR #15, `main` @220e1bc). Chưa thử trên AutoCAD thật |
 | 0.9.9 | 10 tool vẽ 2D mới (92 → 102): stretch / break / lengthen / align, matchprop, draw order, overkill, tường đôi, lưới trục, ghi chú thêm, divide / measure, group / region, nhập file; hatch bằng điểm; undo N lượt; `verify_drawing` 16 mã. Kế hoạch: [`ke-hoach-nang-cap-tool-2d.md`](ke-hoach-nang-cap-tool-2d.md) | Đăng 29/11 (PR #11); đăng lại 30/11 (PR #12, `main` @1123803) có thêm Quản lý thiết bị bản 2. Không qua bộ cài thử. Chưa thử trên AutoCAD thật (checklist phần J) |
 | 0.9.8 | Skill từ .docx; skill từ Google Docs qua Sheet (máy chủ chỉ xem Drive); sửa skill chọn cách mở (Word / ứng dụng khác, popup Tạo skill mới); nút ⌄ xem skill. Chi tiết: [`tong-quan-plugin-0.9.8.md`](tong-quan-plugin-0.9.8.md) | Đã phát hành 25/11 (PR #9). Chưa thử trên AutoCAD thật |
 
@@ -156,6 +157,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 30/11 | **Phát hành v0.9.10** (PR #15, `main` @220e1bc, run 46358099249; lõi 323, trợ lý 222) thay 0.9.9: khách báo có thông báo bản mới mà không có nút Tải về; máy cài 0.9.9 ngày 29/11 không bao giờ được cập nhật vì trùng số. Quy ước mới: không đăng lại bộ cài dưới số đã phát hành. **Chờ cậu:** đổi "Cập nhật lên bản" / phiên bản tối thiểu trong Sheet từ 0.9.9 sang 0.9.10 nếu có |
 | 30/11 | Sửa máy chủ kích hoạt: Google Sheets tự đổi số phiên bản "0.9.8" thành ngày, nay giữ dạng chữ (PR #14, `main` @9c087c0, CI xanh run 46352151791, không phát hành). Chỉ `Code.gs.template` + test |
 | 30/11 | Quy tắc mới trong `CLAUDE.md` (9705fd0, thread bảo mật): hướng dẫn từng bước cho cậu luôn kèm link `https://…` ở từng bước, file cần dán đưa link raw GitHub, mỗi bước có cách tự kiểm. Đã nhắn mọi thread áp dụng ngay; đã gộp vào `main` (PR #13, @6b65f7b, CI xanh run 46343282161, không phát hành) |
 | 30/11 | **Đăng lại v0.9.9** có Quản lý thiết bị bản 2 (PR #12, `main` @1123803; run 46340274817 ghi đè file + mô tả Release, không xóa Release / tag; tag v0.9.9 vẫn trỏ 3ffb990). Lõi 322, trợ lý 221. SHA-256 mới 6E49B722…A98CA0EF. Máy chủ Google đã cập nhật bản 2. Chưa thử trên AutoCAD thật |
