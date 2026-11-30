@@ -56,6 +56,8 @@ Kế hoạch đã duyệt: [`docs/ke-hoach-quan-ly-thiet-bi-v2.md`](../docs/ke-h
 | `Báo + nút Tải về` | Thẻ + nút **Tải về** | Thẻ + nút **Tải về** |
 
 - Thẻ có nút **Tải về** (mở trình duyệt tải `ClaudeCAD-Setup.exe` của đúng bản đó trên trang phát hành GitHub của dự án) và **Để sau** (ẩn tới lần mở AutoCAD sau). Thẻ hiện lại **mỗi lần mở AutoCAD** tới khi máy chạy đúng bản.
+- Trước khi hiện nút **Tải về**, plugin hỏi GitHub xem bộ cài của bản đó có thật không. Bản chưa từng phát hành (ví dụ gõ tay `0.9.4` vào trang Phiên bản) → thẻ **không có nút** và ghi "Bộ cài bản X chưa có trên trang phát hành… Liên hệ chủ plugin". Máy không hỏi được (mất mạng) thì vẫn hiện nút.
+- Lệnh `CLAUDECHATUPDATE` luôn đọc lại `latest.json` lúc tải (không dùng bản đã nhớ từ lần kiểm tra trong ngày), nên tệp phát hành được thay giữa chừng cũng không báo sai checksum.
 - Lệnh `CLAUDECHATUPDATE` vẫn dùng được với mọi kiểu (người dùng tự gõ), chỉ là không được gợi ý.
 - **Phiên bản tối thiểu** (ô **B3** trang **Tổng quan**, trống = tắt): máy chạy bản thấp hơn luôn thấy thẻ cam **"Máy này cần cập nhật lên bản X"**, kể cả khi để `Không báo` (khi đó thẻ không có nút). Chỉ nhắc, không khóa.
 

@@ -217,6 +217,26 @@ namespace ClaudeCAD.Plugin.Core
             }
         }
 
+        /// <summary>
+        /// The card after asking GitHub whether the installer of p.Version exists: false (404, e.g. a version typed in
+        /// the sheet that was never released) → no "Tải về" button and a plain reason; true / null (could not tell,
+        /// e.g. offline) → unchanged, the button stays.
+        /// </summary>
+        public static UpdatePrompt ApplyInstallerCheck(UpdatePrompt p, bool? exists)
+        {
+            if (p == null || !p.Download || exists != false) return p;
+            return new UpdatePrompt
+            {
+                Kind = p.Kind,
+                Version = p.Version,
+                Download = false,
+                BelowMin = p.BelowMin,
+                Chosen = p.Chosen,
+                Title = p.Title,
+                Detail = $"Bộ cài bản {p.Version} chưa có trên trang phát hành ClaudeCAD, nên chưa tải được. Liên hệ chủ plugin.",
+            };
+        }
+
         /// <summary>The "notice" field (a CCN1 line) of an ?action=status answer, or null.</summary>
         public static string FromResponse(string json)
         {
