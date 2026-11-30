@@ -1,4 +1,21 @@
-# Ghi chú phát hành ClaudeCAD 0.9.9
+# Ghi chú phát hành ClaudeCAD 0.9.10
+
+*Soạn 30/11/2026 trên nhánh `claude/release`. Bản 0.9.10 thay cho 0.9.9: cùng tính năng, số phiên bản mới.*
+
+**Vì sao có 0.9.10:** bản 0.9.9 được đăng hai lần cùng số (29/11 từ `main` @ `3ffb990`, rồi 30/11 ghi đè bằng bản có
+"Quản lý thiết bị bản 2" từ `main` @ `1123803`). Máy cài bản ngày 29/11 tự báo là 0.9.9 nên máy chủ và
+`CLAUDECHATUPDATE` đều coi là mới nhất: máy đó không có thẻ "Có phiên bản X" / nút Tải về và không bao giờ được báo
+cập nhật. Khách đã gặp lỗi này. Số mới 0.9.10 làm mọi máy 0.9.9 (cả hai bản) và cũ hơn đều được báo cập nhật.
+Từ nay không đăng lại bộ cài dưới số phiên bản đã phát hành.
+
+So với bản 0.9.9 ngày 30/11, plugin không đổi gì ngoài số phiên bản; máy chủ kích hoạt có bản sửa "số phiên bản trong
+Sheet giữ dạng chữ" (`46e9a94`, đã triển khai riêng).
+
+Phần dưới đây là ghi chú của 0.9.9, giữ lại vì là nội dung tính năng của bản này.
+
+---
+
+# (Nội dung 0.9.9)
 
 *Soạn 29/11/2026 trên nhánh `claude/release`. Nội dung từ nhánh `claude/tu-kiem-tra` @ `e010074`. Chi tiết kỹ thuật:
 [`ke-hoach-nang-cap-tool-2d.md`](ke-hoach-nang-cap-tool-2d.md) mục 8. Bản này phát hành khi chưa có bộ cài thử và
@@ -80,17 +97,10 @@ mô tả giữ như CI tự sinh.*
 
 ```markdown
 ### Điểm mới
-- **Claude sửa hình 2D:** kéo giãn, cắt đứt, nối dài / rút ngắn, căn chỉnh, chép thuộc tính, đổi thứ tự hiển thị, dọn nét trùng.
-- **Tường đôi nét** theo đường tim (góc và chỗ giao tự sạch), **lưới trục có bong bóng**, **hatch bằng điểm bên trong**.
-- **Ghi chú thêm:** dim độ dài cung, dấu tâm, dung sai, chữ diện tích tự cập nhật, đánh số tự động; chia đều / chia theo bước; group và region.
-- **Nhập file:** bảng tọa độ .csv / .xlsx, ảnh, ghép bản vẽ .dwg / .dxf.
-- **Chọn theo tên block và theo chữ; hoàn tác nhiều lượt.**
-- **Tự kiểm thêm 2 lỗi:** nét chồng một phần, đối tượng có Z khác 0.
-- **Thông báo từ chủ plugin:** thẻ "Có phiên bản mới" với nút Tải về, tin nhắn tới từng máy; trạng thái máy được kiểm tra mỗi giờ.
+- **Bản thay cho 0.9.9, cùng tính năng.** Bản 0.9.9 từng được đăng hai lần cùng số; máy cài bản ngày 29/11 thiếu thẻ "Có phiên bản mới" / nút Tải về và không được báo cập nhật. Cài 0.9.10 là có đủ.
+- Tính năng của 0.9.9 vẫn nguyên: lệnh sửa hình 2D, tường đôi nét, lưới trục, hatch bằng điểm bên trong, nhập file, hoàn tác nhiều lượt, tự kiểm 16 lỗi, thông báo và tin nhắn từ chủ plugin.
 
-Nâng cấp từ 0.9.8 không phải kích hoạt lại. Các lệnh mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
-
-Bản 0.9.9 này đăng lại ngày 30/11 (thêm phần thông báo từ chủ plugin). Máy đã cài 0.9.9 ngày 29/11 cần tải lại bộ cài để có phần mới.
+Nâng cấp từ 0.9.8 / 0.9.9 không phải kích hoạt lại. Các lệnh 2D mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
 ```
 
 ---
@@ -103,9 +113,8 @@ Bản 0.9.9 này đăng lại ngày 30/11 (thêm phần thông báo từ chủ p
   `test-log.md`.
 - Các mục của 0.9.8 cũng chưa thử: `test-log.md` S-8 … S-11, I-6.
 
-## Bước phát hành lại (thread gộp nhánh & phát hành)
+## Bước phát hành 0.9.10 (thread gộp nhánh & phát hành)
 
-1. Gộp `claude/device-management` @ `9db7375` vào `claude/release`, giữ số 0.9.9; CI `release: "false"` xanh.
-2. Chủ dự án xác nhận máy chủ Google đã cập nhật bản 2, rồi mới merge `main`.
-3. Release v0.9.9 đã có nên CI trên `main` không tự phát hành lại; cần một bước đăng lại do chủ dự án đồng ý trực tiếp.
-4. Gửi thread lưu trữ bộ cài link tải + kích thước + SHA-256 mới (thay dòng v0.9.9 cũ); báo luồng chính.
+1. Nâng phiên bản lên 0.9.10 trên `claude/release` (từ `main` @ `9c087c0`); CI `release: "false"` xanh.
+2. PR + merge `main` sau khi chủ dự án đồng ý trực tiếp; số mới nên CI tự phát hành, tag `v0.9.10` trỏ đúng commit.
+3. Gửi thread lưu trữ bộ cài link tải + kích thước + SHA-256; báo luồng chính và thread bảo mật.
