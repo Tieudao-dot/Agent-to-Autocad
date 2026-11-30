@@ -11,6 +11,9 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 - Bộ cài thử trên CI không có link tải trực tiếp (phải đăng nhập GitHub): chỉ ghi **nguồn** (run, artifact id) để tra
   cứu nội bộ, không đưa cho client. Bản giao client phải là bản phát hành có link tải trực tiếp.
 - Link không được chứa key, mã máy, token, email, số điện thoại hay địa chỉ máy chủ kích hoạt.
+- **Hướng dẫn từng bước:** bước nào cũng có link `https://…` mở thẳng trang cần làm (trang không có link cố định thì
+  đưa link gần nhất + ghi bấm vào đâu), ghi kết quả đúng trông thế nào và cách / link tự kiểm. Áp dụng cả khi gửi lại
+  hướng dẫn cũ.
 - Kèm kích thước + SHA-256 để người nhận kiểm tra tệp: `Get-FileHash .\ClaudeCAD-Setup.exe` trong PowerShell.
 
 ## Ghi chú chung
@@ -43,6 +46,34 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 | 15/11/2026 | như trên + BiMat | ⏸ tạm hoãn, không giao | `76f1cce`, run 43665981360 | (chưa ghi) |
 | Trước 11/11/2026 | thử 0.9.4 / 0.9.5 | ⛔ không dùng | run 42993287282 trở về trước | — |
 | v0.9.3 — 09/11/2026 | 0.9.3 | 🔁 thay thế bởi v0.9.5 (vẫn tải được) | tag `v0.9.3` @ `47baddb` | không hết hạn |
+
+
+## Cài bản đang dùng — v0.9.9 (đăng lại 30/11/2026), từng bước
+
+Link tự kiểm "bản mới nhất là bản nào": https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json — mở trên trình duyệt, dòng
+`"version"` phải là `"0.9.9"`.
+
+| # | Làm gì (bấm vào đâu) | Link | Kết quả đúng | Tự kiểm |
+| --- | --- | --- | --- | --- |
+| 1 | Bấm link, trình duyệt tải ngay tệp `ClaudeCAD-Setup.exe`; lưu vào ổ máy (vd. thư mục Downloads), không chạy từ ổ mạng / USB | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.9/ClaudeCAD-Setup.exe | Tệp `ClaudeCAD-Setup.exe` ~141 MB trong Downloads | Mở PowerShell trong thư mục chứa tệp, gõ `Get-FileHash .\ClaudeCAD-Setup.exe` → phải ra `6E49B722A5CA9787E1EEC1BC86B14A7A5B35987563E0303AAED4128DA98CA0EF` (ra `842EE931…` là bộ cài cũ 29/11: tải lại) |
+| 2 | Đóng hẳn AutoCAD (mọi cửa sổ) | — (trên máy) | Không còn biểu tượng AutoCAD trên thanh tác vụ | Quên đóng thì bộ cài hiện hộp tiếng Việt "AutoCAD đang mở…": đóng AutoCAD rồi bấm **Retry** |
+| 3 | Bấm đúp `ClaudeCAD-Setup.exe`. Nếu hiện "Windows protected your PC" → bấm **More info** → **Run anyway** | — (tệp vừa tải) | Cửa sổ bộ cài "ClaudeCAD" mở ra | Báo "The source file is corrupted" → tệp hỏng: làm lại bước 1 |
+| 4 | **Trang Kích hoạt** (chỉ máy mới / nâng từ 0.9.3; máy đã kích hoạt thì bộ cài bỏ qua trang này). Hai cách: (a) để trống ô key → **Next** → **Yes**; (b) dán key chủ plugin gửi vào ô **Key kích hoạt** → **Next** | Chủ plugin xem yêu cầu trong Gmail: https://mail.google.com/mail/u/0/#search/%5BClaudeCAD%5D+Y%C3%AAu+c%E1%BA%A7u+k%C3%ADch+ho%E1%BA%A1t (mở thư "[ClaudeCAD] Yêu cầu kích hoạt: <tên máy>") | Trang hiện mã máy `CC-…`; bấm Next thì sang trang tiếp, không báo lỗi | Chủ plugin mở Sheet "Thiết bị": https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B → bấm tệp **ClaudeCAD – Thiết bị** → trang **Thiết bị**: có dòng mới **Chờ duyệt** đúng tên máy |
+| 5 | **Trang cuối:** giữ ô **Đăng nhập Claude ngay** → **Finish** → trình duyệt mở trang cấp quyền → bấm **đồng ý** bằng tài khoản Claude Pro / Max | Trang tự mở; nếu không mở: đăng nhập trước tại https://claude.ai/login rồi mở AutoCAD (plugin tự mở lại trang cấp quyền) | Cửa sổ đen hiện lên rồi tự đóng. Máy đã đăng nhập sẵn thì ô này không hiện | Xem gói tài khoản tại https://claude.ai/settings/billing — phải là Pro / Max / Team |
+| 6 | Mở AutoCAD 2022–2027 | — (trên máy) | Không có cảnh báo "load this plugin?"; khung chat ClaudeCAD tự mở | Bấm ⚙ trong khung chat → dòng phiên bản ghi **0.9.9** |
+| 7 | Chỉ khi thấy thẻ 🔒 **Kích hoạt** (đã chọn cách (a) ở bước 4): chủ plugin mở Sheet, ở dòng của máy đổi ô **Trạng thái** thành `Active`; người dùng bấm **Kiểm tra lại** trong khung chat | Sheet: https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B → tệp **ClaudeCAD – Thiết bị** → trang **Thiết bị** | Khung chat báo "Chủ plugin đã duyệt máy này", thẻ **Bắt đầu** hiện ra | Gõ thử một câu trong khung chat → Claude trả lời, không bị chặn |
+| 8 | Gõ lệnh `CLAUDECHATSELFTEST` ở dòng lệnh AutoCAD | — (trong AutoCAD) | Notepad mở báo cáo tự kiểm | Dòng cuối "Tất cả đều đạt."; có dòng ✗ thì chép nguyên dòng đó gửi người hỗ trợ |
+| 9 | Mở khung chat khi cần: gõ `CC` (hoặc `CLAUDECHAT`, **Ctrl+Shift+Space**) | — (trong AutoCAD) | Khung chat mở, con trỏ ở ô nhập | — |
+
+**Máy đã cài 0.9.9 ngày 29/11:** không được báo cập nhật (trùng số) → làm lại bước 1–3 (cài đè, không kích hoạt lại),
+rồi kiểm bước 1 ra mã `6E49B722…`.
+
+**Cài ngầm cho IT:** tải tệp ở bước 1, chạy `ClaudeCAD-Setup.exe /VERYSILENT /KEY=<key của đúng máy>`; mỗi máy vẫn
+phải đăng nhập Claude một lần (bước 5). Tự kiểm: bước 6 và 8.
+
+**Gỡ cài đặt:** nhấn **Win+R**, gõ `ms-settings:appsfeatures` → Enter → tìm **ClaudeCAD for AutoCAD** → **⋯** →
+**Uninstall**. Kết quả đúng: ClaudeCAD biến khỏi danh sách; mở AutoCAD không còn khung chat. Bản 0.9.9 tự báo về Sheet
+khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B.
 
 ---
 
@@ -410,17 +441,17 @@ Theo `bo-cai/README.md` và `docs/checklist-thu-that.md` (phần A) tại commit
    ký số). Không cần quyền admin, không cần cài Node.js hay Claude Code. Nếu báo "The source file is corrupted":
    tải lại vào ổ máy, hoặc tạm tắt phần mềm diệt virus khi cài.
 3. **Trang Kích hoạt:** bộ cài hiện **mã máy** `CC-…` và dòng liên hệ chủ plugin; yêu cầu tự gửi cho chủ plugin
-   (máy hiện thành dòng **Chờ duyệt** trong Sheet "Thiết bị"). Chọn một trong hai:
+   (máy hiện thành dòng **Chờ duyệt** trong Sheet "Thiết bị": https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B → bấm tệp **ClaudeCAD – Thiết bị**). Chọn một trong hai:
    - **(a) Chờ duyệt:** để trống ô key, bấm **Next** → **Yes**, cài tiếp không cần key.
    - **(b) Có key:** dán key do chủ plugin gửi vào ô **Key kích hoạt** rồi bấm **Next**. Key chỉ dùng được trên đúng
      máy có mã đó.
    - Máy đã kích hoạt rồi (cài đè, cập nhật) thì không hỏi lại.
 4. **Trang cuối:** giữ ô **Đăng nhập Claude ngay** → **Finish** → trình duyệt mở trang cấp quyền, bấm **đồng ý**
-   bằng tài khoản Claude Pro / Max (cửa sổ đen hiện lên và tự đóng). Máy đã đăng nhập sẵn thì ô này không hiện.
+   bằng tài khoản Claude Pro / Max (cửa sổ đen hiện lên và tự đóng; kiểm gói tài khoản ở https://claude.ai/settings/billing). Máy đã đăng nhập sẵn thì ô này không hiện.
    Bỏ qua bước này thì lần đầu mở AutoCAD plugin tự mở trang đăng nhập.
 5. **Mở AutoCAD.** Không có cảnh báo "load this plugin?"; khung chat tự mở.
 6. **Nếu thấy thẻ 🔒 Kích hoạt** (đã chọn cách (a)): chủ plugin đổi ô **Trạng thái** của máy đó trong Sheet
-   "Thiết bị" thành `Active` → bấm **Kiểm tra lại** trong khung chat → "Chủ plugin đã duyệt máy này", thẻ **Bắt đầu**
+   "Thiết bị" (https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B) thành `Active` → bấm **Kiểm tra lại** trong khung chat → "Chủ plugin đã duyệt máy này", thẻ **Bắt đầu**
    hiện ra. (Hoặc dán key vào ô key của thẻ 🔒.)
 7. Gõ `CC` (hoặc `CLAUDECHAT`, **Ctrl+Shift+Space**) để mở khung chat. Nên gõ `CLAUDECHATSELFTEST` một lần:
    Notepad mở báo cáo, dòng cuối "Tất cả đều đạt."
