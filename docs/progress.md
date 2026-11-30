@@ -265,3 +265,9 @@ Cần test trên AutoCAD thật: S-6, S-7.
 - Test: agent 208, core 287; build net48 + net8 (net10 chờ CI).
 
 Cần làm trên Google (chủ plugin, một lần): dán `Code.gs`, thêm quyền `script.scriptapp`, chạy `kiemTra` + `batEmailHangTuan`, Phiên bản mới. Cần test trên AutoCAD thật: K-17 … K-23.
+
+### 0.9.10 — số mới thay cho 0.9.9 đăng hai lần (30/11/2026)
+
+- **Lỗi khách báo:** có thông báo bản mới nhưng không có nút Tải về / không tải được. Nguyên nhân: 0.9.9 đăng hai lần cùng số (29/11 không có quản lý thiết bị bản 2, 30/11 có); máy cài bản đầu tự báo 0.9.9 nên không bao giờ được cập nhật. Máy 0.9.8 mở AutoCAD từ trước lúc ghi đè có thể báo sai checksum khi `CLAUDECHATUPDATE`.
+- **Sửa:** phát hành số mới 0.9.10, kèm `10e8cd6` của thread bảo mật (nút Tải về chỉ hiện khi bộ cài có thật; `CLAUDECHATUPDATE` đọc `latest.json` mới lúc tải). Plugin (`UpdateLogic.IsNewer`) và máy chủ (`cmpVersion`) đều so số theo từng phần nên 0.9.10 > 0.9.9.
+- **Quy ước từ nay:** không đăng lại bộ cài dưới số phiên bản đã phát hành; thay đổi nào vào bộ cài cũng nâng số.
