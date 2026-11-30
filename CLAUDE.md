@@ -11,6 +11,15 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
 - Trả lời tiếng Việt, gọi người dùng là "cậu", xưng "tớ". Ngắn gọn, đi thẳng vào kết quả; nội dung dài
   (báo cáo, hướng dẫn) viết thành file.
 - Việc cần xác nhận: hỏi bằng AskUserQuestion có lựa chọn, tách khỏi phần báo trạng thái, mỗi lần một câu.
+- **Hướng dẫn từng bước cho cậu (Google Sheet / Apps Script, GitHub, cài đặt…): bước nào cũng kèm link bấm mở thẳng
+  trang cần làm**, viết đủ `https://…`, không chỉ ghi tên trang. Áp dụng cả khi gửi lại hướng dẫn cũ, trong chat lẫn
+  trong file / tài liệu.
+  - File cần dán (vd. `Code.gs`): đưa link raw GitHub mở được trên trình duyệt
+    (`https://raw.githubusercontent.com/Tieudao-dot/Agent-to-Autocad/<nhánh>/<đường dẫn>`), kiểm link đúng bản trước
+    khi gửi. Gửi kèm file chỉ là phương án phụ.
+  - Trang không có link cố định: đưa link gần nhất (`https://script.google.com/home`, tìm trong Drive
+    `https://drive.google.com/drive/search?q=…`, Gmail `https://mail.google.com/mail/u/0/#search/…`) rồi ghi bấm vào đâu.
+  - Mỗi bước ghi rõ: bấm vào đâu, kết quả đúng trông thế nào, và link để tự kiểm (vd. `…/exec?action=ping`).
 - Hiện mọi tác vụ đang chạy / chạy nền trong task list.
 - Push noti khi xong một việc hoặc phải dừng chờ cậu quyết; không push cho từng bước nhỏ.
 
