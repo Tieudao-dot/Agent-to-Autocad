@@ -181,14 +181,20 @@ Dự án Apps Script gồm **2 file**:
 
 **Cập nhật lên máy chủ 0.9.9** (quản lý thiết bị bản 2, làm một lần, khoảng 5 phút):
 
-1. Dán đè `Code.gs` bằng `activation/apps-script/Code.gs.template` mới → 💾 Lưu. Không đụng `BiMat.gs`.
-2. `appsscript.json` (Cài đặt dự án → Hiển thị tệp kê khai): trong `"oauthScopes"` **thêm một dòng**
-   `"https://www.googleapis.com/auth/script.scriptapp"` (quyền tạo lịch gửi email thứ Hai), so với
-   [`apps-script/appsscript.json`](apps-script/appsscript.json). Giữ nguyên các dòng khác.
-3. Chạy **`kiemTra`**. Google hỏi quyền lại một lần (thêm "chạy khi bạn vắng mặt"). Xong thì trang Thiết bị có 5 cột
-   mới và tô màu, có thêm trang Phiên bản / Tổng quan / Nhật ký, email kiểm tra về hộp thư.
-4. Chạy **`batEmailHangTuan`** một lần (bật email thứ Hai).
-5. Quản lý triển khai → ✏️ → **Phiên bản mới** → mở `URL?action=ping`, phải thấy `"ready":true`.
+1. Mở dự án: <https://script.google.com/home> → **Dự án của tôi** → **ClaudeCAD kích hoạt** (hoặc mở bảng tính qua
+   <https://drive.google.com/drive/search?q=ClaudeCAD> → **Tiện ích mở rộng** → **Apps Script**).
+2. Mở <https://raw.githubusercontent.com/Tieudao-dot/Agent-to-Autocad/main/activation/apps-script/Code.gs.template> →
+   `Ctrl+A` → `Ctrl+C` → sang Apps Script, file `Code.gs` → `Ctrl+A` → `Ctrl+V` → 💾 Lưu. Không đụng `BiMat.gs`.
+3. `appsscript.json` (⚙ Cài đặt dự án → tích Hiển thị tệp kê khai): trong `"oauthScopes"` **thêm một dòng**
+   `"https://www.googleapis.com/auth/script.scriptapp"` (quyền tạo lịch gửi email thứ Hai), so với mẫu
+   <https://raw.githubusercontent.com/Tieudao-dot/Agent-to-Autocad/main/activation/apps-script/appsscript.json>.
+   Giữ nguyên các dòng khác.
+4. Chạy **`kiemTra`**. Google hỏi quyền lại một lần (thêm "chạy khi bạn vắng mặt"). Xong thì trang Thiết bị có 5 cột
+   mới và tô màu, có thêm trang Phiên bản / Tổng quan / Nhật ký, email kiểm tra về hộp thư
+   (<https://mail.google.com/mail/u/0/#search/ClaudeCAD>).
+5. Chạy **`batEmailHangTuan`** một lần (bật email thứ Hai).
+6. Quản lý triển khai → ✏️ → **Phiên bản mới** → mở `URL?action=ping` (URL trong `activation/activation.json`), phải
+   thấy `"ready":true`.
 
 Nâng cấp máy chủ về sau: **chỉ thay file `Code.gs`** (không đụng `BiMat.gs`) → 💾 Lưu → chạy **`kiemTra`** một lần (để Google hỏi thêm quyền nếu bản mới cần) → **Triển khai → Quản lý triển khai** (Manage deployments) → ✏️ → Phiên bản: **Phiên bản mới** (New version) → Triển khai. Làm như vậy thì URL giữ nguyên. Nếu bấm "Tùy chọn triển khai mới", URL sẽ đổi và bộ cài đã phát hành sẽ không gọi được máy chủ mới.
 
