@@ -1,7 +1,15 @@
 # Trạng thái nhánh `claude/device-management` (bảo mật, khóa key & quản lý thiết bị)
 
-san-sang-gop: a50617e
+san-sang-gop: cc05160
 
+
+## Mới nhất (30/11): sửa lỗi khách báo "không có nút Tải về / bấm không tải được" (commit `10e8cd6`, gộp `main` @9c087c0 = `cc05160`)
+
+- `Core/Notice.cs` `ApplyInstallerCheck` + `UpdateService.InstallerExistsAsync` (HEAD link GitHub, không theo chuyển hướng): 404 → thẻ không nút, ghi rõ chưa có bộ cài; mạng lỗi → giữ nút. `ChatController.RefreshNotices` / `ShowUpdateCard`.
+- `UpdateService.DownloadAndStageAsync` luôn tải lại `latest.json` (tệp phát hành bị thay giữa chừng làm sai checksum).
+- Gốc rễ là phát hành: v0.9.9 đăng lại cùng số (tag 3ffb990 không có Notice). Đã đề xuất thread phát hành ra số mới.
+- Test lõi 323/323, trợ lý 222/222 (sau khi gộp `main`); CI Windows `release: false` xanh ở `cc05160` (run 46356452584).
+- Bản sửa máy chủ `46e9a94` (phiên bản thành ngày 2000.9.8) đã vào `main` qua PR #14.
 
 ## Mới nhất: quản lý thiết bị bản 2 (commit `400b484`, `80ca06d`, `a50617e`, dựa trên `main` @77713d4)
 
