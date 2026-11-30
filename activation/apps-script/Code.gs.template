@@ -167,6 +167,14 @@ function caiDat() {
   sh.getRange(2, c.status, 998, 1).setDataValidation(list(STATUS_VALUES));
   sh.getRange(2, c.mode, 998, 1).setDataValidation(list(MODE_VALUES));
   sh.getRange(2, c.message, 998, 1).setNumberFormat('@').setWrap(true);
+  // version numbers stay text: "0.9.8" typed or written into a normal cell becomes a date (shown 2000.9.8)
+  [c.version, c.target].forEach(function (col) {
+    var g = sh.getRange(2, col, 998, 1);
+    var vals = g.getValues(), fixed = false;
+    for (var i = 0; i < vals.length; i++) if (isDate(vals[i][0])) { vals[i][0] = normVersion(vals[i][0]) || ''; fixed = true; }
+    g.setNumberFormat('@');
+    if (fixed) g.setValues(vals);
+  });
   // "Lần cuối dùng" holds real dates (colours, the weekly email); older text values are converted once
   sh.getRange(2, c.lastSeen, 998, 1).setNumberFormat('dd/MM/yyyy HH:mm');
   if (sh.getLastRow() > 1) {
@@ -280,6 +288,8 @@ function daysSince(v) {
 
 /** "0.9.8" from "0.9.8" / "v0.9.8" / " 0.9.8 "; "" otherwise. */
 function normVersion(v) {
+  // Google Sheets turns a typed "0.9.8" into the date 08/09/2000 unless the cell is plain text: read it back
+  if (isDate(v) && v.getFullYear() >= 2000 && v.getFullYear() < 2010) v = (v.getFullYear() - 2000) + '.' + (v.getMonth() + 1) + '.' + v.getDate();
   var m = VERSION_RE.exec(String(v == null ? '' : v).trim());
   return m ? m[1] : '';
 }
@@ -373,7 +383,9 @@ function caiDatOverview(ss, c) {
   cell(1, 1, 'Tổng quan ClaudeCAD', true);
   cell(3, 1, 'Phiên bản tối thiểu', true);
   ov.getRange(3, 3).setValue('← chủ plugin gõ (vd. 0.9.8): máy chạy bản thấp hơn sẽ được nhắc cập nhật. Để trống = tắt.');
-  ov.getRange(3, 2).setNumberFormat('@'); // the owner's value is kept
+  var minCell = ov.getRange(3, 2), minValue = minCell.getValue();
+  minCell.setNumberFormat('@'); // the owner's value is kept (as text: "0.9.8" would otherwise become a date)
+  if (isDate(minValue)) minCell.setValue(normVersion(minValue));
   cell(4, 1, 'Bản mới nhất (GitHub)', true);
   ov.getRange(4, 2).setNumberFormat('@');
   cell(6, 1, 'Trạng thái', true); cell(6, 2, 'Số máy', true);
@@ -654,7 +666,7 @@ function handleStatus(p) {
           var c = cols(sh);
           sh.getRange(row, c.lastSeen).setValue(new Date());
           var ver = clip(p.ver, 20);
-          if (ver) sh.getRange(row, c.version).setValue(cellText(ver));
+          if (ver) sh.getRange(row, c.version).setNumberFormat('@').setValue(cellText(ver)); // text, not a date
           clearUninstalled(sh, row); // the plugin runs here again
           cache.put(mark, '1', 1800);
         } finally {
