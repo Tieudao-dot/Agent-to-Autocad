@@ -157,6 +157,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 30/11 | Cậu đặt trong Sheet: đích 0.9.10, kiểu thông báo "Báo + nút tải về". Sheet hiện 0.9.9 lúc đầu vì máy chủ đọc danh sách bản từ GitHub tối đa 6 giờ/lần (chạy `caiDat` để đọc ngay) |
 | 30/11 | **Phát hành v0.9.10** (PR #15, `main` @220e1bc, run 46358099249; lõi 323, trợ lý 222) thay 0.9.9: khách báo có thông báo bản mới mà không có nút Tải về; máy cài 0.9.9 ngày 29/11 không bao giờ được cập nhật vì trùng số. Quy ước mới: không đăng lại bộ cài dưới số đã phát hành. **Chờ cậu:** đổi "Cập nhật lên bản" / phiên bản tối thiểu trong Sheet từ 0.9.9 sang 0.9.10 nếu có |
 | 30/11 | Sửa máy chủ kích hoạt: Google Sheets tự đổi số phiên bản "0.9.8" thành ngày, nay giữ dạng chữ (PR #14, `main` @9c087c0, CI xanh run 46352151791, không phát hành). Chỉ `Code.gs.template` + test |
 | 30/11 | Quy tắc mới trong `CLAUDE.md` (9705fd0, thread bảo mật): hướng dẫn từng bước cho cậu luôn kèm link `https://…` ở từng bước, file cần dán đưa link raw GitHub, mỗi bước có cách tự kiểm. Đã nhắn mọi thread áp dụng ngay; đã gộp vào `main` (PR #13, @6b65f7b, CI xanh run 46343282161, không phát hành) |
