@@ -156,6 +156,41 @@ namespace ClaudeCAD.Plugin.Sidecar
             });
         }
 
+        /// <summary>
+        /// Does the installer at this GitHub release address exist? true = 200 / redirect to the file, false = 404 (no
+        /// such release), null = could not tell (offline, proxy, GitHub down). Redirects are not followed: GitHub
+        /// answers a release download with 302 to a signed storage address.
+        /// </summary>
+        public static async Task<bool?> InstallerExistsAsync(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return false;
+            try
+            {
+#if ACAD_R24
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+#endif
+                using (var h = new HttpClientHandler { AllowAutoRedirect = false })
+                using (var c = new HttpClient(h) { Timeout = TimeSpan.FromSeconds(15) })
+                using (var req = new HttpRequestMessage(HttpMethod.Head, url))
+                {
+                    c.DefaultRequestHeaders.UserAgent.ParseAdd("ClaudeCAD-Updater/" + CurrentVersion);
+                    using (var resp = await c.SendAsync(req).ConfigureAwait(false))
+                    {
+                        var code = (int)resp.StatusCode;
+                        Logger.Info($"installer check {url}: HTTP {code}");
+                        if (code == 200 || (code >= 301 && code <= 308)) return true;
+                        if (code == 404) return false;
+                        return null;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("installer check failed: " + ex.Message);
+                return null;
+            }
+        }
+
         /// <summary>CLAUDECHATUPDATE: download, verify, stage and schedule the update.</summary>
         public static async Task<string> DownloadAndStageAsync()
         {
@@ -166,7 +201,10 @@ namespace ClaudeCAD.Plugin.Sidecar
 
             using (var c = NewClient())
             {
-                var m = _available ?? UpdateLogic.ParseManifest(await c.GetStringAsync(url).ConfigureAwait(false));
+                // always the manifest of now: the one kept from the daily check may describe files that were since
+                // replaced on the release (its checksum would no longer match the download)
+                var m = UpdateLogic.ParseManifest(await c.GetStringAsync(url).ConfigureAwait(false));
+                if (UpdateLogic.IsNewer(CurrentVersion, m.Version)) _available = m;
                 if (!UpdateLogic.IsNewer(CurrentVersion, m.Version)) return $"ClaudeCAD {CurrentVersion} là bản mới nhất.";
 
                 var zip = Path.Combine(StateDir, $"ClaudeCAD-{m.Version}.zip");

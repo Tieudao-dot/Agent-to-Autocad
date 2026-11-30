@@ -2298,10 +2298,22 @@ namespace ClaudeCAD.Plugin
                     {
                         _updateCardKey = p.Key;
                         if (p.Kind == UpdatePromptKind.None) Ui.RemoveUpdateCard();
+                        else if (!p.Download) ShowUpdateCard(p);
                         else
                         {
-                            Ui.AddUpdateCard(p.Title, p.Detail, p.Download ? NoticeLogic.DownloadUrl(p.Version) : null, p.BelowMin);
-                            Ui.ShowToast(p.Title, p.BelowMin ? ChatControl.ToastKind.Warning : ChatControl.ToastKind.Info, 8);
+                            // "Tải về" only for an installer that exists: a version never released (typed in the sheet)
+                            // would open a GitHub 404 page. Offline / unknown → the button stays.
+                            var key = p.Key;
+                            UpdateService.InstallerExistsAsync(NoticeLogic.DownloadUrl(p.Version)).ContinueWith(t =>
+                            {
+                                bool? exists = t.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? t.Result : null;
+                                Ui.Enqueue(() =>
+                                {
+                                    if (_disposed || _updateCardKey != key) return; // a newer decision replaced this card
+                                    if (exists == false) Logger.Warn("no installer on the release page for " + p.Version);
+                                    ShowUpdateCard(NoticeLogic.ApplyInstallerCheck(p, exists));
+                                });
+                            });
                         }
                     }
                 }
@@ -2313,6 +2325,12 @@ namespace ClaudeCAD.Plugin
                 }
             }
             catch (Exception ex) { Logger.Warn("notices not shown: " + ex.Message); }
+        }
+
+        private void ShowUpdateCard(UpdatePrompt p)
+        {
+            Ui.AddUpdateCard(p.Title, p.Detail, p.Download ? NoticeLogic.DownloadUrl(p.Version) : null, p.BelowMin);
+            Ui.ShowToast(p.Title, p.BelowMin ? ChatControl.ToastKind.Warning : ChatControl.ToastKind.Info, 8);
         }
 
         /// <summary>
