@@ -812,6 +812,24 @@ describe('device management 2 (Apps Script, docs/ke-hoach-quan-ly-thiet-bi-v2.md
     assert.equal(s.sheets.get('Nhật ký')!.rows[0][2], 'Sự kiện');
   });
 
+  it('version numbers that Google Sheets turned into dates (2000.9.8) are read and repaired as text', () => {
+    const s = loadService();
+    active(s);
+    const row = s.row(machine)!;
+    row[col(s, 'Phiên bản')] = new Date(2000, 8, 8);         // "0.9.8" written by an older server
+    row[col(s, 'Cập nhật lên bản')] = new Date(2000, 8, 10); // "0.9.10" chosen in a normal cell
+    (s.sandbox.caiDat as () => void)();
+    assert.equal(row[col(s, 'Phiên bản')], '0.9.8');
+    assert.equal(row[col(s, 'Cập nhật lên bản')], '0.9.10');
+    assert.equal((s.sandbox.normVersion as (v: unknown) => string)(new Date(2001, 11, 31)), '1.12.31'); // majors 0–9 only
+    assert.equal((s.sandbox.normVersion as (v: unknown) => string)(new Date(2026, 10, 30)), '', 'a real date is not a version');
+    // a minimum typed before the cell was text: still understood
+    s.sheets.get('Tổng quan')!.rows[2][1] = new Date(2000, 8, 8);
+    s.cache.delete('vinfo');
+    const n = s.get({ action: 'status', machine, ver: '0.9.7', nt: '1' }).notice.split('|');
+    assert.deepEqual(JSON.parse(Buffer.from(n[3], 'base64url').toString('utf8')).update, { version: '0.9.10', min: '0.9.8' });
+  });
+
   it('columns are found by their header: moved columns still work, a renamed Trạng thái is an error mailed once', () => {
     const s = loadService();
     active(s);
