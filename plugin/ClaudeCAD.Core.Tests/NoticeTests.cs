@@ -176,6 +176,24 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void ANeverReleasedVersionLosesTheDownloadButtonOfflineKeepsIt()
+        {
+            var p = Decide("0.9.8", Verify(Line(pin: "0.9.4", update: "0.9.4")));
+            Assert.True(p.Download);
+            var missing = NoticeLogic.ApplyInstallerCheck(p, false); // GitHub 404: no release 0.9.4
+            Assert.False(missing.Download);
+            Assert.Equal(UpdatePromptKind.Card, missing.Kind);
+            Assert.Equal(p.Title, missing.Title);
+            Assert.Contains("chưa có trên trang phát hành", missing.Detail);
+            Assert.Contains("Liên hệ chủ plugin", missing.Detail);
+            Assert.Same(p, NoticeLogic.ApplyInstallerCheck(p, true));
+            Assert.Same(p, NoticeLogic.ApplyInstallerCheck(p, null)); // offline: the button stays
+            var notify = Decide("0.9.8", Verify(Line(mode: "notify", pin: "0.9.9", update: "0.9.9")));
+            Assert.Same(notify, NoticeLogic.ApplyInstallerCheck(notify, false)); // no button anyway
+            Assert.Null(NoticeLogic.ApplyInstallerCheck(null, false));
+        }
+
+        [Fact]
         public void StateKeepsTheLineAndTheShownMessages()
         {
             var line = Line();
