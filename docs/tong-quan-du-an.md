@@ -44,7 +44,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | 9 | **Hướng dẫn sử dụng:** rà lại theo giao diện thật | Sau khi thử thật |
 | 10 | **Skill nhận .docx và Google Docs** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
 | 11 | **Sửa skill: chọn cách mở** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
-| 12 | **Quản lý thiết bị bản 2** (kế hoạch `docs/ke-hoach-quan-ly-thiet-bi-v2.md`, cậu duyệt 9 đề xuất): máy chủ có thêm cột, trang Phiên bản / Tổng quan / Nhật ký, tô màu, email thứ Hai, báo gỡ cài đặt, thông báo ký CCN1; plugin có thẻ "Có phiên bản X" (Tải về / Để sau), tin nhắn chủ plugin hiện 1 lần, kiểm tra trạng thái mỗi giờ | Thread bảo mật, `claude/device-management` @a50617e, CI xanh run 46285667392 (lõi 287, trợ lý 208). **Chờ cậu:** (1) cập nhật máy chủ Google theo hướng dẫn thread bảo mật; (2) gộp: cậu chọn **để sau** (29/11). Số 0.9.9 đã dùng cho bản tool vẽ 2D, nên lần gộp sau sẽ là bản kế tiếp |
+| 12 | **Quản lý thiết bị bản 2** (kế hoạch `docs/ke-hoach-quan-ly-thiet-bi-v2.md`, cậu duyệt 9 đề xuất): máy chủ có thêm cột, trang Phiên bản / Tổng quan / Nhật ký, tô màu, email thứ Hai, báo gỡ cài đặt, thông báo ký CCN1; plugin có thẻ "Có phiên bản X" (Tải về / Để sau), tin nhắn chủ plugin hiện 1 lần, kiểm tra trạng thái mỗi giờ | Thread bảo mật, `claude/device-management` @a50617e, CI xanh run 46285667392 (lõi 287, trợ lý 208). **Chờ cậu:** (1) cập nhật máy chủ Google theo hướng dẫn thread bảo mật; (2) 30/11 cậu chọn **phát hành lại 0.9.9** có kèm phần này (máy đã cài 0.9.9 hôm 29/11 sẽ không được báo cập nhật). Thread gộp nhánh & phát hành đang làm |
 | 13 | **Nâng cấp tool vẽ 2D** (yêu cầu qua QnA 29/11, không làm 3D): 10 mục, gồm lệnh sửa còn thiếu (stretch, break, lengthen, align, matchprop, draw order, overkill), hatch bằng điểm trong vùng kín, tường đôi nét + lưới trục, chọn đối tượng mạnh hơn, undo từng bước, ghi chú thêm, divide/measure, group/region, nhập Excel/CSV/ảnh/DWG, verify kiểm thêm | Thread tự kiểm, nhánh `claude/tu-kiem-tra` (từ main @77713d4). Xong cả 4 đợt @e010074, CI xanh (run 46292458914; lõi 313, trợ lý 211). 10 tool mới (92 → 102), `verify_drawing` 16 mã, danh sách tool to thêm 13,8 %. **Đã phát hành v0.9.9** (29/11, PR #11, `main` @3ffb990). **Chờ cậu:** thử thật checklist phần J (J1–J23) |
 
 ## 3. Chi phí khi dùng
@@ -156,6 +156,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 30/11 | Cậu chọn đưa "Quản lý thiết bị bản 2" vào và phát hành lại 0.9.9 (không làm 0.9.10). Giao thread gộp nhánh & phát hành; xóa Release / tag cũ và merge `main` sẽ hỏi cậu trước |
 | 29/11 | **Phát hành v0.9.9** (PR #11, `main` @3ffb990, run 46294416824): 10 tool vẽ 2D mới, `verify_drawing` 16 mã. Không qua bộ cài thử. Mô tả Release tự có "Điểm mới" (lần đầu). Tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.9/ClaudeCAD-Setup.exe (SHA-256 842EE931…436CB76A). Chưa thử trên AutoCAD thật |
 | 29/11 | Nâng cấp tool vẽ 2D xong 4 đợt (`claude/tu-kiem-tra` @e010074, CI xanh). Cậu chọn phát hành chính thức luôn (bỏ bộ cài thử); thread gộp nhánh & phát hành nhận việc |
 | 29/11 | Cậu yêu cầu (qua QnA) 10 nâng cấp tool vẽ 2D, không làm 3D. Giao thread tự kiểm; cậu duyệt kế hoạch 4 đợt, đang làm đợt 1 (sửa hình, hatch bằng điểm, bộ lọc, undo N lượt) |
