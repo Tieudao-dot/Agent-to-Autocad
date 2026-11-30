@@ -86,8 +86,35 @@ namespace ClaudeCAD.Plugin.Sidecar
             return c;
         }
 
-        /// <summary>Background daily check; calls notify(message) on any thread when an update exists.</summary>
-        public static void CheckInBackground(Action<string> notify, bool force = false)
+        private static string KnownLatestFile => Path.Combine(StateDir, "latest-version.txt");
+
+        /// <summary>
+        /// The newest release the last daily check found, when it is newer than this plugin (null otherwise). Kept in
+        /// updates\latest-version.txt so the update card can come back at every AutoCAD start (v0.9.9), not only on
+        /// the day of the check.
+        /// </summary>
+        public static Version KnownLatest
+        {
+            get
+            {
+                var v = _available?.Version;
+                if (v == null)
+                {
+                    try
+                    {
+                        if (File.Exists(KnownLatestFile) && Version.TryParse(UpdateLogic.Normalize(File.ReadAllText(KnownLatestFile).Trim()), out var t)) v = t;
+                    }
+                    catch { }
+                }
+                return UpdateLogic.IsNewer(CurrentVersion, v) ? v : null;
+            }
+        }
+
+        /// <summary>
+        /// Background daily check; calls found(manifest) on any thread when a newer release exists. What the chat
+        /// shows for it depends on the owner's "Kiểu thông báo" for this machine (NoticeLogic.Decide, v0.9.9).
+        /// </summary>
+        public static void CheckInBackground(Action<UpdateManifest> found)
         {
             var url = ManifestUrl;
             if (string.IsNullOrEmpty(url)) return;
@@ -98,7 +125,7 @@ namespace ClaudeCAD.Plugin.Sidecar
                 if (File.Exists(stamp) && DateTime.TryParse(File.ReadAllText(stamp), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t)) last = t;
             }
             catch { }
-            if (!force && !UpdateLogic.ShouldCheck(last, DateTime.UtcNow)) return;
+            if (!UpdateLogic.ShouldCheck(last, DateTime.UtcNow)) return;
 
             Task.Run(async () =>
             {
@@ -112,17 +139,19 @@ namespace ClaudeCAD.Plugin.Sidecar
                         if (UpdateLogic.IsNewer(CurrentVersion, m.Version))
                         {
                             _available = m;
+                            try { File.WriteAllText(KnownLatestFile, $"{m.Version.Major}.{Math.Max(0, m.Version.Minor)}.{Math.Max(0, m.Version.Build)}"); } catch { }
                             Logger.Info($"update available: {m.Version}");
-                            notify?.Invoke($"Có bản cập nhật ClaudeCAD {m.Version} (đang dùng {CurrentVersion}). Gõ CLAUDECHATUPDATE để tải; bản mới được cài khi đóng AutoCAD." +
-                                (string.IsNullOrEmpty(m.Notes) ? "" : "\n" + m.Notes));
+                            found?.Invoke(m);
                         }
-                        else if (force) notify?.Invoke($"ClaudeCAD {CurrentVersion} là bản mới nhất.");
+                        else
+                        {
+                            try { if (File.Exists(KnownLatestFile)) File.Delete(KnownLatestFile); } catch { }
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
                     Logger.Warn("update check failed: " + ex.Message);
-                    if (force) notify?.Invoke("Không kiểm tra được cập nhật: " + ex.Message);
                 }
             });
         }

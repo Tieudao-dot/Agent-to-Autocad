@@ -53,7 +53,7 @@ tin. Trên thẻ có:
 - **Gửi yêu cầu kích hoạt**: gửi mã máy và tên thiết bị cho chủ plugin;
 - **Kiểm tra lại**: hỏi lại xem chủ plugin đã duyệt chưa. Đã duyệt thì dùng được ngay, không cần key.
 
-Plugin kiểm tra giấy phép mỗi lần mở AutoCAD và khoảng 6 giờ một lần. Nếu chủ plugin tạm khóa máy, hoặc máy quá 7 ngày
+Plugin kiểm tra giấy phép mỗi lần mở AutoCAD và mỗi giờ một lần (bản trước 0.9.9: khoảng 6 giờ). Nếu chủ plugin tạm khóa máy, hoặc máy quá 7 ngày
 không kiểm tra được (ví dụ mất mạng lâu), khung chat hiện thẻ **🔒 ClaudeCAD tạm khóa**. Cách xử lý: xem mục 9.
 
 ### 2.3 Đăng nhập Claude
@@ -370,14 +370,21 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
 **Cập nhật**
 
 - Khung chat tự kiểm tra bản mới mỗi ngày và báo trong chat.
+- Từ bản 0.9.9, chủ plugin có thể chọn bản riêng cho máy bạn và cách báo. Khi đó khung chat hiện thẻ **"Có phiên bản X"**
+  (hoặc thẻ cam **"Máy này cần cập nhật lên bản X"** khi máy đang chạy bản quá cũ):
+  - **Tải về**: mở trình duyệt tải `ClaudeCAD-Setup.exe` của đúng bản đó từ trang phát hành chính thức trên GitHub. Chạy
+    file vừa tải; bộ cài sẽ nhắc đóng AutoCAD.
+  - **Để sau**: ẩn thẻ tới lần mở AutoCAD sau. Thẻ hiện lại mỗi lần mở AutoCAD tới khi máy chạy đúng bản.
+  - Có máy chỉ thấy thẻ không có nút, hoặc không thấy gì: đó là lựa chọn của chủ plugin.
+- **Tin nhắn từ chủ plugin** (thẻ ✉): chủ plugin gửi riêng cho máy bạn, hiện một lần. Bấm **Đã đọc** để ẩn.
 - Gõ `CLAUDECHATUPDATE` để tải. Bản mới được cài khi bạn đóng AutoCAD. Hoặc tải lại `ClaudeCAD-Setup.exe` và chạy đè.
 - Skill bạn đã thêm / sửa, macro, mẫu lệnh, lịch sử chat đều được giữ nguyên. Không phải nhập lại key.
 - Ba skill mẫu đi kèm plugin: nếu bạn chưa sửa thì được thay bằng bản mẫu mới ở lần mở AutoCAD đầu tiên sau khi cập nhật; nếu bạn đã sửa thẳng skill mẫu thì phần sửa được giữ lại thành skill riêng `<tên>-sua` (nhãn You), còn skill mẫu trở về bản mới.
 
 **Gỡ cài đặt:** đóng AutoCAD, vào Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall**.
 
-- Gỡ không cần mạng và không báo gì về cho chủ plugin (việc ghi lại giờ gỡ chưa có trong bản này). Cài lại thì máy
-  dùng tiếp như trước, không phải kích hoạt lại.
+- Gỡ không cần mạng. Từ bộ cài 0.9.9, có mạng thì bộ cài báo giờ gỡ về bảng thiết bị của chủ plugin (chỉ để ghi chú,
+  chờ tối đa vài giây). Cài lại thì máy dùng tiếp như trước, không phải kích hoạt lại.
 - Dữ liệu của bạn (lịch sử chat, macro, mẫu lệnh) vẫn nằm trong `%LocalAppData%\ClaudeCAD` và `%AppData%\ClaudeCAD`. Xóa
   tay nếu không cần nữa.
 
