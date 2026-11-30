@@ -156,6 +156,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 30/11 | Sửa máy chủ kích hoạt: Google Sheets tự đổi số phiên bản "0.9.8" thành ngày, nay giữ dạng chữ (PR #14, `main` @9c087c0, CI xanh run 46352151791, không phát hành). Chỉ `Code.gs.template` + test |
 | 30/11 | Quy tắc mới trong `CLAUDE.md` (9705fd0, thread bảo mật): hướng dẫn từng bước cho cậu luôn kèm link `https://…` ở từng bước, file cần dán đưa link raw GitHub, mỗi bước có cách tự kiểm. Đã nhắn mọi thread áp dụng ngay; đã gộp vào `main` (PR #13, @6b65f7b, CI xanh run 46343282161, không phát hành) |
 | 30/11 | **Đăng lại v0.9.9** có Quản lý thiết bị bản 2 (PR #12, `main` @1123803; run 46340274817 ghi đè file + mô tả Release, không xóa Release / tag; tag v0.9.9 vẫn trỏ 3ffb990). Lõi 322, trợ lý 221. SHA-256 mới 6E49B722…A98CA0EF. Máy chủ Google đã cập nhật bản 2. Chưa thử trên AutoCAD thật |
 | 30/11 | Cậu chọn đưa "Quản lý thiết bị bản 2" vào và phát hành lại 0.9.9 (không làm 0.9.10). Giao thread gộp nhánh & phát hành; xóa Release / tag cũ và merge `main` sẽ hỏi cậu trước |
