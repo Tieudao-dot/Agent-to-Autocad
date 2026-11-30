@@ -8,7 +8,15 @@
 cập nhật. Khách đã gặp lỗi này. Số mới 0.9.10 làm mọi máy 0.9.9 (cả hai bản) và cũ hơn đều được báo cập nhật.
 Từ nay không đăng lại bộ cài dưới số phiên bản đã phát hành.
 
-So với bản 0.9.9 ngày 30/11, plugin không đổi gì ngoài số phiên bản; máy chủ kích hoạt có bản sửa "số phiên bản trong
+So với bản 0.9.9 ngày 30/11, plugin có thêm hai bản sửa nhỏ từ `claude/device-management` @ `10e8cd6`:
+
+- Thẻ "Có phiên bản X" chỉ hiện nút **Tải về** khi bộ cài của bản đó có thật trên trang phát hành; nếu chủ plugin gõ
+  một số phiên bản chưa phát hành thì thẻ ghi rõ "chưa tải được" thay vì mở trang lỗi. Mất mạng / không kiểm được thì
+  nút vẫn hiện.
+- `CLAUDECHATUPDATE` luôn đọc lại thông tin bản mới lúc tải, không dùng bản đã nhớ từ lần kiểm trước (tránh báo sai
+  checksum khi file trên trang phát hành đã đổi).
+
+Máy chủ kích hoạt có bản sửa "số phiên bản trong
 Sheet giữ dạng chữ" (`46e9a94`, đã triển khai riêng).
 
 Phần dưới đây là ghi chú của 0.9.9, giữ lại vì là nội dung tính năng của bản này.
@@ -98,6 +106,7 @@ mô tả giữ như CI tự sinh.*
 ```markdown
 ### Điểm mới
 - **Bản thay cho 0.9.9, cùng tính năng.** Bản 0.9.9 từng được đăng hai lần cùng số; máy cài bản ngày 29/11 thiếu thẻ "Có phiên bản mới" / nút Tải về và không được báo cập nhật. Cài 0.9.10 là có đủ.
+- **Nút Tải về** chỉ hiện khi bộ cài có thật trên trang phát hành; lệnh cập nhật luôn đọc lại thông tin bản mới lúc tải.
 - Tính năng của 0.9.9 vẫn nguyên: lệnh sửa hình 2D, tường đôi nét, lưới trục, hatch bằng điểm bên trong, nhập file, hoàn tác nhiều lượt, tự kiểm 16 lỗi, thông báo và tin nhắn từ chủ plugin.
 
 Nâng cấp từ 0.9.8 / 0.9.9 không phải kích hoạt lại. Các lệnh 2D mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
