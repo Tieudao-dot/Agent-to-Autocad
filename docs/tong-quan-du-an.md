@@ -6,9 +6,9 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 
 ## 1. Tình hình
 
-- **Bản đang phát hành: v0.9.10** (30/11/2026), thay cho 0.9.9 (0.9.9 đăng 2 lần cùng số nên máy cài bản 29/11 không được báo cập nhật).
-  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.10/ClaudeCAD-Setup.exe
-  - SHA-256: `9D016A773718B887DE717FF449CFA480604003E657ADFCFD8EF131E3CB7FB166`. Trang: [Releases v0.9.10](https://github.com/Tieudao-dot/Agent-to-Autocad/releases/tag/v0.9.10).
+- **Bản đang phát hành: v0.9.11** (01/12/2026). Trước đó: v0.9.10 (30/11/2026).
+  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.11/ClaudeCAD-Setup.exe
+  - SHA-256: `01A0AC591D0512392A18DC9ADF4940453E5C1466D04565A1BDF2A39D86EADFD3`. Trang: [Releases v0.9.11](https://github.com/Tieudao-dot/Agent-to-Autocad/releases/tag/v0.9.11).
   - `main` @6e90240 (PR [Tieudao-dot/Agent-to-Autocad#8](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/8)).
 - **Hai bản ra trong ngày 22/11:**
   - **v0.9.6** (PR [Tieudao-dot/Agent-to-Autocad#7](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/7)):
@@ -135,6 +135,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 | 0.9.5 | • Khóa key theo máy + quản lý thiết bị.<br>• ~30 bản sửa sau rà soát, rồi 3 đợt sửa tiếp.<br>• Skill theo đoạn chat.<br>• Giao diện kiểu AutoCAD.<br>• AutoCAD 2026 / 2027.<br>• Checklist thử thật + tự kiểm tra mở rộng | Đã phát hành 18/11 |
 | 0.9.6 | • Đẩy skill theo máy, nhãn Admin / Default / You.<br>• Tự kiểm bản vẽ 14 mã, bắt điểm theo đối tượng, áp chuẩn lúc vẽ.<br>• 3 skill mẫu viết lại + tự cập nhật. Chi tiết: [`tong-quan-plugin-0.9.6.md`](tong-quan-plugin-0.9.6.md) | **Đã phát hành 22/11** (PR #7, `main` @8e38ee5, run 45034681870). Chưa thử trên AutoCAD thật |
 | 0.9.7 | Bộ cài: khi cài đè mà AutoCAD đang mở thì hỏi Thử lại / Hủy, dừng tiến trình của plugin. Plugin và trợ lý giống 0.9.6 | Đã phát hành 22/11 (PR #8). Chưa thử trên Windows thật |
+| 0.9.11 | 3 skill mẫu hỏi thông số trước khi vẽ; tool `set_chat_standard` (thông số đã xác nhận theo đoạn chat, công cụ vẽ + `verify_drawing` dùng thay bảng skill); system prompt thêm ngoại lệ. Danh sách tool 134.468 / 135.000 ký tự | Đã phát hành 01/12 (PR #16, `main` @b27fff1), không qua bộ cài thử. Chưa thử trên AutoCAD thật (checklist phần K) |
 | 0.9.10 | Như 0.9.9 + nút Tải về chỉ hiện khi bộ cài có thật, lệnh CLAUDECHATUPDATE đọc latest.json mới. Ra số mới để mọi máy 0.9.9 được báo cập nhật | Đã phát hành 30/11 (PR #15, `main` @220e1bc). Chưa thử trên AutoCAD thật |
 | 0.9.9 | 10 tool vẽ 2D mới (92 → 102): stretch / break / lengthen / align, matchprop, draw order, overkill, tường đôi, lưới trục, ghi chú thêm, divide / measure, group / region, nhập file; hatch bằng điểm; undo N lượt; `verify_drawing` 16 mã. Kế hoạch: [`ke-hoach-nang-cap-tool-2d.md`](ke-hoach-nang-cap-tool-2d.md) | Đăng 29/11 (PR #11); đăng lại 30/11 (PR #12, `main` @1123803) có thêm Quản lý thiết bị bản 2. Không qua bộ cài thử. Chưa thử trên AutoCAD thật (checklist phần J) |
 | 0.9.8 | Skill từ .docx; skill từ Google Docs qua Sheet (máy chủ chỉ xem Drive); sửa skill chọn cách mở (Word / ứng dụng khác, popup Tạo skill mới); nút ⌄ xem skill. Chi tiết: [`tong-quan-plugin-0.9.8.md`](tong-quan-plugin-0.9.8.md) | Đã phát hành 25/11 (PR #9). Chưa thử trên AutoCAD thật |
@@ -157,7 +158,8 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
-| 01/12 | Thread Tự kiểm xong 2 chỗ code cho skill hỏi thông số (`claude/tu-kiem-tra` @947173b, CI xanh run 46603119540; lõi 339, trợ lý 228): tool mới `set_chat_standard` lưu thông số đã xác nhận theo đoạn chat, `verify_drawing` + công cụ vẽ dùng giá trị này; system prompt thêm ngoại lệ. +~350 token/lượt. Cậu chọn phát hành luôn 0.9.11 (bỏ bộ cài thử); giao thread phát hành |
+| 01/12 | **Phát hành v0.9.11** (PR #16, `main` @b27fff1, run 46608181598): skill mẫu hỏi thông số + `set_chat_standard`. SHA-256 01A0AC59…86EADFD3. Không qua bộ cài thử, chưa thử AutoCAD thật. Máy đang đặt "Cập nhật lên bản" = 0.9.10 trong Sheet vẫn được nhắc 0.9.10 |
+| 01/12 | Thread Tự kiểm xong 2 chỗ code cho skill hỏi thông số (`claude/tu-kiem-tra` @947173b, CI xanh run 46603119540; lõi 339, trợ lý 228): tool mới `set_chat_standard` lưu thông số đã xác nhận theo đoạn chat, `verify_drawing` + công cụ vẽ dùng giá trị này; system prompt thêm ngoại lệ. +~350 token/lượt. **Đã phát hành v0.9.11** |
 | 01/12 | 3 skill mẫu hỏi thông số trước khi vẽ: xong (`claude/nghien-cuu-skill` @358bc07, CI xanh run 46599648424), chưa gộp / phát hành. Cậu chọn sửa thêm 2 chỗ code rồi phát hành 0.9.11: `verify_drawing` nhận thông số đã xác nhận trong chat; system prompt thêm ngoại lệ cho skill yêu cầu hỏi (giao thread Tự kiểm) |
 | 01/12 | Cậu yêu cầu: dùng skill mẫu nào (kiến trúc / MEP / hạ tầng) thì Claude phải hỏi thông số trước rồi mới vẽ. Giao thread nghiên cứu Skill sửa SKILL.md, không merge `main` |
 | 30/11 | Cậu đặt trong Sheet: đích 0.9.10, kiểu thông báo "Báo + nút tải về". Sheet hiện 0.9.9 lúc đầu vì máy chủ đọc danh sách bản từ GitHub tối đa 6 giờ/lần (chạy `caiDat` để đọc ngay) |
