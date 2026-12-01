@@ -53,7 +53,12 @@ tin. Trên thẻ có:
 - **Gửi yêu cầu kích hoạt**: gửi mã máy và tên thiết bị cho chủ plugin;
 - **Kiểm tra lại**: hỏi lại xem chủ plugin đã duyệt chưa. Đã duyệt thì dùng được ngay, không cần key.
 
-Plugin kiểm tra giấy phép mỗi lần mở AutoCAD và mỗi giờ một lần (bản trước 0.9.9: khoảng 6 giờ). Nếu chủ plugin tạm khóa máy, hoặc máy quá 7 ngày
+Plugin kiểm tra giấy phép mỗi lần mở AutoCAD và mỗi giờ một lần (bản trước 0.9.9: khoảng 6 giờ).
+
+**Thời hạn sử dụng** (từ 0.9.12): chủ plugin có thể cho máy dùng trong 3 / 7 / 15 / 30 ngày. Khi sắp hết, khung chat hiện
+thẻ ⏳ *"Còn N ngày sử dụng ClaudeCAD trên máy này…"* (còn 15, 7, 3, 1 ngày tùy thời hạn). Hết hạn thì khung chat khóa:
+*"Hết thời hạn sử dụng… liên hệ chủ plugin để gia hạn"*. Được gia hạn thì bấm **Kiểm tra lại** trên thẻ 🔒 là dùng tiếp.
+Số ngày còn lại xem ở ⚙ (dòng Kích hoạt). Nếu chủ plugin tạm khóa máy, hoặc máy quá 7 ngày
 không kiểm tra được (ví dụ mất mạng lâu), khung chat hiện thẻ **🔒 ClaudeCAD tạm khóa**. Cách xử lý: xem mục 9.
 
 ### 2.3 Đăng nhập Claude
@@ -405,6 +410,7 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
 | Bộ cài báo "The source file is corrupted" | File tải về bị hỏng. Tải lại vào ổ của máy (không chạy từ ổ mạng / USB), hoặc tạm tắt phần mềm diệt virus khi cài |
 | Thẻ **🔒 Kích hoạt ClaudeCAD**, không gửi được tin | Máy chưa được duyệt. Bấm **Sao chép** mã máy, gửi cho chủ plugin. Được duyệt thì bấm **Kiểm tra lại**; hoặc dán key rồi bấm **Kích hoạt** |
 | Thẻ **🔒 ClaudeCAD tạm khóa**: máy bị chủ plugin tạm khóa | Liên hệ chủ plugin / người cấp key. Khi được mở lại, bấm **Kiểm tra lại** là dùng tiếp ngay, không cần key mới |
+| Thẻ 🔒 *"Hết thời hạn sử dụng…"* | Liên hệ chủ plugin để gia hạn. Gia hạn xong bấm **Kiểm tra lại** (cần mạng). Đừng chỉnh lùi ngày giờ Windows: plugin phát hiện và khóa luôn |
 | Thẻ 🔒: quá 7 ngày không kiểm tra được với chủ plugin | Kết nối mạng rồi bấm **Kiểm tra lại** |
 | Thẻ 🔒: đồng hồ máy chậm hơn lần dùng trước | Chỉnh lại ngày giờ Windows cho đúng, kết nối mạng, bấm **Kiểm tra lại** |
 | Key báo sai | Key chỉ dùng trên máy có đúng mã máy đó. Cài lại Windows / thay mainboard thì mã máy đổi: xin duyệt lại |

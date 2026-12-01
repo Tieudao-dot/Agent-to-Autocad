@@ -1,7 +1,23 @@
 # Trạng thái nhánh `claude/device-management` (bảo mật, khóa key & quản lý thiết bị)
 
-san-sang-gop: a50617e
+san-sang-gop: 3cf4e31
 
+
+## Mới nhất (01/12): thời hạn sử dụng cho từng máy (commit `3ff773b` máy chủ, `cccdc25` plugin, `3cf4e31` tài liệu; dựa trên `main` @220e1bc + gộp `main` mới nhất)
+
+- Kế hoạch đã duyệt (bản đầy đủ): [`docs/ke-hoach-thoi-han-thiet-bi.md`](../ke-hoach-thoi-han-thiet-bi.md). Dự kiến **0.9.12** (0.9.11 đã phát hành trước).
+- **Máy chủ** `Code.gs.template`: cột Thời hạn / Ngày bắt đầu / Hết hạn / Còn lại (ngày), `termEdited` trong `onEdit`, `syncTerm`, `termOf`, trạng thái `expired`, `tm=1` → `signedTerm` (CCT1), Tổng quan L6, email tuần, `kiemTra`. Không cần quyền Google mới.
+- **Plugin:** `Core/Term.cs` (mới, có trong `ClaudeCAD.Core.Tests.csproj`), `Activation.cs` (`tm=1`, `term.txt`, `Term`, `TermExpired`, `DeviceAllowed`, `BlockedMessage`, `StatusText`, sự kiện `TermReceived`), `ChatController.cs` (`_uiAllowed`, `ScheduleTermLock`, `RefreshTermWarning`, `RequireActivation` khóa ngay), `UI/ChatControl.cs` (`AddTermCard`).
+- Test lõi 345/345, trợ lý 234/234; CI Windows `release: false` xanh ở `3cf4e31` (run 46673991032).
+- Tương thích ngược: plugin cũ + máy chủ mới → bị khóa khi hết hạn ở lần kiểm tra trực tuyến (trạng thái `expired`); plugin mới + máy chủ cũ → không có thời hạn, như trước.
+
+## Mới nhất (30/11): sửa lỗi khách báo "không có nút Tải về / bấm không tải được" (commit `10e8cd6`, gộp `main` @9c087c0 = `cc05160`)
+
+- `Core/Notice.cs` `ApplyInstallerCheck` + `UpdateService.InstallerExistsAsync` (HEAD link GitHub, không theo chuyển hướng): 404 → thẻ không nút, ghi rõ chưa có bộ cài; mạng lỗi → giữ nút. `ChatController.RefreshNotices` / `ShowUpdateCard`.
+- `UpdateService.DownloadAndStageAsync` luôn tải lại `latest.json` (tệp phát hành bị thay giữa chừng làm sai checksum).
+- Gốc rễ là phát hành: v0.9.9 đăng lại cùng số (tag 3ffb990 không có Notice). Đã đề xuất thread phát hành ra số mới.
+- Test lõi 323/323, trợ lý 222/222 (sau khi gộp `main`); CI Windows `release: false` xanh ở `cc05160` (run 46356452584).
+- Bản sửa máy chủ `46e9a94` (phiên bản thành ngày 2000.9.8) đã vào `main` qua PR #14.
 
 ## Mới nhất: quản lý thiết bị bản 2 (commit `400b484`, `80ca06d`, `a50617e`, dựa trên `main` @77713d4)
 

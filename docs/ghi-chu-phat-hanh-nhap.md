@@ -1,42 +1,41 @@
-# Ghi chú phát hành ClaudeCAD 0.9.11
+# Ghi chú phát hành ClaudeCAD 0.9.12
 
-*Soạn 01/12/2026 trên nhánh `claude/release`. Nội dung từ nhánh `claude/tu-kiem-tra` @ `947173b` (đã gồm
-`claude/nghien-cuu-skill` @ `358bc07`). Chi tiết kỹ thuật: [`ke-hoach-tu-kiem.md`](ke-hoach-tu-kiem.md) mục 11 và
-[`nghien-cuu-skill.md`](nghien-cuu-skill.md) mục 9. Bản này phát hành khi chưa có bộ cài thử và chưa thử trên AutoCAD
-thật (xem cuối file).*
+*Soạn 01/12/2026 trên nhánh `claude/release`. Nội dung từ nhánh `claude/device-management` @ `70d0028` (code tới
+`3cf4e31`). Chi tiết: [`ke-hoach-thoi-han-thiet-bi.md`](ke-hoach-thoi-han-thiet-bi.md) và
+[`activation/README.md`](../activation/README.md). Bản này chưa có bộ cài thử và chưa thử trên AutoCAD thật (xem cuối
+file).*
 
 ---
 
-## A. Điểm mới so với v0.9.10 (viết cho người dùng)
+## A. Điểm mới so với v0.9.11 (viết cho người dùng)
 
-### 1. Ba skill mẫu hỏi thông số trước khi vẽ
+### 1. Thời hạn sử dụng cho từng máy
 
-- Với `ve-kien-truc`, `ve-mep`, `ve-ha-tang`: trước lần vẽ đầu tiên trong đoạn chat, Claude gửi một danh sách ngắn các
-  thông số chính (tỷ lệ in, tường, layer, chữ, dim… tùy skill) kèm giá trị mẫu.
-- Bạn trả lời "ok" hoặc sửa dòng cần đổi, rồi Claude mới vẽ.
-- Thông số đã có trong yêu cầu, ô Tỷ lệ, Ghi chú dự án, hoặc đã xác nhận trong đoạn chat thì không hỏi lại.
+- Chủ plugin đặt được thời hạn dùng cho từng máy: 3 / 7 / 15 / 30 ngày hoặc vĩnh viễn. Máy không được đặt thời hạn thì
+  dùng như trước, không giới hạn.
+- Khung chat báo trước bằng thẻ ⏳ khi còn 15 / 7 / 3 / 1 ngày, mỗi mốc một lần.
+- Hết hạn thì khung chat khóa với câu "Hết thời hạn sử dụng… để gia hạn", đúng giờ, kể cả khi đang mở AutoCAD hay mất
+  mạng. Bản vẽ và AutoCAD không bị ảnh hưởng, chỉ khung chat ClaudeCAD ngừng nhận tin.
+- Chủ plugin gia hạn là máy mở lại ở lần kiểm tra kế tiếp (mỗi giờ, hoặc bấm **Kiểm tra lại**).
+- ⚙ hiện số ngày còn lại.
 
-### 2. Lệnh vẽ và Tự kiểm theo thông số bạn đã chọn
+### 2. Riêng chủ plugin
 
-- Bạn đổi cỡ chữ, chữ kích thước hay layer khi trả lời thì Claude ghi lại cho cả đoạn chat (bước *Lưu thông số đã xác
-  nhận*).
-- Lệnh vẽ và Tự kiểm dùng số đó thay cho bảng mẫu của skill, nên không còn báo lệch "chiều cao chữ", "dim style" hay
-  "layer ngoài chuẩn" vì bạn chọn khác mẫu.
-- Mở lại đoạn chat thì thông số vẫn còn; bấm **Đoạn chat mới** thì Claude hỏi lại.
-- Ô **Tỷ lệ** trên khung chat luôn được ưu tiên hơn tỷ lệ nói trong chat.
+- Trong Google Sheet: cột **Thời hạn** ▾ `3 / 7 / 15 / 30 ngày / Vĩnh viễn` (trống = vĩnh viễn), đếm từ lúc chọn; chọn
+  lại là gia hạn. Máy chủ tự ghi **Ngày bắt đầu** (sửa tay được), **Hết hạn**, **Còn lại (ngày)**.
+- Cần máy chủ đã cập nhật `Code.gs` có phần thời hạn (xem `activation/README.md`). Máy chủ mới vẫn chạy với plugin cũ:
+  máy cài bản ≤ 0.9.11 hết hạn vẫn bị khóa ở lần kiểm tra trực tuyến kế tiếp, nhưng không có thẻ đếm ngày.
 
-### 3. Lưu ý khi nâng cấp từ v0.9.10
+### 3. Lưu ý khi nâng cấp từ v0.9.11
 
 - Cập nhật như thường; không phải kích hoạt lại. Skill, macro, lịch sử chat được giữ nguyên.
-- Máy đã cài nhận 3 skill mẫu bản mới ở lần mở AutoCAD đầu tiên sau khi cập nhật, nếu bạn chưa sửa skill mẫu đó. Nếu
-  bạn từng sửa skill mẫu thì phần sửa nằm ở skill riêng `<tên>-sua`; skill riêng đó không có bước hỏi thông số.
-- Mỗi lượt gửi cho Claude dài hơn khoảng 350 token (có cache).
+- Máy chưa được đặt thời hạn không thấy gì thay đổi.
 
 ---
 
 ## B. Dòng "Lịch sử phiên bản" trong `bo-cai/README.md`
 
-Đã đổi dòng "Bản kế tiếp" thành `**0.9.11**`.
+Đã đổi nhãn dòng 0.9.12 thành bản phát hành.
 
 ---
 
@@ -48,29 +47,31 @@ mô tả giữ như CI tự sinh.*
 
 ```markdown
 ### Điểm mới
-- **3 skill mẫu hỏi thông số trước khi vẽ** (kiến trúc, MEP, hạ tầng): Claude gửi danh sách ngắn các thông số chính kèm giá trị mẫu, bạn trả lời "ok" hoặc sửa dòng cần đổi rồi Claude mới vẽ. Thông số đã có thì không hỏi lại.
-- **Lệnh vẽ và Tự kiểm theo thông số bạn đã chọn:** đổi cỡ chữ, chữ kích thước hay layer trong chat thì Claude ghi lại cho cả đoạn chat; Tự kiểm không còn báo lệch vì bạn chọn khác bảng mẫu.
+- **Thời hạn sử dụng cho từng máy:** chủ plugin đặt được 3 / 7 / 15 / 30 ngày hoặc vĩnh viễn cho từng máy. Khung chat báo trước khi còn 15 / 7 / 3 / 1 ngày; hết hạn thì khung chat khóa cho tới khi được gia hạn. ⚙ hiện số ngày còn lại.
+- Máy không được đặt thời hạn dùng như trước, không có gì thay đổi.
 
-Nâng cấp từ 0.9.10 không phải kích hoạt lại. Phần mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
+Nâng cấp từ 0.9.11 không phải kích hoạt lại. Phần mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
 ```
 
 ---
 
 ## Chưa thử trên AutoCAD thật
 
-- Phần hỏi thông số và lưu thông số theo đoạn chat chưa chạy trên AutoCAD thật; CI chỉ build và chạy test lõi / giao
-  diện. Thử theo phần K của [`checklist-thu-that.md`](checklist-thu-that.md) (K1–K6), ghi kết quả vào `test-log.md`
-  (TS-1 … TS-6).
-- Các mục của 0.9.8 – 0.9.10 cũng chưa thử: `test-log.md` S-8 … S-11, I-6, 2D-1 …, phần quản lý thiết bị bản 2.
+- Thời hạn sử dụng (thẻ ⏳, khóa đúng giờ, khóa khi mất mạng, gia hạn) chưa chạy trên máy thật; CI chỉ build và chạy
+  test lõi / giao diện, phần máy chủ chạy bằng Apps Script giả lập. Thử theo `test-log.md` K-25 … K-29 (dùng mốc
+  `3 ngày` và sửa tay Ngày bắt đầu lùi để thử nhanh).
+- Các mục của 0.9.8 – 0.9.11 cũng chưa thử.
 
-## Giới hạn đã biết
+## Rủi ro đã biết
 
-- Danh sách lệnh gửi Claude: 103 lệnh / 134.468 ký tự, sát ngưỡng 135.000 ký tự của test. Thêm lệnh mới ở bản sau cần
-  rút gọn mô tả lệnh hoặc xem lại ngưỡng.
+- Đây là phần khóa máy: nếu có lỗi trong cách tính hạn thì máy khách có thể bị khóa nhầm. Máy không đặt thời hạn đi
+  theo nhánh cũ (không có dòng thời hạn) nên không bị ảnh hưởng; nên thử K-25 … K-29 trên một máy trước khi đặt thời
+  hạn cho máy khách.
+- Người rành kỹ thuật xóa file trạng thái thì được thêm tối đa 7 ngày (giống lệnh Disabled hiện nay).
 
 ## Bước phát hành (thread gộp nhánh & phát hành)
 
-1. Gộp `claude/tu-kiem-tra` @ `947173b`, nâng phiên bản lên 0.9.11 (số mới; không đăng lại số đã phát hành).
+1. Gộp `claude/device-management` @ `70d0028`, nâng phiên bản lên 0.9.12 (số mới; không đăng lại số đã phát hành).
 2. CI `release: "false"` xanh trên commit cuối của `claude/release`, rồi PR + merge `main` (CI tự phát hành) sau khi
    chủ dự án đồng ý trực tiếp.
-3. Gửi thread lưu trữ bộ cài link tải trực tiếp + kích thước + SHA-256; báo luồng chính.
+3. Gửi thread lưu trữ bộ cài link tải trực tiếp + kích thước + SHA-256; báo luồng chính và thread bảo mật.
