@@ -241,11 +241,17 @@ namespace ClaudeCAD.Plugin
                 Activation.NoticeReceived += OnNoticeReceived;
                 UpdateService.CheckInBackground(OnUpdateFound); // phase 3: daily update check
                 Ui.Enqueue(RefreshNotices); // the kept notice / newest release: the card is back at every AutoCAD start
+                // v0.9.12: the owner's "Thời hạn" — warnings ahead, a lock right on time (also without network)
+                Activation.TermReceived -= OnTermReceived;
+                Activation.TermReceived += OnTermReceived;
+                ScheduleTermLock();
+                Ui.Enqueue(RefreshTermWarning);
             }
             // no Node / Claude Code process on a machine without a licence (or one the owner locked): it would run for nothing
             if (!Activation.IsActivated) ShowActivationCard();
             else if (Activation.DeviceAllowed) _sidecar.EnsureStarted();
             else ShowLockedCard();
+            _uiAllowed = Activation.IsAllowed;
             // the owner's Active/Disabled decision: checked now and every hour — also on a machine still waiting
             // for approval, so a machine the owner set Active unlocks by itself at the next AutoCAD start
             StartDeviceWatch();
@@ -2184,6 +2190,12 @@ namespace ClaudeCAD.Plugin
             }
             else
             {
+                if (_uiAllowed != false)
+                {
+                    // the term ran out between two checks: lock now (the timer / hourly check would do the same)
+                    _uiAllowed = false;
+                    _sidecar.Stop();
+                }
                 ShowLockedCard();
                 Ui.SetToolStatus(Activation.BlockedMessage);
             }
@@ -2231,6 +2243,7 @@ namespace ClaudeCAD.Plugin
                 Ui.Enqueue(() =>
                 {
                     StartDeviceWatch();
+                    _uiAllowed = Activation.IsAllowed;
                     if (Activation.IsAllowed)
                     {
                         _sidecar.EnsureStarted(); // not started while the machine had no licence
@@ -2354,7 +2367,9 @@ namespace ClaudeCAD.Plugin
         {
             if (Activation.ServiceUrl == null) return;
             if (System.Threading.Interlocked.Exchange(ref _deviceChecking, 1) == 1) return;
-            bool before = Activation.IsAllowed;
+            // what the palette shows now (not a fresh look at the clock: a term may have run out since the last check,
+            // and the palette must then lock even when this check cannot reach the service)
+            bool before = _uiAllowed ?? Activation.IsAllowed;
             Activation.CheckStatusAsync().ContinueWith(t =>
             {
                 System.Threading.Interlocked.Exchange(ref _deviceChecking, 0);
@@ -2362,11 +2377,14 @@ namespace ClaudeCAD.Plugin
                     ? (false, "Không kiểm tra được trạng thái: " + t.Exception?.GetBaseException().Message)
                     : t.Result;
                 bool after = Activation.IsAllowed;
+                _uiAllowed = after;
+                Ui.Enqueue(RefreshTermWarning);
                 if (after == before)
                 {
                     if (manual) ShowGateStatus(msg, !ok);
                     return;
                 }
+                bool expired = Activation.TermExpired || Activation.DeviceStatus.Status == "expired";
                 Ui.Enqueue(() =>
                 {
                     if (after)
@@ -2382,10 +2400,59 @@ namespace ClaudeCAD.Plugin
                         _sidecar.Stop(); // no assistant for a machine the owner locked
                         ShowLockedCard();
                         Ui.SetToolStatus(Activation.BlockedMessage);
-                        Ui.ShowToast("ClaudeCAD đã bị chủ plugin tạm khóa", ChatControl.ToastKind.Warning, 8);
+                        Ui.ShowToast(expired ? "ClaudeCAD đã hết thời hạn sử dụng" : "ClaudeCAD đã bị chủ plugin tạm khóa", ChatControl.ToastKind.Warning, 8);
                     }
                 });
             });
+        }
+
+        // ================================================================= v0.9.12: usage term per machine
+
+        private bool? _uiAllowed;                     // the palette is unlocked (true) / shows a 🔒 card (false)
+        private System.Threading.Timer _termTimer;    // fires right after the term ends
+
+        private void OnTermReceived(TermCheck t)
+        {
+            ScheduleTermLock();
+            Ui.Enqueue(RefreshTermWarning);
+        }
+
+        /// <summary>
+        /// A one-shot timer at the end of the term: the palette locks on time even if AutoCAD stays open and the
+        /// network is down (the check then finds the kept term expired). Ends further than 40 days away are left to
+        /// the hourly check, which reschedules this.
+        /// </summary>
+        private void ScheduleTermLock()
+        {
+            try
+            {
+                _termTimer?.Dispose();
+                _termTimer = null;
+                var t = Activation.Term;
+                if (_disposed || t == null || !t.Limited) return;
+                var due = t.ExpiresUtc.Value - DateTime.UtcNow + TimeSpan.FromSeconds(2);
+                if (due <= TimeSpan.Zero || due > TimeSpan.FromDays(40)) return;
+                _termTimer = new System.Threading.Timer(_ => CheckDeviceStatus(manual: false), null, due, System.Threading.Timeout.InfiniteTimeSpan);
+            }
+            catch (Exception ex) { Logger.Warn("term timer: " + ex.Message); }
+        }
+
+        /// <summary>"Còn N ngày…": one ⏳ card per step (15 / 7 / 3 / 1 days left, below the term's length), on the UI thread.</summary>
+        private void RefreshTermWarning()
+        {
+            if (_disposed || !Activation.IsAllowed) return; // an expired / locked machine shows the 🔒 card instead
+            try
+            {
+                var t = Activation.Term;
+                var now = DateTime.UtcNow;
+                var step = TermLogic.DueStep(t, now, Activation.TermShown);
+                if (step == null) return;
+                Activation.MarkTermShown(TermLogic.ShownKeys(t, step.Value));
+                var text = TermLogic.WarningText(t, now, Activation.Contact);
+                Ui.AddTermCard(text, urgent: step.Value <= 3);
+                Ui.ShowToast(text, step.Value <= 3 ? ChatControl.ToastKind.Warning : ChatControl.ToastKind.Info, 10);
+            }
+            catch (Exception ex) { Logger.Warn("term warning not shown: " + ex.Message); }
         }
 
         /// <summary>The answer of a manual check, on whichever 🔒 card is live.</summary>
@@ -3059,6 +3126,8 @@ namespace ClaudeCAD.Plugin
                 }
                 _autoRetryTimer?.Dispose();
                 _deviceTimer?.Dispose();
+                _termTimer?.Dispose();
+                Activation.TermReceived -= OnTermReceived;
             }
             catch { }
             _sidecar.Dispose();

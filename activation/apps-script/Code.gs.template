@@ -23,12 +23,19 @@
  *         thêm "skills": gói skill có chữ ký (CCP1|máy|thời điểm|nội dung|chữ ký).
  *       &nt=1 (plugin ≥ 0.9.9): máy Active nhận thêm "notice" (CCN1|máy|thời điểm|nội dung|chữ ký): Kiểu thông báo,
  *         bản cần cập nhật (chỉ số phiên bản; link tải do plugin tự ghép) và Thông báo của chủ plugin.
+ *       &tm=1 (plugin ≥ 0.9.12): nhận thêm "term" (CCT1|máy|số ngày|hết hạn UTC|thời điểm|chữ ký): thời hạn sử dụng
+ *         để plugin báo trước và tự khóa đúng giờ kể cả khi mất mạng. Máy quá hạn nhận trạng thái "expired".
  *   ?action=uninstall&machine=CC-XXXX-XXXX-XXXX&ver=... (bộ cài, sau khi gỡ): ghi "Đã gỡ lúc" — chỉ ghi chú.
  *
  * QUẢN LÝ THIẾT BỊ BẢN 2 (docs/ke-hoach-quan-ly-thiet-bi-v2.md): cột tìm theo TIÊU ĐỀ (được chèn / đổi chỗ cột);
  * cột Cập nhật lên bản / Kiểu thông báo / Thông báo / Thông báo đã gửi lúc / Đã gỡ lúc; trang "Phiên bản" (tự lấy
  * từ GitHub), "Tổng quan" (công thức; ô Phiên bản tối thiểu), "Nhật ký" (onEdit + sự kiện máy chủ); tô vàng / đỏ máy
  * lâu không dùng; email tóm tắt thứ Hai (chạy batEmailHangTuan một lần).
+ *
+ * THỜI HẠN SỬ DỤNG (docs/ke-hoach-thoi-han-thiet-bi.md): cột "Thời hạn" (3 / 7 / 15 / 30 ngày / Vĩnh viễn; trống =
+ * vĩnh viễn). Chọn hoặc đổi mốc → "Ngày bắt đầu" = lúc đó (chọn lại đúng mốc = gia hạn từ hôm nay); sửa tay Ngày bắt
+ * đầu được. Máy chủ ghi "Hết hạn" + công thức "Còn lại (ngày)". Quá hạn → máy bị khóa (trạng thái "expired"), ô
+ * Trạng thái vẫn giữ nguyên; đổi Thời hạn là mở lại.
  *
  * ĐẨY SKILL THEO MÁY (docs/ke-hoach-day-skill.md):
  *   - Trang "Skill": Tên | Phiên bản | Nội dung SKILL.md | Ghi chú. Sửa nội dung thì tăng Phiên bản.
@@ -56,9 +63,15 @@ var COLS = {
   status: 'Trạng thái', lastSeen: 'Lần cuối dùng', version: 'Phiên bản', note: 'Ghi chú',
   target: 'Cập nhật lên bản', mode: 'Kiểu thông báo', message: 'Thông báo', messageSent: 'Thông báo đã gửi lúc',
   uninstalled: 'Đã gỡ lúc',
+  term: 'Thời hạn', termStart: 'Ngày bắt đầu', termEnd: 'Hết hạn', termLeft: 'Còn lại (ngày)',
 };
 var COL_ORDER = ['machine', 'device', 'user', 'asked', 'activated', 'status', 'lastSeen', 'version', 'note',
-  'target', 'mode', 'message', 'messageSent', 'uninstalled'];
+  'target', 'mode', 'message', 'messageSent', 'uninstalled', 'term', 'termStart', 'termEnd', 'termLeft'];
+// usage term per machine (docs/ke-hoach-thoi-han-thiet-bi.md); an empty cell = Vĩnh viễn (as before)
+var TERM_VALUES = ['3 ngày', '7 ngày', '15 ngày', '30 ngày', 'Vĩnh viễn'];
+var TERM_MAX_DAYS = 3650;
+var TERM_SOON_DAYS = 3; // "Còn lại" turns orange
+var TERM_DATE_FORMAT = 'dd/MM/yyyy HH:mm'; // text cells: Google Sheets never turns them into something else
 var MODE_VALUES = ['Không báo', 'Chỉ báo', 'Báo + nút Tải về'];
 var MODES = { 'không báo': 'none', 'chỉ báo': 'notify', 'báo + nút tải về': 'download' }; // empty = as before
 var VERSIONS_SHEET = 'Phiên bản';
@@ -167,6 +180,9 @@ function caiDat() {
   sh.getRange(2, c.status, 998, 1).setDataValidation(list(STATUS_VALUES));
   sh.getRange(2, c.mode, 998, 1).setDataValidation(list(MODE_VALUES));
   sh.getRange(2, c.message, 998, 1).setNumberFormat('@').setWrap(true);
+  sh.getRange(2, c.term, 998, 1).setDataValidation(list(TERM_VALUES));
+  sh.getRange(2, c.termStart, 998, 1).setNumberFormat('@');
+  sh.getRange(2, c.termEnd, 998, 1).setNumberFormat('@');
   // version numbers stay text: "0.9.8" typed or written into a normal cell becomes a date (shown 2000.9.8)
   [c.version, c.target].forEach(function (col) {
     var g = sh.getRange(2, col, 998, 1);
@@ -186,6 +202,8 @@ function caiDat() {
     if (changed) sh.getRange(2, c.lastSeen, seen.length, 1).setValues(seen);
   }
   caiDatColors(sh, c);
+  var all = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, maxCol(c)).getValues() : [];
+  for (var r = 0; r < all.length; r++) syncTerm(sh, c, r + 2, all[r], false); // Hết hạn / Còn lại of every row
   PropertiesService.getScriptProperties().setProperty('deviceSheet', '1');
   caiDatSkill(ss);
   var vs = caiDatVersions(ss);
@@ -317,7 +335,14 @@ function caiDatColors(sh, c) {
   var keep = sh.getConditionalFormatRules().filter(function (r) {
     try { return String(r.getBooleanCondition().getCriteriaValues()[0]).indexOf('N("claudecad")') < 0; } catch (e) { return true; }
   });
-  sh.setConditionalFormatRules(keep.concat([rule(IDLE_ALERT_DAYS, '#f4c7c3'), rule(IDLE_WARN_DAYS, '#fce8b2')]));
+  // "Còn lại (ngày)": red once expired, orange for the last days (that cell only: the row colour is for idle machines)
+  var T = colLetter(c.termLeft), left = sh.getRange(2, c.termLeft, 998, 1);
+  var termRule = function (formula, color) {
+    return SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(formula).setBackground(color).setRanges([left]).build();
+  };
+  sh.setConditionalFormatRules(keep.concat([rule(IDLE_ALERT_DAYS, '#f4c7c3'), rule(IDLE_WARN_DAYS, '#fce8b2'),
+    termRule('=AND(N("claudecad")=0,$' + T + '2="Hết hạn")', '#ea9999'),
+    termRule('=AND(N("claudecad")=0,ISNUMBER($' + T + '2),$' + T + '2<=' + TERM_SOON_DAYS + ')', '#f9cb9c')]));
 }
 
 /** "Phiên bản": the released versions (from GitHub), newest first — the list of the "Cập nhật lên bản" dropdown. */
@@ -403,6 +428,9 @@ function caiDatOverview(ss, c) {
   cell(6, 8, 'Máy lâu không dùng (≥ ' + IDLE_WARN_DAYS + ' ngày)', true);
   formula(7, 8, '=IFERROR(SORT(FILTER({' + col('machine') + ',' + col('device') + ',' + col('lastSeen') + '},' + col('lastSeen') + '<>"",' +
     col('lastSeen') + '<TODAY()-' + IDLE_WARN_DAYS + '),3,TRUE),"(không có)")');
+  cell(6, 12, 'Sắp hết / đã hết thời hạn (≤ 7 ngày)', true);
+  formula(7, 12, '=IFERROR(FILTER({' + col('machine') + ',' + col('device') + ',' + col('termEnd') + ',' + col('termLeft') + '},(' +
+    col('termLeft') + '="Hết hạn")+(IFERROR(' + col('termLeft') + '*1,99)<=7)),"(không có)")');
   return ov;
 }
 
@@ -441,7 +469,8 @@ function onEdit(e) {
     _cols = null;
     var c = cols(sh);
     var watched = {};
-    ['status', 'target', 'mode', 'message'].forEach(function (k) { watched[c[k]] = COLS[k]; });
+    ['status', 'target', 'mode', 'message', 'term', 'termStart'].forEach(function (k) { watched[c[k]] = COLS[k]; });
+    termEdited(sh, c, e.range);
     if (e.range.getNumRows() === 1 && e.range.getNumColumns() === 1) {
       var name = watched[e.range.getColumn()];
       if (!name) return;
@@ -630,7 +659,9 @@ function handleActivate(p) {
   markActive(sh, machine, '(kích hoạt bằng key)');
   logEvent(machine, 'Kích hoạt bằng key', '');
   console.log('activated: ' + machine);
-  return { ok: true, license: makeLicense(machine), status: makeStatus(machine, 'active') };
+  // a right key never lifts an expired term: the licence is kept, the status says expired
+  var expired = termOf(sh, findRow(sh, machine)).expired;
+  return { ok: true, license: makeLicense(machine), status: makeStatus(machine, expired ? 'expired' : 'active') };
 }
 
 /** A right key / manual approval: the row becomes Active with its activation date. Best-effort under the lock. */
@@ -655,6 +686,11 @@ function handleStatus(p) {
   var sh = getSheet();
   var row = findRow(sh, machine);
   var status = rowStatus(sh, row);
+  var term = termOf(sh, row);
+  if (status === 'active' && term.expired) {
+    status = 'expired'; // the owner's "Thời hạn" ran out: locked like Disabled, Trạng thái stays as it is
+    noteOnce(machine, 'exp', termText(term.end), function () { logEvent(machine, 'Hết thời hạn sử dụng', 'hết hạn ' + termText(term.end)); });
+  }
   if (row) {
     // "Lần cuối dùng" + "Phiên bản": at most one write per machine per 30 minutes
     var cache = CacheService.getScriptCache();
@@ -677,6 +713,8 @@ function handleStatus(p) {
   }
   var out = { ok: true, status: makeStatus(machine, status) };
   if (status === 'active') out.license = makeLicense(machine); // approved via the sheet: no key needed
+  // plugin ≥ 0.9.12: the term, signed, so it warns ahead and locks on time even without network
+  if (p.tm) out.term = signedTerm(machine, term);
   if (status === 'active' && row && p.nt) {
     // plugin ≥ 0.9.9: how to show version notices on this machine + the owner's message, signed (never a link)
     try {
@@ -695,6 +733,81 @@ function handleStatus(p) {
     }
   }
   return out;
+}
+
+// ======================================================================= usage term per machine (v0.9.12)
+
+/** Days of a "Thời hạn" cell ("3 ngày" … "30 ngày"); 0 = "Vĩnh viễn", empty or not understood (no limit). */
+function termDays(v) {
+  var s = normHeader(v);
+  var m = /^(\d{1,4}) ?ngày$/.exec(s);
+  var n = m ? Number(m[1]) : 0;
+  return n > 0 && n <= TERM_MAX_DAYS ? n : 0;
+}
+
+function termText(d) {
+  return Utilities.formatDate(d, TIME_ZONE, TERM_DATE_FORMAT);
+}
+
+/** "Còn lại (ngày)": whole days left (rounded up) from the text in "Hết hạn" of the same row, or "Hết hạn". */
+function termLeftFormula(c, row) {
+  var E = colLetter(c.termEnd) + row;
+  var t = 'DATE(VALUE(MID(' + E + ',7,4)),VALUE(MID(' + E + ',4,2)),VALUE(LEFT(' + E + ',2)))+TIME(VALUE(MID(' + E + ',12,2)),VALUE(MID(' + E + ',15,2)),0)';
+  return '=IF(' + E + '="","",IFERROR(IF(' + t + '<=NOW(),"Hết hạn",ROUNDUP(' + t + '-NOW(),0)),""))';
+}
+
+/**
+ * Keeps "Ngày bắt đầu" / "Hết hạn" / "Còn lại (ngày)" of one row in line with its "Thời hạn" (rv = the row's values).
+ * restart: the owner just chose / changed the term, which then starts now (choosing the same term again = renewing).
+ * A start date typed by the owner is kept (rewritten as text). Writes only what changed.
+ * Returns { days, end } — end null = no limit.
+ */
+function syncTerm(sh, c, row, rv, restart) {
+  var days = termDays(rv[c.term - 1]);
+  var cellOf = function (k) { return String(rv[c[k] - 1] == null ? '' : rv[c[k] - 1]).trim(); };
+  var put = function (k, text) { sh.getRange(row, c[k]).setNumberFormat('@').setValue(text); };
+  if (!days) {
+    ['termStart', 'termEnd', 'termLeft'].forEach(function (k) { if (cellOf(k)) sh.getRange(row, c[k]).setValue(''); });
+    return { days: 0, end: null };
+  }
+  var raw = rv[c.termStart - 1];
+  var start = restart ? null : parseDate(raw);
+  if (!start) { start = new Date(); put('termStart', termText(start)); }
+  else if (isDate(raw) || cellOf('termStart') !== termText(start)) put('termStart', termText(start)); // typed as a date / short form
+  var end = new Date(start.getTime() + days * 86400000);
+  if (cellOf('termEnd') !== termText(end) || !cellOf('termLeft')) {
+    put('termEnd', termText(end));
+    sh.getRange(row, c.termLeft).setFormula(termLeftFormula(c, row));
+  }
+  return { days: days, end: end };
+}
+
+/** The machine's term now: { days, end, expired }; no row / no term = no limit. */
+function termOf(sh, row) {
+  if (!row) return { days: 0, end: null, expired: false };
+  var c = cols(sh);
+  var t = syncTerm(sh, c, row, rowValues(sh, c, row), false);
+  t.expired = !!t.end && Date.now() >= t.end.getTime();
+  return t;
+}
+
+/** onEdit: "Thời hạn" changed → starts now; "Ngày bắt đầu" changed → "Hết hạn" again. Several cells / rows at once too. */
+function termEdited(sh, c, range) {
+  var c0 = range.getColumn(), c1 = c0 + range.getNumColumns() - 1;
+  var inside = function (col) { return col >= c0 && col <= c1; };
+  if (!inside(c.term) && !inside(c.termStart)) return;
+  var r0 = Math.max(range.getRow(), 2), r1 = Math.min(range.getRow() + range.getNumRows() - 1, sh.getLastRow());
+  if (r1 - r0 > 500) r1 = r0 + 500;
+  if (r1 < r0) return;
+  var vals = sh.getRange(r0, 1, r1 - r0 + 1, maxCol(c)).getValues();
+  for (var i = 0; i < vals.length; i++) syncTerm(sh, c, r0 + i, vals[i], inside(c.term));
+}
+
+/** CCT1|<machine>|<days, 0 = no limit>|<end yyyy-MM-ddTHH:mmZ or ->|<yyyyMMddHHmmss UTC>|<signature> — plugin Core/Term.cs. */
+function signedTerm(machine, term) {
+  var end = term.days && term.end ? Utilities.formatDate(term.end, 'UTC', "yyyy-MM-dd'T'HH:mm'Z'") : '-';
+  return signLine('CCT1|' + machine + '|' + (term.end ? term.days : 0) + '|' + end + '|' +
+    Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss'));
 }
 
 // ======================================================================= notices per machine (v0.9.9)
@@ -807,7 +920,7 @@ function guiEmailHangTuan() {
   var info = versionInfo();
   var n = sh.getLastRow() - 1;
   var rows = n > 0 ? sh.getRange(2, 1, n, maxCol(c)).getValues() : [];
-  var count = {}, fresh = [], idle7 = [], idle30 = [], old = [], below = [], gone = [];
+  var count = {}, fresh = [], idle7 = [], idle30 = [], old = [], below = [], gone = [], soon = [], expired = [];
   rows.forEach(function (r) {
     var machine = String(r[c.machine - 1]).trim();
     if (!machine) return;
@@ -824,6 +937,12 @@ function guiEmailHangTuan() {
     else if (v && st === 'Active' && info.latest && cmpVersion(v, info.latest) < 0) old.push(who + ', bản ' + v);
     var u = parseDate(String(r[c.uninstalled - 1]).replace(/\s*\(.*$/, ''));
     if (u && (Date.now() - u.getTime()) / 86400000 <= 7) gone.push(who);
+    var days = termDays(r[c.term - 1]), start = parseDate(r[c.termStart - 1]);
+    if (days && start) {
+      var end = new Date(start.getTime() + days * 86400000), left = (end.getTime() - Date.now()) / 86400000;
+      if (left <= 0) expired.push(who + ', hết hạn ' + termText(end));
+      else if (left <= 7) soon.push(who + ', còn ' + Math.ceil(left) + ' ngày (hết hạn ' + termText(end) + ')');
+    }
   });
   var list = function (title, items) { return title + ' (' + items.length + ')' + (items.length ? ':\n  - ' + items.join('\n  - ') : '') + '\n\n'; };
   var body = 'Tóm tắt thiết bị ClaudeCAD, ' + nowText() + '\n\n' +
@@ -836,6 +955,8 @@ function guiEmailHangTuan() {
     list('Dưới phiên bản tối thiểu', below) +
     list('Chưa ở bản mới nhất', old) +
     list('Đã gỡ cài đặt trong 7 ngày', gone) +
+    list('Sắp hết thời hạn (≤ 7 ngày)', soon) +
+    list('Đã hết thời hạn (máy bị khóa tới khi gia hạn)', expired) +
     'Chi tiết: trang "' + SHEET_NAME + '" và "' + OVERVIEW_SHEET + '" của bảng tính.';
   MailApp.sendEmail(EMAIL, '[ClaudeCAD] Tóm tắt thiết bị tuần ' + Utilities.formatDate(new Date(), TIME_ZONE, 'dd/MM/yyyy'), body);
   logEvent('', 'Email tóm tắt tuần', 'đã gửi');
@@ -1115,7 +1236,7 @@ function makeLicense(machine) {
   return signLine('CCL1|' + machine + '|' + Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd'));
 }
 
-/** CCS1|<machine>|<active|disabled|pending|offline>|<yyyy-MM-dd>|<signature> — the plugin trusts only this. */
+/** CCS1|<machine>|<active|disabled|pending|expired|offline>|<yyyy-MM-dd>|<signature> — the plugin trusts only this. */
 function makeStatus(machine, status) {
   return signLine('CCS1|' + machine + '|' + status + '|' + Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd'));
 }
@@ -1189,8 +1310,12 @@ function kiemTra() {
   var nt = handleStatus({ machine: machine, ver: '0.0.1', nt: '1' });
   if (!nt.notice || nt.notice.indexOf('CCN1|' + machine + '|') !== 0 || nt.notice.split('|').length !== 5)
     throw new Error('Tự kiểm tra thất bại: dòng thông báo (CCN1) sai định dạng.');
+  var tm = handleStatus({ machine: machine, ver: '0.0.1', tm: '1' });
+  if (!tm.term || tm.term.indexOf('CCT1|' + machine + '|') !== 0 || tm.term.split('|').length !== 6)
+    throw new Error('Tự kiểm tra thất bại: dòng thời hạn (CCT1) sai định dạng.');
+  if (nt.term) throw new Error('Tự kiểm tra thất bại: plugin cũ (không gửi tm) không được nhận dòng thời hạn.');
   var sh = getSheet(), c = cols(sh);
-  ['target', 'mode', 'message', 'messageSent', 'uninstalled'].forEach(function (k) {
+  ['target', 'mode', 'message', 'messageSent', 'uninstalled', 'term', 'termStart', 'termEnd', 'termLeft'].forEach(function (k) {
     if (!c[k]) throw new Error('Tự kiểm tra thất bại: thiếu cột "' + COLS[k] + '".');
   });
   MailApp.sendEmail(EMAIL, '[ClaudeCAD] Máy chủ kích hoạt hoạt động',
