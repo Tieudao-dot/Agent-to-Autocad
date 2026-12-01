@@ -72,6 +72,29 @@ Kế hoạch đã duyệt: [`docs/ke-hoach-quan-ly-thiet-bi-v2.md`](../docs/ke-h
 - Plugin 0.9.8 trở về trước vẫn chạy bình thường với máy chủ mới, chỉ không có thẻ cập nhật / tin nhắn.
 - **Ai sửa được bảng tính là gửi được tin tới máy khách.** Người khác chỉ nên có quyền **Người xem**.
 
+## Thời hạn sử dụng cho từng máy (máy chủ + plugin 0.9.12)
+
+Kế hoạch đã duyệt: [`docs/ke-hoach-thoi-han-thiet-bi.md`](../docs/ke-hoach-thoi-han-thiet-bi.md). Trang **Thiết bị** có thêm 4 cột ở cuối:
+
+| Cột | Ai ghi | Dùng thế nào |
+| --- | --- | --- |
+| **Thời hạn** | Cậu (thả xuống) | `3 ngày` / `7 ngày` / `15 ngày` / `30 ngày` / `Vĩnh viễn`. **Trống = vĩnh viễn** (như cũ) |
+| **Ngày bắt đầu** | Máy chủ (cậu sửa tay được) | Ghi lúc cậu chọn / đổi Thời hạn, dạng `dd/MM/yyyy HH:mm`. Sửa tay → Hết hạn tính lại |
+| **Hết hạn** | Máy chủ | = Ngày bắt đầu + số ngày. Chỉ để xem |
+| **Còn lại (ngày)** | Máy chủ (công thức) | Tự đếm lùi mỗi ngày; tô **cam** khi còn ≤ 3 ngày, **đỏ** chữ "Hết hạn" khi hết |
+
+- **Gia hạn:** đổi sang mốc khác, hoặc **chọn lại đúng mốc cũ** → tính lại từ lúc chọn. Chọn `Vĩnh viễn` (hoặc xóa ô) → bỏ giới hạn.
+- **Hết hạn:** máy bị khóa chat (thẻ 🔒 *"Hết thời hạn sử dụng ClaudeCAD trên máy này. Liên hệ … để gia hạn."*), ô Trạng
+  thái **giữ nguyên** `Active`; key đúng cũng không mở được. Gia hạn trên Sheet → máy mở lại ở lần kiểm tra kế tiếp (mỗi
+  giờ, hoặc người dùng bấm **Kiểm tra lại**).
+- **Báo trước** trong khung chat (thẻ ⏳, mỗi mốc một lần): máy 30 ngày báo khi còn 15, 7, 3, 1 ngày; 15 ngày: còn 7, 3,
+  1; 7 ngày: còn 3, 1; 3 ngày: còn 1. Máy tắt lâu rồi mở lại chỉ thấy một thẻ (mốc gấp nhất).
+- Plugin 0.9.12 **khóa đúng giờ** hết hạn kể cả khi AutoCAD đang mở hay máy mất mạng (ngày hết hạn có chữ ký số, lưu trên
+  máy). Plugin cũ (≤ 0.9.11) vẫn bị khóa ở lần kiểm tra trực tuyến kế tiếp, nhưng thẻ khóa ghi chung chung và không có thẻ ⏳.
+- Trang **Tổng quan** có danh sách *Sắp hết / đã hết thời hạn (≤ 7 ngày)*; **Nhật ký** ghi mỗi lần đổi Thời hạn / Ngày
+  bắt đầu và lúc máy hết hạn; email thứ Hai có mục *Sắp hết thời hạn* và *Đã hết thời hạn*.
+- Dán nhiều ô Thời hạn cùng lúc cũng được; dòng nào máy chủ chưa kịp điền Ngày bắt đầu thì điền ở lần máy đó kiểm tra.
+
 ## Đẩy skill tới từng máy (chủ plugin, từ plugin 0.9.6)
 
 Hai trang trong cùng Google Sheet. `caiDat` / `kiemTra` tự tạo, kèm tiêu đề và ô chọn:
@@ -198,6 +221,16 @@ Dự án Apps Script gồm **2 file**:
 6. Quản lý triển khai → ✏️ → **Phiên bản mới** → mở `URL?action=ping` (URL trong `activation/activation.json`), phải
    thấy `"ready":true`.
 
+**Cập nhật lên máy chủ 0.9.12** (thời hạn sử dụng, làm một lần, khoảng 3 phút, không cần quyền mới):
+
+1. Mở <https://raw.githubusercontent.com/Tieudao-dot/Agent-to-Autocad/main/activation/apps-script/Code.gs.template> → `Ctrl+A` → `Ctrl+C`.
+2. Mở <https://script.google.com/home> → **ClaudeCAD kích hoạt** → file **`Mã.gs`** (tức `Code.gs`) → bấm vào vùng code →
+   `Ctrl+A` → `Ctrl+V` → 💾 **Lưu**. Không đụng `BiMat.gs`.
+3. Ô chọn hàm cạnh ▶ **Chạy** → **`kiemTra`** → ▶ **Chạy** → chờ **"Đã hoàn tất thực thi"**. Trang Thiết bị có thêm 4 cột
+   Thời hạn / Ngày bắt đầu / Hết hạn / Còn lại (ngày) (<https://drive.google.com/drive/search?q=ClaudeCAD>).
+4. **Triển khai ▾** → **Quản lý triển khai** → ✏️ → **Phiên bản mới** → **Triển khai**. Kiểm `URL?action=ping` thấy
+   `"ready":true` (URL trong `activation/activation.json`).
+
 Nâng cấp máy chủ về sau: **chỉ thay file `Code.gs`** (không đụng `BiMat.gs`) → 💾 Lưu → chạy **`kiemTra`** một lần (để Google hỏi thêm quyền nếu bản mới cần) → **Triển khai → Quản lý triển khai** (Manage deployments) → ✏️ → Phiên bản: **Phiên bản mới** (New version) → Triển khai. Làm như vậy thì URL giữ nguyên. Nếu bấm "Tùy chọn triển khai mới", URL sẽ đổi và bộ cài đã phát hành sẽ không gọi được máy chủ mới.
 
 **Cập nhật lên bản có đẩy skill (0.9.6), đồng thời chuyển từ 1 file sang 2 file** (máy chủ đang chạy `Code.gs` còn chứa 3 dòng bí mật, làm một lần):
@@ -281,6 +314,19 @@ Key vẫn riêng cho từng máy. Cài ngầm mà không có `/KEY=` thì plugin
   - Trang Phiên bản đọc `https://github.com/Tieudao-dot/Agent-to-Autocad/releases.atom` (CacheService 6 giờ). `onEdit`
     (trình kích hoạt đơn giản) ghi Nhật ký. Email tuần dùng trình kích hoạt theo giờ (`ScriptApp`, quyền
     `script.scriptapp`).
+- **Thời hạn theo máy (0.9.12):**
+  - Plugin gửi `?action=status&…&tm=1` và nhận thêm `"term"`:
+    `CCT1|<mã máy>|<số ngày, 0 = không giới hạn>|<hết hạn yyyy-MM-ddTHH:mmZ hoặc ->|<yyyyMMddHHmmss UTC>|<chữ ký>`.
+    Máy quá hạn nhận `CCS1|…|expired|…` (plugin cũ hiểu là "không được dùng"); `activate` bằng key cũng trả `expired`.
+  - Máy chủ: cột tìm theo tiêu đề; `onEdit` (`termEdited`) ghi Ngày bắt đầu khi đổi Thời hạn, tính lại Hết hạn khi sửa
+    Ngày bắt đầu; `syncTerm` ở mỗi lần `status` / `kiemTra` điền chỗ còn thiếu. Ngày ghi dạng chữ (định dạng `@`),
+    Còn lại là công thức tách chữ `dd/MM/yyyy HH:mm` bằng `MID` (không phụ thuộc kiểu ngày vùng miền).
+  - Plugin (`Core/Term.cs`, `TermLogic`): kiểm chữ ký, mã máy, thời điểm không cũ hơn dòng đã lưu
+    (`%LocalAppData%\ClaudeCAD\term.txt`, kèm các mốc đã báo). `Activation.DeviceAllowed` = trạng thái hợp lệ **và**
+    chưa quá hạn theo dòng đã lưu; `ChatController` hẹn giờ khóa đúng lúc hết hạn và nhớ trạng thái đang hiện để khóa
+    cả khi không hỏi được máy chủ. Đồng hồ chỉnh lùi quá 1 ngày bị phát hiện như trạng thái.
+  - **Giới hạn:** xóa `term.txt` trên máy chỉ được thêm tối đa 7 ngày khi mất mạng (như Disabled): lần kiểm tra trực
+    tuyến kế tiếp trả `expired`.
 - **Google Sheet:** script phải **gắn với bảng tính** (tạo từ Tiện ích mở rộng → Apps Script) vì dùng `SpreadsheetApp.getActive()`. `request` thêm dòng Chờ duyệt; `activate`/`taoKeyThuCong` đặt Active; `status` cập nhật Lần cuối dùng + Phiên bản (tối đa 30 phút/lần/máy, có LockService); `Disabled` chặn cả `request` (không email) lẫn `activate` (key đúng cũng từ chối). Máy lạ gọi `status` không được thêm dòng.
 - **Hai file Apps Script:** `Code.gs.template` (xử lý, không bí mật, dán nguyên văn làm `Code.gs`) + `BiMat.gs` (sinh từ `BiMat.gs.template`, bí mật, **không bao giờ commit**). Apps Script dùng chung biến toàn cục giữa các file của một dự án. Thiếu `BiMat.gs` thì mọi yêu cầu trả lỗi rõ ràng, `?action=ping` trả `"ready":false`.
 - **Tạo lại `BiMat.gs`** (đổi email, hoặc mất file) — chạy trong lệnh kín, không mở / in file kết quả:

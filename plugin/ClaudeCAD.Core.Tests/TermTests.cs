@@ -8,7 +8,7 @@ using Xunit;
 
 namespace ClaudeCAD.Core.Tests
 {
-    /// <summary>v0.9.11 usage term per machine (CCT1, docs/ke-hoach-thoi-han-thiet-bi.md).</summary>
+    /// <summary>v0.9.12 usage term per machine (CCT1, docs/ke-hoach-thoi-han-thiet-bi.md).</summary>
     public class TermTests
     {
         private const string Machine = "CC-1A2B-3C4D-5E6F";

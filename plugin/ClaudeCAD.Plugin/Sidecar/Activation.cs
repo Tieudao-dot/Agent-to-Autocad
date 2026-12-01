@@ -130,7 +130,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             {
                 if (ServiceUrl == null) return true;
                 var st = DeviceStatus;
-                // v0.9.11: past the owner's "Thời hạn" the machine locks on time, also without network (term.txt)
+                // v0.9.12: past the owner's "Thời hạn" the machine locks on time, also without network (term.txt)
                 return st.Ok && st.Fresh && (st.Status == "active" || st.Status == "offline") && !TermExpired;
             }
         }
@@ -317,7 +317,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             catch (Exception ex) { Logger.Warn("skills pushed handler: " + ex.Message); }
         }
 
-        // ------------------------------------------------------------------ v0.9.11: usage term per machine
+        // ------------------------------------------------------------------ v0.9.12: usage term per machine
 
         /// <summary>Raised (on a worker thread) after a status check that brought a valid term line.</summary>
         public static event Action<TermCheck> TermReceived;
@@ -515,7 +515,7 @@ namespace ClaudeCAD.Plugin.Sidecar
                 new KeyValuePair<string, string>("machine", MachineCode),
                 new KeyValuePair<string, string>("ver", UpdateService.CurrentVersion?.ToString(3) ?? ""),
                 new KeyValuePair<string, string>("nt", "1"), // v0.9.9: the owner's notice (version to offer, message)
-                new KeyValuePair<string, string>("tm", "1"), // v0.9.11: the usage term, signed
+                new KeyValuePair<string, string>("tm", "1"), // v0.9.12: the usage term, signed
             }.Concat(Skills == null ? new KeyValuePair<string, string>[0]
                 : new[] { new KeyValuePair<string, string>("sk", PackState().digest) })); // v0.9.6: skills per machine
             try

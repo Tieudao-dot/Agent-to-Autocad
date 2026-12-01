@@ -241,7 +241,7 @@ namespace ClaudeCAD.Plugin
                 Activation.NoticeReceived += OnNoticeReceived;
                 UpdateService.CheckInBackground(OnUpdateFound); // phase 3: daily update check
                 Ui.Enqueue(RefreshNotices); // the kept notice / newest release: the card is back at every AutoCAD start
-                // v0.9.11: the owner's "Thời hạn" — warnings ahead, a lock right on time (also without network)
+                // v0.9.12: the owner's "Thời hạn" — warnings ahead, a lock right on time (also without network)
                 Activation.TermReceived -= OnTermReceived;
                 Activation.TermReceived += OnTermReceived;
                 ScheduleTermLock();
@@ -2406,7 +2406,7 @@ namespace ClaudeCAD.Plugin
             });
         }
 
-        // ================================================================= v0.9.11: usage term per machine
+        // ================================================================= v0.9.12: usage term per machine
 
         private bool? _uiAllowed;                     // the palette is unlocked (true) / shows a 🔒 card (false)
         private System.Threading.Timer _termTimer;    // fires right after the term ends

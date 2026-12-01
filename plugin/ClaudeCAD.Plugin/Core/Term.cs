@@ -21,7 +21,7 @@ namespace ClaudeCAD.Plugin.Core
     }
 
     /// <summary>
-    /// Usage term per machine (v0.9.11, docs/ke-hoach-thoi-han-thiet-bi.md). The activation service answers
+    /// Usage term per machine (v0.9.12, docs/ke-hoach-thoi-han-thiet-bi.md). The activation service answers
     /// ?action=status&amp;tm=1 with a signed line
     ///   CCT1|machine|days|yyyy-MM-ddTHH:mmZ or -|yyyyMMddHHmmss|base64url(RSA-SHA256 of the text before the last |)
     /// Same key pair as CCL1 / CCS1 / CCP1 / CCN1. Kept in term.txt, so the machine locks on time even without network;

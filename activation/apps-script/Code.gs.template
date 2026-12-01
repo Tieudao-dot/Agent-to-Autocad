@@ -23,7 +23,7 @@
  *         thêm "skills": gói skill có chữ ký (CCP1|máy|thời điểm|nội dung|chữ ký).
  *       &nt=1 (plugin ≥ 0.9.9): máy Active nhận thêm "notice" (CCN1|máy|thời điểm|nội dung|chữ ký): Kiểu thông báo,
  *         bản cần cập nhật (chỉ số phiên bản; link tải do plugin tự ghép) và Thông báo của chủ plugin.
- *       &tm=1 (plugin ≥ 0.9.11): nhận thêm "term" (CCT1|máy|số ngày|hết hạn UTC|thời điểm|chữ ký): thời hạn sử dụng
+ *       &tm=1 (plugin ≥ 0.9.12): nhận thêm "term" (CCT1|máy|số ngày|hết hạn UTC|thời điểm|chữ ký): thời hạn sử dụng
  *         để plugin báo trước và tự khóa đúng giờ kể cả khi mất mạng. Máy quá hạn nhận trạng thái "expired".
  *   ?action=uninstall&machine=CC-XXXX-XXXX-XXXX&ver=... (bộ cài, sau khi gỡ): ghi "Đã gỡ lúc" — chỉ ghi chú.
  *
@@ -713,7 +713,7 @@ function handleStatus(p) {
   }
   var out = { ok: true, status: makeStatus(machine, status) };
   if (status === 'active') out.license = makeLicense(machine); // approved via the sheet: no key needed
-  // plugin ≥ 0.9.11: the term, signed, so it warns ahead and locks on time even without network
+  // plugin ≥ 0.9.12: the term, signed, so it warns ahead and locks on time even without network
   if (p.tm) out.term = signedTerm(machine, term);
   if (status === 'active' && row && p.nt) {
     // plugin ≥ 0.9.9: how to show version notices on this machine + the owner's message, signed (never a link)
@@ -735,7 +735,7 @@ function handleStatus(p) {
   return out;
 }
 
-// ======================================================================= usage term per machine (v0.9.11)
+// ======================================================================= usage term per machine (v0.9.12)
 
 /** Days of a "Thời hạn" cell ("3 ngày" … "30 ngày"); 0 = "Vĩnh viễn", empty or not understood (no limit). */
 function termDays(v) {

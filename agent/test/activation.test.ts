@@ -1059,7 +1059,7 @@ describe('usage term per machine (Apps Script, docs/ke-hoach-thoi-han-thiet-bi.m
     assert.ok(Math.abs((s.sandbox.parseDate as (v: unknown) => Date)(row[col(s, 'Hết hạn')]).getTime() - end.getTime()) <= 60000);
     assert.match(String(row[col(s, 'Còn lại (ngày)')]), /^=IF\(\w+\d+="","",IFERROR\(IF\(DATE\(/);
     assert.ok(s.sheets.get('Nhật ký')!.rows.some(x => x[2] === 'Sửa Thời hạn' && x[3] === '(trống) → 7 ngày'));
-    const r = s.get({ action: 'status', machine, ver: '0.9.11', tm: '1' });
+    const r = s.get({ action: 'status', machine, ver: '0.9.12', tm: '1' });
     assert.match(r.status, /\|active\|/);
     assert.ok(r.license);
     assert.ok(verify(r.term, s.publicKey));
@@ -1078,7 +1078,7 @@ describe('usage term per machine (Apps Script, docs/ke-hoach-thoi-han-thiet-bi.m
     pick(s, 'Ngày bắt đầu', text(new Date(Date.now() - 4 * DAY))); // the owner types a start 4 days ago
     const row = s.row(machine)!;
     assert.equal(row[col(s, 'Trạng thái')], 'Active', 'Trạng thái stays as it is');
-    let r = s.get({ action: 'status', machine, ver: '0.9.11', tm: '1', nt: '1' });
+    let r = s.get({ action: 'status', machine, ver: '0.9.12', tm: '1', nt: '1' });
     assert.match(r.status, /^CCS1\|CC-1A2B-3C4D-5E6F\|expired\|/);
     assert.ok(verify(r.status, s.publicKey));
     assert.equal(r.license, undefined);

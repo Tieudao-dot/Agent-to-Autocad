@@ -1,7 +1,9 @@
 # Kế hoạch: thời hạn sử dụng cho từng thiết bị
 
 Yêu cầu của chủ dự án, chuyển từ thread QnA ngày 01/12/2026. Thread làm: **Bảo mật, khóa key & quản lý thiết bị**
-(nhánh `claude/device-management`, dựa trên `main` @220e1bc = bản 0.9.10). **Chưa code**: chờ chủ dự án duyệt.
+(nhánh `claude/device-management`, dựa trên `main` @220e1bc = bản 0.9.10). **Đã duyệt** bản đầy đủ (01/12) và **đã code**;
+cách dùng chính thức ở [`activation/README.md`](../activation/README.md#thời-hạn-sử-dụng-cho-từng-máy-máy-chủ--plugin-0912).
+Bản 0.9.11 đã phát hành trước (tính năng khác), nên phần này đi vào **0.9.12**.
 
 ## 1. Tóm tắt cho chủ dự án
 
@@ -24,7 +26,7 @@ Máy chủ tự ghi 3 cột chỉ để xem: **Ngày bắt đầu** (dạng ch�
 | D1 | Hết hạn có đổi ô Trạng thái không? | **Không**: ô Trạng thái giữ `Active`, máy chủ tự biết là hết hạn. Cột Còn lại hiện chữ "Hết hạn" màu đỏ. Gia hạn chỉ cần đổi cột Thời hạn |
 | D2 | Máy hết hạn mà vẫn đang mở AutoCAD | Khóa đúng giờ hết hạn (plugin hẹn giờ sẵn), không đợi lần kiểm tra kế tiếp |
 | D3 | Máy mất mạng | Vẫn khóa đúng hạn (ngày hết hạn có chữ ký số, plugin lưu lại); chỉnh lùi đồng hồ quá 1 ngày bị phát hiện như hiện nay |
-| D4 | Máy cài bản cũ (≤ 0.9.10) | Hết hạn vẫn bị khóa ở lần kiểm tra trực tuyến kế tiếp, nhưng thẻ ghi chung chung "chưa xác nhận được máy", **không** có thẻ đếm ngày. Muốn đủ tính năng phải cài bản mới (dự kiến **0.9.11**) |
+| D4 | Máy cài bản cũ (≤ 0.9.11) | Hết hạn vẫn bị khóa ở lần kiểm tra trực tuyến kế tiếp, nhưng thẻ ghi chung chung "chưa xác nhận được máy", **không** có thẻ đếm ngày. Muốn đủ tính năng phải cài bản mới (dự kiến **0.9.12**) |
 | D5 | Chọn `Vĩnh viễn` | Xóa trống Ngày bắt đầu / Hết hạn / Còn lại; máy dùng tiếp không giới hạn |
 | D6 | Nhật ký | Ghi mỗi lần đổi Thời hạn / Ngày bắt đầu, và lúc máy hết hạn bị khóa |
 | D7 | Email thứ Hai | Thêm mục "Sắp hết hạn (≤ 7 ngày)" và "Đã hết hạn" |
@@ -66,5 +68,5 @@ câu thẻ khóa thành "Hết thời hạn sử dụng…". Bỏ thẻ đếm n
 ## 5. Sau khi code xong
 
 1. Cậu dán `Code.gs` mới + chạy `kiemTra` + Phiên bản mới (hướng dẫn có link mở thẳng từng bước).
-2. Thread **Gộp nhánh & phát hành** ra bản **0.9.11** khi cậu đồng ý (phần plugin chỉ có tác dụng từ bản này).
+2. Thread **Gộp nhánh & phát hành** ra bản **0.9.12** khi cậu đồng ý (phần plugin chỉ có tác dụng từ bản này).
 3. Thử thật: các bước K-25 … trong `docs/test-log.md` (dùng mốc `3 ngày` và sửa tay Ngày bắt đầu lùi để thử nhanh).
