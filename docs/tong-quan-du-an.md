@@ -157,7 +157,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
-| 01/12 | Thread Tự kiểm xong 2 chỗ code cho skill hỏi thông số (`claude/tu-kiem-tra` @947173b, CI xanh run 46603119540; lõi 339, trợ lý 228): tool mới `set_chat_standard` lưu thông số đã xác nhận theo đoạn chat, `verify_drawing` + công cụ vẽ dùng giá trị này; system prompt thêm ngoại lệ. +~350 token/lượt. Chờ cậu đồng ý gộp thành 0.9.11 |
+| 01/12 | Thread Tự kiểm xong 2 chỗ code cho skill hỏi thông số (`claude/tu-kiem-tra` @947173b, CI xanh run 46603119540; lõi 339, trợ lý 228): tool mới `set_chat_standard` lưu thông số đã xác nhận theo đoạn chat, `verify_drawing` + công cụ vẽ dùng giá trị này; system prompt thêm ngoại lệ. +~350 token/lượt. Cậu chọn phát hành luôn 0.9.11 (bỏ bộ cài thử); giao thread phát hành |
 | 01/12 | 3 skill mẫu hỏi thông số trước khi vẽ: xong (`claude/nghien-cuu-skill` @358bc07, CI xanh run 46599648424), chưa gộp / phát hành. Cậu chọn sửa thêm 2 chỗ code rồi phát hành 0.9.11: `verify_drawing` nhận thông số đã xác nhận trong chat; system prompt thêm ngoại lệ cho skill yêu cầu hỏi (giao thread Tự kiểm) |
 | 01/12 | Cậu yêu cầu: dùng skill mẫu nào (kiến trúc / MEP / hạ tầng) thì Claude phải hỏi thông số trước rồi mới vẽ. Giao thread nghiên cứu Skill sửa SKILL.md, không merge `main` |
 | 30/11 | Cậu đặt trong Sheet: đích 0.9.10, kiểu thông báo "Báo + nút tải về". Sheet hiện 0.9.9 lúc đầu vì máy chủ đọc danh sách bản từ GitHub tối đa 6 giờ/lần (chạy `caiDat` để đọc ngay) |
