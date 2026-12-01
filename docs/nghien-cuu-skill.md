@@ -241,6 +241,9 @@ tự lấy số mẫu vẽ luôn.
   trong chat. Đổi chiều cao chữ / dim / màu layer trong chat thì `verify_drawing` có thể báo `TEXT_HEIGHT`,
   `DIM_STYLE`, `LAYER_UNKNOWN`. Skill dặn Claude không sửa ngược về số mẫu, ghi "theo thông số cậu chọn", gợi ý bấm
   Sửa skill. Muốn hết hẳn thì cần code (ví dụ `verify_drawing` nhận giá trị đã xác nhận trong chat): đã báo luồng chính.
+  **Đã xử lý (01/12, nhánh `claude/tu-kiem-tra`):** tool `set_chat_standard` lưu giá trị đã xác nhận theo đoạn chat,
+  công cụ vẽ và `verify_drawing` dùng thay bảng; 3 skill mẫu dặn gọi tool này; system prompt mục 10 có ngoại lệ
+  "skill bảo hỏi thông số thì phải hỏi". Chi tiết: `docs/ke-hoach-tu-kiem.md` mục 11.
 - Máy đã cài: skill mẫu được thay bằng bản mới ở lần mở AutoCAD đầu tiên sau khi cập nhật. Ai từng sửa skill mẫu thì
   phần sửa nằm ở `<tên>-sua` (nhãn You), bản đó **không** có bước hỏi; đoạn chat đang dùng `<tên>-sua` vẫn vẽ luôn
   như trước.

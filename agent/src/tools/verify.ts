@@ -22,6 +22,7 @@ export const VERIFY_CODES = [
 ] as const;
 
 export const VERIFY_TOOL = 'verify_drawing';
+export const CHAT_STANDARD_TOOL = 'set_chat_standard';
 
 /** Self-check before a turn reports done: measured by the plugin, not by looking at a picture. */
 export function verifyTools(b: ToolBridge): AnyTool[] {
@@ -57,5 +58,23 @@ export function verifyTools(b: ToolBridge): AnyTool[] {
           .describe('Largest gap / overshoot / open-polyline distance treated as a mistake, in mm. Only when the user gave one; default: the skill\'s "Ngưỡng khe hở", else 10. Wider gaps are intentional (openings).'),
         auto_fix: z.boolean().optional().describe('Repair the safe issues automatically (default true). Read-only drawings are never changed.'),
       }),
+    cadTool(b, CHAT_STANDARD_TOOL,
+      'Save values the user confirmed in this chat (parameter answer, project notes) that differ from the skill\'s tables; drawing tools and ' +
+        'verify_drawing use them instead for the rest of the chat. Call once before drawing. Only values the user stated; a new layer must be ' +
+        'named by the user. Does not change the drawing.',
+      {
+        texts: z
+          .array(z.object({ label: z.string().describe('Row label, e.g. "Tên phòng"'), paper_mm: z.number().positive() }))
+          .optional()
+          .describe('Text heights on paper'),
+        dim_text_mm: z.number().positive().optional(),
+        layers: z
+          .array(z.object({ name: z.string(), color: z.number().int().min(1).max(255).optional(), linetype: z.string().optional(), lineweight: z.number().optional() }))
+          .optional(),
+        gap_mm: z.number().optional(),
+        scale: z.string().optional().describe('"1:50"; only used while the palette\'s scale box is empty'),
+        reset: z.boolean().optional().describe('Forget earlier values first'),
+      },
+      { readOnly: true }),
   ];
 }

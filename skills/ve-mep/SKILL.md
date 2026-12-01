@@ -18,7 +18,7 @@ Quy ước: mm, WCS, tỷ lệ in mặc định 1:100. Bản vẽ MEP thường 
    - Đã xác nhận thì dùng cho cả đoạn chat, không hỏi lại mỗi lượt. Người dùng nói "vẽ theo mẫu" / "không cần hỏi" thì dùng giá trị mẫu và không hỏi nữa trong đoạn chat đó.
    - Việc lớn có thẻ kế hoạch (`propose_plan`): đưa danh sách thông số vào phần giả định của kế hoạch thay cho câu hỏi riêng; người dùng bấm *Làm* là đã xác nhận.
    - Không hỏi khi chỉ đọc, đo, xem, hoặc sửa nhỏ đối tượng đã có (dời, xóa, đổi nội dung chữ).
-   - Người dùng đổi một giá trị nằm trong bảng layer hoặc bảng chữ / kích thước của file này: công cụ vẽ và `verify_drawing` vẫn đọc bảng trong file, nên có thể báo lệch (`LAYER_UNKNOWN`, `TEXT_HEIGHT`, `DIM_STYLE`). Lệch đúng theo giá trị người dùng đã chọn thì **không sửa ngược về số mẫu**: ghi trong báo cáo là "theo thông số cậu chọn", và nhắc một lần: muốn dùng lâu dài thì bấm **Sửa** skill để cập nhật bảng.
+   - Người dùng đổi một giá trị nằm trong bảng layer hoặc bảng chữ / kích thước của file này (hoặc Ghi chú dự án khác bảng): **trước khi vẽ** gọi `set_chat_standard` với đúng các giá trị đã đổi, ví dụ `{"layers": [{"name": "E-LIGHT", "color": 4}]}`. Từ đó tới hết đoạn chat, công cụ vẽ và `verify_drawing` dùng giá trị này thay cho bảng, không báo lệch. Layer mới ngoài bảng chỉ ghi được khi người dùng đã gõ tên layer đó. Nhắc người dùng một lần: muốn dùng lâu dài thì bấm **Sửa** skill để cập nhật bảng.
 
    Mẫu câu hỏi:
 

@@ -79,6 +79,8 @@ namespace ClaudeCAD.Plugin
         private SelfCheckSummary _selfCheck;
         /// <summary>Standard of the chat's skills for the running turn, and the layers the user chose for it.</summary>
         private DrawingStandard _turnStandard;
+        /// <summary>The same without the values the user confirmed in the chat (set_chat_standard).</summary>
+        private DrawingStandard _turnSkillStandard;
         private List<string> _turnLayers = new List<string>();
         private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ChatEntry, List<MacroCall>> _turnMacros =
             new System.Runtime.CompilerServices.ConditionalWeakTable<ChatEntry, List<MacroCall>>();
@@ -1096,7 +1098,8 @@ namespace ClaudeCAD.Plugin
             _changes.Clear();
             _selfCheck = null;
             _turnLayers = userEntry?.Layers?.ToList() ?? new List<string>();
-            _turnStandard = LoadStandard(ChatSkills());
+            _turnSkillStandard = LoadStandard(ChatSkills());
+            _turnStandard = StandardOverrides.Apply(_turnSkillStandard, _transcript?.Confirmed);
             // a slow (Wblock) version copy is prepared now, before any tool call can time out waiting for it
             if (_settings.Versions && doc != null)
             {
@@ -1198,6 +1201,7 @@ namespace ClaudeCAD.Plugin
                 _transcript.Entries.Clear();
                 _transcript.SessionId = null;
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
+                _transcript.Confirmed = null; // values confirmed in the old chat are asked again
                 SaveTranscript();
                 Ui.LoadTranscript(_transcript, false);
             }
@@ -2533,7 +2537,35 @@ namespace ClaudeCAD.Plugin
         /// <summary>A macro replays what the user saved: no standard is enforced on it.</summary>
         public DrawingStandard Standard => _macroRunning ? null : _turnStandard;
 
-        public double? PrintScale => DrawingStandard.ScaleDenominator(_settings.Scale);
+        /// <summary>The palette's Tỷ lệ box; when it is empty, the scale the user confirmed in the chat.</summary>
+        public double? PrintScale => DrawingStandard.ScaleDenominator(_settings.Scale) ?? DrawingStandard.ScaleDenominator(_transcript?.Confirmed?.Scale);
+
+        public bool PaletteScaleSet => DrawingStandard.ScaleDenominator(_settings.Scale) != null;
+
+        public DrawingStandard SkillStandard => _macroRunning ? null : _turnSkillStandard;
+
+        public StandardOverrides ChatOverrides => _transcript?.Confirmed;
+
+        public void SetChatOverrides(StandardOverrides overrides)
+        {
+            var t = _transcript ?? throw ToolException.Invalid("set_chat_standard: no chat is open for this drawing.");
+            t.Confirmed = overrides == null || overrides.IsEmpty ? null : overrides;
+            _turnStandard = StandardOverrides.Apply(_turnSkillStandard, t.Confirmed);
+            SaveTranscript();
+        }
+
+        /// <summary>A message of this chat names the layer, the Layer button picked it, or the project notes name it.</summary>
+        public bool UserNamedLayerInChat(string layer)
+        {
+            if (string.IsNullOrEmpty(layer)) return false;
+            if (UserAllowsLayer(layer)) return true;
+            var t = _transcript;
+            if (t != null)
+                foreach (var e in t.Entries.Where(x => x.Role == "user"))
+                    if (e.Layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase)) || DrawingStandard.TextNamesLayer(e.Text, layer)) return true;
+            try { return DrawingStandard.TextNamesLayer(NotesFor(_transcriptDoc), layer); }
+            catch (Exception ex) { Logger.Warn("notes not read: " + ex.Message); return false; }
+        }
 
         public bool UserAllowsLayer(string layer) =>
             !string.IsNullOrEmpty(layer) &&

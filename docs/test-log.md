@@ -250,11 +250,18 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | 2D-21 | chèn ảnh, ghép DWG (J21) | ⬜ chưa chạy | |
 | 2D-22 | verify_drawing OVERLAP → overkill (J22) | ⬜ chưa chạy | |
 | 2D-23 | verify_drawing NONZERO_Z (J23) | ⬜ chưa chạy | |
+| TS-1 | Skill kiến trúc hỏi danh sách thông số đánh số rồi dừng, chưa vẽ; không hỏi tỷ lệ khi ô Tỷ lệ đã chọn (K1) | ⬜ chưa chạy | |
+| TS-2 | Trả lời đổi cỡ chữ tên phòng 5 mm, chữ dim 3 mm → có bước **Lưu thông số đã xác nhận** trước khi vẽ; chữ 500, dim chữ 3; Tự kiểm ✓, không báo TEXT_HEIGHT / DIM_STYLE (K2) | ⬜ chưa chạy | |
+| TS-3 | Lượt sau không hỏi lại, vẫn dùng chữ 500, Tự kiểm ✓ (K3) | ⬜ chưa chạy | |
+| TS-4 | Mở lại AutoCAD, đoạn chat cũ vẫn dùng thông số đã chọn (K4) | ⬜ chưa chạy | |
+| TS-5 | Layer mới TUONG màu 1 người dùng nêu tên → được tạo đúng màu, không báo layer ngoài chuẩn, lượt sau không bị từ chối (K5) | ⬜ chưa chạy | |
+| TS-6 | "Vẽ theo mẫu" → không hỏi, dùng số mẫu; đoạn chat mới không mang thông số cũ (K6) | ⬜ chưa chạy | |
 
 ## Đã kiểm chứng tự động trên cloud (Linux)
 
 | Ngày | Hạng mục | Kết quả |
 | --- | --- | --- |
+| 2026-12-01 | Thông số người dùng xác nhận thắng bảng skill (nhánh `claude/tu-kiem-tra`, gộp `claude/nghien-cuu-skill` @358bc07): `dotnet test` lõi 339/339 (thêm `StandardOverridesTests` 16: cỡ chữ tên phòng 5 mm hết báo `TEXT_HEIGHT` mà các dòng khác vẫn giữ, nhãn "ghi chú" đổi chiều cao mặc định, chữ dim 3 mm hết báo `DIM_STYLE`, layer người dùng nêu tên vào bảng + đổi màu giữ nét / lineweight, skill không có bảng thì không thêm luật, giá trị sau thay giá trị trước + lưu / đọc lại file chat, 10 giá trị sai bị từ chối); `npm test` 228/228 (thêm `chatStandard.test.ts` 6: schema, ví dụ trong 3 skill mẫu gọi được, không tính là sửa bản vẽ cho hook tự kiểm, dòng thao tác, system prompt mục 10 có ngoại lệ); danh sách tool 103 tool, 134 468 ký tự; build net48 + net8 + net10 ✅ | ✅ |
 | 2026-11-30 | Máy chủ kích hoạt **thật**, sau khi chủ plugin dán `Code.gs` bản 2 + thêm quyền `script.scriptapp` + chạy `kiemTra` / `batEmailHangTuan` + Phiên bản mới (gọi từ cloud): `ping` → `ready: true`; `status` máy thử `CC-1234-5678-9ABC` có `nt=1` → dòng CCS1 `active` chữ ký khớp khóa công khai của plugin, kèm dòng **CCN1** chữ ký khớp, nội dung `{"v":1,"mode":"","pin":null,"update":null,"message":null}`; `uninstall` mã máy không có trong bảng → `noted: false` (không ghi gì) | ✅ |
 | 2026-11-29 | Quản lý thiết bị bản 2 (nhánh `claude/device-management`): `npm test` 208/208 (thêm 10 test Apps Script giả lập: bảng 9 cột cũ được thêm cột mới + đổi chữ ngày thành ngày thật + tô màu không trùng, tìm cột theo tiêu đề / mất cột → lỗi + 1 email, mất trang → lỗi không tạo trang trống, CCN1 có chữ ký: kiểu thông báo, bản chọn, `pin`, tin nhắn 1 lần + Nhật ký, dưới bản tối thiểu, gộp danh sách phiên bản từ GitHub, gỡ cài đặt, onEdit, giữ 5.000 dòng nhật ký, email tuần + trình kích hoạt không trùng); `dotnet test` lõi 287/287 (thêm `NoticeTests` 9: chữ ký, máy khác, phát lại, dòng CCS1/CCP1 không thay được, link tải chỉ ghép từ số phiên bản, ký tự điều khiển / đảo chiều bị bỏ, bảng Kiểu thông báo × bản chọn / bản mới nhất, dưới bản tối thiểu với Không báo); build plugin net48 + net8.0-windows; **CI Windows** `release: false` xanh ở `a50617e` (build net48 / net8 / net10, bộ cài, UI test) | ✅ |
 | 2026-11-29 | Tool 2D đợt 4: `verify_drawing` 16 mã (`OVERLAP`, `NONZERO_Z`); `dotnet test` lõi 313/313 (3 test mới); `npm test` 211/211 (`skills.test.ts` kiểm cả tên tool mới trong skill); build net48 + net8 + net10 ✅; CI Windows run 46292458914 xanh; phát hành trong v0.9.9 | ✅ |

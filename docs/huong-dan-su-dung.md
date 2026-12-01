@@ -230,7 +230,10 @@ Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy
   cao độ, cống, bảng tọa độ). Skill mẫu nằm trong thư viện nhưng **không tự dùng**: bấm + khi cần.
   Số liệu trong skill mẫu là số mẫu: trước lần vẽ đầu tiên trong đoạn chat, Claude hỏi lại các thông số chính (tỷ lệ in,
   tường, layer, chữ, dim…) kèm giá trị mẫu. Trả lời "ok" để dùng hết giá trị mẫu, hoặc chỉ ghi dòng cần đổi (vd. "2: 200/100").
-  Đã trả lời rồi thì Claude dùng tiếp cho cả đoạn chat, không hỏi lại. Muốn Claude vẽ luôn không hỏi: bấm **Sửa** skill,
+  Đã trả lời rồi thì Claude dùng tiếp cho cả đoạn chat, không hỏi lại. Giá trị cậu đổi so với bảng của skill (cỡ chữ,
+  chữ kích thước, layer…) được ghi lại cho đoạn chat (bước *Lưu thông số đã xác nhận*): công cụ vẽ và Tự kiểm dùng số
+  đó thay cho bảng mẫu, nên không báo lệch. Mở lại đoạn chat vẫn còn; bấm **Đoạn chat mới** thì Claude hỏi lại. Layer mới
+  ngoài bảng chỉ được nhận khi cậu gõ đúng tên layer đó. Muốn Claude vẽ luôn không hỏi: bấm **Sửa** skill,
   ghi đúng chuẩn của cậu vào các bảng rồi xóa bước 2 ở mục "Quy trình chuẩn bị".
 - ✦ **Skill (N)**: phần *Đang dùng* (nút **−** để bỏ) và *Thư viện* (nút **+** để dùng). Cạnh tên mỗi skill có nhãn
   **Admin** (chủ plugin gửi) / **Default** (mẫu kèm plugin) / **You** (của cậu). **⌄** mở khung xem nội dung skill ngay trong danh sách: chỉ xem, có
