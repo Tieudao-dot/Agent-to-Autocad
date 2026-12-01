@@ -297,3 +297,66 @@ Chi phí cho người dùng: bắt điểm không thêm lần gọi nào; `get_s
 - **Còn lại:**
   - Bảng chữ chỉ có ở skill kiến trúc, nên `TEXT_HEIGHT` / `DIM_STYLE` chưa chạy với MEP / hạ tầng.
   - Số liệu chuẩn công ty: chờ chủ dự án gửi.
+
+## 11. Thông số người dùng xác nhận trong đoạn chat thắng bảng skill (01/12/2026)
+
+**Bối cảnh.** Từ 01/12, ba skill mẫu hỏi thông số trước lần vẽ đầu tiên (`docs/nghien-cuu-skill.md` mục 9). Trước đây
+công cụ vẽ và `verify_drawing` chỉ đọc bảng trong `SKILL.md`. Vì vậy người dùng đổi cỡ chữ, chữ dim hay layer trong chat
+thì bị báo `TEXT_HEIGHT`, `DIM_STYLE` hoặc `LAYER_UNKNOWN` thừa. Chủ dự án yêu cầu (qua luồng chính) sửa trong code.
+
+**Thiết kế (gọn nhất, giữ tương thích).**
+
+- **Tool mới `set_chat_standard`.** Tool không sửa bản vẽ.
+  - Gọi khi nào: khi câu trả lời của người dùng (hoặc Ghi chú dự án) đổi giá trị trong bảng của skill. Claude gọi một
+    lần, trước khi vẽ.
+  - Tham số: `texts` [{`label`, `paper_mm`}], `dim_text_mm`, `layers` [{`name`, `color`, `linetype`, `lineweight`}],
+    `gap_mm`, `scale`, `reset`.
+- **Lưu theo đoạn chat.** Giá trị nằm trong file chat (`confirmed_standard`), nên mở lại chat vẫn còn. Bấm *Đoạn chat
+  mới* thì xóa. Gọi lại tool thì giá trị mới thay giá trị cũ cùng nhãn / cùng tên layer; `reset: true` thì quên hết.
+- **Cách áp.** Mỗi lượt, plugin lấy bảng của skill rồi đè giá trị đã xác nhận lên (`StandardOverrides.Apply`). Mọi chỗ
+  đọc chuẩn đều dùng kết quả này:
+  - `verify_drawing`: `LAYER_UNKNOWN`, `TEXT_HEIGHT`, `DIM_STYLE`, khe hở;
+  - từ chối layer ngoài bảng lúc vẽ;
+  - tạo layer chuẩn còn thiếu (đúng màu mới);
+  - chiều cao mặc định của chữ (dòng "ghi chú").
+- **Chữ.**
+  - `label` khớp dòng của bảng "Chữ và kích thước theo tỷ lệ in": cùng tên, hoặc một tên chứa tên kia (ví dụ "ghi chú"
+    → "Diện tích, ghi chú").
+  - Khớp thì thay chiều cao của dòng đó; các dòng khác giữ nguyên.
+  - Không khớp dòng nào thì thêm dòng mới.
+- **Chỉ đè bảng skill đã có.** Skill không có bảng chữ (MEP, hạ tầng) hoặc không có dòng "Chữ kích thước" thì giá trị chữ
+  / dim không được áp. Kết quả tool ghi rõ phần không áp (`not_applied`). Vì thế không có luật kiểm mới nào xuất hiện
+  ngoài ý skill, và không có lỗi thừa mới. Riêng khe hở thì luôn áp.
+- **Layer ngoài bảng.** Vẫn theo quyết định cũ của chủ dự án: chỉ ghi được khi người dùng đã gõ tên layer đó trong đoạn
+  chat, chọn bằng nút Layer, hoặc Ghi chú dự án có tên đó. Đổi màu / nét / lineweight của layer có sẵn trong bảng thì
+  không cần điều kiện này. Không nhận layer 0 / Defpoints.
+- **Tỷ lệ.** Ô Tỷ lệ trên khung chat luôn thắng. Tỷ lệ xác nhận trong chat chỉ dùng khi ô Tỷ lệ để trống (tự động).
+  Nếu ô đang có tỷ lệ khác, kết quả tool nhắc Claude bảo người dùng đổi ô.
+- **System prompt mục 10.** Thêm ngoại lệ: skill bảo hỏi thông số trước thì phải hỏi và kết thúc lượt, dù skill có giá
+  trị mẫu; câu trả lời đổi giá trị trong bảng thì gọi `set_chat_standard` trước khi vẽ.
+- **3 skill mẫu.** Gạch đầu dòng "Người dùng đổi một giá trị…" (trước đây dặn ghi "theo thông số cậu chọn") nay dặn gọi
+  `set_chat_standard`, kèm ví dụ cho từng skill.
+- **Macro.** Macro không ghi lại `set_chat_standard`. Lúc chạy macro vẫn không áp chuẩn, như trước.
+
+**Chi phí token.** Mỗi lượt tốn thêm khoảng 350 token cố định (schema tool + 2 dòng prompt, nằm trong phần cache).
+Danh sách tool tăng từ 102 tool / 133.244 ký tự lên 103 tool / 134.468 ký tự (+1.224 ký tự), vẫn dưới ngưỡng 135.000. Ngoài ra mỗi
+đoạn chat có đổi thông số tốn khoảng 150 token cho một lần gọi tool.
+
+**File.**
+
+| Phần | File |
+| --- | --- |
+| Lõi | `plugin/ClaudeCAD.Plugin/Core/StandardOverrides.cs` (mới); `Core/ChatStore.cs` (`Confirmed`); `Core/Macros.cs` |
+| Plugin | `Drawing/VerifyTools.cs` (tool); `Drawing/ToolDispatcher.cs` (`ITurnHost`); `ChatController.cs`; `UI/ToolLabels.cs` |
+| Trợ lý | `agent/src/tools/verify.ts`; `agent/src/agent/systemPrompt.ts`; `agent/src/agent/content.ts` |
+| Skill | 3 file `SKILL.md` |
+| Test | `StandardOverridesTests.cs` (16); `agent/test/chatStandard.test.ts` (6) |
+
+**Kiểm chứng.** Test lõi 339/339, trợ lý 228/228, build net48 / net8 / net10 trên Linux; CI Windows run 46603119540
+(`release: false`, commit `9515a4b`) xanh: build 3 target, UI test, bộ cài thử.
+
+**Thử thật.** Checklist phần K (K1–K6), mã gốc `TS-1` … `TS-6` trong `test-log.md`.
+
+**Câu cho ghi chú phát hành (thread phát hành dùng khi gộp).** "Ba skill mẫu hỏi thông số trước khi vẽ. Cậu đổi cỡ chữ,
+chữ kích thước hay layer trong câu trả lời thì Claude ghi lại cho cả đoạn chat, và phần Tự kiểm không còn báo lệch so
+với bảng mẫu."

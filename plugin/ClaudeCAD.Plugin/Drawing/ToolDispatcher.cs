@@ -55,8 +55,18 @@ namespace ClaudeCAD.Plugin.Drawing
         void RecordSelfCheck(SelfCheckSummary summary);
         /// <summary>Standard of the skills of the turn's chat (layer table, text heights, gap); null = none.</summary>
         DrawingStandard Standard { get; }
-        /// <summary>Print scale denominator chosen in the palette (100 for 1:100); null = not chosen.</summary>
+        /// <summary>Print scale denominator (100 for 1:100): the palette's box, else the one confirmed in the chat; null = not chosen.</summary>
         double? PrintScale { get; }
+        /// <summary>The palette's Tỷ lệ box has a scale (it wins over a scale confirmed in the chat).</summary>
+        bool PaletteScaleSet { get; }
+        /// <summary>Standard of the chat's skills without the values confirmed in the chat; null = none.</summary>
+        DrawingStandard SkillStandard { get; }
+        /// <summary>Values the user confirmed in this chat over the skill's tables (set_chat_standard); null = none.</summary>
+        StandardOverrides ChatOverrides { get; }
+        /// <summary>Saves the chat's confirmed values (null = none) and applies them to Standard / PrintScale at once.</summary>
+        void SetChatOverrides(StandardOverrides overrides);
+        /// <summary>A message of this chat (or the Layer button, or the project notes) names this layer.</summary>
+        bool UserNamedLayerInChat(string layer);
         /// <summary>The user asked for this layer by name in the turn's message, or picked it with the Layer button.</summary>
         bool UserAllowsLayer(string layer);
         /// <summary>Previous chat turns that one U each undoes safely (no manual change in between).</summary>

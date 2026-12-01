@@ -167,7 +167,9 @@ Không merge `main`, không phát hành.
 - **"Polyline gần khép mà chưa khép"** đã có từ trước (`OPEN_POLY`, ngưỡng khe hở của skill).
 - **3 skill mẫu:** thêm cách sửa 2 mã mới. `skills.test.ts` kiểm cả tên các tool mới khi skill nhắc tới.
 - **Tài liệu:** hướng dẫn sử dụng có mục các lệnh mới; checklist J22–J23.
-- **Test:** lõi 313/313, trợ lý 211/211, build 3 target đạt.
+- **Test:** lõi 313/313, trợ lý 211/211, build 3 target đạt. CI Windows: đợt 2 + 3 run 46291625364, đợt 4 run 46292458914,
+  đều xanh.
+- **Phát hành:** v0.9.9 (29/11/2026), thread Gộp nhánh & phát hành gộp qua `claude/release` → `main` @3ffb990.
 
 ### Tổng kết
 
