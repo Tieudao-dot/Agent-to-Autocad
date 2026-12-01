@@ -157,6 +157,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 01/12 | 3 skill mẫu hỏi thông số trước khi vẽ: xong (`claude/nghien-cuu-skill` @358bc07, CI xanh run 46599648424), chưa gộp / phát hành. Đề xuất thêm (chờ cậu): `verify_drawing` nhận thông số đã xác nhận trong chat; system prompt thêm ngoại lệ cho skill yêu cầu hỏi |
 | 01/12 | Cậu yêu cầu: dùng skill mẫu nào (kiến trúc / MEP / hạ tầng) thì Claude phải hỏi thông số trước rồi mới vẽ. Giao thread nghiên cứu Skill sửa SKILL.md, không merge `main` |
 | 30/11 | Cậu đặt trong Sheet: đích 0.9.10, kiểu thông báo "Báo + nút tải về". Sheet hiện 0.9.9 lúc đầu vì máy chủ đọc danh sách bản từ GitHub tối đa 6 giờ/lần (chạy `caiDat` để đọc ngay) |
 | 30/11 | **Phát hành v0.9.10** (PR #15, `main` @220e1bc, run 46358099249; lõi 323, trợ lý 222) thay 0.9.9: khách báo có thông báo bản mới mà không có nút Tải về; máy cài 0.9.9 ngày 29/11 không bao giờ được cập nhật vì trùng số. Quy ước mới: không đăng lại bộ cài dưới số đã phát hành. **Chờ cậu:** đổi "Cập nhật lên bản" / phiên bản tối thiểu trong Sheet từ 0.9.9 sang 0.9.10 nếu có |
