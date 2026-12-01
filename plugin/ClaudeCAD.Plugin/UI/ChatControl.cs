@@ -3145,6 +3145,22 @@ namespace ClaudeCAD.Plugin.UI
             ScrollToEnd();
         });
 
+        /// <summary>⏳ "Còn N ngày sử dụng…" (the owner's term for this machine): one card per warning step.</summary>
+        public void AddTermCard(string text, bool urgent) => Ui(() =>
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(IconLine("⏳", urgent ? Theme.WarnFg : Theme.Accent, text, bold: urgent));
+            var row = new WrapPanel { Margin = new Thickness(19, 6, 0, 0) };
+            var ok = SmallButton("Đã hiểu", "Ẩn thẻ này");
+            row.Children.Add(ok);
+            stack.Children.Add(row);
+            var card = NoticeCard(stack, "term");
+            if (urgent) Theme.Ref(card, Border.BorderBrushProperty, Theme.WarnFg);
+            ok.Click += (s, e) => { if (card.Parent is Panel p) p.Children.Remove(card); };
+            AppendMessage(card);
+            ScrollToEnd();
+        });
+
         // ---------------------------------------------------------------- cards: skill draft, plan
 
         private Border Card(UIElement content, string tag)
