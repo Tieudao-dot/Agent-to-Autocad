@@ -12,10 +12,29 @@ Quy ước hệ thống vẫn là **mm**; tọa độ thực tính bằng **mét
 ## 1. Quy trình chuẩn bị (luôn làm trước khi vẽ)
 
 1. Gọi `get_drawing_info` và `list_layers`. Xem `extents` để biết bản vẽ đang dùng tọa độ thực (số rất lớn) hay tọa độ cục bộ.
-2. Tạo trong **một `batch_execute`** các layer còn thiếu theo bảng mục 2.
-3. **Gốc tọa độ**: tọa độ VN-2000 cỡ hàng trăm nghìn – hàng triệu mét (×1000 thành 10⁸–10⁹ mm). Nếu bản vẽ trắng, hỏi người dùng một câu: vẽ theo tọa độ thực hay trừ một điểm gốc (ví dụ gốc = điểm đầu tuyến)? Nếu dùng gốc cục bộ, ghi một dòng `add_text` ở góc bản vẽ: "Gốc tọa độ: X = …, Y = … (VN-2000)".
-4. **Đổi trục**: trong VN-2000, X là hướng Bắc, Y là hướng Đông. Trong AutoCAD: x_cad = Y × 1000, y_cad = X × 1000 (trừ gốc nếu có). Luôn nhắc lại quy ước này trong câu trả lời đầu tiên khi nhận bảng tọa độ.
-5. **Danh mục trước khi vẽ:** ghi ngắn số đối tượng dự kiến theo layer, ví dụ "C-ROAD-CL: 1 tim tuyến, C-ROAD-EDGE: 2, C-STATION: 9 vạch + 9 chữ, C-COORD: 5 mốc + 1 bảng". Lúc kiểm tra truyền đúng danh mục này làm `expect` của `verify_drawing`.
+2. **Hỏi thông số trước lần vẽ đầu tiên trong đoạn chat (bắt buộc).** Số liệu trong file này là số mẫu, chưa được duyệt theo chuẩn công ty, nên đây là ngoại lệ của quy tắc "skill có sẵn giá trị thì cứ vẽ":
+   - Sau bước 1, **trước khi tạo layer hay vẽ bất cứ gì**, gửi một câu hỏi ngắn dạng danh sách đánh số (mẫu bên dưới), mỗi dòng một thông số kèm giá trị mẫu, rồi **kết thúc lượt, không vẽ**. Người dùng trả lời một lần: "ok" là dùng hết giá trị mẫu, hoặc chỉ ghi các dòng cần đổi (ví dụ "2: 200/100").
+   - Chỉ hỏi thông số người dùng **chưa nêu**. Không hỏi lại giá trị đã có trong yêu cầu, trong dòng `[Tỷ lệ in người dùng chọn …]`, trong `[Ghi chú dự án …]`, hoặc đã xác nhận trước đó trong đoạn chat này. Không còn thông số nào cần hỏi thì vẽ luôn.
+   - Đã xác nhận thì dùng cho cả đoạn chat, không hỏi lại mỗi lượt. Người dùng nói "vẽ theo mẫu" / "không cần hỏi" thì dùng giá trị mẫu và không hỏi nữa trong đoạn chat đó.
+   - Việc lớn có thẻ kế hoạch (`propose_plan`): đưa danh sách thông số vào phần giả định của kế hoạch thay cho câu hỏi riêng; người dùng bấm *Làm* là đã xác nhận.
+   - Không hỏi khi chỉ đọc, đo, xem, hoặc sửa nhỏ đối tượng đã có (dời, xóa, đổi nội dung chữ).
+   - Người dùng đổi một giá trị nằm trong bảng layer hoặc bảng chữ / kích thước của file này (hoặc Ghi chú dự án khác bảng): **trước khi vẽ** gọi `set_chat_standard` với đúng các giá trị đã đổi, ví dụ `{"layers": [{"name": "C-ROAD-CL", "color": 3}], "gap_mm": 20}`. Từ đó tới hết đoạn chat, công cụ vẽ và `verify_drawing` dùng giá trị này thay cho bảng, không báo lệch. Layer mới ngoài bảng chỉ ghi được khi người dùng đã gõ tên layer đó. Nhắc người dùng một lần: muốn dùng lâu dài thì bấm **Sửa** skill để cập nhật bảng.
+
+   Mẫu câu hỏi:
+
+   ```text
+   Trước khi vẽ, cậu xác nhận giúp tớ các thông số (trả lời "ok" để dùng hết giá trị mẫu, hoặc chỉ ghi dòng cần đổi):
+   1. Tỷ lệ in: 1:500
+   2. Tọa độ: VN-2000 tọa độ thực, hay trừ một điểm gốc (mặc định: gốc = điểm đầu tuyến)
+   3. Mặt cắt đường: mặt đường rộng 7.5 m; vỉa hè mỗi bên rộng bao nhiêu?
+   4. Cọc lý trình: mỗi 50 m, lý trình 0 tại điểm đầu tuyến
+   5. Layer: bảng mẫu C-* (tim đường, mép đường, bó vỉa, vỉa hè, cống, ranh giới...)
+   6. Chữ: 2.5 mm trên giấy (1250 ở 1:500); lý trình dạng Km0+125.50, cao độ dạng +12.350
+   ```
+3. Tạo trong **một `batch_execute`** các layer còn thiếu theo bảng mục 2.
+4. **Gốc tọa độ**: tọa độ VN-2000 cỡ hàng trăm nghìn – hàng triệu mét (×1000 thành 10⁸–10⁹ mm). Vẽ theo tọa độ thực hay trừ điểm gốc: theo câu trả lời dòng 2 của câu hỏi thông số ở bước 2. Nếu dùng gốc cục bộ, ghi một dòng `add_text` ở góc bản vẽ: "Gốc tọa độ: X = …, Y = … (VN-2000)".
+5. **Đổi trục**: trong VN-2000, X là hướng Bắc, Y là hướng Đông. Trong AutoCAD: x_cad = Y × 1000, y_cad = X × 1000 (trừ gốc nếu có). Luôn nhắc lại quy ước này trong câu trả lời đầu tiên khi nhận bảng tọa độ.
+6. **Danh mục trước khi vẽ:** ghi ngắn số đối tượng dự kiến theo layer, ví dụ "C-ROAD-CL: 1 tim tuyến, C-ROAD-EDGE: 2, C-STATION: 9 vạch + 9 chữ, C-COORD: 5 mốc + 1 bảng". Lúc kiểm tra truyền đúng danh mục này làm `expect` của `verify_drawing`.
 
 ## 2. Bảng layer chuẩn
 

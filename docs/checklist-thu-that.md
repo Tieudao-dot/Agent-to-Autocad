@@ -176,6 +176,29 @@ là lần chạy thật đầu tiên.
 | J22 | ○ | Nhờ "vẽ 2 đoạn thẳng 0,0→2000,0 và 1500,0→4000,0 trên layer A-WALL" | Thẻ Tự kiểm báo "nét chồng nhau" rồi Claude gộp (overkill), cuối cùng ✓ | ☐ | ☐ | 2D-22 |
 | J23 | ○ | Nhờ "vẽ đoạn thẳng từ 0,0,3000 đến 1000,0,3000" | Thẻ Tự kiểm báo "cao độ Z khác 0" | ☐ | ☐ | 2D-23 |
 
+## K. Skill hỏi thông số trước, tự kiểm theo thông số đã chọn (~5 phút)
+
+Cần bộ cài có skill mẫu hỏi thông số và tool `set_chat_standard`: nhánh `claude/tu-kiem-tra` từ 01/12, dự kiến phát
+hành ở 0.9.11. Lỗi ở phần này thì ghi lại, không chặn phát hành. Thiết kế:
+[`docs/ke-hoach-tu-kiem.md`](ke-hoach-tu-kiem.md) mục 11.
+
+Chuẩn bị:
+
+- Mở bản vẽ trống.
+- Trong khung chat, danh sách Skill chỉ để `ve-kien-truc`.
+- Ô Tỷ lệ chọn **1:100**.
+
+Cách đo chiều cao chữ: chọn chữ, gõ `LIST`, xem dòng `Height`.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| K1 | ★ | Bấm **Đoạn chat mới**, gõ "vẽ phòng 4x3m có 1 cửa đi" | Claude đọc bản vẽ rồi gửi **danh sách thông số đánh số** kèm giá trị mẫu (tường 220 / 110, cửa 900, chữ tên phòng 3.5 mm…). Danh sách **không** có dòng tỷ lệ, vì ô Tỷ lệ đã chọn. Lượt kết thúc, **chưa vẽ gì**, không có thẻ Tự kiểm | ☐ | ☐ | TS-1 |
+| K2 | ★ | Trả lời "6: tên phòng 5 mm; 7: chữ kích thước 3 mm, còn lại ok" | Danh sách bước có dòng **Lưu thông số đã xác nhận · chữ Tên phòng 5 mm; chữ kích thước 3 mm** **trước** các bước vẽ. Phòng được vẽ, chữ tên phòng cao **500** (`LIST`). Chọn 1 dim, mở Properties: Text height **3**, Dim scale overall **100**. Thẻ **Tự kiểm … ✓**, **không** có "chiều cao chữ" hay "dim style" | ☐ | ☐ | TS-2 |
+| K3 | ★ | Gõ tiếp "vẽ thêm phòng 3x3m bên phải, ghi tên phòng NGỦ 2" | **Không** hỏi lại thông số. Chữ NGỦ 2 cao **500**. Thẻ Tự kiểm ✓ | ☐ | ☐ | TS-3 |
+| K4 | ○ | Đóng AutoCAD (lưu bản vẽ), mở lại bản vẽ đó, vẫn đoạn chat cũ. Gõ "ghi chữ KHO giữa phòng mới" | Chữ KHO cao **500**. Thẻ Tự kiểm ✓, nghĩa là thông số đã chọn vẫn còn sau khi mở lại | ☐ | ☐ | TS-4 |
+| K5 | ○ | Bấm **Đoạn chat mới**, gõ "vẽ phòng 3x3m". Khi Claude hỏi, trả lời "2: tường 200/100; layer tường dùng TUONG màu 1" | Có layer `TUONG` màu đỏ (gõ `LAYER` để xem). Tường nằm trên `TUONG`. Thẻ Tự kiểm **không** báo "layer ngoài chuẩn". Gõ tiếp "vẽ thêm 1 bức tường dài 2m": không bị từ chối layer | ☐ | ☐ | TS-5 |
+| K6 | ○ | Bấm **Đoạn chat mới**, gõ "vẽ phòng 3x3m, vẽ theo mẫu" | **Không** hỏi thông số, vẽ luôn bằng giá trị mẫu. Chữ tên phòng (nếu có) cao **350**. Thông số của đoạn chat K5 **không** bị dùng lại | ☐ | ☐ | TS-6 |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".
