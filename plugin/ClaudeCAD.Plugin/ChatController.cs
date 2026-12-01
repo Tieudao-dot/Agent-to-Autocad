@@ -234,13 +234,17 @@ namespace ClaudeCAD.Plugin
                 foreach (Document d in AcApp.DocumentManager) WatchDoc(d);
                 LoadTranscriptFor(AcApp.DocumentManager.MdiActiveDocument);
                 _ipc.Start();
-                UpdateService.CheckInBackground(msg => { Ui.AddNote(msg); Ui.ShowToast(msg, ChatControl.ToastKind.Info, 10); }); // phase 3: daily update check
+                // v0.9.9: what the chat shows about versions follows the owner's "Kiểu thông báo" for this machine
+                Activation.NoticeReceived -= OnNoticeReceived;
+                Activation.NoticeReceived += OnNoticeReceived;
+                UpdateService.CheckInBackground(OnUpdateFound); // phase 3: daily update check
+                Ui.Enqueue(RefreshNotices); // the kept notice / newest release: the card is back at every AutoCAD start
             }
             // no Node / Claude Code process on a machine without a licence (or one the owner locked): it would run for nothing
             if (!Activation.IsActivated) ShowActivationCard();
             else if (Activation.DeviceAllowed) _sidecar.EnsureStarted();
             else ShowLockedCard();
-            // the owner's Active/Disabled decision: checked now and every ~6 hours — also on a machine still waiting
+            // the owner's Active/Disabled decision: checked now and every hour — also on a machine still waiting
             // for approval, so a machine the owner set Active unlocks by itself at the next AutoCAD start
             StartDeviceWatch();
         }
@@ -2246,14 +2250,96 @@ namespace ClaudeCAD.Plugin
         private void ShowLockedCard() => Ui.AddLockedCard(Activation.BlockedMessage);
 
         /// <summary>
-        /// Checks the owner's decision now and then every ~6 hours (plus at every AutoCAD start), for activated
-        /// machines (lock / unlock) and for machines waiting for approval (Active in the sheet → licence, no key).
+        /// Checks the owner's decision now and then every hour (plus at every AutoCAD start; ~6 hours before v0.9.9),
+        /// for activated machines (lock / unlock, the owner's notice) and for machines waiting for approval (Active in
+        /// the sheet → licence, no key).
         /// </summary>
         private void StartDeviceWatch()
         {
             if (Activation.ServiceUrl == null || _deviceTimer != null) return;
             _deviceTimer = new System.Threading.Timer(_ => CheckDeviceStatus(manual: false), null,
-                TimeSpan.FromSeconds(2), TimeSpan.FromHours(6));
+                TimeSpan.FromSeconds(2), DeviceCheckInterval);
+        }
+
+        internal static readonly TimeSpan DeviceCheckInterval = TimeSpan.FromHours(1);
+
+        // ================================================================= v0.9.9: owner notices (device management 2)
+
+        private string _updateCardKey = "";  // the update card of this AutoCAD session: the same one is not shown again
+        private bool _legacyNotePending;     // the daily check just found a newer release (old-style note)
+        private string _legacyNotes = "";
+
+        private void OnUpdateFound(UpdateManifest m)
+        {
+            _legacyNotes = m.Notes ?? "";
+            _legacyNotePending = true;
+            Ui.Enqueue(RefreshNotices);
+        }
+
+        private void OnNoticeReceived(NoticeCheck n) => Ui.Enqueue(RefreshNotices);
+
+        /// <summary>
+        /// One update card (or the old note) and the owner's new message, from the kept notice and the newest release
+        /// (NoticeLogic.Decide). Runs on the UI thread after every status check and daily update check.
+        /// </summary>
+        private void RefreshNotices()
+        {
+            if (_disposed) return;
+            try
+            {
+                var notice = Activation.IsAllowed ? Activation.Notice : null; // a locked machine: only the 🔒 card matters
+                var p = NoticeLogic.Decide(UpdateService.CurrentVersion, notice, UpdateService.KnownLatest);
+                if (p.Kind == UpdatePromptKind.LegacyNote)
+                {
+                    if (_legacyNotePending)
+                    {
+                        _legacyNotePending = false;
+                        var msg = p.Title + (string.IsNullOrEmpty(_legacyNotes) ? "" : "\n" + _legacyNotes);
+                        Ui.AddNote(msg);
+                        Ui.ShowToast(msg, ChatControl.ToastKind.Info, 10);
+                    }
+                }
+                else
+                {
+                    _legacyNotePending = false;
+                    if (p.Kind == UpdatePromptKind.None && p.Version.Length > 0) Logger.Info("update " + p.Version + " not shown (owner: Không báo)");
+                    if (p.Key != _updateCardKey)
+                    {
+                        _updateCardKey = p.Key;
+                        if (p.Kind == UpdatePromptKind.None) Ui.RemoveUpdateCard();
+                        else if (!p.Download) ShowUpdateCard(p);
+                        else
+                        {
+                            // "Tải về" only for an installer that exists: a version never released (typed in the sheet)
+                            // would open a GitHub 404 page. Offline / unknown → the button stays.
+                            var key = p.Key;
+                            UpdateService.InstallerExistsAsync(NoticeLogic.DownloadUrl(p.Version)).ContinueWith(t =>
+                            {
+                                bool? exists = t.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? t.Result : null;
+                                Ui.Enqueue(() =>
+                                {
+                                    if (_disposed || _updateCardKey != key) return; // a newer decision replaced this card
+                                    if (exists == false) Logger.Warn("no installer on the release page for " + p.Version);
+                                    ShowUpdateCard(NoticeLogic.ApplyInstallerCheck(p, exists));
+                                });
+                            });
+                        }
+                    }
+                }
+                if (notice != null && notice.MessageId != null && !Activation.MessageShown(notice.MessageId))
+                {
+                    Activation.MarkMessageShown(notice.MessageId);
+                    Ui.AddOwnerMessageCard(notice.MessageText);
+                    Ui.ShowToast("Tin nhắn từ chủ plugin", ChatControl.ToastKind.Info, 8);
+                }
+            }
+            catch (Exception ex) { Logger.Warn("notices not shown: " + ex.Message); }
+        }
+
+        private void ShowUpdateCard(UpdatePrompt p)
+        {
+            Ui.AddUpdateCard(p.Title, p.Detail, p.Download ? NoticeLogic.DownloadUrl(p.Version) : null, p.BelowMin);
+            Ui.ShowToast(p.Title, p.BelowMin ? ChatControl.ToastKind.Warning : ChatControl.ToastKind.Info, 8);
         }
 
         /// <summary>
@@ -2932,6 +3018,7 @@ namespace ClaudeCAD.Plugin
                 foreach (var e in _edits.Values) { try { e.watcher.Dispose(); } catch { } }
                 _edits.Clear();
                 Activation.SkillsPushed -= OnSkillsPushed;
+                Activation.NoticeReceived -= OnNoticeReceived;
                 lock (_skillDebounceLock)
                 {
                     _disposed = true;

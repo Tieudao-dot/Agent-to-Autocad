@@ -86,8 +86,35 @@ namespace ClaudeCAD.Plugin.Sidecar
             return c;
         }
 
-        /// <summary>Background daily check; calls notify(message) on any thread when an update exists.</summary>
-        public static void CheckInBackground(Action<string> notify, bool force = false)
+        private static string KnownLatestFile => Path.Combine(StateDir, "latest-version.txt");
+
+        /// <summary>
+        /// The newest release the last daily check found, when it is newer than this plugin (null otherwise). Kept in
+        /// updates\latest-version.txt so the update card can come back at every AutoCAD start (v0.9.9), not only on
+        /// the day of the check.
+        /// </summary>
+        public static Version KnownLatest
+        {
+            get
+            {
+                var v = _available?.Version;
+                if (v == null)
+                {
+                    try
+                    {
+                        if (File.Exists(KnownLatestFile) && Version.TryParse(UpdateLogic.Normalize(File.ReadAllText(KnownLatestFile).Trim()), out var t)) v = t;
+                    }
+                    catch { }
+                }
+                return UpdateLogic.IsNewer(CurrentVersion, v) ? v : null;
+            }
+        }
+
+        /// <summary>
+        /// Background daily check; calls found(manifest) on any thread when a newer release exists. What the chat
+        /// shows for it depends on the owner's "Kiểu thông báo" for this machine (NoticeLogic.Decide, v0.9.9).
+        /// </summary>
+        public static void CheckInBackground(Action<UpdateManifest> found)
         {
             var url = ManifestUrl;
             if (string.IsNullOrEmpty(url)) return;
@@ -98,7 +125,7 @@ namespace ClaudeCAD.Plugin.Sidecar
                 if (File.Exists(stamp) && DateTime.TryParse(File.ReadAllText(stamp), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t)) last = t;
             }
             catch { }
-            if (!force && !UpdateLogic.ShouldCheck(last, DateTime.UtcNow)) return;
+            if (!UpdateLogic.ShouldCheck(last, DateTime.UtcNow)) return;
 
             Task.Run(async () =>
             {
@@ -112,19 +139,56 @@ namespace ClaudeCAD.Plugin.Sidecar
                         if (UpdateLogic.IsNewer(CurrentVersion, m.Version))
                         {
                             _available = m;
+                            try { File.WriteAllText(KnownLatestFile, $"{m.Version.Major}.{Math.Max(0, m.Version.Minor)}.{Math.Max(0, m.Version.Build)}"); } catch { }
                             Logger.Info($"update available: {m.Version}");
-                            notify?.Invoke($"Có bản cập nhật ClaudeCAD {m.Version} (đang dùng {CurrentVersion}). Gõ CLAUDECHATUPDATE để tải; bản mới được cài khi đóng AutoCAD." +
-                                (string.IsNullOrEmpty(m.Notes) ? "" : "\n" + m.Notes));
+                            found?.Invoke(m);
                         }
-                        else if (force) notify?.Invoke($"ClaudeCAD {CurrentVersion} là bản mới nhất.");
+                        else
+                        {
+                            try { if (File.Exists(KnownLatestFile)) File.Delete(KnownLatestFile); } catch { }
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
                     Logger.Warn("update check failed: " + ex.Message);
-                    if (force) notify?.Invoke("Không kiểm tra được cập nhật: " + ex.Message);
                 }
             });
+        }
+
+        /// <summary>
+        /// Does the installer at this GitHub release address exist? true = 200 / redirect to the file, false = 404 (no
+        /// such release), null = could not tell (offline, proxy, GitHub down). Redirects are not followed: GitHub
+        /// answers a release download with 302 to a signed storage address.
+        /// </summary>
+        public static async Task<bool?> InstallerExistsAsync(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return false;
+            try
+            {
+#if ACAD_R24
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+#endif
+                using (var h = new HttpClientHandler { AllowAutoRedirect = false })
+                using (var c = new HttpClient(h) { Timeout = TimeSpan.FromSeconds(15) })
+                using (var req = new HttpRequestMessage(HttpMethod.Head, url))
+                {
+                    c.DefaultRequestHeaders.UserAgent.ParseAdd("ClaudeCAD-Updater/" + CurrentVersion);
+                    using (var resp = await c.SendAsync(req).ConfigureAwait(false))
+                    {
+                        var code = (int)resp.StatusCode;
+                        Logger.Info($"installer check {url}: HTTP {code}");
+                        if (code == 200 || (code >= 301 && code <= 308)) return true;
+                        if (code == 404) return false;
+                        return null;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("installer check failed: " + ex.Message);
+                return null;
+            }
         }
 
         /// <summary>CLAUDECHATUPDATE: download, verify, stage and schedule the update.</summary>
@@ -137,7 +201,10 @@ namespace ClaudeCAD.Plugin.Sidecar
 
             using (var c = NewClient())
             {
-                var m = _available ?? UpdateLogic.ParseManifest(await c.GetStringAsync(url).ConfigureAwait(false));
+                // always the manifest of now: the one kept from the daily check may describe files that were since
+                // replaced on the release (its checksum would no longer match the download)
+                var m = UpdateLogic.ParseManifest(await c.GetStringAsync(url).ConfigureAwait(false));
+                if (UpdateLogic.IsNewer(CurrentVersion, m.Version)) _available = m;
                 if (!UpdateLogic.IsNewer(CurrentVersion, m.Version)) return $"ClaudeCAD {CurrentVersion} là bản mới nhất.";
 
                 var zip = Path.Combine(StateDir, $"ClaudeCAD-{m.Version}.zip");

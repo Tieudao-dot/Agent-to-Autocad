@@ -197,8 +197,50 @@ Còn chờ: tài liệu chuẩn công ty (câu 6).
 - Đã soát bằng script làm đúng các kiểm tra của `agent/test/skills.test.ts` (frontmatter, mục chuẩn bị, chỉ nhắc
   tool có thật, JSON hợp lệ): cả 3 skill đạt. Chưa chạy `npm test` và chưa thử trên AutoCAD thật.
 - **Lưu ý phát hành:** bộ cài chép skill với cờ `onlyifdoesntexist` (`installer/*.iss`), nên máy đã cài sẽ **không
-  nhận** bản skill mẫu mới khi cập nhật, chỉ máy cài mới mới có. Việc này thuộc thread gộp nhánh & phát hành (đã
-  chuyển).
+  nhận** bản skill mẫu mới khi cập nhật, chỉ máy cài mới mới có. Thread gộp nhánh & phát hành đã xử lý theo cách chủ dự án
+  chọn, "đè nếu chưa sửa" (`plugin/ClaudeCAD.Plugin/Core/SampleSkills.cs`, nhánh `claude/release-0.9.5` @ `5838cf1`):
+  file mẫu chưa bị người dùng sửa sẽ được thay bằng bản mới khi khởi động.
 - `bo-cai/README.md` chưa sửa: thay đổi chưa vào phiên bản nào, dòng lịch sử phiên bản do thread phát hành ghi khi
   gộp.
 - Khi có chuẩn công ty: thay số trong các bảng mục 2, 4 (và mục ký hiệu) của từng skill, giữ nguyên định dạng bảng.
+
+## 8. Nhãn skill Admin / Default / You: khách sửa skill (22/11/2026)
+
+Nhãn có từ tính năng đẩy skill theo máy (`claude/day-skill-theo-may`, đã gộp vào `claude/release-0.9.5`, chưa vào
+`main`). Chủ dự án chốt cách xử lý khi khách sửa skill:
+
+1. Áp dụng cho **cả Default và Admin**: sửa thì sinh **một skill mới nhãn You**, bản gốc giữ nguyên và vẫn nhận cập
+   nhật / Ẩn / Xóa. Thay quy tắc cũ "sửa Admin thì thành You".
+2. Cách tạo: **chép trước rồi mở**. Bấm Sửa thì plugin chép sang `<tên>-sua` (nhãn You) rồi mở bản chép, bản gốc
+   không bị ghi.
+3. Đoạn chat hiện tại đang dùng bản gốc thì **tự đổi sang bản You**; đoạn chat khác giữ nguyên.
+4. Bản khách sửa **không báo về chủ plugin**. Hiện đã đúng, giữ nguyên.
+
+Đã chuyển cho thread "đẩy skill theo máy" (`session_01D56HmERgjnrwP5MTbkGKro`) làm.
+
+**Đã làm** (thread đẩy skill, `claude/day-skill-theo-may` @ `d76641b`, CI Windows xanh, lõi 264/264, trợ lý 186/186):
+đúng 4 điểm trên. Bản chép không sửa gì bị xóa ở lần mở AutoCAD sau. Sửa thẳng file gốc ngoài plugin: chủ dự án chốt
+tách giống nút Sửa (`<tên>-sua`, `-sua-2`…), bản gốc khôi phục từ `skills-mau` (Default) hoặc bản lưu gói đã nhận
+(Admin). Chưa thử trên AutoCAD thật, chưa vào `main`.
+
+## 9. Skill mẫu hỏi thông số trước khi vẽ (01/12/2026)
+
+Chủ dự án yêu cầu (qua luồng chính): với 3 skill mẫu, Claude phải hỏi thông số người dùng trước rồi mới vẽ, không
+tự lấy số mẫu vẽ luôn.
+
+- Thêm **bước 2** vào mục 1 "Quy trình chuẩn bị" của `ve-kien-truc`, `ve-mep`, `ve-ha-tang`: sau `get_drawing_info`
+  / `list_layers`, trước khi tạo layer hay vẽ, Claude gửi danh sách đánh số các thông số chính kèm giá trị mẫu, rồi
+  kết thúc lượt. Người dùng trả lời "ok" hoặc chỉ ghi dòng cần đổi. Mỗi skill có mẫu câu hỏi riêng (kiến trúc 7 dòng,
+  MEP 6 dòng, hạ tầng 6 dòng; câu hỏi gốc tọa độ của hạ tầng gộp vào đây).
+- Không hỏi lại: giá trị đã có trong yêu cầu, thanh Tỷ lệ, Ghi chú dự án, hoặc đã xác nhận trong đoạn chat. "Vẽ theo
+  mẫu" / "không cần hỏi" thì thôi hỏi trong đoạn chat đó. Việc lớn: đưa thông số vào thẻ kế hoạch, bấm *Làm* là xác
+  nhận. Không hỏi khi chỉ đọc / đo / sửa nhỏ.
+- Skill ghi rõ đây là ngoại lệ của quy tắc system prompt "skill có sẵn giá trị thì cứ vẽ" (mục 10 của
+  `agent/src/agent/systemPrompt.ts`). Không sửa code.
+- **Giới hạn đã biết:** công cụ vẽ và `verify_drawing` đọc bảng trong `SKILL.md`, không biết giá trị người dùng đổi
+  trong chat. Đổi chiều cao chữ / dim / màu layer trong chat thì `verify_drawing` có thể báo `TEXT_HEIGHT`,
+  `DIM_STYLE`, `LAYER_UNKNOWN`. Skill dặn Claude không sửa ngược về số mẫu, ghi "theo thông số cậu chọn", gợi ý bấm
+  Sửa skill. Muốn hết hẳn thì cần code (ví dụ `verify_drawing` nhận giá trị đã xác nhận trong chat): đã báo luồng chính.
+- Máy đã cài: skill mẫu được thay bằng bản mới ở lần mở AutoCAD đầu tiên sau khi cập nhật. Ai từng sửa skill mẫu thì
+  phần sửa nằm ở `<tên>-sua` (nhãn You), bản đó **không** có bước hỏi; đoạn chat đang dùng `<tên>-sua` vẫn vẽ luôn
+  như trước.
