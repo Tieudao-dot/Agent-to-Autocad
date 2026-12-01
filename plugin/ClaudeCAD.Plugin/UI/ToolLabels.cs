@@ -75,6 +75,7 @@ namespace ClaudeCAD.Plugin.UI
             ["zoom_extents"] = "Zoom toàn bộ",
             ["capture_view"] = "Nhìn bản vẽ (chụp ảnh kiểm tra)",
             ["verify_drawing"] = "Tự kiểm bản vẽ",
+            ["set_chat_standard"] = "Lưu thông số đã xác nhận",
             ["get_snap_points"] = "Đọc điểm bắt (đầu, giữa, tâm, giao)",
             ["edit_geometry"] = "Sửa hình (kéo giãn, cắt, nối dài, căn chỉnh)",
             ["match_properties"] = "Chép thuộc tính",
