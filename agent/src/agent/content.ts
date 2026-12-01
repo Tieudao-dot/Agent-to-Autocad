@@ -138,6 +138,7 @@ export function summarizeResult(tool: string, result: unknown): { summary?: stri
     if (fixed > 0) parts.push(`tự sửa ${fixed}`);
     return { summary: parts.join(', ') };
   }
+  if (tool === 'set_chat_standard' && typeof r.saved === 'string') return { summary: r.saved || 'dùng lại bảng của skill' };
   if (tool === 'batch_execute' && typeof r.ok_count === 'number') {
     parts.push(`${r.ok_count} lệnh OK`);
     if (typeof r.error_count === 'number' && r.error_count > 0) parts.push(`${r.error_count} lỗi`);
