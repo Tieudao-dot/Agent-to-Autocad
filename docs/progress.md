@@ -231,3 +231,43 @@ Cần test: D-1 … D-3.
 Cần test trên AutoCAD thật: K-8 … K-16 (cùng K-1 … K-7, R-1 … R-6).
 
 **Đã đổi cặp khóa kích hoạt (11/11/2026, chủ plugin chọn đổi trước khi thử bộ cài):** cặp mới tạo bằng lệnh kín, không lọt vào nhật ký phiên; `LicenseLogic.PublicModulus` + fixture test đã cập nhật; máy chủ Google đã chạy khóa mới (thử thật OK). Bộ cài thử cuối phải build từ commit có khóa mới.
+
+### Sau v0.9.5 — skill mẫu viết lại + tự cập nhật skill mẫu ✅ code xong (nhánh `claude/release-0.9.5`, chưa phát hành)
+
+- Gộp `claude/nghien-cuu-skill` @ `6313359`: 3 skill mẫu có danh sách chuẩn bị, dựng hình bằng offset / trim, tự kiểm bắt buộc.
+- **Vấn đề:** Setup.exe, `install.ps1` và bộ tự cập nhật đều chỉ chép `Contents\skills` khi file chưa có, nên máy đã cài không nhận skill mẫu mới.
+- **Cách làm (chủ dự án chọn "đè nếu chưa sửa"):** bundle kèm bản mẫu gốc ở `Contents\skills-mau` (file chương trình, luôn được thay). Khi khởi động, `SampleSkills.Refresh` so từng file mẫu trong `Contents\skills`: nội dung trùng một bản mẫu đã phát hành tới 0.9.5 (danh sách hash trong code) hoặc trùng bản đã ghi ở `.claudecad-mau.txt` thì thay bằng bản mới; khác thì coi là người dùng đã sửa và giữ nguyên. Hash bỏ BOM và CR nên không lệch giữa LF / CRLF. Skill người dùng đã xóa không được thêm lại ở bước này.
+- Một chỗ dùng chung cho cả ba đường cập nhật; không đổi logic bộ cài.
+- Test: core 173 (9 bài `SampleSkillsTests`), agent 136; build net48 + net8 + net10.
+
+Cần test trên AutoCAD thật: S-6, S-7.
+
+### v0.9.7 — bộ cài: cài đè khi AutoCAD đang mở ✅ code xong (chưa thử trên Windows)
+
+- **Lỗi được báo (22/11):** chạy `ClaudeCAD-Setup.exe` 0.9.5 đè lên bản đang cài → "Closing applications…" → hộp "Setup was unable to automatically close all applications". AutoCAD giữ file dll của plugin, Restart Manager không đóng được AutoCAD.
+- **Sửa (`installer/ClaudeCAD.iss`, `PrepareToInstall`):** khi đã có bản cài, bộ cài kiểm `acad.exe` đang chạy → hộp tiếng Việt Retry / Cancel cho tới khi AutoCAD đóng; sau đó dừng các tiến trình có file chạy nằm trong thư mục plugin (node.exe kèm plugin, Claude Code). Cài lần đầu không kiểm.
+- Trợ lý vốn tự thoát khi AutoCAD đóng (kiểm `--parent-pid` + JobObject), nên không đổi code plugin. Đường tự cập nhật (`CLAUDECHATUPDATE`) chờ AutoCAD thoát rồi mới chép, có thử lại 5 lần, không đổi.
+- Chỉ CI biên dịch được script Inno; hành vi thật cần thử trên Windows (`test-log.md` I-6).
+
+### Sau v0.9.8 — CI tự đưa "Điểm mới" lên mô tả Release ✅ code xong (nhánh `claude/release`, chưa gộp `main`)
+
+- **Vì sao:** phiên cloud không sửa được Release nên phần "Điểm mới" trước giờ phải dán tay.
+- **Cách làm:** bước "Release notes" của `.github/workflows/build.yml` gọi `bundle/release-highlights.mjs`: lấy khối markdown đầu tiên của mục C trong `docs/ghi-chu-phat-hanh-nhap.md` nối vào cuối `release-notes.md`. Chỉ lấy khi tiêu đề file ghi đúng phiên bản đang phát hành (ghi chú cũ không lọt vào bản mới). Thiếu file / mục C / khối rỗng thì giữ mô tả như cũ; script luôn thoát 0 nên không làm hỏng phát hành. Mô tả sinh ra được in trong log CI.
+- Test: `agent/test/release-highlights.test.ts` (6 bài), agent 198.
+- **Nhánh phát hành đổi tên (25/11):** từ `claude/release-0.9.5` sang `claude/release`, tách từ `main` @ `0f728f9`. Nhánh cũ giữ nguyên. Tên cũ trong các mục lịch sử (sổ bộ cài, nhật ký) để nguyên vì đúng với thời điểm đó.
+
+### Quản lý thiết bị bản 2 ✅ code xong (đã gộp vào `claude/release` 30/11 cho bản 0.9.9 phát hành lại)
+
+- **Yêu cầu (29/11, chuyển từ thread QnA, chủ dự án duyệt nguyên 9 đề xuất):** kế hoạch [`ke-hoach-quan-ly-thiet-bi-v2.md`](ke-hoach-quan-ly-thiet-bi-v2.md).
+- **Máy chủ (`Code.gs.template`):** tìm cột theo tiêu đề (mất cột / trang → dừng + email, không tạo trang trống); 5 cột mới; trang Phiên bản (tự đọc trang phát hành GitHub), Tổng quan (phiên bản tối thiểu B3, công thức đếm), Nhật ký (`onEdit` + sự kiện máy chủ, 5.000 dòng); tô vàng / đỏ máy ≥ 7 / ≥ 30 ngày không dùng; email thứ Hai 8:00 (`batEmailHangTuan`); `?action=uninstall`; dòng **CCN1** có chữ ký cho máy Active gửi `nt=1` (`mode`, `pin`, `update`, `message`). Thêm quyền `script.scriptapp`.
+- **Plugin:** `Core/Notice.cs` (kiểm CCN1, link tải tự ghép từ số phiên bản, `Decide` chọn một thẻ theo Kiểu thông báo cho cả bản chọn lẫn latest.json), `notice.txt`, thẻ cập nhật (Tải về / Để sau, cam khi dưới bản tối thiểu) + thẻ tin nhắn ✉ một lần; kiểm tra trạng thái **mỗi giờ**.
+- **Bộ cài:** gỡ cài đặt báo `?action=uninstall` (chờ tối đa ~8 giây, lỗi mạng bỏ qua).
+- Test: agent 208, core 287; build net48 + net8 (net10 chờ CI).
+
+Cần làm trên Google (chủ plugin, một lần): dán `Code.gs`, thêm quyền `script.scriptapp`, chạy `kiemTra` + `batEmailHangTuan`, Phiên bản mới. Cần test trên AutoCAD thật: K-17 … K-23.
+
+### 0.9.10 — số mới thay cho 0.9.9 đăng hai lần (30/11/2026)
+
+- **Lỗi khách báo:** có thông báo bản mới nhưng không có nút Tải về / không tải được. Nguyên nhân: 0.9.9 đăng hai lần cùng số (29/11 không có quản lý thiết bị bản 2, 30/11 có); máy cài bản đầu tự báo 0.9.9 nên không bao giờ được cập nhật. Máy 0.9.8 mở AutoCAD từ trước lúc ghi đè có thể báo sai checksum khi `CLAUDECHATUPDATE`.
+- **Sửa:** phát hành số mới 0.9.10, kèm `10e8cd6` của thread bảo mật (nút Tải về chỉ hiện khi bộ cài có thật; `CLAUDECHATUPDATE` đọc `latest.json` mới lúc tải). Plugin (`UpdateLogic.IsNewer`) và máy chủ (`cmpVersion`) đều so số theo từng phần nên 0.9.10 > 0.9.9.
+- **Quy ước từ nay:** không đăng lại bộ cài dưới số phiên bản đã phát hành; thay đổi nào vào bộ cài cũng nâng số.

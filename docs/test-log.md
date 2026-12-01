@@ -157,7 +157,7 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | UX-20 | Gửi yêu cầu nhiều bước (vd. mặt bằng căn hộ): nhóm **Đang làm · bước N: …** mở sẵn, dòng ✓ / ● cập nhật theo thời gian thực, lệnh lặp gộp "×N"; lượt xong nhóm tự thu gọn thành "Thao tác (N)". Bấm ■ giữa chừng → bước dở thành "○ … — chưa xong" | ⬜ chưa chạy | |
 | UX-21 | Yêu cầu lớn (vd. "vẽ mặt bằng căn hộ 2 phòng ngủ 8x12m") → thẻ kế hoạch → **Làm**: nhóm "Bước N/M: …" đi đúng thứ tự kế hoạch, ✓ / ● / ○ khớp việc Claude đang vẽ; thu gọn palette: dòng trạng thái "● Bước N/M: …". Bấm ■ giữa chừng → bước dở "dừng giữa chừng". Bật 🔒 Chỉ xem rồi hỏi phân tích nhiều bước: tiến độ vẫn hiện, không có thao tác ghi. Lượt nhỏ không có kế hoạch: vẫn dòng "● Đang làm · thời gian · N thao tác" | ⬜ chưa chạy | |
 | K-8 | Cài **không nhập key**: bấm Next → hộp thoại "Chưa nhập key… chờ chủ plugin duyệt?" → Yes → cài xong; Google Sheet "Thiết bị" có dòng **Chờ duyệt** (tên máy, user, ngày xin); mở AutoCAD → thẻ 🔒 có nút **Kiểm tra lại**; đổi ô Trạng thái thành `Active` → bấm **Kiểm tra lại** → "Chủ plugin đã duyệt máy này", dùng được không cần key; Sheet có Ngày kích hoạt. Lần 2 (máy khác): đổi `Active` khi AutoCAD đang đóng → mở AutoCAD → **tự mở khóa** sau vài giây, không cần bấm gì | ⬜ chưa chạy | |
-| K-9 | Máy đang dùng bị đổi thành `Disabled` → mở lại AutoCAD (hoặc đợi chu kỳ ~6 giờ): khung chat khóa, thẻ 🔒 "Máy này đã bị chủ plugin tạm khóa…", trợ lý dừng, gửi tin/macro bị chặn; đổi lại `Active` + **Kiểm tra lại** → dùng tiếp ngay, không cần key mới | ⬜ chưa chạy | |
+| K-9 | Máy đang dùng bị đổi thành `Disabled` → mở lại AutoCAD (hoặc đợi chu kỳ 1 giờ; plugin trước 0.9.9: ~6 giờ): khung chat khóa, thẻ 🔒 "Máy này đã bị chủ plugin tạm khóa…", trợ lý dừng, gửi tin/macro bị chặn; đổi lại `Active` + **Kiểm tra lại** → dùng tiếp ngay, không cần key mới | ⬜ chưa chạy | |
 | K-10 | Máy `Disabled` nhập đúng key cũ → bị từ chối ("tạm khóa"); bấm **Gửi yêu cầu kích hoạt** → cũng báo tạm khóa, chủ plugin **không** nhận thêm email | ⬜ chưa chạy | |
 | K-11 | Máy đã kích hoạt, ngắt mạng → vẫn dùng bình thường; chỉnh ngày hệ thống +8 ngày (giả lập quá 7 ngày không kiểm tra được) → mở AutoCAD: thẻ 🔒 "quá 7 ngày…"; nối mạng + **Kiểm tra lại** → mở khóa | ⬜ chưa chạy | |
 | K-13 | Máy đã `Active` xóa `license.txt` rồi mở AutoCAD → tự lấy lại giấy phép sau vài giây, chủ plugin **không** nhận thêm email xin kích hoạt | ⬜ chưa chạy | |
@@ -165,6 +165,14 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | K-14 | Máy bị `Disabled`, xóa file `Contents\activation.json` trong thư mục plugin rồi mở AutoCAD → vẫn bị khóa (link máy chủ nằm trong DLL) | ⬜ chưa chạy | |
 | K-15 | Máy đã kích hoạt, ngắt mạng, chỉnh ngày Windows **lùi** 3 ngày → mở AutoCAD: thẻ 🔒 "Đồng hồ máy đang chậm hơn lần dùng trước…"; chỉnh lại giờ đúng + nối mạng + **Kiểm tra lại** → mở khóa | ⬜ chưa chạy | |
 | K-16 | Trang kích hoạt của bộ cài: lúc đang gửi yêu cầu thấy chữ "Đang gửi yêu cầu… (có thể mất tới 20 giây…)" (không đứng trắng); `ClaudeCAD-Setup.exe /KEY=<key>` (không /VERYSILENT) → ô key điền sẵn, chủ plugin **không** nhận email xin key | ⬜ chưa chạy | |
+| K-17 | **Bản 2 (máy chủ + plugin 0.9.9)** — sau khi dán `Code.gs` mới + chạy `kiemTra`: trang Thiết bị có thêm 5 cột (Cập nhật lên bản, Kiểu thông báo, Thông báo, Thông báo đã gửi lúc, Đã gỡ lúc), dữ liệu cũ giữ nguyên; có trang **Phiên bản** (các bản trên GitHub), **Tổng quan** (đếm máy, B4 = bản mới nhất), **Nhật ký**; kéo cột Trạng thái sang chỗ khác → máy vẫn kiểm tra đúng | ⬜ chưa chạy | |
+| K-18 | Máy chạy 0.9.9: chọn **Cập nhật lên bản** = một bản khác bản máy đang chạy, Kiểu thông báo trống → **Kiểm tra lại** / mở lại AutoCAD: thẻ "Có phiên bản X cho máy này" có **Tải về** + **Để sau**; Tải về mở đúng `…/releases/download/vX/ClaudeCAD-Setup.exe`; Để sau ẩn thẻ, mở lại AutoCAD thẻ hiện lại | ⬜ chưa chạy | |
+| K-19 | Cùng máy, đổi **Kiểu thông báo**: `Chỉ báo` → thẻ không nút, không có chữ CLAUDECHATUPDATE; `Không báo` → không thẻ (gõ `CLAUDECHATUPDATE` vẫn chạy); `Báo + nút Tải về` + xóa "Cập nhật lên bản" (máy đang ở bản cũ hơn bản mới nhất) → thẻ bản mới nhất có Tải về | ⬜ chưa chạy | |
+| K-20 | Tổng quan **B3** (phiên bản tối thiểu) = bản cao hơn bản máy đang chạy, Kiểu thông báo `Không báo` → vẫn có thẻ cam "Máy này cần cập nhật lên bản X" (không nút); xóa B3 → hết thẻ ở lần mở AutoCAD sau | ⬜ chưa chạy | |
+| K-21 | Gõ tin vào cột **Thông báo** → **Kiểm tra lại**: thẻ ✉ "Tin nhắn từ chủ plugin" hiện đúng chữ (xuống dòng giữ nguyên), cột "Thông báo đã gửi lúc" có giờ, Nhật ký có "Đã gửi thông báo"; mở lại AutoCAD → không hiện lại; sửa nội dung → hiện tin mới | ⬜ chưa chạy | |
+| K-22 | Sửa tay Trạng thái / Kiểu thông báo trên Sheet → Nhật ký có dòng "Sửa …" (cũ → mới). Đặt "Lần cuối dùng" của một dòng thử lùi 10 ngày → dòng tô vàng; lùi 40 ngày → đỏ. Chạy `batEmailHangTuan` rồi `guiEmailHangTuan` → email "Tóm tắt thiết bị tuần" về hộp thư | ⬜ chưa chạy | |
+| K-23 | Gỡ ClaudeCAD (Settings → Apps) trên máy có mạng → cột **Đã gỡ lúc** có giờ + phiên bản, Trạng thái không đổi; cài lại + mở AutoCAD → ô tự xóa trống. Gỡ khi rút mạng → gỡ xong trong vài giây, không treo | ⬜ chưa chạy | |
+| K-24 | Gõ tay bản chưa phát hành (vd. `0.9.4`) vào trang **Phiên bản**, chọn nó ở **Cập nhật lên bản** của máy 0.9.9+ → thẻ "Có phiên bản 0.9.4…" **không có nút**, ghi "Bộ cài bản 0.9.4 chưa có trên trang phát hành… Liên hệ chủ plugin"; chọn bản có thật → có **Tải về**, bấm tải đúng Setup.exe. Rút mạng rồi mở AutoCAD → vẫn có nút | ⬜ chưa chạy | |
 | R-1 | Macro có bo góc (fillet) giữa 2 đường vừa vẽ → chạy lại macro ở chỗ khác: bo góc 2 đường mới, 2 đường cũ giữ nguyên | ⬜ chưa chạy | |
 | R-2 | Bật Phiên bản, yêu cầu Claude "zoom vào khung tên rồi đổi chữ" → có phiên bản mới trước khi sửa; lượt chỉ zoom không có nút Hoàn tác | ⬜ chưa chạy | |
 | R-3 | "Vẽ lại rồi xóa đi các đường cũ" trên layer có > 20 đối tượng → Claude hỏi xác nhận trước khi xóa | ⬜ chưa chạy | |
@@ -176,6 +184,12 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | S-3 | Chat mới / mở bản vẽ khác chưa có chat → dùng đúng các skill của đoạn chat gần nhất | ⬜ chưa chạy | |
 | S-4 | Hai bản vẽ, mỗi bản một bộ skill khác nhau → chuyển qua lại, danh sách đúng của từng bản vẽ | ⬜ chưa chạy | |
 | S-5 | Sửa SKILL.md rồi lưu → chỉ 1 toast "Skill đã thay đổi" | ⬜ chưa chạy | |
+| S-6 | Máy đang cài 0.9.5, **chưa sửa** skill mẫu: cài đè bản kế tiếp → mở AutoCAD → `Contents\skills\ve-kien-truc\SKILL.md` là bản mới (có mục chuẩn bị + tự kiểm); file `Contents\skills\.claudecad-mau.txt` xuất hiện | ⬜ chưa chạy | |
+| S-7 | Như S-6 nhưng trước khi cập nhật **đã sửa thẳng** `ve-mep\SKILL.md` (thêm 1 dòng) → sau cập nhật: thư viện có thêm `ve-mep-sua` (nhãn You) chứa đúng dòng của mình, `ve-mep` (Default) là bản mẫu mới; đoạn chat đang dùng `ve-mep` chuyển sang `ve-mep-sua` và có ghi chú; skill tự thêm không đổi | ⬜ chưa chạy | |
+| S-8 | (0.9.8) Nút **Sửa** có menu ▾: *ứng dụng mặc định* / *Chọn ứng dụng khác…* / *Word*. Sửa một skill **Default** rồi lưu → hộp **"Tạo skill mới từ skill gốc"** (Tên gợi ý `<tên>-sua`, Mô tả lấy từ bản gốc) → OK: thư viện có skill mới nhãn You, bản gốc còn nguyên; Hủy: không có gì đổi | ⬜ chưa chạy | |
+| S-9 | (0.9.8) Sửa một skill **You** rồi lưu → ghi đè đúng skill đó, không hỏi gì, chỉ 1 toast "Skill đã thay đổi" | ⬜ chưa chạy | |
+| S-10 | (0.9.8) Sửa bằng **Word** một skill có *Bảng layer chuẩn*: Word mở bản `.docx`, sửa 1 dòng trong bảng, lưu và đóng → skill cập nhật, bảng layer vẫn đọc được (không có cảnh báo "bảng chuẩn chưa đọc được"), phần tên / mô tả ở đầu không bị mất | ⬜ chưa chạy | |
+| S-11 | (0.9.8) Danh sách Skill: bấm **⌄** ở một skill → khung xem nội dung mở ngay tại chỗ (tiêu đề, danh sách, bảng layer đã định dạng), có thanh cuộn khi dài, chỉ xem (không sửa được); bấm **⌃** → thu gọn; mở khung xem không làm đổi skill đang dùng | ⬜ chưa thử trên máy thật | Gộp ở bước phát hành, không có trong bộ cài thử 0.9.8; UI test trên CI có chạy |
 | D-1 | Đổi tài khoản / lưu API key → trợ lý khởi động lại; Task Manager không còn sót tiến trình claude.exe cũ; khung chat không đứng, không hiện "Mất kết nối" | ⬜ chưa chạy | |
 | D-2 | `CLAUDECHATSELFTEST` đạt hết → thư mục `%TEMP%\ClaudeCAD-selftest-*` bị xóa, ảnh `selftest-*.png` nằm cạnh báo cáo; có mục ✗ → thư mục được giữ | ⬜ chưa chạy | |
 | D-3 | Mở ⚙ hai lần trong 30 giây → lần hai hiện tài khoản ngay | ⬜ chưa chạy | |
@@ -184,6 +198,7 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | I-3 | Bấm **Đăng nhập Claude** → cửa sổ đen + trình duyệt đăng nhập Pro/Max → "✓ Đã đăng nhập Claude", gửi tin nhắn được ngay | ⬜ chưa chạy | |
 | I-4 | Chưa đăng nhập mà gửi tin → thẻ lỗi có nút **Đăng nhập Claude** (không còn hướng dẫn terminal) | ⬜ chưa chạy | |
 | I-5 | Mở AutoCAD lần sau → thẻ Bắt đầu không tự hiện lại; ⚙ ▸ Hướng dẫn bắt đầu mở lại được | ⬜ chưa chạy | |
+| I-6 | Máy đã cài ClaudeCAD, **AutoCAD đang mở**: chạy `ClaudeCAD-Setup.exe` bản mới → hộp tiếng Việt "AutoCAD đang mở… bấm Retry"; chưa đóng mà bấm Retry → hộp hiện lại; đóng AutoCAD rồi Retry → cài xong, không có hộp tiếng Anh "unable to automatically close all applications". Bấm Cancel → bộ cài dừng với dòng "Hãy đóng AutoCAD rồi chạy lại". Node.js khác đang chạy trên máy không bị tắt | ⬜ chưa chạy | |
 | T-1 | Lưu macro / ghi chú / mẫu lệnh, đăng nhập, mất kết nối (kill node.exe) → toast hiện trên vùng chat rồi tự ẩn | ⬜ chưa chạy | |
 | T-2 | Dùng gần hết hạn mức → toast "Sắp hết hạn mức"; hết hạn mức → thẻ trong chat có giờ làm mới, **Tự gửi lại** gửi lại đúng yêu cầu sau khi làm mới | ⬜ chưa chạy | |
 | R-1 | ⚙ ▸ **Gửi báo cáo lỗi** → zip trên Desktop, Explorer mở; trong zip có thong-tin.txt, log, tự kiểm tra, log cài đặt; không có API key / chat | ⬜ chưa chạy | |
@@ -199,11 +214,55 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | ST-3 | Báo cáo tự kiểm tra: **Theme palette của AutoCAD** ✓ (có số màu, font, tương phản chữ); đổi `COLORTHEME` rồi chạy lại → dòng này đổi "theme tối / sáng" theo; **Style giao diện** ✓; **Icon ClaudeCAD trên thanh trạng thái** ✓ | ⬜ chưa chạy | |
 | ST-4 | Đang có đoạn chat dài, palette **nổi**: chạy tự kiểm tra → dòng **Thu gọn rồi mở lại khung chat** ✓; sau khi xong palette đúng kích thước cũ, đoạn chat còn nguyên, không có tin "tự kiểm tra" nào lọt vào chat. Lặp lại khi palette đang **thu gọn** (⌄) → xong vẫn thu gọn | ⬜ chưa chạy | |
 | ST-5 | Chạy tự kiểm tra trên bản vẽ **đã lưu, chưa sửa gì**: dòng cuối **Bản vẽ của cậu không bị đụng tới** ✓; đóng bản vẽ → AutoCAD **không** hỏi lưu. Dòng **Hàng chờ gửi** và **Skill theo đoạn chat** ✓ | ⬜ chưa chạy | |
+| TK-1 | Vẽ một phòng → bước **Tự kiểm bản vẽ** chạy trước khi lượt xong, thẻ **Tự kiểm … ✓** dưới câu trả lời (checklist I1) | ⬜ chưa chạy | |
+| TK-2 | Hai line hở góc vài mm của lượt → tự nối (auto_fix), thẻ ghi "đã tự sửa", `DIST` = 0 (I2) | ⬜ chưa chạy | |
+| TK-3 | Đối tượng trên layer 0 → Claude sửa hoặc thẻ ✗ "sai layer"; **Chọn đối tượng lỗi** chọn đúng đối tượng (I3) | ⬜ chưa chạy | |
+| TK-4 | Lượt chỉ đọc → không thẻ, không kiểm (I4) | ⬜ chưa chạy | |
+| TK-5 | Chỉ xem → không vòng kiểm, không thẻ (I5) | ⬜ chưa chạy | |
+| TK-6 | Bấm Dừng giữa lượt vẽ → dừng ngay, hook không kéo lại (I6) | ⬜ chưa chạy | |
+| TK-7 | Phòng có cửa 900 → không báo khe hở ở lỗ cửa; cung cửa chạm (I7) | ⬜ chưa chạy | |
+| TK-8 | Một lần U hoàn tác cả phần vẽ lẫn phần tự sửa (I8) | ⬜ chưa chạy | |
+| TK-9 | Mở lại đoạn chat → thẻ Tự kiểm vẫn còn (I9) | ⬜ chưa chạy | |
+| TK-10 | Phòng có cửa theo skill kiến trúc: cánh / cung cửa bắt điểm chạm đúng mép lỗ, layer chuẩn tự tạo đúng màu, chữ 350 / 250 (I10) | ⬜ chưa chạy | |
+| TK-11 | Layer ngoài bảng chuẩn chỉ được dùng khi người dùng nêu tên (I11) | ⬜ chưa chạy | |
+| TK-12 | Chữ không ghi chiều cao lấy theo bảng chữ × tỷ lệ 1:50 (I12) | ⬜ chưa chạy | |
+| TK-13 | Thêm skill có bảng chuẩn sai định dạng → báo ngay, danh sách Skill có ⚠ (I13) | ⬜ chưa chạy | |
+| 2D-1 | edit_geometry stretch: cạnh phòng dời, nét nối theo (J1) | ⬜ chưa chạy | |
+| 2D-2 | edit_geometry break giữa hai điểm (J2) | ⬜ chưa chạy | |
+| 2D-3 | edit_geometry lengthen delta / total (J3) | ⬜ chưa chạy | |
+| 2D-4 | edit_geometry align hai cặp điểm (J4) | ⬜ chưa chạy | |
+| 2D-5 | match_properties chữ (J5) | ⬜ chưa chạy | |
+| 2D-6 | set_draw_order hatch ra sau chữ (J6) | ⬜ chưa chạy | |
+| 2D-7 | overkill_entities trùng + chồng một phần (J7) | ⬜ chưa chạy | |
+| 2D-8 | draw_hatch inside_points có đảo (J8) | ⬜ chưa chạy | |
+| 2D-9 | lọc theo block / chữ (J9) | ⬜ chưa chạy | |
+| 2D-10 | undo_last_turn turns = 2 (J10) | ⬜ chưa chạy | |
+| 2D-11 | undo nhiều lượt bị từ chối khi có sửa tay xen giữa (J11) | ⬜ chưa chạy | |
+| 2D-12 | draw_wall 2 phòng, giao T sạch (J12) | ⬜ chưa chạy | |
+| 2D-13 | draw_grid có bong bóng theo tỷ lệ (J13) | ⬜ chưa chạy | |
+| 2D-14 | cắt lỗ cửa trên tường của draw_wall (J14) | ⬜ chưa chạy | |
+| 2D-15 | field diện tích tự cập nhật sau STRETCH + REGEN (J15) | ⬜ chưa chạy | |
+| 2D-16 | đánh số phòng từ trái sang (J16) | ⬜ chưa chạy | |
+| 2D-17 | dim độ dài cung, dấu tâm (J17) | ⬜ chưa chạy | |
+| 2D-18 | divide bằng block xoay theo đường (J18) | ⬜ chưa chạy | |
+| 2D-19 | region trừ lỗ, diện tích (J19) | ⬜ chưa chạy | |
+| 2D-20 | nhập .xlsx tọa độ VN-2000, đổi trục, trừ gốc, ghi tên (J20) | ⬜ chưa chạy | |
+| 2D-21 | chèn ảnh, ghép DWG (J21) | ⬜ chưa chạy | |
+| 2D-22 | verify_drawing OVERLAP → overkill (J22) | ⬜ chưa chạy | |
+| 2D-23 | verify_drawing NONZERO_Z (J23) | ⬜ chưa chạy | |
 
 ## Đã kiểm chứng tự động trên cloud (Linux)
 
 | Ngày | Hạng mục | Kết quả |
 | --- | --- | --- |
+| 2026-11-30 | Máy chủ kích hoạt **thật**, sau khi chủ plugin dán `Code.gs` bản 2 + thêm quyền `script.scriptapp` + chạy `kiemTra` / `batEmailHangTuan` + Phiên bản mới (gọi từ cloud): `ping` → `ready: true`; `status` máy thử `CC-1234-5678-9ABC` có `nt=1` → dòng CCS1 `active` chữ ký khớp khóa công khai của plugin, kèm dòng **CCN1** chữ ký khớp, nội dung `{"v":1,"mode":"","pin":null,"update":null,"message":null}`; `uninstall` mã máy không có trong bảng → `noted: false` (không ghi gì) | ✅ |
+| 2026-11-29 | Quản lý thiết bị bản 2 (nhánh `claude/device-management`): `npm test` 208/208 (thêm 10 test Apps Script giả lập: bảng 9 cột cũ được thêm cột mới + đổi chữ ngày thành ngày thật + tô màu không trùng, tìm cột theo tiêu đề / mất cột → lỗi + 1 email, mất trang → lỗi không tạo trang trống, CCN1 có chữ ký: kiểu thông báo, bản chọn, `pin`, tin nhắn 1 lần + Nhật ký, dưới bản tối thiểu, gộp danh sách phiên bản từ GitHub, gỡ cài đặt, onEdit, giữ 5.000 dòng nhật ký, email tuần + trình kích hoạt không trùng); `dotnet test` lõi 287/287 (thêm `NoticeTests` 9: chữ ký, máy khác, phát lại, dòng CCS1/CCP1 không thay được, link tải chỉ ghép từ số phiên bản, ký tự điều khiển / đảo chiều bị bỏ, bảng Kiểu thông báo × bản chọn / bản mới nhất, dưới bản tối thiểu với Không báo); build plugin net48 + net8.0-windows; **CI Windows** `release: false` xanh ở `a50617e` (build net48 / net8 / net10, bộ cài, UI test) | ✅ |
+| 2026-11-29 | Tool 2D đợt 4: `verify_drawing` 16 mã (`OVERLAP`, `NONZERO_Z`); `dotnet test` lõi 313/313 (3 test mới); `npm test` 211/211 (`skills.test.ts` kiểm cả tên tool mới trong skill); build net48 + net8 + net10 ✅ | ✅ |
+| 2026-11-29 | Tool 2D đợt 3: `dotnet test` lõi 310/310 (thêm `ImportRulesTests` 9: CSV có tiêu đề và dấu phẩy thập phân, đổi trục VN-2000 + ×1000 + trừ gốc, không tiêu đề + tên trong ngoặc kép, số có dấu phẩy hàng nghìn, .xlsx sheet đầu + shared strings + ô trống, từ chối .xls, divide / measure, thứ tự đánh số, tâm phòng); `npm test` 211/211; danh sách tool 102 tool, 133 166 ký tự; build net48 + net8 + net10 ✅. Đợt 1: CI Windows run 46290158181 xanh | ✅ |
+| 2026-11-29 | Tool 2D đợt 2: `dotnet test` lõi 301/301 (thêm `WallGridRulesTests` 10: tường thẳng / góc L vát / phòng kín 2 vòng / căn trái phải / nối tuyến đầu-đầu / 4 tuyến thành phòng kín / chữ T không nối / ghép đoạn thành vòng / nhãn trục bỏ I, O / vị trí bong bóng); `npm test` 207/207; build net48 + net8 + net10 ✅ | ✅ |
+| 2026-11-29 | Tool 2D đợt 1 (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 291/291 (thêm `EditRulesTests`: align 1 / 2 cặp điểm, lengthen 3 chế độ, stretch trong cửa sổ, overkill trùng / dài 0 / gộp trùng phương / để nguyên nối đầu và khác layer); `npm test` 205/205 (thêm `tools2d.test.ts`: schema từng kind, bộ lọc block / chữ, undo turns, cổng xác nhận, ngưỡng kích thước danh sách tool 135 000 ký tự); build net48 + net8 + net10 ✅ | ✅ |
+| 2026-11-22 | Tự kiểm đợt 2 (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 236/236 (thêm `SnapRulesTests` 15: 7 kiểu bắt điểm, near / offset / from, điểm mơ hồ, không có giao điểm, ghi lại `[x, y]` cho macro; `DrawingStandardTests` 23: đọc bảng của 3 skill mẫu, bảng sai định dạng báo theo dòng, 4 mã mới, từ chối layer, "layer 0" khi người dùng nêu tên, cảnh báo skill; bỏ 1 test của `ignore` đã gỡ); `npm test` 172/172 (thêm `snap.test.ts`; `skills.test.ts` kiểm bắt điểm, mục kiểm tra, định dạng bảng layer); build net48 + net8 + net10 ✅; CI Windows run 45009114005 (`release: false`) xanh cả UI test và bộ cài thử | ✅ |
+| 2026-11-22 | Tự kiểm trước khi báo xong (nhánh `claude/tu-kiem-tra`): `dotnet test` lõi 199/199 (thêm `VerifyRulesTests` 35 test: khe hở góc / thân nét và tự nối, ngưỡng 10 mm, dung sai 0,01 mm, nét thừa, polyline chưa đóng và tự đóng, dài 0, trùng (đảo chiều, dời điểm đầu), cung cửa chạm / không chạm, layer 0, chữ đè (cả chữ xoay), đối tượng lạc, `expect`, bỏ qua mã, giới hạn 30 lỗi, sửa không chồng nhau, lưu thẻ vào lịch sử chat); `npm test` 156/156 (thêm `selfCheck.test.ts`: hook Stop chặn / cho qua, 2 vòng sửa, 2 lần nhắc, Dừng, schema tool, mã lỗi khớp C#); build net48 + net8 + net10 ✅; UI test `SelfCheckCardShowsCleanAndOpenIssues` đạt trên CI Windows (run 45002618380, `release: false`, bộ cài thử build được) | ✅ |
 | 2026-11-11 | Tự kiểm tra mở rộng (nhánh `claude/test-checklist`): luật ✓ / ✗ tách ra `Core/SelfTestRules.cs` — `dotnet test` lõi 160/160 (thêm nhóm `SelfTestRulesTests`: bản build theo đời AutoCAD R24.1–R26.0, DLL sai bản / sai thư mục, tương phản chữ, theme không đọc được, thu gọn mất tin, hàng chờ kẹt, skill hỏng, bản vẽ bị đổi handle / số đối tượng / DBMOD); build `-f net48` và `-f net8.0-windows` riêng, 0 warning; UI test mới `SelfTestProbeTests` (3 test) chỉ chạy trên Windows CI | ✅ |
 | 2026-11-05 | `npm run build` sidecar | ✅ |
 | 2026-11-05 | `npm test` — 32 test: protocol (encode/decode, UTF-8 cắt giữa chunk, CRLF, BOM, dòng quá dài), ToolRpc (tương quan id, timeout, response muộn, mất kết nối, failAll), tích hợp qua socket thật (echo tool, lỗi plugin, timeout, đứt pipe, dòng hỏng, tiến trình sidecar thật nối pipe rồi tự thoát), AgentSession với query giả (stream text, nhiều lượt, cancel, new session, process chết, lỗi đăng nhập, skill plugin) | ✅ 32/32 |

@@ -1,118 +1,129 @@
-# Ghi chú phát hành ClaudeCAD 0.9.5
+# Ghi chú phát hành ClaudeCAD 0.9.10
 
-*Soạn 15/11/2026, chốt 18/11: tên phiên bản 0.9.5, AutoCAD 2027 ghi "hỗ trợ" (chủ dự án chọn; 2027 chưa được thử
-trên AutoCAD thật). Phần C dán lên GitHub Releases sau khi CI tạo bản phát hành (mục "Dùng ở đâu" cuối file).*
+*Soạn 30/11/2026 trên nhánh `claude/release`. Bản 0.9.10 thay cho 0.9.9: cùng tính năng, số phiên bản mới.*
 
----
+**Vì sao có 0.9.10:** bản 0.9.9 được đăng hai lần cùng số (29/11 từ `main` @ `3ffb990`, rồi 30/11 ghi đè bằng bản có
+"Quản lý thiết bị bản 2" từ `main` @ `1123803`). Máy cài bản ngày 29/11 tự báo là 0.9.9 nên máy chủ và
+`CLAUDECHATUPDATE` đều coi là mới nhất: máy đó không có thẻ "Có phiên bản X" / nút Tải về và không bao giờ được báo
+cập nhật. Khách đã gặp lỗi này. Số mới 0.9.10 làm mọi máy 0.9.9 (cả hai bản) và cũ hơn đều được báo cập nhật.
+Từ nay không đăng lại bộ cài dưới số phiên bản đã phát hành.
 
-## A. Điểm mới so với v0.9.3 (viết cho người dùng)
+So với bản 0.9.9 ngày 30/11, plugin có thêm hai bản sửa nhỏ từ `claude/device-management` @ `10e8cd6`:
 
-### 1. Kích hoạt và bảo mật
+- Thẻ "Có phiên bản X" chỉ hiện nút **Tải về** khi bộ cài của bản đó có thật trên trang phát hành; nếu chủ plugin gõ
+  một số phiên bản chưa phát hành thì thẻ ghi rõ "chưa tải được" thay vì mở trang lỗi. Mất mạng / không kiểm được thì
+  nút vẫn hiện.
+- `CLAUDECHATUPDATE` luôn đọc lại thông tin bản mới lúc tải, không dùng bản đã nhớ từ lần kiểm trước (tránh báo sai
+  checksum khi file trên trang phát hành đã đổi).
 
-- **Mỗi máy cần được kích hoạt.** Bộ cài hiện **mã máy** (`CC-…`) và tự gửi yêu cầu cho chủ plugin. Có hai cách:
-  chờ chủ plugin duyệt (cài tiếp không cần key, được duyệt là mở AutoCAD dùng được), hoặc nhập key nhận qua Zalo.
-- **Key gắn với máy**, dùng vĩnh viễn trên máy đó; cài đè hay cập nhật không hỏi lại. Chép thư mục plugin sang máy
-  khác thì máy đó vẫn phải kích hoạt.
-- **Chủ plugin duyệt / khóa từng máy** trong bảng thiết bị. Máy bị khóa hiện thẻ 🔒 trong khung chat; được mở lại
-  thì bấm **Kiểm tra lại** là dùng tiếp, không cần key mới.
-- Plugin kiểm tra trạng thái mỗi lần mở AutoCAD và khoảng 6 giờ một lần. **Mất mạng vẫn dùng được tối đa 7 ngày.**
+Máy chủ kích hoạt có bản sửa "số phiên bản trong
+Sheet giữ dạng chữ" (`46e9a94`, đã triển khai riêng).
 
-### 2. Giao diện kiểu AutoCAD
-
-- Khung chat lấy **màu và font từ theme của AutoCAD** (giống Properties, Layer); đổi Color theme là khung chat đổi theo.
-- Thanh công cụ và hàng nút dưới ô nhập thành **icon có tooltip**; ⚙ gọn lại thành các nhóm thu gọn.
-- **Gửi thêm ý khi Claude đang làm:** gõ rồi Enter, tin tự gửi khi lượt xong. **Esc** trong ô nhập để dừng lượt.
-- **Thu gọn khung chat (nút ⌄):** chỉ còn ô nhập; lượt xong hiện một dòng báo, bấm để mở lại nguyên đoạn chat.
-- **Icon ClaudeCAD trên thanh trạng thái AutoCAD:** chấm xanh khi Claude đang làm, chấm vàng khi cần cậu xem.
-- **Thẻ "Bắt đầu" 3 bước** (Kích hoạt → Đăng nhập Claude → Thử một yêu cầu mẫu).
-- **Thấy Claude đang làm bước nào:** danh sách bước ✓ / ● ngay trên câu trả lời; với kế hoạch đã duyệt thì hiện
-  "Bước 3/7: …".
-- Thẻ xác nhận trước khi xóa / sửa nhiều đối tượng in to số lượng, có nút **Xem trên bản vẽ**.
-
-### 3. AutoCAD 2026 / 2027
-
-Vẫn **một bộ cài chung**. AutoCAD 2026 dùng chung bản plugin với 2025.
-
-- Hỗ trợ **AutoCAD 2022 – 2027** (bản đầy đủ, không phải LT). AutoCAD 2027 có bản plugin riêng (.NET 10).
-
-### 4. Sửa lỗi và ổn định
-
-- **`install.ps1` (cài không dùng Setup.exe) của v0.9.3 bị lỗi cú pháp, không chạy được — đã sửa.**
-- Khoảng 30 bản sửa sau đợt rà soát toàn dự án, đáng chú ý:
-  - Xóa / sửa hàng loạt luôn hỏi xác nhận trước.
-  - Tự gửi lại khi hết hạn mức không gửi nhầm sang bản vẽ khác.
-  - Lệnh nặng không bị vẽ trùng; cuộc chat dài mở nhanh hơn.
-  - Lỗi của plugin không làm AutoCAD đóng đột ngột; khởi động lại trợ lý không để sót tiến trình.
-  - Bộ cài không treo ở trang cuối; báo cáo lỗi không kèm nội dung chat.
-- **Skill theo từng đoạn chat:** thêm nhiều file skill một lúc, danh sách chia *Đang dùng* / *Thư viện*.
-- **Tự kiểm tra mở rộng** (`CLAUDECHATSELFTEST`): kiểm thêm bản plugin có đúng đời AutoCAD không, theme, icon thanh
-  trạng thái, thu gọn / mở lại, hàng chờ gửi.
-
-### 5. Lưu ý khi nâng cấp từ v0.9.3
-
-- **Phải kích hoạt máy sau khi cập nhật.** Bản 0.9.3 chưa khóa theo máy, nên lần đầu chạy bản mới máy sẽ hỏi kích
-  hoạt: chờ chủ plugin duyệt hoặc nhập key (liên hệ Zalo chủ plugin, số hiện ngay trong bộ cài và thẻ 🔒).
-- Chưa kích hoạt thì khung chat khóa, **AutoCAD và bản vẽ không bị ảnh hưởng**.
-- Lịch sử chat, macro, mẫu lệnh, skill và đăng nhập Claude được giữ nguyên.
-- Cần mạng ở lần kích hoạt đầu; sau đó mất mạng vẫn dùng được tối đa 7 ngày.
+Phần dưới đây là ghi chú của 0.9.9, giữ lại vì là nội dung tính năng của bản này.
 
 ---
 
-## B. Dòng cho bảng "Lịch sử phiên bản" trong `bo-cai/README.md`
+# (Nội dung 0.9.9)
 
-Thay dòng `0.9.5 *(bản thử, chưa phát hành; …)*` hiện có bằng dòng dưới (giữ nội dung chi tiết cũ nếu muốn, hoặc
-dùng bản gọn này). Đồng thời xóa ghi chú "Bộ cài thử 0.9.5: …" ngay dưới tiêu đề mục.
+*Soạn 29/11/2026 trên nhánh `claude/release`. Nội dung từ nhánh `claude/tu-kiem-tra` @ `e010074`. Chi tiết kỹ thuật:
+[`ke-hoach-nang-cap-tool-2d.md`](ke-hoach-nang-cap-tool-2d.md) mục 8. Bản này phát hành khi chưa có bộ cài thử và
+chưa thử trên AutoCAD thật (xem cuối file).*
+
+*Phát hành lại 30/11/2026: thêm "Quản lý thiết bị bản 2" từ nhánh `claude/device-management` @ `9db7375`
+([`ke-hoach-quan-ly-thiet-bi-v2.md`](ke-hoach-quan-ly-thiet-bi-v2.md)), vẫn giữ số 0.9.9 theo quyết định của chủ dự
+án. Hệ quả đã biết: máy cài 0.9.9 bản ngày 29/11 không được báo cập nhật (trùng số) và phải tải lại bộ cài để có phần
+mới; có hai bộ cài khác nhau cùng tên 0.9.9, phân biệt bằng SHA-256.*
+
+---
+
+## A. Điểm mới so với v0.9.8 (viết cho người dùng)
+
+### 1. Claude sửa hình 2D được nhiều hơn
+
+- **Kéo giãn, cắt đứt, nối dài / rút ngắn, căn chỉnh** (STRETCH, BREAK, LENGTHEN, ALIGN).
+- **Chép thuộc tính** từ đối tượng này sang đối tượng khác (MATCHPROP).
+- **Đổi thứ tự hiển thị** (DRAWORDER), ví dụ đưa hatch ra sau chữ.
+- **Dọn nét trùng** (OVERKILL).
+
+### 2. Vẽ nhanh hơn cho kiến trúc
+
+- **Tường đôi nét** theo đường tim, nhiều đoạn một lần; góc và chỗ giao chữ T / L / chữ thập tự sạch.
+- **Lưới trục có bong bóng** 1, 2, 3… / A, B, C… theo tỷ lệ in.
+- **Hatch bằng điểm bên trong** vùng kín, plugin tự tìm biên.
+
+### 3. Ghi chú, chia đều, nhóm
+
+- Dim độ dài cung, dấu tâm, dung sai ± cho dim, chữ diện tích tự cập nhật khi sửa hình, đánh số tự động (phòng, cột).
+- **Chia đều / chia theo bước** (DIVIDE / MEASURE) bằng điểm hoặc block.
+- **Group và region** (cộng / trừ / giao vùng, có diện tích).
+
+### 4. Nhập file
+
+- Bảng tọa độ `.csv` / `.xlsx` (đổi trục VN-2000, trừ gốc), ảnh raster, ghép bản vẽ `.dwg` / `.dxf` khác.
+
+### 5. Chọn và hoàn tác
+
+- Chọn đối tượng **theo tên block** và **theo chữ** trong bản vẽ.
+- **Hoàn tác nhiều lượt** ("hoàn tác 3 lượt vừa rồi"). Plugin không làm khi giữa các lượt bạn đã sửa tay.
+
+### 6. Tự kiểm thêm 2 lỗi
+
+- Nét thẳng chồng lên nhau một phần; đối tượng có cao độ Z khác 0. Hai lỗi này Claude phải sửa, plugin không tự sửa.
+
+### 7. Thông báo cập nhật và tin nhắn từ chủ plugin (quản lý thiết bị bản 2)
+
+- Khung chat hiện thẻ **"Có phiên bản X"** với nút **Tải về** / **Để sau** khi chủ plugin báo có bản mới cho máy đó.
+  Link tải do plugin tự ghép, luôn là trang phát hành của dự án.
+- Chủ plugin gửi được **tin nhắn tới từng máy**; mỗi tin hiện một lần.
+- Plugin hỏi trạng thái **mỗi giờ** (trước khoảng 6 giờ), nên lệnh khóa / mở máy có hiệu lực nhanh hơn.
+- Gỡ cài đặt báo về cho chủ plugin (cột **Đã gỡ lúc** trong bảng thiết bị).
+- Mọi thông báo đều có chữ ký số của chủ plugin.
+- Riêng chủ plugin: trong Google Sheet chọn **bản cập nhật cho từng máy**, **Kiểu thông báo** (`Không báo` / `Chỉ báo`
+  / `Báo + nút Tải về`) và **phiên bản tối thiểu**. Cần máy chủ đã cập nhật `Code.gs` bản 2 (xem `activation/README.md`).
+
+### 8. Lưu ý khi nâng cấp từ v0.9.8
+
+- Cập nhật như thường; không phải kích hoạt lại. Skill, macro, lịch sử chat được giữ nguyên.
+- 3 skill mẫu có bản mới (dùng tường đôi nét, lưới trục, 2 lỗi tự kiểm mới). Máy đã cài nhận bản mới ở lần mở
+  AutoCAD đầu tiên nếu bạn chưa sửa skill đó; skill đã sửa được giữ nguyên.
+- Danh sách lệnh gửi cho Claude mỗi lượt dài hơn khoảng 14 % (khoảng 4 nghìn token, có cache), nên mỗi lượt tốn hạn
+  mức hơn một chút.
+
+---
+
+## B. Dòng "Lịch sử phiên bản" trong `bo-cai/README.md`
+
+Đã đổi dòng "Bản kế tiếp" thành `**0.9.9**`.
+
+---
+
+## C. Mô tả bản phát hành trên GitHub Releases (CI tự nối vào cuối mô tả)
+
+*Khi phát hành, CI (`bundle/release-highlights.mjs`) lấy khối markdown đầu tiên của mục C này nối vào dưới phần link
+tải + SHA-256. Chỉ lấy khi dòng tiêu đề đầu file ghi đúng số phiên bản đang phát hành; thiếu mục C hoặc khối rỗng thì
+mô tả giữ như CI tự sinh.*
 
 ```markdown
-| **0.9.5** | **Kích hoạt theo máy + quản lý thiết bị:** bộ cài hiện mã máy, chủ plugin duyệt / khóa từng máy trong bảng thiết bị (key qua Zalo vẫn dùng được), mất mạng dùng tối đa 7 ngày. **Giao diện kiểu AutoCAD:** màu + font theo theme AutoCAD, nút icon có tooltip, gửi thêm ý khi Claude đang làm, Esc để dừng, thu gọn khung chat, icon trên thanh trạng thái, thẻ "Bắt đầu" 3 bước, tiến độ từng bước. **AutoCAD 2026 / 2027:** hỗ trợ 2022–2027. **Sửa lỗi:** `install.ps1` của 0.9.3, ~30 bản sửa sau rà soát, skill theo từng đoạn chat, tự kiểm tra mở rộng. **Nâng cấp từ 0.9.3 phải kích hoạt máy.** |
-```
-
----
-
-## C. Mô tả bản phát hành trên GitHub Releases
-
-CI tự tạo phần mô tả ngắn (link hướng dẫn cài + kích thước và SHA-256 của `ClaudeCAD-Setup.exe`). Phần dưới **dán
-thêm lên trên** phần đó sau khi bản phát hành được tạo (sửa mô tả trên trang Releases). Không cần đổi CI.
-
-```markdown
-## ClaudeCAD 0.9.5
-
-**Quan trọng khi nâng cấp từ 0.9.3:** bản này khóa theo máy. Sau khi cập nhật, máy sẽ hỏi kích hoạt — chờ chủ plugin duyệt hoặc nhập key (liên hệ Zalo chủ plugin, số hiện trong bộ cài). Lịch sử chat, macro, skill được giữ nguyên.
-
 ### Điểm mới
-- **Kích hoạt theo máy:** bộ cài hiện mã máy; chủ plugin duyệt / khóa từng máy; mất mạng dùng tối đa 7 ngày.
-- **Giao diện kiểu AutoCAD:** màu + font theo theme AutoCAD, nút icon có tooltip, gửi thêm ý khi Claude đang làm, Esc để dừng, thu gọn khung chat, icon trên thanh trạng thái, tiến độ từng bước.
-- **AutoCAD 2026 / 2027:** một bộ cài cho AutoCAD 2022–2027.
-- **Sửa lỗi:** `install.ps1` của 0.9.3 không chạy được; ~30 bản sửa về xác nhận trước khi xóa, tự gửi lại, độ ổn định.
+- **Bản thay cho 0.9.9, cùng tính năng.** Bản 0.9.9 từng được đăng hai lần cùng số; máy cài bản ngày 29/11 thiếu thẻ "Có phiên bản mới" / nút Tải về và không được báo cập nhật. Cài 0.9.10 là có đủ.
+- **Nút Tải về** chỉ hiện khi bộ cài có thật trên trang phát hành; lệnh cập nhật luôn đọc lại thông tin bản mới lúc tải.
+- Tính năng của 0.9.9 vẫn nguyên: lệnh sửa hình 2D, tường đôi nét, lưới trục, hatch bằng điểm bên trong, nhập file, hoàn tác nhiều lượt, tự kiểm 16 lỗi, thông báo và tin nhắn từ chủ plugin.
 
-### Cài đặt
-Tải `ClaudeCAD-Setup.exe` bên dưới, chạy và làm theo hướng dẫn: https://github.com/Tieudao-dot/Agent-to-Autocad/tree/main/bo-cai
-Yêu cầu: Windows, AutoCAD bản đầy đủ (không phải LT), tài khoản Claude Pro / Max hoặc API key Anthropic.
+Nâng cấp từ 0.9.8 / 0.9.9 không phải kích hoạt lại. Các lệnh 2D mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
 ```
 
 ---
 
-## Dùng ở đâu khi phát hành
+## Chưa thử trên AutoCAD thật
 
-| Phần | Chép vào | Lúc nào |
-| --- | --- | --- |
-| A | Tin báo cho người dùng (Zalo / email), và làm nguồn cho hướng dẫn người dùng sau phát hành | Khi phát hành |
-| B | `bo-cai/README.md`, bảng "Lịch sử phiên bản" | Cùng commit nâng phiên bản |
-| C | Mô tả bản phát hành trên GitHub Releases | Sau khi CI tạo bản phát hành |
+- Phần gọi AutoCAD của 10 lệnh mới chưa chạy trên AutoCAD thật lần nào; CI chỉ build và chạy test lõi / giao diện.
+  Thử theo phần J của [`checklist-thu-that.md`](checklist-thu-that.md) (J1–J23), ghi kết quả vào `test-log.md` (2D-1 …).
+- Quản lý thiết bị bản 2 (thẻ cập nhật, tin nhắn, báo gỡ cài đặt) chưa thử trên máy thật; các mục thử nằm trong
+  `test-log.md`.
+- Các mục của 0.9.8 cũng chưa thử: `test-log.md` S-8 … S-11, I-6.
 
-## Việc còn lại ở bước phát hành (ghi cho thread gộp nhánh & phát hành)
+## Bước phát hành 0.9.10 (thread gộp nhánh & phát hành)
 
-1. Hỏi chủ dự án tên phiên bản, rồi phương án cho AutoCAD 2027 (mỗi lần một câu).
-2. Nâng phiên bản ở mọi nơi (có test kiểm phiên bản thống nhất); thay `0.9.5`; chép phần B.
-3. Gộp `claude/wizardly-heisenberg-ugup5c` vào `claude/release-0.9.5` để `main` có tài liệu mới (nhánh đó chỉ hơn
-   phần tài liệu: tổng quan gộp một file, `CLAUDE.md`, xóa `docs/plugin-tong-quan.md` và
-   `docs/ke-hoach-gop-nhanh.md`; thêm hướng dẫn người dùng `docs/huong-dan-su-dung.md`). Sau khi gộp, cho phần A
-   và phần C trỏ tới file hướng dẫn đó.
-   Sửa dòng 20 của `bo-cai/README.md` (đang ghi AutoCAD 2026 / 2027 "đang làm, chưa phát hành") cho khớp phương án
-   2027 đã chốt.
-4. CI `release: "false"` xanh trên commit cuối.
-5. Chỉ khi chủ dự án đồng ý rõ: tạo PR / merge `main` (CI tự phát hành), rồi dán phần C lên Releases.
-6. Gộp thêm nhánh `claude/luu-tru-bo-cai` (sổ `bo-cai/luu-tru-bo-cai.md`) cùng bước gộp tài liệu ở mục 3.
-7. Mỗi lần build bộ cài thử mới hoặc phát hành: gửi thread "ClaudeCAD — lưu trữ bộ cài" một tin (ngày, phiên bản,
-   nhánh + commit, run id, artifact id / link Releases, nội dung chính, bản nào bị thay) để thread đó ghi sổ.
-8. Xóa file nháp này sau khi phát hành.
+1. Nâng phiên bản lên 0.9.10 trên `claude/release` (từ `main` @ `9c087c0`); CI `release: "false"` xanh.
+2. PR + merge `main` sau khi chủ dự án đồng ý trực tiếp; số mới nên CI tự phát hành, tag `v0.9.10` trỏ đúng commit.
+3. Gửi thread lưu trữ bộ cài link tải + kích thước + SHA-256; báo luồng chính và thread bảo mật.

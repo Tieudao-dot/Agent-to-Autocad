@@ -148,7 +148,23 @@ namespace ClaudeCAD.Plugin.Drawing
             double scale = p.Positive("scale", 1);
             double angle = Geometry.DegToRad(p.Num("angle", 0));
             var handles = p.Has("boundary_handles") ? p.Handles("boundary_handles") : null;
-            var points = handles == null ? p.Points("boundary_points", 3) : null;
+            var inside = handles == null && p.Has("inside_points") ? p.Points("inside_points", 1, 50) : null;
+            var points = handles == null && inside == null ? p.Points("boundary_points", 3) : null;
+            // pick points: find the closed area around each point like HATCH / BOUNDARY (islands included)
+            List<Curve> traced = null;
+            if (inside != null)
+            {
+                traced = new List<Curve>();
+                foreach (var ip in inside)
+                {
+                    DBObjectCollection found;
+                    try { found = ctx.Ed.TraceBoundary(Acad.P3(ip), true); }
+                    catch (Autodesk.AutoCAD.Runtime.Exception) { found = null; }
+                    if (found == null || found.Count == 0)
+                        throw ToolException.Invalid($"draw_hatch: no closed area around [{ip[0]}, {ip[1]}]. The point must be inside an area fully closed by objects visible in the current view; otherwise give boundary_points or boundary_handles.");
+                    foreach (DBObject o in found) if (o is Curve cv) traced.Add(cv); else o.Dispose();
+                }
+            }
 
             var hatch = new Hatch();
             var id = Acad.Add(ctx, hatch, p); // must be database-resident before loops are added
@@ -165,6 +181,26 @@ namespace ClaudeCAD.Plugin.Drawing
                 throw ToolException.Invalid($"draw_hatch: unknown pattern '{pattern}'. Use SOLID or a standard acadiso.pat name (ANSI31, ANSI32, AR-CONC, AR-SAND, AR-BRSTD, GRAVEL, NET, DOTS...).");
             }
 
+            if (traced != null)
+            {
+                bool keep = p.Bool("keep_boundary", false);
+                var space = (BlockTableRecord)ctx.Tr.GetObject(hatch.OwnerId, OpenMode.ForWrite);
+                var ids = new List<ObjectId>();
+                foreach (var cv in traced)
+                {
+                    cv.LayerId = hatch.LayerId;
+                    ids.Add(space.AppendEntity(cv));
+                    ctx.Tr.AddNewlyCreatedDBObject(cv, true);
+                }
+                hatch.Associative = keep;
+                for (int i = 0; i < ids.Count; i++)
+                    hatch.AppendLoop(i == 0 ? HatchLoopTypes.Outermost : HatchLoopTypes.Default, new ObjectIdCollection { ids[i] });
+                hatch.EvaluateHatch(true);
+                var res = Acad.Handles(id);
+                if (keep) res["boundary_handles"] = ids.Select(x => (object)x.Handle.ToString()).ToList();
+                else foreach (var bid in ids) ((Entity)ctx.Tr.GetObject(bid, OpenMode.ForWrite)).Erase();
+                return res;
+            }
             if (handles != null)
             {
                 hatch.Associative = p.Bool("associative", true);

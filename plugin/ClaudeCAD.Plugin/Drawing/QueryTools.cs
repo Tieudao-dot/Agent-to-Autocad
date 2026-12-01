@@ -28,6 +28,10 @@ namespace ClaudeCAD.Plugin.Drawing
         public bool Crossing;
         public int? Color;
         public string Layout;
+        /// <summary>Block names of INSERTs (wildcards * ?), null = any.</summary>
+        public List<string> Blocks;
+        /// <summary>TEXT / MTEXT whose content contains this (any case), null = any.</summary>
+        public string TextContains;
 
         public static EntityFilter From(Params p)
         {
@@ -56,6 +60,10 @@ namespace ClaudeCAD.Plugin.Drawing
             var c = p.ColorOpt("color");
             if (c is int ci) f.Color = ci;
             f.Layout = p.Str("layout", null);
+            var blocks = p.StringsOpt("blocks");
+            if (blocks != null && blocks.Count > 0) f.Blocks = blocks;
+            var tc = p.Str("text_contains", null);
+            if (!string.IsNullOrEmpty(tc)) f.TextContains = tc;
             return f;
         }
 
@@ -64,6 +72,12 @@ namespace ClaudeCAD.Plugin.Drawing
             if (Types != null && !Types.Contains(Acad.TypeName(e))) return false;
             if (Layers != null && !Layers.Any(l => DrawingService.WildcardMatch(e.Layer, l))) return false;
             if (Color.HasValue && EntityInfo.EffectiveAci(ctx, e) != Color.Value) return false;
+            if (Blocks != null && !(e is BlockReference br && !(e is Table) && Blocks.Any(b => DrawingService.WildcardMatch(EntityInfo.BlockName(ctx, br), b)))) return false;
+            if (TextContains != null)
+            {
+                string content = e is DBText t ? t.TextString : e is MText m ? m.Text : null;
+                if (content == null || content.IndexOf(TextContains, StringComparison.OrdinalIgnoreCase) < 0) return false;
+            }
             if (WinMin != null)
             {
                 var ext = EntityInfo.Extents(e);

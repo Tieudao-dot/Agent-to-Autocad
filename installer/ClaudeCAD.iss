@@ -1,9 +1,9 @@
 ﻿; Inno Setup script: builds ClaudeCAD-Setup-<version>.exe from bundle\out\ClaudeCAD.bundle.
-; Build on Windows:  "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=0.9.5 installer\ClaudeCAD.iss
+; Build on Windows:  "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=0.9.10 installer\ClaudeCAD.iss
 ; (CI does this in .github/workflows/build.yml.)
 
 #ifndef AppVersion
-  #define AppVersion "0.9.5"
+  #define AppVersion "0.9.10"
 #endif
 #define BundleDir "..\bundle\out\ClaudeCAD.bundle"
 ; one installer for AutoCAD 2022-2027: refuse to build it without all three plugin builds
@@ -56,7 +56,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Files]
 ; program files are replaced on upgrade
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Excludes: "Contents\skills\*"; Flags: recursesubdirs createallsubdirs ignoreversion
-; skills: never overwrite files the user may have edited
+; skills: never overwrite files the user may have edited. Newer sample skills reach an existing install through
+; Contents\skills-mau (a program file, copied by the line above): the plugin replaces a sample the user never edited.
 Source: "{#BundleDir}\Contents\skills\*"; DestDir: "{app}\Contents\skills"; Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall
 
 #define ClaudeExe "{app}\Contents\agent\node_modules\@anthropic-ai\claude-agent-sdk-win32-x64\claude.exe"
@@ -323,7 +324,7 @@ end;
 
 { GET through WinHTTP (follows Google's redirect to script.googleusercontent.com). Short timeouts: the wizard
   does not repaint while it waits. WinHTTP ignores the Windows (Internet Options) proxy unless told: use it. }
-function HttpGet(const Url: String; var Body: String): Boolean;
+function HttpGetT(const Url: String; Quick: Boolean; var Body: String): Boolean;
 var
   Req: Variant;
   ProxyOn: Cardinal;
@@ -333,8 +334,10 @@ begin
   Body := '';
   try
     Req := CreateOleObject('WinHttp.WinHttpRequest.5.1');
-    { receive 25 s: a cold Apps Script start + its 5 s lock + sending the email can take well over 12 s }
-    Req.SetTimeouts(5000, 5000, 8000, 25000);
+    { receive 25 s: a cold Apps Script start + its 5 s lock + sending the email can take well over 12 s.
+      Quick (the uninstall note): never hold the uninstaller more than a few seconds }
+    if Quick then Req.SetTimeouts(3000, 3000, 3000, 8000)
+    else Req.SetTimeouts(5000, 5000, 8000, 25000);
     if RegQueryDWordValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Internet Settings', 'ProxyEnable', ProxyOn) and (ProxyOn <> 0) then
       if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Internet Settings', 'ProxyServer', Proxy) and (Trim(Proxy) <> '') then
         Req.SetProxy(2, Trim(Proxy), '<local>');
@@ -347,6 +350,11 @@ begin
   except
     Log('activation: request failed: ' + GetExceptionMessage);
   end;
+end;
+
+function HttpGet(const Url: String; var Body: String): Boolean;
+begin
+  Result := HttpGetT(Url, False, Body);
 end;
 
 { "name":"value" from the service's small JSON answers (values never contain quotes) }
@@ -592,6 +600,54 @@ begin
   end;
 end;
 
+{ ======================================================================= installing over an existing copy
+  AutoCAD keeps the plugin dll open and Restart Manager cannot close AutoCAD: the user only saw the English box
+  "Setup was unable to automatically close all applications". So before any file is copied: ask (in Vietnamese)
+  to close AutoCAD, and stop the plugin's own helper processes (bundled node.exe, Claude Code) if any is left. }
+function AcadRunning(): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec(ExpandConstant('{cmd}'), '/C tasklist /FI "IMAGENAME eq acad.exe" /NH 2>nul | find /I "acad.exe" >nul',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+procedure StopBundleProcesses();
+var
+  ResultCode: Integer;
+  Dir, Args: String;
+begin
+  { only processes whose executable is inside the plugin folder: no other Node.js on the machine is touched }
+  Dir := AddBackslash(ExpandConstant('{app}'));
+  StringChangeEx(Dir, '''', '''''', True);
+  Args := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$d = ''' + Dir + '''; ' +
+    'Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($d, [StringComparison]::OrdinalIgnoreCase) } | ' +
+    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"';
+  if Exec('powershell.exe', Args, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Log('upgrade: helper processes in the plugin folder stopped (powershell exit ' + IntToStr(ResultCode) + ')')
+  else
+    Log('upgrade: could not run powershell to stop helper processes');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  { first install: nothing of ours is in use }
+  if not DirExists(ExpandConstant('{app}\Contents')) then exit;
+  while AcadRunning() do
+  begin
+    Log('upgrade: AutoCAD is running');
+    if SuppressibleMsgBox('AutoCAD đang mở nên chưa cập nhật được ClaudeCAD.' + #13#10#13#10 +
+         'Hãy lưu bản vẽ, đóng hết các cửa sổ AutoCAD rồi bấm Retry (Thử lại).',
+         mbError, MB_RETRYCANCEL, IDCANCEL) <> IDRETRY then
+    begin
+      Result := 'AutoCAD đang mở. Hãy đóng AutoCAD rồi chạy lại bộ cài ClaudeCAD.';
+      exit;
+    end;
+  end;
+  StopBundleProcesses();
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Err: String;
@@ -605,4 +661,17 @@ begin
     else Log('activation: silent install without /KEY= — the plugin will ask for the key');
   { sign-in now happens inside AutoCAD ("Đăng nhập Claude" button) — nothing to type in a terminal }
   if CurStep = ssPostInstall then TrustBundle();
+end;
+
+{ Uninstall: tell the owner's device sheet ("Đã gỡ lúc"). A note only (it changes no status on the service); quick
+  timeouts, and no network / no service in this build simply skips it — removing the plugin never waits on it. }
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Body: String;
+begin
+  if (CurUninstallStep <> usPostUninstall) or ('{#ActivationUrl}' = '') then exit;
+  if HttpGetT('{#ActivationUrl}?action=uninstall&machine=' + MachineCode() + '&ver=' + UrlEncode('{#AppVersion}'), True, Body) then
+    Log('activation: uninstall reported (' + Copy(Body, 1, 80) + ')')
+  else
+    Log('activation: uninstall not reported (no network?)');
 end;

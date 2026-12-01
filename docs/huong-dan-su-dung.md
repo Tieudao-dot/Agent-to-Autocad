@@ -53,7 +53,7 @@ tin. Trên thẻ có:
 - **Gửi yêu cầu kích hoạt**: gửi mã máy và tên thiết bị cho chủ plugin;
 - **Kiểm tra lại**: hỏi lại xem chủ plugin đã duyệt chưa. Đã duyệt thì dùng được ngay, không cần key.
 
-Plugin kiểm tra giấy phép mỗi lần mở AutoCAD và khoảng 6 giờ một lần. Nếu chủ plugin tạm khóa máy, hoặc máy quá 7 ngày
+Plugin kiểm tra giấy phép mỗi lần mở AutoCAD và mỗi giờ một lần (bản trước 0.9.9: khoảng 6 giờ). Nếu chủ plugin tạm khóa máy, hoặc máy quá 7 ngày
 không kiểm tra được (ví dụ mất mạng lâu), khung chat hiện thẻ **🔒 ClaudeCAD tạm khóa**. Cách xử lý: xem mục 9.
 
 ### 2.3 Đăng nhập Claude
@@ -159,12 +159,30 @@ Dưới mỗi câu trả lời có:
 
 - **Xem kết quả (N)**: zoom tới và tô sáng phần vừa vẽ / sửa. Link tên đối tượng trong câu trả lời cũng bấm được.
 - **Thay đổi: Thêm · Sửa · Xóa**: tách theo layer; bấm một dòng để zoom và tô sáng.
+- **Tự kiểm ✓ / ✗**: kết quả Claude đo lại bản vẽ trước khi báo xong (khe hở ở đầu nét, polyline chưa đóng, đối tượng
+  trùng, cung cửa không chạm, sai layer / thuộc tính / chiều cao chữ theo skill, chữ đè, thiếu / thừa…). Lỗi an toàn đã
+  tự sửa; còn lỗi thì thẻ ghi ✗, bấm **Chọn đối tượng lỗi** để xem trong bản vẽ. Một lần U vẫn hoàn tác cả lượt.
 - **Thao tác (N)**: từng thao tác Claude đã làm, thời gian, lỗi nếu có.
 - Nút gợi ý bước tiếp theo (ví dụ "Ghi kích thước các phòng"): bấm là gửi; chuột phải để sửa trước khi gửi.
 
 Claude biết phần bạn sửa tay giữa các lượt: khung chat hiện dòng *"✎ Bản vẽ đã được sửa ngoài khung chat…"* và Claude đọc
 lại các đối tượng đó trước khi làm tiếp. Sau việc vẽ lớn, Claude có thể tự chụp vùng vừa vẽ để soát lỗi (chữ đè, ký hiệu
 lệch) rồi sửa. Tắt: ⚙ ▸ **Tự kiểm tra bằng ảnh**.
+
+Khi đoạn chat dùng skill có **bảng layer chuẩn**, công cụ vẽ chỉ cho vẽ trên các layer của bảng. Layer `0` và layer
+ngoài bảng bị từ chối, trừ khi bạn tự nêu tên layer đó trong tin nhắn hoặc chọn nó bằng nút **Layer**. Layer chuẩn chưa
+có thì plugin tự tạo đúng màu / nét / lineweight. Chữ không ghi chiều cao lấy theo bảng chữ của skill × tỷ lệ in trên
+thanh ngữ cảnh.
+
+Ngoài vẽ / sửa cơ bản, có thể nhờ Claude:
+
+- kéo giãn, cắt đứt, nối dài, căn chỉnh, chép thuộc tính, đưa hatch ra sau chữ, dọn nét trùng;
+- hatch một vùng kín chỉ bằng một điểm bên trong;
+- vẽ tường đôi nét theo đường tim (góc, giao chữ T tự sạch) và lưới trục có bong bóng;
+- ghi dim độ dài cung, dấu tâm, dung sai, chữ diện tích tự cập nhật, đánh số phòng / cột tự động;
+- chia đều / theo bước dọc một đường, tạo group / region (cộng trừ diện tích);
+- nhập bảng tọa độ `.csv` / `.xlsx`, chèn ảnh, ghép bản vẽ `.dwg` / `.dxf` khác (đưa đường dẫn đầy đủ của file);
+- hoàn tác nhiều lượt chat gần nhất ("hoàn tác 3 lượt vừa rồi"), khi bạn chưa sửa tay xen giữa.
 
 ### 5.2 Chọn đối tượng và lấy điểm
 
@@ -210,7 +228,14 @@ Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy
 
 - Có sẵn 3 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
   cao độ, cống, bảng tọa độ). Skill mẫu nằm trong thư viện nhưng **không tự dùng**: bấm + khi cần.
-- ✦ **Skill (N)**: phần *Đang dùng* (nút **−** để bỏ) và *Thư viện* (nút **+** để dùng); **Sửa** để mở file skill.
+- ✦ **Skill (N)**: phần *Đang dùng* (nút **−** để bỏ) và *Thư viện* (nút **+** để dùng). Cạnh tên mỗi skill có nhãn
+  **Admin** (chủ plugin gửi) / **Default** (mẫu kèm plugin) / **You** (của cậu). **⌄** mở khung xem nội dung skill ngay trong danh sách: chỉ xem, có
+  thanh cuộn, định dạng như câu trả lời của Claude. **Sửa** mở skill theo cách đã chọn. Bấm **▾** để chọn cách mở:
+  ứng dụng mặc định, **Chọn ứng dụng khác…** hoặc **Word**.
+  - Skill You: lưu là ghi vào skill đó.
+  - Skill Default / Admin: plugin mở bản sao, bản gốc giữ nguyên. Lưu xong, plugin hỏi **Tên + Mô tả** để tạo skill
+    mới (nhãn You), rồi đoạn chat này chuyển sang skill mới.
+  - Mở bằng Word: plugin tự chuyển qua lại và kiểm lại bảng layer.
 - Mỗi đoạn chat có bộ skill riêng. Đoạn chat mới dùng skill của đoạn chat gần nhất.
 - ＋ **Add skill**: chọn một hoặc nhiều file `.md` (giữ Ctrl / Shift). Skill vào thư viện và được dùng luôn ở đoạn chat này.
 
@@ -345,13 +370,21 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
 **Cập nhật**
 
 - Khung chat tự kiểm tra bản mới mỗi ngày và báo trong chat.
+- Từ bản 0.9.9, chủ plugin có thể chọn bản riêng cho máy bạn và cách báo. Khi đó khung chat hiện thẻ **"Có phiên bản X"**
+  (hoặc thẻ cam **"Máy này cần cập nhật lên bản X"** khi máy đang chạy bản quá cũ):
+  - **Tải về**: mở trình duyệt tải `ClaudeCAD-Setup.exe` của đúng bản đó từ trang phát hành chính thức trên GitHub. Chạy
+    file vừa tải; bộ cài sẽ nhắc đóng AutoCAD.
+  - **Để sau**: ẩn thẻ tới lần mở AutoCAD sau. Thẻ hiện lại mỗi lần mở AutoCAD tới khi máy chạy đúng bản.
+  - Có máy chỉ thấy thẻ không có nút, hoặc không thấy gì: đó là lựa chọn của chủ plugin.
+- **Tin nhắn từ chủ plugin** (thẻ ✉): chủ plugin gửi riêng cho máy bạn, hiện một lần. Bấm **Đã đọc** để ẩn.
 - Gõ `CLAUDECHATUPDATE` để tải. Bản mới được cài khi bạn đóng AutoCAD. Hoặc tải lại `ClaudeCAD-Setup.exe` và chạy đè.
 - Skill bạn đã thêm / sửa, macro, mẫu lệnh, lịch sử chat đều được giữ nguyên. Không phải nhập lại key.
+- Ba skill mẫu đi kèm plugin: nếu bạn chưa sửa thì được thay bằng bản mẫu mới ở lần mở AutoCAD đầu tiên sau khi cập nhật; nếu bạn đã sửa thẳng skill mẫu thì phần sửa được giữ lại thành skill riêng `<tên>-sua` (nhãn You), còn skill mẫu trở về bản mới.
 
 **Gỡ cài đặt:** đóng AutoCAD, vào Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall**.
 
-- Nếu máy có mạng lúc gỡ, chủ plugin thấy máy đã gỡ và giờ gỡ. Việc này chỉ để ghi chú, không khóa máy; cài lại thì máy
-  dùng tiếp như trước. Máy không có mạng vẫn gỡ bình thường.
+- Gỡ không cần mạng. Từ bộ cài 0.9.9, có mạng thì bộ cài báo giờ gỡ về bảng thiết bị của chủ plugin (chỉ để ghi chú,
+  chờ tối đa vài giây). Cài lại thì máy dùng tiếp như trước, không phải kích hoạt lại.
 - Dữ liệu của bạn (lịch sử chat, macro, mẫu lệnh) vẫn nằm trong `%LocalAppData%\ClaudeCAD` và `%AppData%\ClaudeCAD`. Xóa
   tay nếu không cần nữa.
 
@@ -416,7 +449,7 @@ vẽ** (mặc định tắt), plugin lưu thêm thư mục ẩn `.claudecad` c�
 Chế độ Chỉ xem chỉ ngăn sửa bản vẽ; Claude vẫn đọc dữ liệu bản vẽ để trả lời.
 
 **Chủ plugin thấy gì.** Để quản lý giấy phép, chủ plugin thấy: tên máy, tên người dùng Windows, mã máy, lần cuối dùng,
-phiên bản plugin, và giờ gỡ cài đặt nếu có.
+phiên bản plugin.
 
 ## 11. Bảng lệnh tóm tắt
 
