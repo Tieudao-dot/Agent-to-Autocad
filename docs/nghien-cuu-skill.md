@@ -222,3 +222,25 @@ Nhãn có từ tính năng đẩy skill theo máy (`claude/day-skill-theo-may`, 
 đúng 4 điểm trên. Bản chép không sửa gì bị xóa ở lần mở AutoCAD sau. Sửa thẳng file gốc ngoài plugin: chủ dự án chốt
 tách giống nút Sửa (`<tên>-sua`, `-sua-2`…), bản gốc khôi phục từ `skills-mau` (Default) hoặc bản lưu gói đã nhận
 (Admin). Chưa thử trên AutoCAD thật, chưa vào `main`.
+
+## 9. Skill mẫu hỏi thông số trước khi vẽ (01/12/2026)
+
+Chủ dự án yêu cầu (qua luồng chính): với 3 skill mẫu, Claude phải hỏi thông số người dùng trước rồi mới vẽ, không
+tự lấy số mẫu vẽ luôn.
+
+- Thêm **bước 2** vào mục 1 "Quy trình chuẩn bị" của `ve-kien-truc`, `ve-mep`, `ve-ha-tang`: sau `get_drawing_info`
+  / `list_layers`, trước khi tạo layer hay vẽ, Claude gửi danh sách đánh số các thông số chính kèm giá trị mẫu, rồi
+  kết thúc lượt. Người dùng trả lời "ok" hoặc chỉ ghi dòng cần đổi. Mỗi skill có mẫu câu hỏi riêng (kiến trúc 7 dòng,
+  MEP 6 dòng, hạ tầng 6 dòng; câu hỏi gốc tọa độ của hạ tầng gộp vào đây).
+- Không hỏi lại: giá trị đã có trong yêu cầu, thanh Tỷ lệ, Ghi chú dự án, hoặc đã xác nhận trong đoạn chat. "Vẽ theo
+  mẫu" / "không cần hỏi" thì thôi hỏi trong đoạn chat đó. Việc lớn: đưa thông số vào thẻ kế hoạch, bấm *Làm* là xác
+  nhận. Không hỏi khi chỉ đọc / đo / sửa nhỏ.
+- Skill ghi rõ đây là ngoại lệ của quy tắc system prompt "skill có sẵn giá trị thì cứ vẽ" (mục 10 của
+  `agent/src/agent/systemPrompt.ts`). Không sửa code.
+- **Giới hạn đã biết:** công cụ vẽ và `verify_drawing` đọc bảng trong `SKILL.md`, không biết giá trị người dùng đổi
+  trong chat. Đổi chiều cao chữ / dim / màu layer trong chat thì `verify_drawing` có thể báo `TEXT_HEIGHT`,
+  `DIM_STYLE`, `LAYER_UNKNOWN`. Skill dặn Claude không sửa ngược về số mẫu, ghi "theo thông số cậu chọn", gợi ý bấm
+  Sửa skill. Muốn hết hẳn thì cần code (ví dụ `verify_drawing` nhận giá trị đã xác nhận trong chat): đã báo luồng chính.
+- Máy đã cài: skill mẫu được thay bằng bản mới ở lần mở AutoCAD đầu tiên sau khi cập nhật. Ai từng sửa skill mẫu thì
+  phần sửa nằm ở `<tên>-sua` (nhãn You), bản đó **không** có bước hỏi; đoạn chat đang dùng `<tên>-sua` vẫn vẽ luôn
+  như trước.
