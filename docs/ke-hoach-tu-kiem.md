@@ -352,6 +352,9 @@ Danh sách tool tăng từ 102 tool / 133.244 ký tự lên 103 tool / 134.468 k
 | Skill | 3 file `SKILL.md` |
 | Test | `StandardOverridesTests.cs` (16); `agent/test/chatStandard.test.ts` (6) |
 
+**Kiểm chứng.** Test lõi 339/339, trợ lý 228/228, build net48 / net8 / net10 trên Linux; CI Windows run 46603119540
+(`release: false`, commit `9515a4b`) xanh: build 3 target, UI test, bộ cài thử.
+
 **Thử thật.** Checklist phần K (K1–K6), mã gốc `TS-1` … `TS-6` trong `test-log.md`.
 
 **Câu cho ghi chú phát hành (thread phát hành dùng khi gộp).** "Ba skill mẫu hỏi thông số trước khi vẽ. Cậu đổi cỡ chữ,
