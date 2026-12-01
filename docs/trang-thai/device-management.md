@@ -1,7 +1,15 @@
 # Trạng thái nhánh `claude/device-management` (bảo mật, khóa key & quản lý thiết bị)
 
-san-sang-gop: cc05160
+san-sang-gop: 3cf4e31
 
+
+## Mới nhất (01/12): thời hạn sử dụng cho từng máy (commit `3ff773b` máy chủ, `cccdc25` plugin, `3cf4e31` tài liệu; dựa trên `main` @220e1bc + gộp `main` mới nhất)
+
+- Kế hoạch đã duyệt (bản đầy đủ): [`docs/ke-hoach-thoi-han-thiet-bi.md`](../ke-hoach-thoi-han-thiet-bi.md). Dự kiến **0.9.12** (0.9.11 đã phát hành trước).
+- **Máy chủ** `Code.gs.template`: cột Thời hạn / Ngày bắt đầu / Hết hạn / Còn lại (ngày), `termEdited` trong `onEdit`, `syncTerm`, `termOf`, trạng thái `expired`, `tm=1` → `signedTerm` (CCT1), Tổng quan L6, email tuần, `kiemTra`. Không cần quyền Google mới.
+- **Plugin:** `Core/Term.cs` (mới, có trong `ClaudeCAD.Core.Tests.csproj`), `Activation.cs` (`tm=1`, `term.txt`, `Term`, `TermExpired`, `DeviceAllowed`, `BlockedMessage`, `StatusText`, sự kiện `TermReceived`), `ChatController.cs` (`_uiAllowed`, `ScheduleTermLock`, `RefreshTermWarning`, `RequireActivation` khóa ngay), `UI/ChatControl.cs` (`AddTermCard`).
+- Test lõi 345/345, trợ lý 234/234; CI Windows `release: false` xanh ở `3cf4e31` (run 46673991032).
+- Tương thích ngược: plugin cũ + máy chủ mới → bị khóa khi hết hạn ở lần kiểm tra trực tuyến (trạng thái `expired`); plugin mới + máy chủ cũ → không có thời hạn, như trước.
 
 ## Mới nhất (30/11): sửa lỗi khách báo "không có nút Tải về / bấm không tải được" (commit `10e8cd6`, gộp `main` @9c087c0 = `cc05160`)
 
