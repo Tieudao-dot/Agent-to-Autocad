@@ -32,7 +32,8 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 
 | Bộ cài | Phiên bản | Trạng thái | Nguồn | Hạn tải |
 | --- | --- | --- | --- | --- |
-| **v0.9.10 — 30/11/2026** | 0.9.10 | ✅ **dùng được — bản đang dùng** | `main` @ `220e1bc`, tag `v0.9.10`, run 46358099249 | không hết hạn |
+| **v0.9.11 — 01/12/2026** | 0.9.11 | ✅ **dùng được — bản đang dùng** | `main` @ `b27fff1`, tag `v0.9.11`, run 46608181598 | không hết hạn |
+| v0.9.10 — 30/11/2026 | 0.9.10 | 🔁 thay thế bởi v0.9.11 (vẫn tải được) | `main` @ `220e1bc`, tag `v0.9.10`, run 46358099249 | không hết hạn |
 | v0.9.9 (đăng lại) — 30/11/2026 | 0.9.9 | 🔁 thay thế bởi v0.9.10 (vẫn tải được) | `main` @ `1123803`, run 46340274817 | không hết hạn |
 | v0.9.9 (bản đầu) — 29/11/2026 | 0.9.9 | ⛔ đã bị thay, **không còn tải được** (SHA-256 `842EE931…`) | `main` @ `3ffb990`, run 46294416824 | — |
 | v0.9.8 — 25/11/2026 | 0.9.8 | 🔁 thay thế bởi v0.9.9 (vẫn tải được) | `main` @ `0f728f9`, tag `v0.9.8`, run 45556187621 | không hết hạn |
@@ -50,25 +51,25 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 | v0.9.3 — 09/11/2026 | 0.9.3 | 🔁 thay thế bởi v0.9.5 (vẫn tải được) | tag `v0.9.3` @ `47baddb` | không hết hạn |
 
 
-## Cài bản đang dùng — v0.9.10 (30/11/2026), từng bước
+## Cài bản đang dùng — v0.9.11 (01/12/2026), từng bước
 
 Link tự kiểm "bản mới nhất là bản nào": https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json — mở trên trình duyệt, dòng
-`"version"` phải là `"0.9.10"`.
+`"version"` phải là `"0.9.11"`.
 
 | # | Làm gì (bấm vào đâu) | Link | Kết quả đúng | Tự kiểm |
 | --- | --- | --- | --- | --- |
-| 1 | Bấm link, trình duyệt tải ngay tệp `ClaudeCAD-Setup.exe`; lưu vào ổ máy (vd. thư mục Downloads), không chạy từ ổ mạng / USB | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.10/ClaudeCAD-Setup.exe | Tệp `ClaudeCAD-Setup.exe` ~141 MB trong Downloads | Mở PowerShell trong thư mục chứa tệp, gõ `Get-FileHash .\ClaudeCAD-Setup.exe` → phải ra `9D016A773718B887DE717FF449CFA480604003E657ADFCFD8EF131E3CB7FB166` (ra mã khác là tệp hỏng hoặc bộ cài cũ: tải lại) |
+| 1 | Bấm link, trình duyệt tải ngay tệp `ClaudeCAD-Setup.exe`; lưu vào ổ máy (vd. thư mục Downloads), không chạy từ ổ mạng / USB | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.11/ClaudeCAD-Setup.exe | Tệp `ClaudeCAD-Setup.exe` ~141 MB trong Downloads | Mở PowerShell trong thư mục chứa tệp, gõ `Get-FileHash .\ClaudeCAD-Setup.exe` → phải ra `01A0AC591D0512392A18DC9ADF4940453E5C1466D04565A1BDF2A39D86EADFD3` (ra mã khác là tệp hỏng hoặc bộ cài cũ: tải lại) |
 | 2 | Đóng hẳn AutoCAD (mọi cửa sổ) | — (trên máy) | Không còn biểu tượng AutoCAD trên thanh tác vụ | Quên đóng thì bộ cài hiện hộp tiếng Việt "AutoCAD đang mở…": đóng AutoCAD rồi bấm **Retry** |
 | 3 | Bấm đúp `ClaudeCAD-Setup.exe`. Nếu hiện "Windows protected your PC" → bấm **More info** → **Run anyway** | — (tệp vừa tải) | Cửa sổ bộ cài "ClaudeCAD" mở ra | Báo "The source file is corrupted" → tệp hỏng: làm lại bước 1 |
 | 4 | **Trang Kích hoạt** (chỉ máy mới / nâng từ 0.9.3; máy đã kích hoạt thì bộ cài bỏ qua trang này). Hai cách: (a) để trống ô key → **Next** → **Yes**; (b) dán key chủ plugin gửi vào ô **Key kích hoạt** → **Next** | Chủ plugin xem yêu cầu trong Gmail: https://mail.google.com/mail/u/0/#search/%5BClaudeCAD%5D+Y%C3%AAu+c%E1%BA%A7u+k%C3%ADch+ho%E1%BA%A1t (mở thư "[ClaudeCAD] Yêu cầu kích hoạt: <tên máy>") | Trang hiện mã máy `CC-…`; bấm Next thì sang trang tiếp, không báo lỗi | Chủ plugin mở Sheet "Thiết bị": https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B → bấm tệp **ClaudeCAD – Thiết bị** → trang **Thiết bị**: có dòng mới **Chờ duyệt** đúng tên máy |
 | 5 | **Trang cuối:** giữ ô **Đăng nhập Claude ngay** → **Finish** → trình duyệt mở trang cấp quyền → bấm **đồng ý** bằng tài khoản Claude Pro / Max | Trang tự mở; nếu không mở: đăng nhập trước tại https://claude.ai/login rồi mở AutoCAD (plugin tự mở lại trang cấp quyền) | Cửa sổ đen hiện lên rồi tự đóng. Máy đã đăng nhập sẵn thì ô này không hiện | Xem gói tài khoản tại https://claude.ai/settings/billing — phải là Pro / Max / Team |
-| 6 | Mở AutoCAD 2022–2027 | — (trên máy) | Không có cảnh báo "load this plugin?"; khung chat ClaudeCAD tự mở | Bấm ⚙ trong khung chat → dòng phiên bản ghi **0.9.10** |
+| 6 | Mở AutoCAD 2022–2027 | — (trên máy) | Không có cảnh báo "load this plugin?"; khung chat ClaudeCAD tự mở | Bấm ⚙ trong khung chat → dòng phiên bản ghi **0.9.11** |
 | 7 | Chỉ khi thấy thẻ 🔒 **Kích hoạt** (đã chọn cách (a) ở bước 4): chủ plugin mở Sheet, ở dòng của máy đổi ô **Trạng thái** thành `Active`; người dùng bấm **Kiểm tra lại** trong khung chat | Sheet: https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B → tệp **ClaudeCAD – Thiết bị** → trang **Thiết bị** | Khung chat báo "Chủ plugin đã duyệt máy này", thẻ **Bắt đầu** hiện ra | Gõ thử một câu trong khung chat → Claude trả lời, không bị chặn |
 | 8 | Gõ lệnh `CLAUDECHATSELFTEST` ở dòng lệnh AutoCAD | — (trong AutoCAD) | Notepad mở báo cáo tự kiểm | Dòng cuối "Tất cả đều đạt."; có dòng ✗ thì chép nguyên dòng đó gửi người hỗ trợ |
 | 9 | Mở khung chat khi cần: gõ `CC` (hoặc `CLAUDECHAT`, **Ctrl+Shift+Space**) | — (trong AutoCAD) | Khung chat mở, con trỏ ở ô nhập | — |
 
-**Máy đang chạy bản cũ (kể cả 0.9.9 cài ngày 29/11):** khung chat tự báo có bản 0.9.10 (bấm **Tải về**), hoặc gõ
-`CLAUDECHATUPDATE`; hoặc làm lại bước 1–3 (cài đè, không kích hoạt lại). Tự kiểm: ⚙ ghi **0.9.10**.
+**Máy đang chạy bản cũ (kể cả 0.9.9 cài ngày 29/11):** khung chat tự báo có bản 0.9.11 (bấm **Tải về**), hoặc gõ
+`CLAUDECHATUPDATE`; hoặc làm lại bước 1–3 (cài đè, không kích hoạt lại). Tự kiểm: ⚙ ghi **0.9.11**.
 
 **Cài ngầm cho IT:** tải tệp ở bước 1, chạy `ClaudeCAD-Setup.exe /VERYSILENT /KEY=<key của đúng máy>`; mỗi máy vẫn
 phải đăng nhập Claude một lần (bước 5). Tự kiểm: bước 6 và 8.
@@ -79,17 +80,41 @@ khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCA
 
 ---
 
-## v0.9.10 — 30/11/2026 (phát hành chính thức)
+## v0.9.11 — 01/12/2026 (phát hành chính thức)
 
 | Mục | Giá trị |
 | --- | --- |
 | Trạng thái | ✅ **Dùng được — bản đang dùng** |
+| Ngày phát hành | 01/12/2026 (08:42 UTC) |
+| Ngày thử | **Phần mới chưa thử trên AutoCAD thật** (checklist phần K, K1–K6; test-log TS-1…6). Không có bộ cài thử trước |
+| Ngày giao | — |
+| Phiên bản | **0.9.11** (⚙ ghi 0.9.11) |
+| Nguồn | `main` @ `b27fff1` (PR #16 từ `claude/release` @ `75bba97`, gộp `claude/tu-kiem-tra` @ `947173b`), tag `v0.9.11` trỏ `b27fff1`. CI phát hành run **46608181598** (xanh); CI nhánh run 46606641764 (xanh) |
+| Link tải | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.11/ClaudeCAD-Setup.exe (tải trực tiếp, không cần đăng nhập). Link "bản mới nhất" `releases/latest/download/ClaudeCAD-Setup.exe` giờ tải bản này |
+| Kiểm tra tệp | 141 515 482 byte · SHA-256 `01A0AC591D0512392A18DC9ADF4940453E5C1466D04565A1BDF2A39D86EADFD3` (khớp mã GitHub ghi cho tệp) |
+| Tệp khác (cho IT) | `ClaudeCAD-0.9.11.zip`: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.11/ClaudeCAD-0.9.11.zip · `install.ps1`: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.11/install.ps1 |
+| Hạn tải | Không hết hạn |
+| AutoCAD | 2022–2027 (2027 chưa thử trên máy thật) |
+| Thay bản nào | v0.9.10 |
+
+**Gồm (so với v0.9.10):** 3 skill mẫu (kiến trúc, MEP, hạ tầng) **hỏi thông số trước khi vẽ**; lệnh vẽ và Tự kiểm dùng
+thông số người dùng đã xác nhận trong đoạn chat.
+
+**Cài đặt:** xem mục "Cài bản đang dùng — v0.9.11, từng bước" ở đầu sổ. Nâng từ 0.9.10: cài đè, không phải kích hoạt lại.
+
+---
+
+## v0.9.10 — 30/11/2026 (phát hành chính thức)
+
+| Mục | Giá trị |
+| --- | --- |
+| Trạng thái | 🔁 **Thay thế** bởi v0.9.11 (01/12/2026); vẫn tải được |
 | Ngày phát hành | 30/11/2026 (05:21 UTC) |
 | Ngày thử | **Chưa thử trên AutoCAD thật** |
 | Ngày giao | — |
 | Phiên bản | **0.9.10** (⚙ ghi 0.9.10) |
 | Nguồn | `main` @ `220e1bc` (PR #15 từ `claude/release` @ `61a6c12`, gồm `claude/device-management` @ `cc05160`), tag `v0.9.10` trỏ đúng `220e1bc`. CI phát hành run **46358099249** (xanh); CI nhánh run 46357150744 (xanh) |
-| Link tải | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.10/ClaudeCAD-Setup.exe (tải trực tiếp, không cần đăng nhập). Link "bản mới nhất" `releases/latest/download/ClaudeCAD-Setup.exe` giờ tải bản này |
+| Link tải | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.10/ClaudeCAD-Setup.exe (tải trực tiếp, không cần đăng nhập) |
 | Kiểm tra tệp | 141 516 536 byte · SHA-256 `9D016A773718B887DE717FF449CFA480604003E657ADFCFD8EF131E3CB7FB166` (khớp mã GitHub ghi cho tệp) |
 | Tệp khác (cho IT) | `ClaudeCAD-0.9.10.zip`: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.10/ClaudeCAD-0.9.10.zip · `install.ps1`: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.10/install.ps1 |
 | Hạn tải | Không hết hạn |
@@ -103,7 +128,7 @@ mới lúc tải.
 **Lý do phát hành:** 0.9.9 bị đăng hai lần cùng số nên máy cài bản 29/11 không được báo cập nhật (khách đã báo lỗi).
 **Quy ước từ nay: không đăng lại bộ cài dưới số đã phát hành.**
 
-**Cài đặt:** xem mục "Cài bản đang dùng — v0.9.10, từng bước" ở đầu sổ.
+**Cài đặt:** như mục "Cài bản đang dùng" ở đầu sổ, thay link tải và SHA-256 bằng số ở bảng trên.
 
 ---
 
