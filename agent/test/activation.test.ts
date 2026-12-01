@@ -74,6 +74,8 @@ class FakeSheet {
 }
 
 /** The GitHub releases Atom feed (the part the service reads). */
+const p2 = (n: number) => String(n).padStart(2, '0');
+
 function releasesFeed(versions: string[]): string {
   return '<feed>' + versions.map(v => `<entry><link rel="alternate" type="text/html" href="https://github.com/Tieudao-dot/Agent-to-Autocad/releases/tag/v${v}"/><title>v${v}</title></entry>`).join('') + '</feed>';
 }
@@ -111,7 +113,11 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
       formatDate: (d: Date, _tz: string, fmt: string) =>
         fmt === 'yyyy-MM-dd' ? d.toISOString().slice(0, 10)
           : fmt === 'yyyyMMddHH' ? d.toISOString().slice(0, 13).replace(/[-T]/g, '')
-            : fmt === 'yyyyMMddHHmmss' ? d.toISOString().slice(0, 19).replace(/[-T:]/g, '') : d.toISOString(),
+            : fmt === 'yyyyMMddHHmmss' ? d.toISOString().slice(0, 19).replace(/[-T:]/g, '')
+              : fmt === "yyyy-MM-dd'T'HH:mm'Z'" ? d.toISOString().slice(0, 16) + 'Z'
+                // local clock, like parseDate's new Date(y, m, d, h, mi) (Apps Script: both in the script's time zone)
+                : fmt === 'dd/MM/yyyy HH:mm' ? `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`
+                  : d.toISOString(),
       DigestAlgorithm: { SHA_256: 'sha256' },
       Charset: { UTF_8: 'utf8' },
       computeDigest: (alg: string, value: string, _cs: string) => javaBytes(crypto.createHash(alg).update(value, 'utf8').digest()),
@@ -794,15 +800,16 @@ describe('device management 2 (Apps Script, docs/ke-hoach-quan-ly-thiet-bi-v2.md
     s.sheets.set('Thiết bị', old);
     s.feed.text = releasesFeed(['0.9.8', '0.9.7']);
     (s.sandbox.caiDat as () => void)();
-    assert.deepEqual(old.rows[0].slice(9), ['Cập nhật lên bản', 'Kiểu thông báo', 'Thông báo', 'Thông báo đã gửi lúc', 'Đã gỡ lúc']);
+    assert.deepEqual(old.rows[0].slice(9), ['Cập nhật lên bản', 'Kiểu thông báo', 'Thông báo', 'Thông báo đã gửi lúc', 'Đã gỡ lúc',
+      'Thời hạn', 'Ngày bắt đầu', 'Hết hạn', 'Còn lại (ngày)']);
     assert.equal(old.rows[1][8], 'khách A', 'data kept');
     const seen = old.rows[1][6] as Date;
     assert.equal(typeof seen.getTime, 'function', 'Lần cuối dùng is a real date now');
     assert.equal(seen.getDate(), 2);
-    assert.equal(old.cfRules.length, 2);
+    assert.equal(old.cfRules.length, 4); // idle yellow / red + term orange / red
     (s.sandbox.caiDat as () => void)(); // idempotent
-    assert.equal(old.cfRules.length, 2);
-    assert.equal(old.rows[0].length, 14);
+    assert.equal(old.cfRules.length, 4);
+    assert.equal(old.rows[0].length, 18);
     const vs = s.sheets.get('Phiên bản')!;
     assert.deepEqual(vs.rows.slice(1).map(r => r[0]), ['0.9.8', '0.9.7']);
     const ov = s.sheets.get('Tổng quan')!;
@@ -1014,5 +1021,144 @@ describe('device management 2 (Apps Script, docs/ke-hoach-quan-ly-thiet-bi-v2.md
     assert.match(m.body, /Tổng: 2 máy — Chờ duyệt 0, Active 2, Disabled 0/);
     assert.match(m.body, /Lâu không dùng ≥ 30 ngày \(1\):\n {2}- CC-0000-0000-0001/);
     assert.match(m.body, /Chưa ở bản mới nhất \(1\):\n {2}- CC-0000-0000-0001 — PC \(u\), bản 0\.9\.6/);
+  });
+});
+
+describe('usage term per machine (Apps Script, docs/ke-hoach-thoi-han-thiet-bi.md)', () => {
+  const machine = 'CC-1A2B-3C4D-5E6F';
+  const DAY = 86400000;
+  const col = (s: ReturnType<typeof loadService>, header: string) => (s.sheet()!.rows[0] as string[]).indexOf(header);
+  const text = (d: Date) => `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const setup = (s = loadService(), m = machine) => {
+    (s.sandbox.caiDat as () => void)();
+    s.get({ action: 'request', machine: m, device: 'PC', user: 'u' });
+    s.row(m)![col(s, 'Trạng thái')] = 'Active';
+    return s;
+  };
+  /** The owner picks a value in the sheet: the cell changes, then the simple trigger runs. */
+  const pick = (s: ReturnType<typeof loadService>, header: string, value: unknown, m = machine) => {
+    const sh = s.sheet()!;
+    const row = sh.rows.indexOf(s.row(m)!) + 1;
+    const c = col(s, header) + 1;
+    s.row(m)![c - 1] = value;
+    (s.sandbox.onEdit as (e: unknown) => void)({
+      value, range: { getSheet: () => sh, getRow: () => row, getColumn: () => c, getNumRows: () => 1, getNumColumns: () => 1, getA1Notation: () => 'X' },
+    });
+  };
+  const term = (line: string) => { const p = line.split('|'); assert.equal(p.length, 6); assert.equal(p[0], 'CCT1'); return p; };
+
+  it('choosing "7 ngày" starts now: Ngày bắt đầu / Hết hạn as text, Còn lại as a formula, a signed CCT1 for tm=1', () => {
+    const s = setup();
+    const before = Date.now();
+    pick(s, 'Thời hạn', '7 ngày');
+    const row = s.row(machine)!;
+    const start = String(row[col(s, 'Ngày bắt đầu')]);
+    assert.match(start, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+    const end = new Date(Math.floor(before / 60000) * 60000 + 7 * DAY);
+    assert.equal(row[col(s, 'Hết hạn')], text(new Date((s.sandbox.parseDate as (v: unknown) => Date)(start).getTime() + 7 * DAY)));
+    assert.ok(Math.abs((s.sandbox.parseDate as (v: unknown) => Date)(row[col(s, 'Hết hạn')]).getTime() - end.getTime()) <= 60000);
+    assert.match(String(row[col(s, 'Còn lại (ngày)')]), /^=IF\(\w+\d+="","",IFERROR\(IF\(DATE\(/);
+    assert.ok(s.sheets.get('Nhật ký')!.rows.some(x => x[2] === 'Sửa Thời hạn' && x[3] === '(trống) → 7 ngày'));
+    const r = s.get({ action: 'status', machine, ver: '0.9.11', tm: '1' });
+    assert.match(r.status, /\|active\|/);
+    assert.ok(r.license);
+    assert.ok(verify(r.term, s.publicKey));
+    const p = term(r.term);
+    assert.equal(p[1], machine);
+    assert.equal(p[2], '7');
+    assert.match(p[3], /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/);
+    assert.ok(Math.abs(Date.parse(p[3]) - end.getTime()) <= 60000);
+    assert.match(p[4], /^\d{14}$/);
+    assert.equal(s.get({ action: 'status', machine }).term, undefined, 'older plugins (no tm) get nothing new');
+  });
+
+  it('past the end: status "expired" (no licence, no notice), logged once; choosing the term again renews from now', () => {
+    const s = setup();
+    pick(s, 'Thời hạn', '3 ngày');
+    pick(s, 'Ngày bắt đầu', text(new Date(Date.now() - 4 * DAY))); // the owner types a start 4 days ago
+    const row = s.row(machine)!;
+    assert.equal(row[col(s, 'Trạng thái')], 'Active', 'Trạng thái stays as it is');
+    let r = s.get({ action: 'status', machine, ver: '0.9.11', tm: '1', nt: '1' });
+    assert.match(r.status, /^CCS1\|CC-1A2B-3C4D-5E6F\|expired\|/);
+    assert.ok(verify(r.status, s.publicKey));
+    assert.equal(r.license, undefined);
+    assert.equal(r.notice, undefined);
+    assert.ok(Date.parse(term(r.term)[3]) < Date.now());
+    s.get({ action: 'status', machine, tm: '1' });
+    assert.equal(s.sheets.get('Nhật ký')!.rows.filter(x => x[2] === 'Hết thời hạn sử dụng').length, 1);
+    // a right key does not lift it either
+    const key = (s.sandbox.makeKey as (m: string) => string)(machine);
+    const a = s.get({ action: 'activate', machine, key });
+    assert.equal(a.ok, true);
+    assert.match(a.status, /\|expired\|/);
+    // renew: the same term chosen again counts from now
+    pick(s, 'Thời hạn', '3 ngày');
+    r = s.get({ action: 'status', machine, tm: '1' });
+    assert.match(r.status, /\|active\|/);
+    assert.ok(Date.parse(term(r.term)[3]) > Date.now() + 2 * DAY);
+  });
+
+  it('a start typed as a date or short form is kept and rewritten as text; Vĩnh viễn / empty clears everything', () => {
+    const s = setup();
+    pick(s, 'Thời hạn', '30 ngày');
+    pick(s, 'Ngày bắt đầu', new Date(2026, 10, 20, 9, 30)); // Sheets made it a real date
+    const row = s.row(machine)!;
+    assert.equal(row[col(s, 'Ngày bắt đầu')], '20/11/2026 09:30');
+    assert.equal(row[col(s, 'Hết hạn')], '20/12/2026 09:30');
+    pick(s, 'Ngày bắt đầu', '1/12/2026');
+    assert.equal(row[col(s, 'Ngày bắt đầu')], '01/12/2026 00:00');
+    assert.equal(row[col(s, 'Hết hạn')], '31/12/2026 00:00');
+    for (const v of ['Vĩnh viễn', '']) {
+      pick(s, 'Thời hạn', '7 ngày');
+      pick(s, 'Thời hạn', v);
+      assert.deepEqual([row[col(s, 'Ngày bắt đầu')], row[col(s, 'Hết hạn')], row[col(s, 'Còn lại (ngày)')]], ['', '', '']);
+      const p = term(s.get({ action: 'status', machine, tm: '1' }).term);
+      assert.deepEqual([p[2], p[3]], ['0', '-']);
+    }
+  });
+
+  it('a term pasted without the trigger gets its start at the next status; terms are read leniently', () => {
+    const s = setup();
+    s.row(machine)![col(s, 'Thời hạn')] = '15 ngày'; // pasted: onEdit saw a multi-cell edit elsewhere
+    const p = term(s.get({ action: 'status', machine, tm: '1' }).term);
+    assert.equal(p[2], '15');
+    assert.match(String(s.row(machine)![col(s, 'Ngày bắt đầu')]), /^\d{2}\/\d{2}\/\d{4} /);
+    const days = s.sandbox.termDays as (v: unknown) => number;
+    assert.deepEqual(['3 ngày', ' 30  Ngày ', '15 ngày', 'Vĩnh viễn', '', 'abc', '0 ngày', '9999 ngày', null].map(days),
+      [3, 30, 15, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('a pasted block of terms (several rows) starts each of them; Disabled stays Disabled when expired', () => {
+    const s = setup();
+    setup(s, 'CC-0000-0000-0001');
+    const sh = s.sheet()!;
+    const c = col(s, 'Thời hạn') + 1;
+    s.row(machine)![c - 1] = '7 ngày';
+    s.row('CC-0000-0000-0001')![c - 1] = '30 ngày';
+    const r0 = sh.rows.indexOf(s.row(machine)!) + 1;
+    (s.sandbox.onEdit as (e: unknown) => void)({
+      range: { getSheet: () => sh, getRow: () => r0, getColumn: () => c, getNumRows: () => 2, getNumColumns: () => 1, getA1Notation: () => 'O2:O3' },
+    });
+    assert.ok(String(s.row(machine)![col(s, 'Hết hạn')]).length > 0);
+    assert.ok(String(s.row('CC-0000-0000-0001')![col(s, 'Hết hạn')]).length > 0);
+    pick(s, 'Ngày bắt đầu', text(new Date(Date.now() - 10 * DAY)));
+    s.row(machine)![col(s, 'Trạng thái')] = 'Disabled';
+    assert.match(s.get({ action: 'status', machine }).status, /\|disabled\|/);
+  });
+
+  it('colours, Tổng quan and the weekly email know about terms', () => {
+    const s = setup();
+    setup(s, 'CC-0000-0000-0001');
+    pick(s, 'Thời hạn', '7 ngày');
+    pick(s, 'Ngày bắt đầu', text(new Date(Date.now() - 5 * DAY)));
+    pick(s, 'Thời hạn', '3 ngày', 'CC-0000-0000-0001');
+    pick(s, 'Ngày bắt đầu', text(new Date(Date.now() - 9 * DAY)), 'CC-0000-0000-0001');
+    const rules = s.sheet()!.cfRules.map(r => String((r as { getBooleanCondition(): { getCriteriaValues(): unknown[] } }).getBooleanCondition().getCriteriaValues()[0]));
+    assert.ok(rules.some(f => /="Hết hạn"\)$/.test(f)) && rules.some(f => /ISNUMBER\(\$\w+2\),\$\w+2<=3\)$/.test(f)));
+    assert.ok([...s.sheets.get('Tổng quan')!.formulas.values()].some(f => f.includes('="Hết hạn")+(IFERROR(')));
+    (s.sandbox.guiEmailHangTuan as () => void)();
+    const body = s.mails.at(-1)!.body;
+    assert.match(body, /Sắp hết thời hạn \(≤ 7 ngày\) \(1\):\n {2}- CC-1A2B-3C4D-5E6F — PC \(u\), còn 2 ngày/);
+    assert.match(body, /Đã hết thời hạn \(máy bị khóa tới khi gia hạn\) \(1\):\n {2}- CC-0000-0000-0001/);
   });
 });
