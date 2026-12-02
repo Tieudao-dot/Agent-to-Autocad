@@ -75,10 +75,17 @@ Một số việc lặp lại nhiều lần trong runbook:
 1. AutoCAD đang mở, khung chat dùng được. Trên Sheet, **dòng của cậu**: **Trạng thái** → `Disabled`. Ghi lại giờ đổi: `__:__`.
 2. **Mở lại AutoCAD.** Đúng khi: trong khoảng 5 giây khung chat hiện thẻ **🔒 "Máy này đã bị chủ plugin tạm khóa…"**, gửi tin
    và chạy macro đều bị chặn. Trang **Nhật ký** của Sheet có dòng **"Sửa Trạng thái" Active → Disabled**.
-3. **Xác nhận lỗi cũ "Disabled vẫn dùng được":** nếu sau bước 2 khung chat **vẫn dùng được**, đừng làm tiếp. Gửi tớ:
-   mã máy, giờ đổi, ảnh ⚙ ▸ Hướng dẫn bắt đầu (dòng Kích hoạt), ảnh dòng của cậu trên Sheet và dòng Nhật ký tương ứng.
-   Nếu khóa đúng thì ghi "lỗi cũ không tái hiện". Trước bản 0.9.9 máy chỉ hỏi lại mỗi ~6 giờ, nên đang mở AutoCAD thì
-   chưa khóa ngay; đó là nguyên nhân hay gặp nhất.
+3. **Xác nhận lỗi cũ "Disabled vẫn dùng được":** nếu sau bước 2 khung chat **vẫn dùng được**, đừng làm tiếp. Thu bằng chứng:
+   - Ảnh ⚙ ▸ **Hướng dẫn bắt đầu** → dòng **Kích hoạt** (từ bản 0.9.13 dòng này ghi thêm "kiểm tra gần nhất …: thành công /
+     thất bại (lý do)").
+   - File log: gõ lệnh `CLAUDECHATLOG` → mở file log mới nhất bằng Notepad → `Ctrl + F` tìm `device status` và
+     `status check` → chụp các dòng đó (không có key trong log).
+   - Ảnh dòng của cậu trên Sheet (https://drive.google.com/drive/search?q=ClaudeCAD) và dòng "Sửa Trạng thái" trong trang
+     **Nhật ký**. Kiểm luôn: mã máy này có **2 dòng** trên trang Thiết bị không (`Ctrl + F` tìm mã máy). Có 2 dòng thì đó là
+     nguyên nhân (máy chủ cũ chỉ đọc dòng đầu; đã sửa ở máy chủ 0.9.13).
+   - Gửi tớ kèm mã máy và giờ đổi. Nếu khóa đúng thì ghi "lỗi cũ không tái hiện".
+   Các nguyên nhân đã biết (thiết kế, xem [`activation/README.md`](../activation/README.md#khi-nào-máy-đã-đổi-disabled-vẫn-dùng-được-rà-ngày-02122026)):
+   chưa tới lần kiểm tra (bản ≤ 0.9.8 cách ~6 giờ), máy không hỏi được máy chủ (tối đa 7 ngày), bộ cài thử build trước 11/11.
 
 **B2. K-10: máy Disabled không xin lại được**
 1. Đóng AutoCAD → đổi tên `license.txt` thành `license.bak` → mở lại AutoCAD → thẻ **🔒 Kích hoạt** hiện ra.

@@ -1162,3 +1162,26 @@ describe('usage term per machine (Apps Script, docs/ke-hoach-thoi-han-thiet-bi.m
     assert.match(body, /Đã hết thời hạn \(máy bị khóa tới khi gia hạn\) \(1\):\n {2}- CC-0000-0000-0001/);
   });
 });
+
+describe('a machine with several rows (Apps Script)', () => {
+  it('a Disabled on any of its rows locks it, the duplicate is logged once', () => {
+    const s = loadService();
+    const machine = 'CC-1A2B-3C4D-5E6F';
+    (s.sandbox.caiDat as () => void)();
+    s.get({ action: 'request', machine, device: 'PC', user: 'u' });
+    const sh = s.sheet()!;
+    const st = (sh.rows[0] as string[]).indexOf('Trạng thái');
+    s.row(machine)![st] = 'Active';
+    const copy = [...s.row(machine)!];
+    copy[st] = 'Disabled';
+    sh.rows.push(copy); // the owner copied the row and disabled the copy
+    assert.match(s.get({ action: 'status', machine }).status, /\|disabled\|/);
+    assert.equal(s.get({ action: 'status', machine }).license, undefined);
+    const key = (s.sandbox.makeKey as (m: string) => string)(machine);
+    assert.equal(s.get({ action: 'activate', machine, key }).ok, false);
+    assert.equal(s.get({ action: 'request', machine, device: 'PC', user: 'u' }).ok, false);
+    assert.equal(s.sheets.get('Nhật ký')!.rows.filter(x => x[2] === 'Mã máy có nhiều dòng').length, 1);
+    copy[st] = 'Active';
+    assert.match(s.get({ action: 'status', machine }).status, /\|active\|/);
+  });
+});

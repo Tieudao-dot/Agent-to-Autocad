@@ -513,6 +513,29 @@ function findRow(sh, machine) {
   return 0;
 }
 
+/** Every row of the machine (the owner may have copied a row by hand). */
+function findRows(sh, machine) {
+  var n = sh.getLastRow(), out = [];
+  if (n < 2) return out;
+  var vals = sh.getRange(2, cols(sh).machine, n - 1, 1).getValues();
+  for (var i = 0; i < vals.length; i++)
+    if (String(vals[i][0]).replace(/\s+/g, '').toUpperCase() === machine) out.push(i + 2);
+  return out;
+}
+
+/**
+ * The machine's status over all its rows: a "Disabled" on ANY of them wins (before 0.9.13 only the first row counted,
+ * so disabling a copied row lower down left the machine usable). Two rows are logged once to "Nhật ký".
+ */
+function machineStatus(sh, machine) {
+  var rows = findRows(sh, machine);
+  if (rows.length > 1) noteOnce(machine, 'dup', rows.join(','), function () {
+    logEvent(machine, 'Mã máy có nhiều dòng', 'dòng ' + rows.join(', ') + ' — dòng nào Disabled thì máy bị khóa; nên xóa bớt dòng thừa');
+  });
+  for (var i = 0; i < rows.length; i++) if (rowStatus(sh, rows[i]) === 'disabled') return 'disabled';
+  return rowStatus(sh, rows[0] || 0);
+}
+
 /** 'active' / 'disabled' / 'pending' from the Trạng thái cell (typos and unknown machines count as pending). */
 function rowStatus(sh, row) {
   if (!row) return 'pending';
@@ -560,7 +583,7 @@ function handleRequest(p) {
   var user = clip(p.user, 64) || '(không rõ)';
   var from = clip(p.from, 40) || '';
   var sh = getSheet();
-  var known = rowStatus(sh, findRow(sh, machine));
+  var known = machineStatus(sh, machine);
   if (known === 'disabled') {
     console.log('request refused (disabled): ' + machine);
     return { ok: false, error: LOCKED_MSG };
@@ -647,7 +670,7 @@ function handleActivate(p) {
   var machine = normMachine(p.machine);
   if (!machine) return { ok: false, error: 'Mã máy không hợp lệ.' };
   var sh = getSheet();
-  if (rowStatus(sh, findRow(sh, machine)) === 'disabled') {
+  if (machineStatus(sh, machine) === 'disabled') {
     console.log('activation refused (disabled): ' + machine);
     return { ok: false, error: LOCKED_MSG };
   }
@@ -685,7 +708,7 @@ function handleStatus(p) {
   if (!machine) return { ok: false, error: 'Mã máy không hợp lệ.' };
   var sh = getSheet();
   var row = findRow(sh, machine);
-  var status = rowStatus(sh, row);
+  var status = machineStatus(sh, machine);
   var term = termOf(sh, row);
   if (status === 'active' && term.expired) {
     status = 'expired'; // the owner's "Thời hạn" ran out: locked like Disabled, Trạng thái stays as it is
