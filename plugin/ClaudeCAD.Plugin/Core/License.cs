@@ -173,6 +173,47 @@ namespace ClaudeCAD.Plugin.Core
             return r;
         }
 
+        /// <summary>
+        /// v0.9.13: a no-network pass (status "offline") dated before the newest status the service itself sent this
+        /// machine is an old code pasted again — e.g. after the owner set the machine Disabled — and is not trusted.
+        /// newestServerDate: yyyy-MM-dd of that newest status ("" = never had one). The owner can always issue a new pass.
+        /// </summary>
+        public static bool IsStaleOffline(StatusCheck st, string newestServerDate) =>
+            st != null && st.Ok && st.Status == "offline" && !string.IsNullOrEmpty(newestServerDate)
+            && string.CompareOrdinal(st.Date ?? "", newestServerDate) < 0;
+
+        /// <summary>One line of status-check.txt: "o-time|ok|text" (the outcome of a status check; never a key or a secret).</summary>
+        public static string FormatCheckRecord(DateTime utc, bool ok, string text)
+        {
+            var t = (text ?? "").Replace('|', '/').Replace('\r', ' ').Replace('\n', ' ').Trim();
+            if (t.Length > 160) t = t.Substring(0, 160);
+            return utc.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture) + "|" + (ok ? "ok" : "fail") + "|" + t;
+        }
+
+        public static (DateTime? utc, bool ok, string text) ParseCheckRecord(string line)
+        {
+            var p = (line ?? "").Trim().Split(new[] { '|' }, 3);
+            if (p.Length < 2 || !DateTime.TryParse(p[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t))
+                return (null, false, "");
+            return (t.ToUniversalTime(), p[1] == "ok", p.Length > 2 ? p[2] : "");
+        }
+
+        /// <summary>
+        /// " · kiểm tra gần nhất 14:05 02/12: thành công (active)" / "…: thất bại (lý do); thành công gần nhất …" for ⚙ —
+        /// the evidence when a Disabled machine still works (the check never reached the owner's list).
+        /// </summary>
+        public static string DescribeChecks(string lastAttemptLine, string lastOkLine, TimeZoneInfo zone = null)
+        {
+            zone = zone ?? TimeZoneInfo.Local;
+            string When(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, zone).ToString("HH:mm dd/MM", CultureInfo.InvariantCulture);
+            var last = ParseCheckRecord(lastAttemptLine);
+            if (last.utc == null) return " · chưa kiểm tra với chủ plugin lần nào trên máy này";
+            if (last.ok) return $" · kiểm tra gần nhất {When(last.utc.Value)}: thành công ({last.text})";
+            var good = ParseCheckRecord(lastOkLine);
+            return $" · kiểm tra gần nhất {When(last.utc.Value)}: thất bại ({last.text})"
+                + (good.utc != null ? $"; thành công gần nhất {When(good.utc.Value)}" : "; chưa thành công lần nào");
+        }
+
         internal static bool VerifyRsa(byte[] data, byte[] sig, string modulusB64, string exponentB64)
         {
             try

@@ -82,6 +82,13 @@ namespace ClaudeCAD.Plugin.Sidecar
                 var seen = LatestSeenUtc();
                 _statusDay = now.Date;
                 _status = LicenseLogic.VerifyStatus(text, MachineCode, now, seen);
+                if (LicenseLogic.IsStaleOffline(_status, NewestServerStatusDate()))
+                {
+                    // an old no-network pass put back into status.txt after the service sent a newer status
+                    _status.Fresh = false;
+                    _status.Reason = "mã miễn kiểm tra cũ hơn trạng thái chủ plugin đã gửi";
+                    Logger.Warn($"stale offline pass ({_status.Date}) refused");
+                }
                 if (_status.ClockBack) Logger.Warn($"clock set back: now {now:o}, already seen {seen:o}");
                 else RememberSeen(now, reset: false);
                 return _status;
@@ -120,6 +127,64 @@ namespace ClaudeCAD.Plugin.Sidecar
             try { using (var k = Registry.CurrentUser.CreateSubKey(SeenRegKey)) k?.SetValue("LastSeenUtc", text); } catch (Exception ex) { Logger.Warn("clock mark unsaved: " + ex.Message); }
         }
 
+        // ---- v0.9.13: the newest status the service itself sent (an old offline pass cannot come back after Disabled)
+
+        private static string StatusHighFile => Path.Combine(Root, "status-high.txt");
+
+        /// <summary>yyyy-MM-dd of the newest status signed by the service for this machine (file and registry), or "".</summary>
+        private static string NewestServerStatusDate()
+        {
+            string best = "";
+            void Take(string s)
+            {
+                s = (s ?? "").Trim();
+                if (System.Text.RegularExpressions.Regex.IsMatch(s, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$") && string.CompareOrdinal(s, best) > 0) best = s;
+            }
+            try { if (File.Exists(StatusHighFile)) Take(File.ReadAllText(StatusHighFile)); } catch { }
+            try { using (var k = Registry.CurrentUser.OpenSubKey(SeenRegKey)) Take(k?.GetValue("StatusHigh") as string); } catch { }
+            return best;
+        }
+
+        private static void RememberServerStatus(string date)
+        {
+            if (string.CompareOrdinal(date ?? "", NewestServerStatusDate()) <= 0) return;
+            try { Directory.CreateDirectory(Root); File.WriteAllText(StatusHighFile, date); } catch (Exception ex) { Logger.Warn("status mark unsaved: " + ex.Message); }
+            try { using (var k = Registry.CurrentUser.CreateSubKey(SeenRegKey)) k?.SetValue("StatusHigh", date); } catch (Exception ex) { Logger.Warn("status mark unsaved: " + ex.Message); }
+        }
+
+        // ---- v0.9.13: what the last status checks gave (shown in ⚙, kept in status-check.txt; never a key)
+
+        private static string CheckFile => Path.Combine(Root, "status-check.txt");
+
+        private static (string last, string lastOk) CheckRecords()
+        {
+            try
+            {
+                var lines = File.Exists(CheckFile) ? File.ReadAllLines(CheckFile, Encoding.UTF8) : new string[0];
+                return (lines.Length > 0 ? lines[0] : "", lines.Length > 1 ? lines[1] : "");
+            }
+            catch { return ("", ""); }
+        }
+
+        private static void RecordCheck(bool ok, string text)
+        {
+            try
+            {
+                var line = LicenseLogic.FormatCheckRecord(DateTime.UtcNow, ok, text);
+                var lastOk = ok ? line : CheckRecords().lastOk;
+                Directory.CreateDirectory(Root);
+                File.WriteAllText(CheckFile, line + "\n" + lastOk + "\n", new UTF8Encoding(false));
+            }
+            catch (Exception ex) { Logger.Warn("status-check.txt unsaved: " + ex.Message); }
+            if (ok) Logger.Info("status check ok: " + text); else Logger.Warn("status check failed: " + text);
+        }
+
+        /// <summary>" · kiểm tra gần nhất …: thành công / thất bại (lý do)" for ⚙ and the error report.</summary>
+        public static string LastCheckText
+        {
+            get { var (last, ok) = CheckRecords(); return ServiceUrl == null ? "" : LicenseLogic.DescribeChecks(last, ok); }
+        }
+
         /// <summary>
         /// The owner's Active/Disabled decision, as far as this machine can know it. A build without an
         /// activation service has no device list: the licence alone decides, like before.
@@ -147,6 +212,7 @@ namespace ClaudeCAD.Plugin.Sidecar
                 if (st.Ok && st.Status == "disabled") return "Máy này đã bị chủ plugin tạm khóa. " + Contact + ".";
                 if ((st.Ok && st.Status == "expired") || TermExpired) return TermLogic.ExpiredText(Contact);
                 if (st.Ok && st.Status == "pending") return "Máy này đang chờ chủ plugin duyệt lại. " + Contact + " nếu chờ lâu.";
+                if (st.Ok && st.Status == "offline" && !st.Fresh) return "Mã miễn kiểm tra trên máy này cũ hơn trạng thái chủ plugin đã gửi. Kết nối mạng rồi bấm \"Kiểm tra lại\", hoặc xin chủ plugin mã mới.";
                 if (st.Ok && st.ClockBack) return "Đồng hồ máy đang chậm hơn lần dùng trước. Chỉnh lại ngày giờ Windows cho đúng, kết nối mạng rồi bấm \"Kiểm tra lại\".";
                 if (st.Ok && !st.Fresh) return $"Plugin đã quá {LicenseLogic.StatusMaxAgeDays} ngày không kiểm tra được với chủ plugin ({st.Reason}). Kết nối mạng rồi bấm \"Kiểm tra lại\".";
                 return $"Chưa xác nhận được máy này với chủ plugin ({st.Reason}). Kết nối mạng rồi bấm \"Kiểm tra lại\".";
@@ -157,15 +223,15 @@ namespace ClaudeCAD.Plugin.Sidecar
         {
             get
             {
-                if (!IsActivated) return $"chưa kích hoạt — {Check.Reason} (mã máy {MachineCode})";
-                if (!DeviceAllowed) return $"bị tạm khóa (mã máy {MachineCode}) — {BlockedMessage}";
+                if (!IsActivated) return $"chưa kích hoạt — {Check.Reason} (mã máy {MachineCode}){LastCheckText}";
+                if (!DeviceAllowed) return $"bị tạm khóa (mã máy {MachineCode}) — {BlockedMessage}{LastCheckText}";
                 var st = DeviceStatus;
                 var device = ServiceUrl == null ? "" : st.Status == "offline" ? " · miễn kiểm tra từ xa" : $" · được phép dùng (kiểm tra {st.Date})";
                 var term = Term;
                 var limit = term != null && term.Limited
                     ? $" · thời hạn {term.Days} ngày, còn {TermLogic.DaysLeft(term, DateTime.UtcNow)} ngày (hết hạn {TermLogic.LocalText(term.ExpiresUtc.Value)})"
                     : "";
-                return $"đã kích hoạt (mã máy {MachineCode}, từ {Check.Issued}){device}{limit}";
+                return $"đã kích hoạt (mã máy {MachineCode}, từ {Check.Issued}){device}{limit}{LastCheckText}";
             }
         }
 
@@ -525,9 +591,19 @@ namespace ClaudeCAD.Plugin.Sidecar
                     var body = await c.GetStringAsync(url).ConfigureAwait(false);
                     var r = LicenseLogic.ParseResponse(body);
                     if (!r.ok || string.IsNullOrEmpty(r.status))
+                    {
+                        RecordCheck(false, "máy chủ báo lỗi: " + (r.error ?? "không trả lời đúng"));
                         return (false, "Không kiểm tra được trạng thái máy: " + (r.error ?? "máy chủ không trả lời đúng."));
+                    }
                     var st = LicenseLogic.VerifyStatus(r.status, MachineCode, DateTime.UtcNow);
-                    if (!st.Ok) return (false, "Trả lời của máy chủ không hợp lệ: " + st.Reason + ".");
+                    if (!st.Ok)
+                    {
+                        // e.g. a test build made before the key change of 11/11: kept on its last status for 7 days at most
+                        RecordCheck(false, "trả lời không hợp lệ: " + st.Reason);
+                        return (false, "Trả lời của máy chủ không hợp lệ: " + st.Reason + ".");
+                    }
+                    RememberServerStatus(st.Date);
+                    RecordCheck(true, st.Status);
                     // a fresh answer dated by the service: this clock is right again (a clock that was wrong-ahead recovers)
                     if (st.Fresh) RememberSeen(DateTime.UtcNow, reset: true);
                     SaveStatus(r.status, st);
@@ -557,7 +633,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             }
             catch (Exception ex)
             {
-                Logger.Warn("status check failed: " + ex.Message);
+                RecordCheck(false, "không kết nối được: " + ex.GetBaseException().Message);
                 return (false, "Không kết nối được máy chủ kích hoạt (kiểm tra mạng rồi thử lại).");
             }
         }
@@ -581,6 +657,8 @@ namespace ClaudeCAD.Plugin.Sidecar
                 {
                     var st = LicenseLogic.VerifyStatus(statusLine, MachineCode, DateTime.UtcNow);
                     if (!st.Ok) return (false, "Dòng CCS1 (mã miễn kiểm tra) không dùng được: " + st.Reason + ".");
+                    if (LicenseLogic.IsStaleOffline(st, NewestServerStatusDate()))
+                        return (false, $"Mã miễn kiểm tra này ({st.Date}) cũ hơn trạng thái chủ plugin đã gửi cho máy này — xin chủ plugin mã mới.");
                     SaveStatus(statusLine, st);
                     if (license == null)
                         return IsActivated && DeviceAllowed
@@ -609,7 +687,7 @@ namespace ClaudeCAD.Plugin.Sidecar
                         {
                             // the service marks the machine Active with the key: keep its signed answer
                             var st = LicenseLogic.VerifyStatus(r.status, MachineCode, DateTime.UtcNow);
-                            if (st.Ok) SaveStatus(r.status, st);
+                            if (st.Ok) { SaveStatus(r.status, st); RememberServerStatus(st.Date); }
                         }
                     }
                 }

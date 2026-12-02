@@ -280,3 +280,12 @@ Cần làm trên Google (chủ plugin, một lần): dán `Code.gs`, thêm quy�
 - Test: agent 234, core 345; build net48 + net8.
 
 Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành 0.9.12 khi đồng ý. Thử thật: K-25 … K-29.
+
+### Rà dứt lỗi "đổi Disabled vẫn dùng được" ✅ code xong (nhánh `claude/device-management`, dự kiến 0.9.13)
+
+- **Yêu cầu (02/12, luồng chính):** xử lý dứt lỗi mở từ 18/11, không chờ chạy thử.
+- **Đã loại trừ:** mọi đường gửi tin / macro / gửi lại / khởi động trợ lý đều chặn đúng khi không được phép; mọi bản phát hành ≥ 0.9.5 có link máy chủ nhúng trong DLL.
+- **Thiết kế (ghi `activation/README.md`):** chưa tới lần kiểm tra (≤ 0.9.8: ~6 giờ, 0.9.9–0.9.12: 1 giờ); không hỏi được máy chủ ≤ 7 ngày (gồm bộ cài thử build trước lần đổi khóa 11/11); mã miễn kiểm tra khi mất mạng.
+- **Sửa:** máy chủ — dòng trùng mã máy: Disabled ở dòng nào cũng khóa; plugin — hỏi lại khi đang dùng (quá 15 phút), từ chối mã miễn kiểm tra cũ, ⚙ ghi lần kiểm tra gần nhất + lý do (`status-check.txt`, log).
+- Test: lõi 347, agent 235 (thêm test dòng trùng); build net48 + net8. Thử thật: Phần B runbook + K-30, K-31.
+- **Kênh thử (02/12, thread phát hành, mục 3.2 của `docs/ke-hoach-kenh-thu.md`):** máy chủ lấy "Bản mới nhất" từ `latest.json` của bản phát hành chính thức (feed GitHub có cả Pre-release); trang Phiên bản ghi "bản thử"; dưới bản tối thiểu không tự nhắc lên bản thử. Cần dán `Code.gs` (gộp chung lần dán với bản sửa dòng trùng) **trước** bản thử đầu tiên.
