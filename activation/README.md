@@ -81,12 +81,12 @@ Kế hoạch đã duyệt: [`docs/ke-hoach-quan-ly-thiet-bi-v2.md`](../docs/ke-h
 - Trước khi hiện nút **Tải về**, plugin hỏi GitHub xem bộ cài của bản đó có thật không. Bản chưa từng phát hành (ví dụ gõ tay `0.9.4` vào trang Phiên bản) → thẻ **không có nút** và ghi "Bộ cài bản X chưa có trên trang phát hành… Liên hệ chủ plugin". Máy không hỏi được (mất mạng) thì vẫn hiện nút.
 - Lệnh `CLAUDECHATUPDATE` luôn đọc lại `latest.json` lúc tải (không dùng bản đã nhớ từ lần kiểm tra trong ngày), nên tệp phát hành được thay giữa chừng cũng không báo sai checksum.
 - Lệnh `CLAUDECHATUPDATE` vẫn dùng được với mọi kiểu (người dùng tự gõ), chỉ là không được gợi ý.
-- **Phiên bản tối thiểu** (ô **B3** trang **Tổng quan**, trống = tắt): máy chạy bản thấp hơn luôn thấy thẻ cam **"Máy này cần cập nhật lên bản X"**, kể cả khi để `Không báo` (khi đó thẻ không có nút). Chỉ nhắc, không khóa.
+- **Phiên bản tối thiểu** (ô **B3** trang **Tổng quan**, trống = tắt): máy chạy bản thấp hơn luôn thấy thẻ cam **"Máy này cần cập nhật lên bản X"**, kể cả khi để `Không báo` (khi đó thẻ không có nút). Chỉ nhắc, không khóa. X là bản cậu chọn cho máy (nếu đủ cao), không thì bản mới nhất chính thức — **không bao giờ tự nhắc lên bản thử**.
 
 **Trang mới** (tự tạo):
 
-- **Phiên bản**: danh sách bản đã phát hành cho ô thả xuống, máy chủ tự đọc từ trang phát hành GitHub (tối đa 6 giờ/lần). Cậu gõ thêm bản vào cột A cũng được, máy chủ gộp lại.
-- **Tổng quan**: phiên bản tối thiểu (B3, cậu điền), bản mới nhất (B4, máy chủ điền), số máy theo trạng thái, theo phiên bản, máy Active chưa ở bản mới nhất, máy lâu không dùng. Toàn công thức Google Sheets, tự cập nhật.
+- **Phiên bản**: danh sách bản đã phát hành cho ô thả xuống, máy chủ tự đọc từ trang phát hành GitHub (tối đa 6 giờ/lần). Cậu gõ thêm bản vào cột A cũng được, máy chủ gộp lại. **Kênh thử** (máy chủ 0.9.13, [`docs/ke-hoach-kenh-thu.md`](../docs/ke-hoach-kenh-thu.md)): bản đăng dạng *Pre-release* vẫn có trong danh sách, cột B ghi **"bản thử (chưa phát hành rộng)"**; chọn nó ở **Cập nhật lên bản** cho máy thử. Ghi chú cậu tự gõ ở cột B được giữ theo đúng bản.
+- **Tổng quan**: phiên bản tối thiểu (B3, cậu điền), bản mới nhất (B4, máy chủ điền từ `latest.json` của bản phát hành chính thức — **không bao giờ là bản thử**; không đọc được thì giữ giá trị cũ), số máy theo trạng thái, theo phiên bản, máy Active chưa ở bản mới nhất, máy lâu không dùng. Toàn công thức Google Sheets, tự cập nhật.
 - **Nhật ký**: giờ · mã máy · sự kiện · chi tiết. Ghi khi cậu sửa tay Trạng thái / Cập nhật lên bản / Kiểu thông báo / Thông báo (cũ → mới), và khi máy xin key, kích hoạt bằng key, được báo phiên bản, nhận thông báo, gỡ cài đặt. Giữ 5.000 dòng mới nhất.
 
 **Email tóm tắt thứ Hai 8:00** (giờ Việt Nam): tổng số máy theo trạng thái, máy mới trong tuần, máy lâu không dùng, máy dưới bản tối thiểu / chưa ở bản mới nhất, máy đã gỡ. Bật một lần bằng hàm **`batEmailHangTuan`** (chạy lại không tạo trùng), tắt bằng **`tatEmailHangTuan`**.

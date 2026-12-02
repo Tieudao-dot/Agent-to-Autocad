@@ -83,6 +83,10 @@ var IDLE_WARN_DAYS = 7;
 var IDLE_ALERT_DAYS = 30;
 var VERSIONS_RECHECK_SECONDS = 21600; // the release list is read from GitHub at most every 6 hours
 var RELEASES_FEED = 'https://github.com/Tieudao-dot/Agent-to-Autocad/releases.atom';
+// "Bản mới nhất" = the release marked latest (what plugins update to), never a test release (Pre-release) that the
+// feed also lists (docs/ke-hoach-kenh-thu.md): read from the same latest.json the plugins read
+var LATEST_MANIFEST = 'https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json';
+var PRE_RELEASE_NOTE = 'bản thử (chưa phát hành rộng)';
 var VERSION_RE = /^v?(\d{1,4}\.\d{1,4}\.\d{1,4})$/;
 var LOCKED_MSG = 'Máy này đã bị chủ plugin tạm khóa.';
 // Anti-spam: the web app URL is inside every installer. Without a limit, ~100 made-up requests would use up the
@@ -349,13 +353,17 @@ function caiDatColors(sh, c) {
 function caiDatVersions(ss) {
   var vs = ss.getSheetByName(VERSIONS_SHEET) || ss.insertSheet(VERSIONS_SHEET);
   vs.getRange(1, 1, 1, 2).setValues([['Phiên bản', 'Ghi chú']]).setFontWeight('bold');
-  vs.getRange(1, 2).setValue('Máy chủ tự điền từ trang phát hành GitHub (tối đa 6 giờ/lần). Có thể gõ thêm bản vào cột A.');
+  vs.getRange(1, 2).setValue('Máy chủ tự điền từ trang phát hành GitHub (tối đa 6 giờ/lần); bản cao hơn bản mới nhất ghi "' +
+    PRE_RELEASE_NOTE + '" — chọn được ở "Cập nhật lên bản" cho máy thử. Có thể gõ thêm bản vào cột A.');
   vs.setFrozenRows(1);
   vs.getRange(2, 1, 199, 1).setNumberFormat('@');
   return vs;
 }
 
-/** Reads the release list (GitHub releases feed, public: no token) into "Phiên bản"; the newest goes to Tổng quan. */
+/**
+ * Reads the release list (GitHub releases feed, public: no token) into "Phiên bản" — test releases included, marked
+ * "bản thử" — and the release marked latest (latest.json) into Tổng quan B4. latest.json unreachable: B4 is kept.
+ */
 function refreshVersions(force) {
   var cache = CacheService.getScriptCache();
   if (!force && cache.get('versions-checked')) return;
@@ -370,16 +378,34 @@ function refreshVersions(force) {
   } catch (err) {
     console.log('versions: ' + err);
   }
+  var latest = '';
+  try {
+    var mr = UrlFetchApp.fetch(LATEST_MANIFEST, { muteHttpExceptions: true });
+    if (mr.getResponseCode() === 200) latest = normVersion(JSON.parse(mr.getContentText()).version);
+    else console.log('latest.json: HTTP ' + mr.getResponseCode());
+  } catch (err) {
+    console.log('latest.json: ' + err);
+  }
   var ss = SpreadsheetApp.getActive();
   var vs = ss.getSheetByName(VERSIONS_SHEET) || caiDatVersions(ss);
-  var have = vs.getLastRow() > 1 ? vs.getRange(2, 1, vs.getLastRow() - 1, 1).getValues() : [];
-  var all = {};
-  found.forEach(function (v) { all[v] = 1; });
-  have.forEach(function (r) { var v = normVersion(r[0]); if (v) all[v] = 1; }); // versions typed by the owner stay
-  var list = Object.keys(all).sort(function (a, b) { return cmpVersion(b, a); });
-  if (list.length) vs.getRange(2, 1, list.length, 1).setValues(list.map(function (v) { return [v]; }));
   var ov = ss.getSheetByName(OVERVIEW_SHEET);
-  if (ov && list.length) ov.getRange(4, 2).setValue(list[0]);
+  if (!latest && ov) latest = normVersion(ov.getRange(4, 2).getValue()); // unreachable now: the last one known
+  var have = vs.getLastRow() > 1 ? vs.getRange(2, 1, vs.getLastRow() - 1, 2).getValues() : [];
+  var all = {}, notes = {};
+  found.forEach(function (v) { all[v] = 1; });
+  have.forEach(function (r) { // versions and notes typed by the owner stay
+    var v = normVersion(r[0]);
+    if (v) { all[v] = 1; notes[v] = String(r[1] == null ? '' : r[1]); }
+  });
+  var list = Object.keys(all).sort(function (a, b) { return cmpVersion(b, a); });
+  var rows = list.map(function (v) {
+    var note = notes[v] || '', test = !!latest && cmpVersion(v, latest) > 0;
+    if (test && (!note || note === PRE_RELEASE_NOTE)) note = PRE_RELEASE_NOTE;
+    else if (!test && note === PRE_RELEASE_NOTE) note = ''; // released widely since
+    return [v, note];
+  });
+  if (rows.length) vs.getRange(2, 1, rows.length, 2).setValues(rows);
+  if (ov && latest) ov.getRange(4, 2).setValue(latest);
   cache.remove('vinfo');
 }
 
