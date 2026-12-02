@@ -159,6 +159,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 02/12 | Viết tổng quan tính năng plugin ở bản 0.9.12: [`tong-quan-plugin-0.9.12.md`](tong-quan-plugin-0.9.12.md) (thay bản 0.9.8) |
 | 02/12 | Máy chủ Google đã chạy bản có thời hạn sử dụng (thread bảo mật kiểm: chữ ký CCT1 khớp; `claude/device-management` 02/12). Còn chờ cậu thử K-25 … K-29 trên một máy |
 | 01/12 | **Phát hành v0.9.12** (PR #17, `main` @1c0a93b, run 46678382891; lõi 345, trợ lý 234): thời hạn sử dụng cho từng máy. Cậu chọn phát hành luôn (thread phát hành khuyên thử trước vì là phần khóa máy). SHA-256 3B4DF1EE…74671EBD. **Chờ cậu:** dán máy chủ Google mới; thử K-25 … K-29 trên một máy trước khi đặt thời hạn cho khách |
 | 01/12 | **Phát hành v0.9.11** (PR #16, `main` @b27fff1, run 46608181598): skill mẫu hỏi thông số + `set_chat_standard`. SHA-256 01A0AC59…86EADFD3. Không qua bộ cài thử, chưa thử AutoCAD thật. Máy đang đặt "Cập nhật lên bản" = 0.9.10 trong Sheet vẫn được nhắc 0.9.10 |
