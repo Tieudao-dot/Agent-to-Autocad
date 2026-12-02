@@ -159,6 +159,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 02/12 | **Bản thử v0.9.13** đăng qua kênh thử (PR #19, `main` @56de15a, run 46859666654; lõi 347, trợ lý 255): giảm token P1 + sửa Disabled. Pre-release, latest vẫn 0.9.12. SHA-256 449FE062…8C913C33. **Chờ cậu:** chọn 0.9.13 cho máy thử, thử L1–L5 + K-30 … K-32; đạt thì đồng ý promote |
 | 02/12 | Cậu đã dán `Code.gs` mới (kênh thử + sửa Disabled) và đồng ý ra **bản thử 0.9.13** (giảm token P1 + sửa Disabled). Thread bảo mật kiểm máy chủ thật, thread phát hành gộp + đăng Pre-release; mở cho mọi máy vẫn hỏi cậu |
 | 02/12 | **Kênh thử đã vào `main`** (PR #18, @528f356, CI xanh run 46850816115, không phát hành; lõi 347, trợ lý 251): merge `main` có số mới = Release *Pre-release* (bản thử), máy được chọn trong Sheet mới nhận; `promote: "X.Y.Z"` mở cho mọi máy. Hướng dẫn: `docs/ke-hoach-kenh-thu.md`. **Chờ cậu:** dán `Code.gs` mới (mục 10) rồi đồng ý ra bản thử 0.9.13 (giảm token P1 + sửa Disabled) |
 | 02/12 | Lỗi "Disabled vẫn dùng được": thread bảo mật rà xong (`claude/device-management` c1468f4, kèm kênh thử phía máy chủ 4052261; lõi 347, trợ lý 238; CI xanh). Nguyên nhân 18/11 nhiều khả năng là chu kỳ kiểm tra 6 giờ của bản ≤ 0.9.8. Lỗi thật đã sửa: mã máy 2 dòng thì Disabled ở dòng dưới bị bỏ qua; đang dùng mà lần kiểm tra trước > 15 phút thì hỏi lại; thêm chẩn đoán (⚙, status-check.txt, log). Đi cùng bản thử 0.9.13. **Chờ cậu:** dán Code.gs mới một lần trước bản thử đầu tiên |
