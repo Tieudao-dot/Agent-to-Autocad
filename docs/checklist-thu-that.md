@@ -144,6 +144,61 @@ Cần bản cài có nhánh `claude/tu-kiem-tra`. Hỏng thì ghi lại, không 
 | I12 | ○ | Đổi tỷ lệ trên thanh ngữ cảnh sang 1:50, nhờ "ghi chữ GHI CHÚ ở giữa phòng" (không nói chiều cao) | Chữ cao 125 (2.5 mm × 50) | ☐ | ☐ | TK-12 |
 | I13 | ○ | **+ Add skill** một file `.md` có "Bảng layer chuẩn" nhưng tên layer không nằm trong dấu \` \` | Thẻ báo "plugin không đọc được bảng chuẩn" + dòng sai; danh sách Skill ghi ⚠ dưới skill đó; skill vẫn dùng được | ☐ | ☐ | TK-13 |
 
+## J. Lệnh vẽ / sửa 2D mới (~6 phút)
+
+Cần bản cài có các tool 2D mới (nhánh `claude/tu-kiem-tra`, kế hoạch [`docs/ke-hoach-nang-cap-tool-2d.md`](ke-hoach-nang-cap-tool-2d.md)).
+Hỏng thì ghi lại, không chặn phát hành. Phần gọi AutoCAD của các lệnh này chưa chạy được trên CI, nên các bước dưới đây
+là lần chạy thật đầu tiên.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| J1 | ★ | Vẽ phòng 4x3m, nhờ "kéo giãn cạnh phải thêm 1000" | Cạnh phải dời 1000, các cạnh nối theo; tường không hở góc | ☐ | ☐ | 2D-1 |
+| J2 | ★ | Nhờ "cắt đoạn giữa cạnh dưới từ x=1000 đến x=1900" | Cạnh dưới mất đúng đoạn 900 | ☐ | ☐ | 2D-2 |
+| J3 | ○ | Nhờ "nối dài đường X thêm 500" / "rút ngắn còn 2000" | Chiều dài đúng (đo `LIST`) | ☐ | ☐ | 2D-3 |
+| J4 | ○ | Vẽ hình chữ nhật nghiêng, nhờ "căn hình này cho cạnh dài nằm ngang tại gốc tọa độ" | Hình xoay và dời đúng | ☐ | ☐ | 2D-4 |
+| J5 | ○ | Nhờ "chép thuộc tính của chữ A sang các chữ còn lại" | Layer, style, chiều cao giống chữ A | ☐ | ☐ | 2D-5 |
+| J6 | ★ | Hatch đặc một phòng rồi "đưa hatch ra sau chữ tên phòng" | Chữ hiện trên hatch | ☐ | ☐ | 2D-6 |
+| J7 | ★ | Vẽ 2 line trùng nhau và 2 line chồng một phần trên cùng layer, nhờ "dọn nét trùng layer đó" (Đồng ý khi được hỏi) | Còn 1 line ở chỗ trùng, 1 line dài gộp ở chỗ chồng | ☐ | ☐ | 2D-7 |
+| J8 | ★ | Nhờ "hatch ANSI31 phòng này" và chỉ bấm / nói một điểm bên trong phòng (không chọn biên) | Hatch đúng vùng kín, có chừa đảo (cột) bên trong | ☐ | ☐ | 2D-8 |
+| J9 | ○ | Nhờ "đếm số block CUA-* " và "tìm các chữ có WC" | Số đếm đúng | ☐ | ☐ | 2D-9 |
+| J10 | ★ | Chat 3 lượt vẽ liền nhau, rồi "hoàn tác 2 lượt vừa rồi" | Mất đúng phần vẽ của 2 lượt cuối, lượt đầu còn | ☐ | ☐ | 2D-10 |
+| J11 | ○ | Như J10 nhưng sửa tay 1 đối tượng trước khi nhờ hoàn tác 2 lượt | Claude báo không hoàn tác nhiều lượt được, không mất phần sửa tay | ☐ | ☐ | 2D-11 |
+| J12 | ★ | Skill kiến trúc: "vẽ tường 220 cho căn 2 phòng 4x6m và 3x6m cạnh nhau" | Tường đôi nét liền, góc và chỗ giao chữ T giữa 2 phòng sạch (không có nét thừa ở giữa tường); là polyline kín trên `A-WALL` | ☐ | ☐ | 2D-12 |
+| J13 | ★ | "vẽ lưới trục 3 bước 4000 theo X, 2 bước 6000 theo Y" (tỷ lệ 1:100) | Trục 1–4 và A–C, vòng Ø800, chữ 350 giữa vòng, trục vượt 1500; layer `A-AXIS` / `A-AXIS-TAG` | ☐ | ☐ | 2D-13 |
+| J14 | ○ | Sau J12, nhờ "mở cửa đi 900 ở tường giữa" | Lỗ cửa cắt đúng cả hai nét tường | ☐ | ☐ | 2D-14 |
+| J15 | ★ | Sau J12, nhờ "ghi diện tích từng phòng" rồi tự kéo giãn một phòng (STRETCH) và gõ `REGEN` | Chữ "S = … m²" đổi theo diện tích mới | ☐ | ☐ | 2D-15 |
+| J16 | ○ | Nhờ "đánh số các phòng P.101, P.102… từ trái sang" | Số đúng thứ tự, nằm giữa phòng | ☐ | ☐ | 2D-16 |
+| J17 | ○ | Vẽ cung, nhờ "ghi kích thước độ dài cung" và "đánh dấu tâm" | Dim cung có ký hiệu cung; dấu tâm có đường tâm | ☐ | ☐ | 2D-17 |
+| J18 | ○ | Nhờ "chia đường này thành 6 phần bằng block cột" | 5 block cách đều, xoay theo đường | ☐ | ☐ | 2D-18 |
+| J19 | ○ | Vẽ hình chữ nhật và hình tròn bên trong, nhờ "tạo vùng, trừ lỗ tròn, cho biết diện tích" | Còn 1 region, diện tích đúng | ☐ | ☐ | 2D-19 |
+| J20 | ★ | Lưu file `toa-do.xlsx` (cột Tên, X, Y theo VN-2000), nhờ "vẽ polyline qua các điểm trong D:\…\toa-do.xlsx, đổi trục, trừ gốc điểm đầu, ×1000, ghi tên" | Polyline đúng hình, tên điểm cạnh từng điểm | ☐ | ☐ | 2D-20 |
+| J21 | ○ | Nhờ "chèn ảnh D:\…\anh.png rộng 5000 tại gốc" và "ghép bản vẽ D:\…\mau.dwg tại 10000,0" | Ảnh hiện đúng tỷ lệ; bản vẽ ghép thành block | ☐ | ☐ | 2D-21 |
+| J22 | ○ | Nhờ "vẽ 2 đoạn thẳng 0,0→2000,0 và 1500,0→4000,0 trên layer A-WALL" | Thẻ Tự kiểm báo "nét chồng nhau" rồi Claude gộp (overkill), cuối cùng ✓ | ☐ | ☐ | 2D-22 |
+| J23 | ○ | Nhờ "vẽ đoạn thẳng từ 0,0,3000 đến 1000,0,3000" | Thẻ Tự kiểm báo "cao độ Z khác 0" | ☐ | ☐ | 2D-23 |
+
+## K. Skill hỏi thông số trước, tự kiểm theo thông số đã chọn (~5 phút)
+
+Cần bộ cài có skill mẫu hỏi thông số và tool `set_chat_standard`: nhánh `claude/tu-kiem-tra` từ 01/12, dự kiến phát
+hành ở 0.9.11. Lỗi ở phần này thì ghi lại, không chặn phát hành. Thiết kế:
+[`docs/ke-hoach-tu-kiem.md`](ke-hoach-tu-kiem.md) mục 11.
+
+Chuẩn bị:
+
+- Mở bản vẽ trống.
+- Trong khung chat, danh sách Skill chỉ để `ve-kien-truc`.
+- Ô Tỷ lệ chọn **1:100**.
+
+Cách đo chiều cao chữ: chọn chữ, gõ `LIST`, xem dòng `Height`.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| K1 | ★ | Bấm **Đoạn chat mới**, gõ "vẽ phòng 4x3m có 1 cửa đi" | Claude đọc bản vẽ rồi gửi **danh sách thông số đánh số** kèm giá trị mẫu (tường 220 / 110, cửa 900, chữ tên phòng 3.5 mm…). Danh sách **không** có dòng tỷ lệ, vì ô Tỷ lệ đã chọn. Lượt kết thúc, **chưa vẽ gì**, không có thẻ Tự kiểm | ☐ | ☐ | TS-1 |
+| K2 | ★ | Trả lời "6: tên phòng 5 mm; 7: chữ kích thước 3 mm, còn lại ok" | Danh sách bước có dòng **Lưu thông số đã xác nhận · chữ Tên phòng 5 mm; chữ kích thước 3 mm** **trước** các bước vẽ. Phòng được vẽ, chữ tên phòng cao **500** (`LIST`). Chọn 1 dim, mở Properties: Text height **3**, Dim scale overall **100**. Thẻ **Tự kiểm … ✓**, **không** có "chiều cao chữ" hay "dim style" | ☐ | ☐ | TS-2 |
+| K3 | ★ | Gõ tiếp "vẽ thêm phòng 3x3m bên phải, ghi tên phòng NGỦ 2" | **Không** hỏi lại thông số. Chữ NGỦ 2 cao **500**. Thẻ Tự kiểm ✓ | ☐ | ☐ | TS-3 |
+| K4 | ○ | Đóng AutoCAD (lưu bản vẽ), mở lại bản vẽ đó, vẫn đoạn chat cũ. Gõ "ghi chữ KHO giữa phòng mới" | Chữ KHO cao **500**. Thẻ Tự kiểm ✓, nghĩa là thông số đã chọn vẫn còn sau khi mở lại | ☐ | ☐ | TS-4 |
+| K5 | ○ | Bấm **Đoạn chat mới**, gõ "vẽ phòng 3x3m". Khi Claude hỏi, trả lời "2: tường 200/100; layer tường dùng TUONG màu 1" | Có layer `TUONG` màu đỏ (gõ `LAYER` để xem). Tường nằm trên `TUONG`. Thẻ Tự kiểm **không** báo "layer ngoài chuẩn". Gõ tiếp "vẽ thêm 1 bức tường dài 2m": không bị từ chối layer | ☐ | ☐ | TS-5 |
+| K6 | ○ | Bấm **Đoạn chat mới**, gõ "vẽ phòng 3x3m, vẽ theo mẫu" | **Không** hỏi thông số, vẽ luôn bằng giá trị mẫu. Chữ tên phòng (nếu có) cao **350**. Thông số của đoạn chat K5 **không** bị dùng lại | ☐ | ☐ | TS-6 |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

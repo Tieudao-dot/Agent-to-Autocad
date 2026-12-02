@@ -54,6 +54,8 @@ namespace ClaudeCAD.Plugin.Core
         public string Notes = "";
         /// <summary>Skills used in this chat ("−" removes one, "+" adds one from the library). null = not chosen yet.</summary>
         public List<string> Skills;
+        /// <summary>Values the user confirmed in this chat over the skill's tables (set_chat_standard); null = none.</summary>
+        public StandardOverrides Confirmed;
         public List<ChatEntry> Entries = new List<ChatEntry>();
 
         public static string KeyFor(string drawingPath)
@@ -91,6 +93,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["read_only"] = ReadOnly,
                 ["notes"] = Notes ?? "",
                 ["skills"] = Skills?.Cast<object>().ToList(),
+                ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
                 ["entries"] = Entries.Select(e => (object)new Dictionary<string, object>
                 {
                     ["role"] = e.Role,
@@ -125,6 +128,7 @@ namespace ClaudeCAD.Plugin.Core
                 Notes = S(d, "notes") ?? "",
             };
             if (d.TryGetValue("skills", out var sk) && sk is List<object> skl) t.Skills = SkillSelection.Clean(skl.OfType<string>());
+            if (d.TryGetValue("confirmed_standard", out var cs) && cs is Dictionary<string, object> csd) t.Confirmed = StandardOverrides.FromDict(csd);
             if (d.TryGetValue("entries", out var ev) && ev is List<object> list)
             {
                 foreach (var o in list.OfType<Dictionary<string, object>>())

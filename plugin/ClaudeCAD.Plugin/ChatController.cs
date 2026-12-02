@@ -64,6 +64,8 @@ namespace ClaudeCAD.Plugin
         // drawing interaction
         private PickedSelection _selection;                 // feature 1
         private bool _undoAvailable;                        // feature 5
+        /// <summary>Chat turns at the top of the undo stack, one U each, with no manual change in between (undo_last_turn turns).</summary>
+        private int _undoableTurns;
         private bool _editing;                              // feature 20
         private ComposedMessage _afterUndo;
         private bool _foreignChangeDuringTurn;              // user ran commands while Claude worked
@@ -77,6 +79,8 @@ namespace ClaudeCAD.Plugin
         private SelfCheckSummary _selfCheck;
         /// <summary>Standard of the chat's skills for the running turn, and the layers the user chose for it.</summary>
         private DrawingStandard _turnStandard;
+        /// <summary>The same without the values the user confirmed in the chat (set_chat_standard).</summary>
+        private DrawingStandard _turnSkillStandard;
         private List<string> _turnLayers = new List<string>();
         private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ChatEntry, List<MacroCall>> _turnMacros =
             new System.Runtime.CompilerServices.ConditionalWeakTable<ChatEntry, List<MacroCall>>();
@@ -232,13 +236,23 @@ namespace ClaudeCAD.Plugin
                 foreach (Document d in AcApp.DocumentManager) WatchDoc(d);
                 LoadTranscriptFor(AcApp.DocumentManager.MdiActiveDocument);
                 _ipc.Start();
-                UpdateService.CheckInBackground(msg => { Ui.AddNote(msg); Ui.ShowToast(msg, ChatControl.ToastKind.Info, 10); }); // phase 3: daily update check
+                // v0.9.9: what the chat shows about versions follows the owner's "Kiểu thông báo" for this machine
+                Activation.NoticeReceived -= OnNoticeReceived;
+                Activation.NoticeReceived += OnNoticeReceived;
+                UpdateService.CheckInBackground(OnUpdateFound); // phase 3: daily update check
+                Ui.Enqueue(RefreshNotices); // the kept notice / newest release: the card is back at every AutoCAD start
+                // v0.9.12: the owner's "Thời hạn" — warnings ahead, a lock right on time (also without network)
+                Activation.TermReceived -= OnTermReceived;
+                Activation.TermReceived += OnTermReceived;
+                ScheduleTermLock();
+                Ui.Enqueue(RefreshTermWarning);
             }
             // no Node / Claude Code process on a machine without a licence (or one the owner locked): it would run for nothing
             if (!Activation.IsActivated) ShowActivationCard();
             else if (Activation.DeviceAllowed) _sidecar.EnsureStarted();
             else ShowLockedCard();
-            // the owner's Active/Disabled decision: checked now and every ~6 hours — also on a machine still waiting
+            _uiAllowed = Activation.IsAllowed;
+            // the owner's Active/Disabled decision: checked now and every hour — also on a machine still waiting
             // for approval, so a machine the owner set Active unlocks by itself at the next AutoCAD start
             StartDeviceWatch();
         }
@@ -299,6 +313,7 @@ namespace ClaudeCAD.Plugin
                 else _changes.Erased(h, erased);
                 return;
             }
+            _undoableTurns = 0;
             if (!_undoAvailable) return;
             _undoAvailable = false;
             Ui.SetUndoAvailable(false);
@@ -825,6 +840,7 @@ namespace ClaudeCAD.Plugin
             _transcriptDoc = doc;
             _transcript = _store.Load(KeyFor(doc), SafeDocName(doc));
             _undoAvailable = false;
+            _undoableTurns = 0;
             _selection = null;
             Ui.SetSelectionChip(null, false);
             Ui.LoadTranscript(_transcript, false);
@@ -1088,7 +1104,8 @@ namespace ClaudeCAD.Plugin
             _changes.Clear();
             _selfCheck = null;
             _turnLayers = userEntry?.Layers?.ToList() ?? new List<string>();
-            _turnStandard = LoadStandard(ChatSkills());
+            _turnSkillStandard = LoadStandard(ChatSkills());
+            _turnStandard = StandardOverrides.Apply(_turnSkillStandard, _transcript?.Confirmed);
             // a slow (Wblock) version copy is prepared now, before any tool call can time out waiting for it
             if (_settings.Versions && doc != null)
             {
@@ -1190,6 +1207,7 @@ namespace ClaudeCAD.Plugin
                 _transcript.Entries.Clear();
                 _transcript.SessionId = null;
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
+                _transcript.Confirmed = null; // values confirmed in the old chat are asked again
                 SaveTranscript();
                 Ui.LoadTranscript(_transcript, false);
             }
@@ -1235,7 +1253,9 @@ namespace ClaudeCAD.Plugin
             // same Dispatcher queue as the streamed text/tool rows → runs after them
             Ui.Enqueue(() => MainThread.RunInAppContext(() =>
             {
-                bool wrote = Undo.IsOpen && !_foreignChangeDuringTurn;
+                bool hadGroup = Undo.IsOpen;
+                bool wrote = hadGroup && !_foreignChangeDuringTurn;
+                if (hadGroup) _undoableTurns = wrote ? _undoableTurns + 1 : 0;
                 Undo.End();
                 var macroCalls = _recorder.Take();
                 var changes = BuildChangeSummary(turnDb);
@@ -1378,6 +1398,8 @@ namespace ClaudeCAD.Plugin
             if (name.StartsWith("CLAUDECAD_", StringComparison.OrdinalIgnoreCase)) return;
             if (name.Equals("U", StringComparison.OrdinalIgnoreCase))
             {
+                // every U (the button, undo_last_turn, the user's own) removes the top undo group
+                if (_undoableTurns > 0) _undoableTurns--;
                 var p = System.Threading.Interlocked.Exchange(ref _afterUndo, null);
                 if (p != null) { Send(p, true); return; }
             }
@@ -1387,6 +1409,7 @@ namespace ClaudeCAD.Plugin
                 _foreignChangeDuringTurn = true;
                 return;
             }
+            if (!name.Equals("U", StringComparison.OrdinalIgnoreCase)) _undoableTurns = 0; // a manual command is on top of the stack now
             if (_undoAvailable)
             {
                 // any other command (or the user's own U) makes "Hoàn tác lượt này" unsafe
@@ -2167,6 +2190,12 @@ namespace ClaudeCAD.Plugin
             }
             else
             {
+                if (_uiAllowed != false)
+                {
+                    // the term ran out between two checks: lock now (the timer / hourly check would do the same)
+                    _uiAllowed = false;
+                    _sidecar.Stop();
+                }
                 ShowLockedCard();
                 Ui.SetToolStatus(Activation.BlockedMessage);
             }
@@ -2214,6 +2243,7 @@ namespace ClaudeCAD.Plugin
                 Ui.Enqueue(() =>
                 {
                     StartDeviceWatch();
+                    _uiAllowed = Activation.IsAllowed;
                     if (Activation.IsAllowed)
                     {
                         _sidecar.EnsureStarted(); // not started while the machine had no licence
@@ -2237,14 +2267,96 @@ namespace ClaudeCAD.Plugin
         private void ShowLockedCard() => Ui.AddLockedCard(Activation.BlockedMessage);
 
         /// <summary>
-        /// Checks the owner's decision now and then every ~6 hours (plus at every AutoCAD start), for activated
-        /// machines (lock / unlock) and for machines waiting for approval (Active in the sheet → licence, no key).
+        /// Checks the owner's decision now and then every hour (plus at every AutoCAD start; ~6 hours before v0.9.9),
+        /// for activated machines (lock / unlock, the owner's notice) and for machines waiting for approval (Active in
+        /// the sheet → licence, no key).
         /// </summary>
         private void StartDeviceWatch()
         {
             if (Activation.ServiceUrl == null || _deviceTimer != null) return;
             _deviceTimer = new System.Threading.Timer(_ => CheckDeviceStatus(manual: false), null,
-                TimeSpan.FromSeconds(2), TimeSpan.FromHours(6));
+                TimeSpan.FromSeconds(2), DeviceCheckInterval);
+        }
+
+        internal static readonly TimeSpan DeviceCheckInterval = TimeSpan.FromHours(1);
+
+        // ================================================================= v0.9.9: owner notices (device management 2)
+
+        private string _updateCardKey = "";  // the update card of this AutoCAD session: the same one is not shown again
+        private bool _legacyNotePending;     // the daily check just found a newer release (old-style note)
+        private string _legacyNotes = "";
+
+        private void OnUpdateFound(UpdateManifest m)
+        {
+            _legacyNotes = m.Notes ?? "";
+            _legacyNotePending = true;
+            Ui.Enqueue(RefreshNotices);
+        }
+
+        private void OnNoticeReceived(NoticeCheck n) => Ui.Enqueue(RefreshNotices);
+
+        /// <summary>
+        /// One update card (or the old note) and the owner's new message, from the kept notice and the newest release
+        /// (NoticeLogic.Decide). Runs on the UI thread after every status check and daily update check.
+        /// </summary>
+        private void RefreshNotices()
+        {
+            if (_disposed) return;
+            try
+            {
+                var notice = Activation.IsAllowed ? Activation.Notice : null; // a locked machine: only the 🔒 card matters
+                var p = NoticeLogic.Decide(UpdateService.CurrentVersion, notice, UpdateService.KnownLatest);
+                if (p.Kind == UpdatePromptKind.LegacyNote)
+                {
+                    if (_legacyNotePending)
+                    {
+                        _legacyNotePending = false;
+                        var msg = p.Title + (string.IsNullOrEmpty(_legacyNotes) ? "" : "\n" + _legacyNotes);
+                        Ui.AddNote(msg);
+                        Ui.ShowToast(msg, ChatControl.ToastKind.Info, 10);
+                    }
+                }
+                else
+                {
+                    _legacyNotePending = false;
+                    if (p.Kind == UpdatePromptKind.None && p.Version.Length > 0) Logger.Info("update " + p.Version + " not shown (owner: Không báo)");
+                    if (p.Key != _updateCardKey)
+                    {
+                        _updateCardKey = p.Key;
+                        if (p.Kind == UpdatePromptKind.None) Ui.RemoveUpdateCard();
+                        else if (!p.Download) ShowUpdateCard(p);
+                        else
+                        {
+                            // "Tải về" only for an installer that exists: a version never released (typed in the sheet)
+                            // would open a GitHub 404 page. Offline / unknown → the button stays.
+                            var key = p.Key;
+                            UpdateService.InstallerExistsAsync(NoticeLogic.DownloadUrl(p.Version)).ContinueWith(t =>
+                            {
+                                bool? exists = t.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? t.Result : null;
+                                Ui.Enqueue(() =>
+                                {
+                                    if (_disposed || _updateCardKey != key) return; // a newer decision replaced this card
+                                    if (exists == false) Logger.Warn("no installer on the release page for " + p.Version);
+                                    ShowUpdateCard(NoticeLogic.ApplyInstallerCheck(p, exists));
+                                });
+                            });
+                        }
+                    }
+                }
+                if (notice != null && notice.MessageId != null && !Activation.MessageShown(notice.MessageId))
+                {
+                    Activation.MarkMessageShown(notice.MessageId);
+                    Ui.AddOwnerMessageCard(notice.MessageText);
+                    Ui.ShowToast("Tin nhắn từ chủ plugin", ChatControl.ToastKind.Info, 8);
+                }
+            }
+            catch (Exception ex) { Logger.Warn("notices not shown: " + ex.Message); }
+        }
+
+        private void ShowUpdateCard(UpdatePrompt p)
+        {
+            Ui.AddUpdateCard(p.Title, p.Detail, p.Download ? NoticeLogic.DownloadUrl(p.Version) : null, p.BelowMin);
+            Ui.ShowToast(p.Title, p.BelowMin ? ChatControl.ToastKind.Warning : ChatControl.ToastKind.Info, 8);
         }
 
         /// <summary>
@@ -2255,7 +2367,9 @@ namespace ClaudeCAD.Plugin
         {
             if (Activation.ServiceUrl == null) return;
             if (System.Threading.Interlocked.Exchange(ref _deviceChecking, 1) == 1) return;
-            bool before = Activation.IsAllowed;
+            // what the palette shows now (not a fresh look at the clock: a term may have run out since the last check,
+            // and the palette must then lock even when this check cannot reach the service)
+            bool before = _uiAllowed ?? Activation.IsAllowed;
             Activation.CheckStatusAsync().ContinueWith(t =>
             {
                 System.Threading.Interlocked.Exchange(ref _deviceChecking, 0);
@@ -2263,11 +2377,14 @@ namespace ClaudeCAD.Plugin
                     ? (false, "Không kiểm tra được trạng thái: " + t.Exception?.GetBaseException().Message)
                     : t.Result;
                 bool after = Activation.IsAllowed;
+                _uiAllowed = after;
+                Ui.Enqueue(RefreshTermWarning);
                 if (after == before)
                 {
                     if (manual) ShowGateStatus(msg, !ok);
                     return;
                 }
+                bool expired = Activation.TermExpired || Activation.DeviceStatus.Status == "expired";
                 Ui.Enqueue(() =>
                 {
                     if (after)
@@ -2283,10 +2400,59 @@ namespace ClaudeCAD.Plugin
                         _sidecar.Stop(); // no assistant for a machine the owner locked
                         ShowLockedCard();
                         Ui.SetToolStatus(Activation.BlockedMessage);
-                        Ui.ShowToast("ClaudeCAD đã bị chủ plugin tạm khóa", ChatControl.ToastKind.Warning, 8);
+                        Ui.ShowToast(expired ? "ClaudeCAD đã hết thời hạn sử dụng" : "ClaudeCAD đã bị chủ plugin tạm khóa", ChatControl.ToastKind.Warning, 8);
                     }
                 });
             });
+        }
+
+        // ================================================================= v0.9.12: usage term per machine
+
+        private bool? _uiAllowed;                     // the palette is unlocked (true) / shows a 🔒 card (false)
+        private System.Threading.Timer _termTimer;    // fires right after the term ends
+
+        private void OnTermReceived(TermCheck t)
+        {
+            ScheduleTermLock();
+            Ui.Enqueue(RefreshTermWarning);
+        }
+
+        /// <summary>
+        /// A one-shot timer at the end of the term: the palette locks on time even if AutoCAD stays open and the
+        /// network is down (the check then finds the kept term expired). Ends further than 40 days away are left to
+        /// the hourly check, which reschedules this.
+        /// </summary>
+        private void ScheduleTermLock()
+        {
+            try
+            {
+                _termTimer?.Dispose();
+                _termTimer = null;
+                var t = Activation.Term;
+                if (_disposed || t == null || !t.Limited) return;
+                var due = t.ExpiresUtc.Value - DateTime.UtcNow + TimeSpan.FromSeconds(2);
+                if (due <= TimeSpan.Zero || due > TimeSpan.FromDays(40)) return;
+                _termTimer = new System.Threading.Timer(_ => CheckDeviceStatus(manual: false), null, due, System.Threading.Timeout.InfiniteTimeSpan);
+            }
+            catch (Exception ex) { Logger.Warn("term timer: " + ex.Message); }
+        }
+
+        /// <summary>"Còn N ngày…": one ⏳ card per step (15 / 7 / 3 / 1 days left, below the term's length), on the UI thread.</summary>
+        private void RefreshTermWarning()
+        {
+            if (_disposed || !Activation.IsAllowed) return; // an expired / locked machine shows the 🔒 card instead
+            try
+            {
+                var t = Activation.Term;
+                var now = DateTime.UtcNow;
+                var step = TermLogic.DueStep(t, now, Activation.TermShown);
+                if (step == null) return;
+                Activation.MarkTermShown(TermLogic.ShownKeys(t, step.Value));
+                var text = TermLogic.WarningText(t, now, Activation.Contact);
+                Ui.AddTermCard(text, urgent: step.Value <= 3);
+                Ui.ShowToast(text, step.Value <= 3 ? ChatControl.ToastKind.Warning : ChatControl.ToastKind.Info, 10);
+            }
+            catch (Exception ex) { Logger.Warn("term warning not shown: " + ex.Message); }
         }
 
         /// <summary>The answer of a manual check, on whichever 🔒 card is live.</summary>
@@ -2433,10 +2599,40 @@ namespace ClaudeCAD.Plugin
 
         public void RecordSelfCheck(SelfCheckSummary summary) => _selfCheck = summary;
 
+        public int UndoableTurns => _undoableTurns;
+
         /// <summary>A macro replays what the user saved: no standard is enforced on it.</summary>
         public DrawingStandard Standard => _macroRunning ? null : _turnStandard;
 
-        public double? PrintScale => DrawingStandard.ScaleDenominator(_settings.Scale);
+        /// <summary>The palette's Tỷ lệ box; when it is empty, the scale the user confirmed in the chat.</summary>
+        public double? PrintScale => DrawingStandard.ScaleDenominator(_settings.Scale) ?? DrawingStandard.ScaleDenominator(_transcript?.Confirmed?.Scale);
+
+        public bool PaletteScaleSet => DrawingStandard.ScaleDenominator(_settings.Scale) != null;
+
+        public DrawingStandard SkillStandard => _macroRunning ? null : _turnSkillStandard;
+
+        public StandardOverrides ChatOverrides => _transcript?.Confirmed;
+
+        public void SetChatOverrides(StandardOverrides overrides)
+        {
+            var t = _transcript ?? throw ToolException.Invalid("set_chat_standard: no chat is open for this drawing.");
+            t.Confirmed = overrides == null || overrides.IsEmpty ? null : overrides;
+            _turnStandard = StandardOverrides.Apply(_turnSkillStandard, t.Confirmed);
+            SaveTranscript();
+        }
+
+        /// <summary>A message of this chat names the layer, the Layer button picked it, or the project notes name it.</summary>
+        public bool UserNamedLayerInChat(string layer)
+        {
+            if (string.IsNullOrEmpty(layer)) return false;
+            if (UserAllowsLayer(layer)) return true;
+            var t = _transcript;
+            if (t != null)
+                foreach (var e in t.Entries.Where(x => x.Role == "user"))
+                    if (e.Layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase)) || DrawingStandard.TextNamesLayer(e.Text, layer)) return true;
+            try { return DrawingStandard.TextNamesLayer(NotesFor(_transcriptDoc), layer); }
+            catch (Exception ex) { Logger.Warn("notes not read: " + ex.Message); return false; }
+        }
 
         public bool UserAllowsLayer(string layer) =>
             !string.IsNullOrEmpty(layer) &&
@@ -2921,6 +3117,7 @@ namespace ClaudeCAD.Plugin
                 foreach (var e in _edits.Values) { try { e.watcher.Dispose(); } catch { } }
                 _edits.Clear();
                 Activation.SkillsPushed -= OnSkillsPushed;
+                Activation.NoticeReceived -= OnNoticeReceived;
                 lock (_skillDebounceLock)
                 {
                     _disposed = true;
@@ -2929,6 +3126,8 @@ namespace ClaudeCAD.Plugin
                 }
                 _autoRetryTimer?.Dispose();
                 _deviceTimer?.Dispose();
+                _termTimer?.Dispose();
+                Activation.TermReceived -= OnTermReceived;
             }
             catch { }
             _sidecar.Dispose();

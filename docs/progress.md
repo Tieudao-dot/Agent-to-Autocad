@@ -255,3 +255,28 @@ Cần test trên AutoCAD thật: S-6, S-7.
 - **Cách làm:** bước "Release notes" của `.github/workflows/build.yml` gọi `bundle/release-highlights.mjs`: lấy khối markdown đầu tiên của mục C trong `docs/ghi-chu-phat-hanh-nhap.md` nối vào cuối `release-notes.md`. Chỉ lấy khi tiêu đề file ghi đúng phiên bản đang phát hành (ghi chú cũ không lọt vào bản mới). Thiếu file / mục C / khối rỗng thì giữ mô tả như cũ; script luôn thoát 0 nên không làm hỏng phát hành. Mô tả sinh ra được in trong log CI.
 - Test: `agent/test/release-highlights.test.ts` (6 bài), agent 198.
 - **Nhánh phát hành đổi tên (25/11):** từ `claude/release-0.9.5` sang `claude/release`, tách từ `main` @ `0f728f9`. Nhánh cũ giữ nguyên. Tên cũ trong các mục lịch sử (sổ bộ cài, nhật ký) để nguyên vì đúng với thời điểm đó.
+
+### Quản lý thiết bị bản 2 ✅ code xong (đã gộp vào `claude/release` 30/11 cho bản 0.9.9 phát hành lại)
+
+- **Yêu cầu (29/11, chuyển từ thread QnA, chủ dự án duyệt nguyên 9 đề xuất):** kế hoạch [`ke-hoach-quan-ly-thiet-bi-v2.md`](ke-hoach-quan-ly-thiet-bi-v2.md).
+- **Máy chủ (`Code.gs.template`):** tìm cột theo tiêu đề (mất cột / trang → dừng + email, không tạo trang trống); 5 cột mới; trang Phiên bản (tự đọc trang phát hành GitHub), Tổng quan (phiên bản tối thiểu B3, công thức đếm), Nhật ký (`onEdit` + sự kiện máy chủ, 5.000 dòng); tô vàng / đỏ máy ≥ 7 / ≥ 30 ngày không dùng; email thứ Hai 8:00 (`batEmailHangTuan`); `?action=uninstall`; dòng **CCN1** có chữ ký cho máy Active gửi `nt=1` (`mode`, `pin`, `update`, `message`). Thêm quyền `script.scriptapp`.
+- **Plugin:** `Core/Notice.cs` (kiểm CCN1, link tải tự ghép từ số phiên bản, `Decide` chọn một thẻ theo Kiểu thông báo cho cả bản chọn lẫn latest.json), `notice.txt`, thẻ cập nhật (Tải về / Để sau, cam khi dưới bản tối thiểu) + thẻ tin nhắn ✉ một lần; kiểm tra trạng thái **mỗi giờ**.
+- **Bộ cài:** gỡ cài đặt báo `?action=uninstall` (chờ tối đa ~8 giây, lỗi mạng bỏ qua).
+- Test: agent 208, core 287; build net48 + net8 (net10 chờ CI).
+
+Cần làm trên Google (chủ plugin, một lần): dán `Code.gs`, thêm quyền `script.scriptapp`, chạy `kiemTra` + `batEmailHangTuan`, Phiên bản mới. Cần test trên AutoCAD thật: K-17 … K-23.
+
+### 0.9.10 — số mới thay cho 0.9.9 đăng hai lần (30/11/2026)
+
+- **Lỗi khách báo:** có thông báo bản mới nhưng không có nút Tải về / không tải được. Nguyên nhân: 0.9.9 đăng hai lần cùng số (29/11 không có quản lý thiết bị bản 2, 30/11 có); máy cài bản đầu tự báo 0.9.9 nên không bao giờ được cập nhật. Máy 0.9.8 mở AutoCAD từ trước lúc ghi đè có thể báo sai checksum khi `CLAUDECHATUPDATE`.
+- **Sửa:** phát hành số mới 0.9.10, kèm `10e8cd6` của thread bảo mật (nút Tải về chỉ hiện khi bộ cài có thật; `CLAUDECHATUPDATE` đọc `latest.json` mới lúc tải). Plugin (`UpdateLogic.IsNewer`) và máy chủ (`cmpVersion`) đều so số theo từng phần nên 0.9.10 > 0.9.9.
+- **Quy ước từ nay:** không đăng lại bộ cài dưới số phiên bản đã phát hành; thay đổi nào vào bộ cài cũng nâng số.
+
+### Thời hạn sử dụng cho từng máy ✅ code xong (nhánh `claude/device-management`, chưa gộp `main`, dự kiến 0.9.12)
+
+- **Yêu cầu (01/12, chuyển từ thread QnA, chủ dự án duyệt bản đầy đủ):** kế hoạch [`ke-hoach-thoi-han-thiet-bi.md`](ke-hoach-thoi-han-thiet-bi.md).
+- **Máy chủ:** cột Thời hạn (3 / 7 / 15 / 30 ngày / Vĩnh viễn), Ngày bắt đầu (chữ, sửa tay được), Hết hạn, Còn lại (công thức, tô cam / đỏ); `onEdit` tính ngày, chọn lại = gia hạn; quá hạn → `expired` (Trạng thái giữ nguyên); `tm=1` → dòng **CCT1** có chữ ký; Tổng quan, Nhật ký, email tuần.
+- **Plugin:** `Core/Term.cs`, `term.txt`; khóa đúng giờ kể cả mất mạng / đang mở AutoCAD; thẻ ⏳ khi còn 15 / 7 / 3 / 1 ngày, mỗi mốc một lần; ⚙ còn N ngày.
+- Test: agent 234, core 345; build net48 + net8.
+
+Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành 0.9.12 khi đồng ý. Thử thật: K-25 … K-29.

@@ -117,6 +117,15 @@ namespace ClaudeCAD.Plugin.Drawing
             var id = Acad.Add(ctx, dim, p);
             dim.DimensionStyle = DimStyleFor(ctx, p);
             if (p.Has("text_height")) dim.Dimtxt = p.Positive("text_height");
+            var tol = p.ObjOpt("tolerance");
+            if (tol != null)
+            {
+                // ± tolerance shown after the measurement (DIMTOL); equal values read as ±
+                dim.Dimtol = true;
+                dim.Dimtp = tol.Num("upper");
+                dim.Dimtm = tol.Num("lower", dim.Dimtp);
+                dim.Dimtdec = tol.Int("decimals", dim.Dimdec, 0, 8);
+            }
             dim.RecomputeDimensionBlock(true);
             return id;
         }

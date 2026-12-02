@@ -3063,6 +3063,104 @@ namespace ClaudeCAD.Plugin.UI
             _lockedStatus = null;
         });
 
+        // ---------------------------------------------------------------- cards: owner notices (v0.9.9)
+
+        private Border _updateCard;
+
+        /// <summary>
+        /// "Có phiên bản X" from the owner's Google Sheet or the newest release. url = the installer on the project's
+        /// GitHub releases (built by NoticeLogic.DownloadUrl, never taken from the service) → "Tải về"; null = no
+        /// button. "Để sau" hides the card until the next AutoCAD start. One live card.
+        /// </summary>
+        public void AddUpdateCard(string title, string detail, string url, bool warn) => Ui(() =>
+        {
+            RemoveUpdateCardCore();
+            var stack = new StackPanel();
+            stack.Children.Add(IconLine(warn ? "⚠" : "⬆", warn ? Theme.WarnFg : Theme.Accent, title, bold: true));
+            if (!string.IsNullOrEmpty(detail))
+            {
+                var d = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(19, 2, 0, 0) };
+                Theme.Ref(d, TextBlock.ForegroundProperty, Theme.MutedFg);
+                stack.Children.Add(d);
+            }
+            var row = new WrapPanel { Margin = new Thickness(19, 6, 0, 0) };
+            var status = MutedText("");
+            status.FontSize = 11;
+            if (url != null)
+            {
+                var dl = SmallButton("Tải về", "Mở trình duyệt tải bộ cài ClaudeCAD từ trang phát hành của dự án trên GitHub");
+                dl.FontWeight = FontWeights.SemiBold;
+                dl.Click += (s, e) =>
+                {
+                    try
+                    {
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+                        Logger.Info("update download opened: " + url);
+                        status.Text = "  → đang tải trong trình duyệt; chạy file vừa tải để cài";
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Warn("update download not opened: " + ex.Message);
+                        status.Text = "  → không mở được trình duyệt; tải tại " + url;
+                    }
+                };
+                row.Children.Add(dl);
+            }
+            var later = SmallButton("Để sau", "Ẩn thẻ này tới lần mở AutoCAD sau");
+            later.Click += (s, e) => RemoveUpdateCardCore();
+            row.Children.Add(later);
+            row.Children.Add(status);
+            stack.Children.Add(row);
+            var card = NoticeCard(stack, "update");
+            if (warn) Theme.Ref(card, Border.BorderBrushProperty, Theme.WarnFg);
+            _updateCard = card;
+            AppendMessage(card);
+            ScrollToEnd();
+        });
+
+        /// <summary>The owner no longer offers a version (or the machine runs it): the card goes away.</summary>
+        public void RemoveUpdateCard() => Ui(RemoveUpdateCardCore);
+
+        private void RemoveUpdateCardCore()
+        {
+            if (_updateCard?.Parent is Panel p) p.Children.Remove(_updateCard);
+            _updateCard = null;
+        }
+
+        /// <summary>The owner's message (column "Thông báo"), plain text — no markdown, no links. Shown once per message.</summary>
+        public void AddOwnerMessageCard(string text) => Ui(() =>
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(IconLine("✉", Theme.Accent, "Tin nhắn từ chủ plugin", bold: true));
+            var t = new TextBlock { Text = text ?? "", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(19, 3, 0, 0) };
+            Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);
+            stack.Children.Add(t);
+            var row = new WrapPanel { Margin = new Thickness(19, 6, 0, 0) };
+            var ok = SmallButton("Đã đọc", "Ẩn tin nhắn này");
+            row.Children.Add(ok);
+            stack.Children.Add(row);
+            var card = NoticeCard(stack, "owner-message");
+            ok.Click += (s, e) => { if (card.Parent is Panel p) p.Children.Remove(card); };
+            AppendMessage(card);
+            ScrollToEnd();
+        });
+
+        /// <summary>⏳ "Còn N ngày sử dụng…" (the owner's term for this machine): one card per warning step.</summary>
+        public void AddTermCard(string text, bool urgent) => Ui(() =>
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(IconLine("⏳", urgent ? Theme.WarnFg : Theme.Accent, text, bold: urgent));
+            var row = new WrapPanel { Margin = new Thickness(19, 6, 0, 0) };
+            var ok = SmallButton("Đã hiểu", "Ẩn thẻ này");
+            row.Children.Add(ok);
+            stack.Children.Add(row);
+            var card = NoticeCard(stack, "term");
+            if (urgent) Theme.Ref(card, Border.BorderBrushProperty, Theme.WarnFg);
+            ok.Click += (s, e) => { if (card.Parent is Panel p) p.Children.Remove(card); };
+            AppendMessage(card);
+            ScrollToEnd();
+        });
+
         // ---------------------------------------------------------------- cards: skill draft, plan
 
         private Border Card(UIElement content, string tag)

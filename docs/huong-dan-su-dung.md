@@ -53,7 +53,12 @@ tin. Trên thẻ có:
 - **Gửi yêu cầu kích hoạt**: gửi mã máy và tên thiết bị cho chủ plugin;
 - **Kiểm tra lại**: hỏi lại xem chủ plugin đã duyệt chưa. Đã duyệt thì dùng được ngay, không cần key.
 
-Plugin kiểm tra giấy phép mỗi lần mở AutoCAD và khoảng 6 giờ một lần. Nếu chủ plugin tạm khóa máy, hoặc máy quá 7 ngày
+Plugin kiểm tra giấy phép mỗi lần mở AutoCAD và mỗi giờ một lần (bản trước 0.9.9: khoảng 6 giờ).
+
+**Thời hạn sử dụng** (từ 0.9.12): chủ plugin có thể cho máy dùng trong 3 / 7 / 15 / 30 ngày. Khi sắp hết, khung chat hiện
+thẻ ⏳ *"Còn N ngày sử dụng ClaudeCAD trên máy này…"* (còn 15, 7, 3, 1 ngày tùy thời hạn). Hết hạn thì khung chat khóa:
+*"Hết thời hạn sử dụng… liên hệ chủ plugin để gia hạn"*. Được gia hạn thì bấm **Kiểm tra lại** trên thẻ 🔒 là dùng tiếp.
+Số ngày còn lại xem ở ⚙ (dòng Kích hoạt). Nếu chủ plugin tạm khóa máy, hoặc máy quá 7 ngày
 không kiểm tra được (ví dụ mất mạng lâu), khung chat hiện thẻ **🔒 ClaudeCAD tạm khóa**. Cách xử lý: xem mục 9.
 
 ### 2.3 Đăng nhập Claude
@@ -174,6 +179,16 @@ ngoài bảng bị từ chối, trừ khi bạn tự nêu tên layer đó trong 
 có thì plugin tự tạo đúng màu / nét / lineweight. Chữ không ghi chiều cao lấy theo bảng chữ của skill × tỷ lệ in trên
 thanh ngữ cảnh.
 
+Ngoài vẽ / sửa cơ bản, có thể nhờ Claude:
+
+- kéo giãn, cắt đứt, nối dài, căn chỉnh, chép thuộc tính, đưa hatch ra sau chữ, dọn nét trùng;
+- hatch một vùng kín chỉ bằng một điểm bên trong;
+- vẽ tường đôi nét theo đường tim (góc, giao chữ T tự sạch) và lưới trục có bong bóng;
+- ghi dim độ dài cung, dấu tâm, dung sai, chữ diện tích tự cập nhật, đánh số phòng / cột tự động;
+- chia đều / theo bước dọc một đường, tạo group / region (cộng trừ diện tích);
+- nhập bảng tọa độ `.csv` / `.xlsx`, chèn ảnh, ghép bản vẽ `.dwg` / `.dxf` khác (đưa đường dẫn đầy đủ của file);
+- hoàn tác nhiều lượt chat gần nhất ("hoàn tác 3 lượt vừa rồi"), khi bạn chưa sửa tay xen giữa.
+
 ### 5.2 Chọn đối tượng và lấy điểm
 
 - ⬚ **Chọn đối tượng**: quét chọn trên bản vẽ → chip *"Kèm N đối tượng"* được gửi kèm tin nhắn. Đã chọn sẵn trên bản vẽ
@@ -218,6 +233,13 @@ Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy
 
 - Có sẵn 3 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
   cao độ, cống, bảng tọa độ). Skill mẫu nằm trong thư viện nhưng **không tự dùng**: bấm + khi cần.
+  Số liệu trong skill mẫu là số mẫu: trước lần vẽ đầu tiên trong đoạn chat, Claude hỏi lại các thông số chính (tỷ lệ in,
+  tường, layer, chữ, dim…) kèm giá trị mẫu. Trả lời "ok" để dùng hết giá trị mẫu, hoặc chỉ ghi dòng cần đổi (vd. "2: 200/100").
+  Đã trả lời rồi thì Claude dùng tiếp cho cả đoạn chat, không hỏi lại. Giá trị cậu đổi so với bảng của skill (cỡ chữ,
+  chữ kích thước, layer…) được ghi lại cho đoạn chat (bước *Lưu thông số đã xác nhận*): công cụ vẽ và Tự kiểm dùng số
+  đó thay cho bảng mẫu, nên không báo lệch. Mở lại đoạn chat vẫn còn; bấm **Đoạn chat mới** thì Claude hỏi lại. Layer mới
+  ngoài bảng chỉ được nhận khi cậu gõ đúng tên layer đó. Muốn Claude vẽ luôn không hỏi: bấm **Sửa** skill,
+  ghi đúng chuẩn của cậu vào các bảng rồi xóa bước 2 ở mục "Quy trình chuẩn bị".
 - ✦ **Skill (N)**: phần *Đang dùng* (nút **−** để bỏ) và *Thư viện* (nút **+** để dùng). Cạnh tên mỗi skill có nhãn
   **Admin** (chủ plugin gửi) / **Default** (mẫu kèm plugin) / **You** (của cậu). **⌄** mở khung xem nội dung skill ngay trong danh sách: chỉ xem, có
   thanh cuộn, định dạng như câu trả lời của Claude. **Sửa** mở skill theo cách đã chọn. Bấm **▾** để chọn cách mở:
@@ -360,14 +382,21 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
 **Cập nhật**
 
 - Khung chat tự kiểm tra bản mới mỗi ngày và báo trong chat.
+- Từ bản 0.9.9, chủ plugin có thể chọn bản riêng cho máy bạn và cách báo. Khi đó khung chat hiện thẻ **"Có phiên bản X"**
+  (hoặc thẻ cam **"Máy này cần cập nhật lên bản X"** khi máy đang chạy bản quá cũ):
+  - **Tải về**: mở trình duyệt tải `ClaudeCAD-Setup.exe` của đúng bản đó từ trang phát hành chính thức trên GitHub. Chạy
+    file vừa tải; bộ cài sẽ nhắc đóng AutoCAD.
+  - **Để sau**: ẩn thẻ tới lần mở AutoCAD sau. Thẻ hiện lại mỗi lần mở AutoCAD tới khi máy chạy đúng bản.
+  - Có máy chỉ thấy thẻ không có nút, hoặc không thấy gì: đó là lựa chọn của chủ plugin.
+- **Tin nhắn từ chủ plugin** (thẻ ✉): chủ plugin gửi riêng cho máy bạn, hiện một lần. Bấm **Đã đọc** để ẩn.
 - Gõ `CLAUDECHATUPDATE` để tải. Bản mới được cài khi bạn đóng AutoCAD. Hoặc tải lại `ClaudeCAD-Setup.exe` và chạy đè.
 - Skill bạn đã thêm / sửa, macro, mẫu lệnh, lịch sử chat đều được giữ nguyên. Không phải nhập lại key.
 - Ba skill mẫu đi kèm plugin: nếu bạn chưa sửa thì được thay bằng bản mẫu mới ở lần mở AutoCAD đầu tiên sau khi cập nhật; nếu bạn đã sửa thẳng skill mẫu thì phần sửa được giữ lại thành skill riêng `<tên>-sua` (nhãn You), còn skill mẫu trở về bản mới.
 
 **Gỡ cài đặt:** đóng AutoCAD, vào Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall**.
 
-- Gỡ không cần mạng và không báo gì về cho chủ plugin (việc ghi lại giờ gỡ chưa có trong bản này). Cài lại thì máy
-  dùng tiếp như trước, không phải kích hoạt lại.
+- Gỡ không cần mạng. Từ bộ cài 0.9.9, có mạng thì bộ cài báo giờ gỡ về bảng thiết bị của chủ plugin (chỉ để ghi chú,
+  chờ tối đa vài giây). Cài lại thì máy dùng tiếp như trước, không phải kích hoạt lại.
 - Dữ liệu của bạn (lịch sử chat, macro, mẫu lệnh) vẫn nằm trong `%LocalAppData%\ClaudeCAD` và `%AppData%\ClaudeCAD`. Xóa
   tay nếu không cần nữa.
 
@@ -381,6 +410,7 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
 | Bộ cài báo "The source file is corrupted" | File tải về bị hỏng. Tải lại vào ổ của máy (không chạy từ ổ mạng / USB), hoặc tạm tắt phần mềm diệt virus khi cài |
 | Thẻ **🔒 Kích hoạt ClaudeCAD**, không gửi được tin | Máy chưa được duyệt. Bấm **Sao chép** mã máy, gửi cho chủ plugin. Được duyệt thì bấm **Kiểm tra lại**; hoặc dán key rồi bấm **Kích hoạt** |
 | Thẻ **🔒 ClaudeCAD tạm khóa**: máy bị chủ plugin tạm khóa | Liên hệ chủ plugin / người cấp key. Khi được mở lại, bấm **Kiểm tra lại** là dùng tiếp ngay, không cần key mới |
+| Thẻ 🔒 *"Hết thời hạn sử dụng…"* | Liên hệ chủ plugin để gia hạn. Gia hạn xong bấm **Kiểm tra lại** (cần mạng). Đừng chỉnh lùi ngày giờ Windows: plugin phát hiện và khóa luôn |
 | Thẻ 🔒: quá 7 ngày không kiểm tra được với chủ plugin | Kết nối mạng rồi bấm **Kiểm tra lại** |
 | Thẻ 🔒: đồng hồ máy chậm hơn lần dùng trước | Chỉnh lại ngày giờ Windows cho đúng, kết nối mạng, bấm **Kiểm tra lại** |
 | Key báo sai | Key chỉ dùng trên máy có đúng mã máy đó. Cài lại Windows / thay mainboard thì mã máy đổi: xin duyệt lại |

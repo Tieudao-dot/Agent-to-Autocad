@@ -18,8 +18,10 @@ namespace ClaudeCAD.Plugin.Sidecar
     /// turns a right key into a signed licence ("activate") and answers which machines the owner allows
     /// ("status": signed CCS1 line, saved in status.txt). The installer does the same; the plugin checks again at
     /// every AutoCAD start so copying the bundle folder or installing from the .zip does not skip the key, and it
-    /// re-checks the owner's Active/Disabled decision at start and every ~6 hours — a machine that cannot reach
-    /// the service keeps running on its last signed status for at most LicenseLogic.StatusMaxAgeDays days.
+    /// re-checks the owner's Active/Disabled decision at start and every hour (v0.9.9; ~6 hours before) — a machine
+    /// that cannot reach the service keeps running on its last signed status for at most
+    /// LicenseLogic.StatusMaxAgeDays days. v0.9.9: an Active machine also gets the owner's signed notice (CCN1:
+    /// version to offer, "Kiểu thông báo", message), kept in notice.txt.
     /// </summary>
     public static class Activation
     {
@@ -128,7 +130,8 @@ namespace ClaudeCAD.Plugin.Sidecar
             {
                 if (ServiceUrl == null) return true;
                 var st = DeviceStatus;
-                return st.Ok && st.Fresh && (st.Status == "active" || st.Status == "offline");
+                // v0.9.12: past the owner's "Thời hạn" the machine locks on time, also without network (term.txt)
+                return st.Ok && st.Fresh && (st.Status == "active" || st.Status == "offline") && !TermExpired;
             }
         }
 
@@ -142,6 +145,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             {
                 var st = DeviceStatus;
                 if (st.Ok && st.Status == "disabled") return "Máy này đã bị chủ plugin tạm khóa. " + Contact + ".";
+                if ((st.Ok && st.Status == "expired") || TermExpired) return TermLogic.ExpiredText(Contact);
                 if (st.Ok && st.Status == "pending") return "Máy này đang chờ chủ plugin duyệt lại. " + Contact + " nếu chờ lâu.";
                 if (st.Ok && st.ClockBack) return "Đồng hồ máy đang chậm hơn lần dùng trước. Chỉnh lại ngày giờ Windows cho đúng, kết nối mạng rồi bấm \"Kiểm tra lại\".";
                 if (st.Ok && !st.Fresh) return $"Plugin đã quá {LicenseLogic.StatusMaxAgeDays} ngày không kiểm tra được với chủ plugin ({st.Reason}). Kết nối mạng rồi bấm \"Kiểm tra lại\".";
@@ -157,7 +161,11 @@ namespace ClaudeCAD.Plugin.Sidecar
                 if (!DeviceAllowed) return $"bị tạm khóa (mã máy {MachineCode}) — {BlockedMessage}";
                 var st = DeviceStatus;
                 var device = ServiceUrl == null ? "" : st.Status == "offline" ? " · miễn kiểm tra từ xa" : $" · được phép dùng (kiểm tra {st.Date})";
-                return $"đã kích hoạt (mã máy {MachineCode}, từ {Check.Issued}){device}";
+                var term = Term;
+                var limit = term != null && term.Limited
+                    ? $" · thời hạn {term.Days} ngày, còn {TermLogic.DaysLeft(term, DateTime.UtcNow)} ngày (hết hạn {TermLogic.LocalText(term.ExpiresUtc.Value)})"
+                    : "";
+                return $"đã kích hoạt (mã máy {MachineCode}, từ {Check.Issued}){device}{limit}";
             }
         }
 
@@ -309,6 +317,181 @@ namespace ClaudeCAD.Plugin.Sidecar
             catch (Exception ex) { Logger.Warn("skills pushed handler: " + ex.Message); }
         }
 
+        // ------------------------------------------------------------------ v0.9.12: usage term per machine
+
+        /// <summary>Raised (on a worker thread) after a status check that brought a valid term line.</summary>
+        public static event Action<TermCheck> TermReceived;
+
+        private static string TermFile => Path.Combine(Root, "term.txt");
+        private static readonly object TermLock = new object();
+        private static bool _termLoaded;
+        private static TermCheck _term;
+        private static string _termLine = "";
+        private static List<string> _termShown = new List<string>();
+
+        /// <summary>The owner's "Thời hạn" for this machine (term.txt, signature checked again at every start), or null.</summary>
+        public static TermCheck Term
+        {
+            get { lock (TermLock) { LoadTerm(); return _term; } }
+        }
+
+        /// <summary>Past the end of the owner's term (by this machine's clock; a clock set back is caught by DeviceStatus).</summary>
+        public static bool TermExpired => TermLogic.IsExpired(Term, DateTime.UtcNow);
+
+        private static void LoadTerm()
+        {
+            if (_termLoaded) return;
+            _termLoaded = true;
+            try
+            {
+                var (line, shown) = TermLogic.ParseState(File.Exists(TermFile) ? File.ReadAllText(TermFile, Encoding.UTF8) : "");
+                _termShown = shown;
+                if (line.Length == 0) return;
+                var c = TermLogic.Verify(line, MachineCode, "");
+                if (c.Ok) { _term = c; _termLine = line; }
+                else Logger.Warn("term.txt refused: " + c.Reason);
+            }
+            catch (Exception ex) { Logger.Warn("term.txt unreadable: " + ex.Message); }
+        }
+
+        private static void SaveTermState()
+        {
+            try
+            {
+                Directory.CreateDirectory(Root);
+                File.WriteAllText(TermFile, TermLogic.FormatState(_termLine, _termShown), new UTF8Encoding(false));
+            }
+            catch (Exception ex) { Logger.Warn("term.txt unsaved: " + ex.Message); }
+        }
+
+        /// <summary>A CCT1 line from the owner: kept only when signed for this machine and not older than the kept one.</summary>
+        private static void ApplyTerm(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            TermCheck c;
+            lock (TermLock)
+            {
+                LoadTerm();
+                c = TermLogic.Verify(line, MachineCode, _term?.Issued ?? "");
+                if (!c.Ok) { Logger.Warn("term refused: " + c.Reason); return; }
+                line = line.Trim();
+                if (line != _termLine)
+                {
+                    _term = c;
+                    _termLine = line;
+                    SaveTermState();
+                    Logger.Info(c.Limited ? $"term: {c.Days} days, ends {c.ExpiresUtc:o}" : "term: no limit");
+                }
+            }
+            try { TermReceived?.Invoke(c); }
+            catch (Exception ex) { Logger.Warn("term handler: " + ex.Message); }
+        }
+
+        /// <summary>The term warnings already shown on this machine (Windows user), "yyyyMMddHHmm:step".</summary>
+        public static List<string> TermShown
+        {
+            get { lock (TermLock) { LoadTerm(); return new List<string>(_termShown); } }
+        }
+
+        public static void MarkTermShown(IEnumerable<string> keys)
+        {
+            lock (TermLock)
+            {
+                LoadTerm();
+                var added = false;
+                foreach (var k in keys) if (!_termShown.Contains(k)) { _termShown.Add(k); added = true; }
+                if (added) SaveTermState();
+            }
+        }
+
+        // ------------------------------------------------------------------ v0.9.9: owner notices per machine
+
+        /// <summary>Raised (on a worker thread) after every status check that brought a valid notice.</summary>
+        public static event Action<NoticeCheck> NoticeReceived;
+
+        private static string NoticeFile => Path.Combine(Root, "notice.txt");
+        private static readonly object NoticeLock = new object();
+        private static bool _noticeLoaded;
+        private static NoticeCheck _notice;
+        private static string _noticeLine = "";
+        private static List<string> _shownMessages = new List<string>();
+
+        /// <summary>
+        /// The owner's last notice for this machine (notice.txt, signature checked again at every start, so a machine
+        /// without network keeps the "Kiểu thông báo" the owner chose), or null when there is none.
+        /// </summary>
+        public static NoticeCheck Notice
+        {
+            get { lock (NoticeLock) { LoadNotice(); return _notice; } }
+        }
+
+        private static void LoadNotice()
+        {
+            if (_noticeLoaded) return;
+            _noticeLoaded = true;
+            try
+            {
+                var (line, shown) = NoticeLogic.ParseState(File.Exists(NoticeFile) ? File.ReadAllText(NoticeFile, Encoding.UTF8) : "");
+                _shownMessages = shown;
+                if (line.Length == 0) return;
+                var c = NoticeLogic.Verify(line, MachineCode, "");
+                if (c.Ok) { _notice = c; _noticeLine = line; }
+                else Logger.Warn("notice.txt refused: " + c.Reason);
+            }
+            catch (Exception ex) { Logger.Warn("notice.txt unreadable: " + ex.Message); }
+        }
+
+        private static void SaveNoticeState()
+        {
+            try
+            {
+                Directory.CreateDirectory(Root);
+                File.WriteAllText(NoticeFile, NoticeLogic.FormatState(_noticeLine, _shownMessages), new UTF8Encoding(false));
+            }
+            catch (Exception ex) { Logger.Warn("notice.txt unsaved: " + ex.Message); }
+        }
+
+        /// <summary>A CCN1 line from the owner: kept only when signed for this machine and not older than the kept one.</summary>
+        private static void ApplyNotice(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            NoticeCheck c;
+            lock (NoticeLock)
+            {
+                LoadNotice();
+                c = NoticeLogic.Verify(line, MachineCode, _notice?.Issued ?? "");
+                if (!c.Ok) { Logger.Warn("notice refused: " + c.Reason); return; }
+                line = line.Trim();
+                if (_notice != null && c.Issued == _notice.Issued && line != _noticeLine)
+                { Logger.Warn("notice refused: same time as the kept one, other content"); return; }
+                if (line != _noticeLine)
+                {
+                    _notice = c;
+                    _noticeLine = line;
+                    SaveNoticeState();
+                }
+            }
+            try { NoticeReceived?.Invoke(c); }
+            catch (Exception ex) { Logger.Warn("notice handler: " + ex.Message); }
+        }
+
+        /// <summary>True once the owner's message with this id was shown on this machine (Windows user).</summary>
+        public static bool MessageShown(string id)
+        {
+            lock (NoticeLock) { LoadNotice(); return _shownMessages.Contains(id); }
+        }
+
+        public static void MarkMessageShown(string id)
+        {
+            lock (NoticeLock)
+            {
+                LoadNotice();
+                if (string.IsNullOrEmpty(id) || _shownMessages.Contains(id)) return;
+                _shownMessages.Add(id);
+                SaveNoticeState();
+            }
+        }
+
         /// <summary>Writes a verified CCS1 line to status.txt and refreshes the cached status.</summary>
         private static void SaveStatus(string line, StatusCheck verified)
         {
@@ -331,6 +514,8 @@ namespace ClaudeCAD.Plugin.Sidecar
                 new KeyValuePair<string, string>("action", "status"),
                 new KeyValuePair<string, string>("machine", MachineCode),
                 new KeyValuePair<string, string>("ver", UpdateService.CurrentVersion?.ToString(3) ?? ""),
+                new KeyValuePair<string, string>("nt", "1"), // v0.9.9: the owner's notice (version to offer, message)
+                new KeyValuePair<string, string>("tm", "1"), // v0.9.12: the usage term, signed
             }.Concat(Skills == null ? new KeyValuePair<string, string>[0]
                 : new[] { new KeyValuePair<string, string>("sk", PackState().digest) })); // v0.9.6: skills per machine
             try
@@ -356,9 +541,14 @@ namespace ClaudeCAD.Plugin.Sidecar
                             _check = lic;
                         }
                     }
+                    ApplyTerm(TermLogic.FromResponse(body)); // whatever the status: an expired machine needs its end date too
                     Logger.Info("device status: " + st.Status + " (" + MachineCode + ")");
-                    if (st.Status == "active") ApplySkillPack(SkillPackLogic.FromResponse(body));
-                    if (st.Status == "disabled") return (true, BlockedMessage);
+                    if (st.Status == "active")
+                    {
+                        ApplyNotice(NoticeLogic.FromResponse(body));
+                        ApplySkillPack(SkillPackLogic.FromResponse(body));
+                    }
+                    if (st.Status == "disabled" || st.Status == "expired") return (true, BlockedMessage);
                     if (st.Status == "active") return (true, IsActivated
                         ? "Máy này đang được chủ plugin cho phép dùng."
                         : "Máy đã được duyệt nhưng chưa lưu được giấy phép — thử lại.");

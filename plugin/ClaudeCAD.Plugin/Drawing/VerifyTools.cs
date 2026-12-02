@@ -29,6 +29,50 @@ namespace ClaudeCAD.Plugin.Drawing
         private static void RegisterVerify(ToolDispatcher d, ITurnHost host)
         {
             d.Register(new ToolDef("verify_drawing", false, (ctx, p) => Verify(ctx, p, host), batchForbidden: true));
+            d.Register(new ToolDef("set_chat_standard", false, (ctx, p) => SetChatStandard(p, host), noDocument: true));
+        }
+
+        /// <summary>
+        /// Values the user confirmed in the chat win over the skill's tables for the rest of the chat
+        /// (docs/ke-hoach-tu-kiem.md §11). Saved with the chat; the drawing is not touched.
+        /// </summary>
+        private static object SetChatStandard(Params p, ITurnHost host)
+        {
+            var update = StandardOverrides.FromParams(p);
+            bool reset = p.Bool("reset", false);
+            if (!reset && update.IsEmpty)
+                throw ToolException.Invalid("set_chat_standard: pass the values the user confirmed (texts, dim_text_mm, layers, gap_mm, scale), or reset: true.");
+            var skill = host.SkillStandard;
+            foreach (var l in update.Layers)
+            {
+                if (DrawingStandard.IsLayer0(l.Name))
+                    throw ToolException.Invalid($"set_chat_standard: layer {l.Name} cannot be a standard layer.");
+                // the owner's rule for layers outside the table: only when the user names them
+                if (skill != null && skill.HasLayers && !skill.Layers.ContainsKey(l.Name) && !host.UserNamedLayerInChat(l.Name))
+                    throw ToolException.Invalid($"set_chat_standard: the user has not named layer '{l.Name}' in this chat. Record only values the user stated or accepted.");
+            }
+            var merged = (reset || host.ChatOverrides == null ? new StandardOverrides() : host.ChatOverrides).With(update);
+            var ignored = new List<string>();
+            var std = StandardOverrides.Apply(skill, merged, ignored);
+            host.SetChatOverrides(merged);
+
+            var r = new Dictionary<string, object> { ["saved"] = merged.Summary() };
+            if (ignored.Count > 0)
+                r["not_applied"] = ignored.Select(x => (object)x).ToList();
+            if (!string.IsNullOrEmpty(merged.Scale) && host.PaletteScaleSet)
+                r["note"] = $"The palette's Tỷ lệ box is set and wins over {merged.Scale} for sizes and checks; ask the user to change the box if they want {merged.Scale}.";
+            if (std != null)
+            {
+                var scale = host.PrintScale;
+                r["standard"] = new Dictionary<string, object>
+                {
+                    ["text_heights_mm"] = std.Texts.Select(t => (object)$"{t.Label}: {t.PaperMm.ToString("0.###", CultureInfo.InvariantCulture)}").ToList(),
+                    ["dim_text_mm"] = std.DimTextMm,
+                    ["gap_mm"] = std.GapMm,
+                    ["print_scale"] = scale is double s ? "1:" + s.ToString("0.###", CultureInfo.InvariantCulture) : null,
+                };
+            }
+            return r;
         }
 
         private static object Verify(ToolContext ctx, Params p, ITurnHost host)
@@ -217,7 +261,12 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var s = new VShape { Handle = e.Handle.ToString(), Layer = e.Layer, Type = "OTHER" };
             var ext = EntityInfo.Extents(e);
-            if (ext.HasValue) { s.Min = P2(ext.Value.MinPoint); s.Max = P2(ext.Value.MaxPoint); }
+            if (ext.HasValue)
+            {
+                s.Min = P2(ext.Value.MinPoint);
+                s.Max = P2(ext.Value.MaxPoint);
+                s.Z = Math.Max(Math.Abs(ext.Value.MinPoint.Z), Math.Abs(ext.Value.MaxPoint.Z));
+            }
             try
             {
                 s.ColorOverride = !e.Color.IsByLayer;
