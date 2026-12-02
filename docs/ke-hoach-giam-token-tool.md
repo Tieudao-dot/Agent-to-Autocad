@@ -188,3 +188,59 @@ Chủ dự án duyệt "P1 trước, P3 sau" (AskUserQuestion, 02/12).
 - **P3** (hoãn nạp tool ít dùng): đợt riêng, làm sau khi phần L của checklist thử thật đạt.
 - Hành vi của Claude chưa thử trên máy thật: phần **L** (L1–L5) của `docs/checklist-thu-that.md`, mã gốc `GT-1` …
   `GT-5` trong `test-log.md`.
+
+## 7. Đã làm P3 (02/12/2026)
+
+Chủ dự án yêu cầu làm luôn P3, không chờ phần L (qua luồng chính, 02/12). Chủ dự án chọn không thêm nút tắt trong ⚙
+(AskUserQuestion, 02/12): P3 luôn bật và đi qua kênh thử (dự kiến bản thử 0.9.14).
+
+**Kiểm trước khi code** (API giả trả lời theo kịch bản: Claude gọi `ToolSearch`, rồi gọi lệnh vừa nạp):
+
+- Claude gọi `ToolSearch` với `select:` để nạp nhiều lệnh một lần. API trả `tool_reference`, và CLI gắn lệnh vừa nạp vào
+  cuối danh sách tool với cờ `defer_loading`.
+- Phần tool luôn gửi (5.166 ký tự trong lần thử) và system prompt giữ nguyên từng ký tự qua các request. Lệnh nạp thêm
+  mang `defer_loading`, nên theo thiết kế của API chúng nằm ngoài tiền tố cache và **cache không vỡ**.
+- Trên máy thật, kiểm bằng dòng log mới (bên dưới).
+
+**Code** (chỉ phần trợ lý, plugin C# không sửa):
+
+- `agent/src/tools/core.ts`: danh sách 31 tool luôn nạp (`ALWAYS_LOADED`), đúng như mục 2.
+  - `cadTool`, `capture_view` và 5 tool thẻ đặt `alwaysLoad` theo danh sách này.
+  - Các tool khác được SDK hoãn nạp.
+- `agent/src/agent/session.ts`:
+  - thêm `ToolSearch` vào `tools` và `allowedTools`;
+  - `ENABLE_TOOL_SEARCH=true` (đặt `CLAUDECAD_TOOL_SEARCH=0` thì gửi đủ như 0.9.13, chỉ dùng khi chẩn đoán, không có nút
+    trên giao diện);
+  - mỗi lượt ghi log `usage: input …, cache read …, cache write …, output …, tool searches …`.
+- `agent/src/agent/systemPrompt.ts`: mục "# Loading more tools (ToolSearch)".
+  - Lệnh nào chưa có schema thì nạp bằng `select:` trước khi dùng, gộp mọi lệnh cần vào một lần gọi.
+  - Nạp cả lệnh định đặt trong `batch_execute`.
+  - Không đoán tham số của lệnh chưa nạp.
+- `agent/src/dev/measurePrompt.ts`:
+  - đo thêm danh sách tên lệnh hoãn nạp (nằm trong tin nhắn);
+  - lấy request đầu tiên làm số chuẩn;
+  - báo riêng request dự phòng (khi API từ chối tool search thì CLI gửi lại đủ lệnh).
+- Test:
+  - `agent/test/toolSearch.test.ts` (6): tên trong bộ lõi đều có thật và đúng các tool đó luôn nạp; hook / thẻ / batch /
+    đọc bản vẽ nằm trong lõi; lõi dưới 40.000 ký tự và ít nhất 70 tool hoãn nạp; biến môi trường; system prompt;
+    tool mà skill mẫu nhắc đều có thật.
+  - `session.test.ts`: tool search bật trong cấu hình phiên; dòng log `usage` có đếm số lần `ToolSearch`.
+
+**Số trước / sau** (`npm run measure-prompt`; token ước = ký tự / 3,66):
+
+| | 0.9.12 | P1 (0.9.13) | P1 + P3 |
+| --- | ---: | ---: | ---: |
+| Tool gửi đủ schema mỗi request | 147.216 ký tự / 110 tool | 93.902 / 110 tool | **35.685 / 35 tool** (31 lõi + Read, Skill, ToolSearch, 1 mục giữ chỗ) |
+| Tên tool hoãn nạp | – | – | 2.563 ký tự / 77 tên |
+| System prompt | 12.933 | 13.694 | 14.280 |
+| **Cả phần cố định mỗi request** | **160.149 (~43,8k token)** | **107.596 (~29,4k)** | **52.528 (~14,4k), −51% so với P1, −67% so với 0.9.12** |
+
+- Mỗi lệnh hoãn nạp, lần đầu dùng trong đoạn chat, tốn một lần gọi `ToolSearch` và khoảng 200–350 token schema. Phần
+  này nằm lại trong lịch sử chat và được cache.
+- Nếu API từ chối tool search, request dự phòng gửi đủ 110 tool (~108k ký tự, ~29,5k token), tức bằng P1: không tệ
+  hơn 0.9.13.
+- **Chỗ cho lệnh mới:** lệnh mới để ở dạng hoãn nạp thì mỗi request chỉ thêm tên lệnh, khoảng 33 ký tự. Ngưỡng test
+  giữ nguyên: tổng mọi tool ≤ 100.000 ký tự (cho request dự phòng), lõi < 40.000.
+
+**Thử thật:** phần **M** (M1–M5) của `docs/checklist-thu-that.md`, mã gốc `GT-6` … `GT-10` trong `test-log.md`. Kèm file
+báo cáo lỗi để đọc các dòng `usage` (cache read / tool searches).
