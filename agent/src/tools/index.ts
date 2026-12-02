@@ -23,28 +23,33 @@ import { wallGridTools } from './wallgrid.js';
 
 export const MCP_SERVER_NAME = 'claudecad';
 
+/** The ClaudeCAD tools by source file, in the order Claude sees them (dev/measurePrompt.ts reports per group). */
+export function toolGroups(bridge: ToolBridge): Array<[string, AnyTool[]]> {
+  return [
+    ['query', queryTools(bridge)],
+    ['verify', verifyTools(bridge)],
+    ['snap', snapTools(bridge)],
+    ['batch', batchTools(bridge)],
+    ['draw', drawTools(bridge)],
+    ['layers', layerTools(bridge)],
+    ['modify', modifyTools(bridge)],
+    ['edit', editTools(bridge)],
+    ['wallgrid', wallGridTools(bridge)],
+    ['extras', extraTools(bridge)],
+    ['annotation', annotationTools(bridge)],
+    ['blocks', blockTools(bridge)],
+    ['styles', styleTools(bridge)],
+    ['view', viewTools(bridge)],
+    ['capture', captureTools(bridge)],
+    ['layouts', layoutTools(bridge)],
+    ['advanced', advancedTools(bridge)],
+    ['system', systemTools(bridge)],
+  ];
+}
+
 /** Every ClaudeCAD tool, in the order Claude sees them. */
 export function buildTools(bridge: ToolBridge): AnyTool[] {
-  return [
-    ...queryTools(bridge),
-    ...verifyTools(bridge),
-    ...snapTools(bridge),
-    ...batchTools(bridge),
-    ...drawTools(bridge),
-    ...layerTools(bridge),
-    ...modifyTools(bridge),
-    ...editTools(bridge),
-    ...wallGridTools(bridge),
-    ...extraTools(bridge),
-    ...annotationTools(bridge),
-    ...blockTools(bridge),
-    ...styleTools(bridge),
-    ...viewTools(bridge),
-    ...captureTools(bridge),
-    ...layoutTools(bridge),
-    ...advancedTools(bridge),
-    ...systemTools(bridge),
-  ];
+  return toolGroups(bridge).flatMap(([, list]) => list);
 }
 
 /** emit: palette messages of the local tools (confirmation / plan / suggestion / skill draft cards). */
