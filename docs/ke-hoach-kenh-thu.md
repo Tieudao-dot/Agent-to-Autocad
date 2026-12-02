@@ -148,3 +148,14 @@ release…* gõ `X.Y.Z` → **Run workflow**). Lượt chạy chỉ khoảng 1 p
 thử, thiếu bộ cài, hoặc không mới hơn bản chính thức hiện tại. Đúng: link
 <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json> ghi `X.Y.Z`; lượt CI tự kiểm điều
 này ở bước **Verify**.
+
+## 9. Bản thử đầu tiên (chủ dự án chọn 02/12)
+
+Phần giảm token P1: nhánh `claude/tu-kiem-tra` @ `6bd47ec` (CI xanh run 46845303672; lõi 345, trợ lý 238; kế hoạch
+[`ke-hoach-giam-token-tool.md`](ke-hoach-giam-token-tool.md); thử thật theo phần L của
+[`checklist-thu-that.md`](checklist-thu-that.md), L1–L5). Chưa gộp. Thứ tự:
+
+1. Thread Bảo mật xong phần máy chủ (3.2); cậu dán `Code.gs` mới.
+2. Gộp kênh thử vào `main` (không đổi số phiên bản, không đăng gì).
+3. Khi cậu đồng ý: gộp `6bd47ec`, nâng số 0.9.13, merge `main` → CI đăng bản thử 0.9.13.
+4. Cậu chọn 0.9.13 cho máy thử, thử L1–L5; đạt và cậu đồng ý thì chạy `promote: "0.9.13"`.
