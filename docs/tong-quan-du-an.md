@@ -159,6 +159,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 02/12 | Giảm token P3 xong (`claude/tu-kiem-tra` @c47b430, CI xanh run 46927393655; lõi 347, trợ lý 262): 31 tool luôn gửi, 77 tool nạp khi cần; phần cố định mỗi request 107.596 → 52.528 ký tự (~14,4k token, −67 % so với 0.9.12); cache không vỡ; dự phòng về P1 nếu API từ chối. Thử thật phần M (M1–M5). **Chờ cậu:** đồng ý ra bản thử 0.9.14 |
 | 02/12 | Cậu yêu cầu làm luôn giảm token đợt 3 (P3: hoãn nạp tool ít dùng, ước ~14k token mỗi request), không chờ phần L. Giao thread Tự kiểm; ra bản thử 0.9.14 khi cậu đồng ý |
 | 02/12 | **Bản thử v0.9.13** đăng qua kênh thử (PR #19, `main` @56de15a, run 46859666654; lõi 347, trợ lý 255): giảm token P1 + sửa Disabled. Pre-release, latest vẫn 0.9.12. SHA-256 449FE062…8C913C33. **Chờ cậu:** chọn 0.9.13 cho máy thử, thử L1–L5 + K-30 … K-32; đạt thì đồng ý promote |
 | 02/12 | Cậu đã dán `Code.gs` mới (kênh thử + sửa Disabled) và đồng ý ra **bản thử 0.9.13** (giảm token P1 + sửa Disabled). Thread bảo mật kiểm máy chủ thật, thread phát hành gộp + đăng Pre-release; mở cho mọi máy vẫn hỏi cậu |
