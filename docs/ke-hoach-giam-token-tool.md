@@ -242,5 +242,8 @@ Chủ dự án yêu cầu làm luôn P3, không chờ phần L (qua luồng chí
 - **Chỗ cho lệnh mới:** lệnh mới để ở dạng hoãn nạp thì mỗi request chỉ thêm tên lệnh, khoảng 33 ký tự. Ngưỡng test
   giữ nguyên: tổng mọi tool ≤ 100.000 ký tự (cho request dự phòng), lõi < 40.000.
 
+**Kiểm chứng:** trợ lý 262/262, lõi 347/347, build net48 / net8 / net10 trên Linux. CI Windows run 46927393655
+(`release: false`, commit `201ee43`) xanh: build 3 target, UI test, bộ cài thử.
+
 **Thử thật:** phần **M** (M1–M5) của `docs/checklist-thu-that.md`, mã gốc `GT-6` … `GT-10` trong `test-log.md`. Kèm file
 báo cáo lỗi để đọc các dòng `usage` (cache read / tool searches).
