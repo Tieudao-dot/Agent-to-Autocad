@@ -159,3 +159,21 @@ Phần giảm token P1: nhánh `claude/tu-kiem-tra` @ `6bd47ec` (CI xanh run 468
 2. Gộp kênh thử vào `main` (không đổi số phiên bản, không đăng gì).
 3. Khi cậu đồng ý: gộp `6bd47ec`, nâng số 0.9.13, merge `main` → CI đăng bản thử 0.9.13.
 4. Cậu chọn 0.9.13 cho máy thử, thử L1–L5; đạt và cậu đồng ý thì chạy `promote: "0.9.13"`.
+
+## 10. Cậu dán `Code.gs` một lần (trước bản thử đầu tiên)
+
+Bản `Code.gs` này gồm cả phần máy chủ của kênh thử (mục 3.2) và bản sửa lỗi "đổi Disabled vẫn dùng được". Nếu thread
+Bảo mật đã hướng dẫn và cậu đã dán bản này rồi thì bỏ qua mục này. Khoảng 3 phút, không cần quyền mới.
+
+1. Mở <https://raw.githubusercontent.com/Tieudao-dot/Agent-to-Autocad/claude/release/activation/apps-script/Code.gs.template>
+   → `Ctrl+A` → `Ctrl+C`. (Đúng bản: dòng đầu là chú thích của ClaudeCAD; tớ đã so file này trùng với bản trên nhánh
+   `claude/device-management`.)
+2. Mở <https://script.google.com/home> → **ClaudeCAD kích hoạt** → file **`Mã.gs`** (tức `Code.gs`) → bấm vào vùng code
+   → `Ctrl+A` → `Ctrl+V` → 💾 **Lưu**. Không đụng `BiMat.gs`.
+3. Ô chọn hàm cạnh ▶ **Chạy** → **`kiemTra`** → ▶ **Chạy** → chờ **"Đã hoàn tất thực thi"**. Đúng: email "Máy chủ kích hoạt
+   hoạt động" về hộp thư (<https://mail.google.com/mail/u/0/#search/ClaudeCAD>); trang **Tổng quan** của bảng thiết bị
+   (<https://drive.google.com/drive/search?q=ClaudeCAD>) ô **Bản mới nhất** ghi `0.9.12`.
+4. **Triển khai ▾** → **Quản lý triển khai** → ✏️ → **Phiên bản mới** → **Triển khai**. Không bấm "Tùy chọn triển khai
+   mới" (URL sẽ đổi). Tự kiểm: mở `URL?action=ping` (URL trong `activation/activation.json`), phải thấy `"ready":true`.
+
+Xong thì báo tớ (hoặc thread Bảo mật). Tớ chỉ đăng bản thử đầu tiên sau khi máy chủ thật đã lên bản này.
