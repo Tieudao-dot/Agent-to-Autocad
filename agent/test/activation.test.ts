@@ -99,7 +99,7 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
   const props = new Map<string, string>();
   const hooks: { onLock?: () => void } = {};
   const triggers: string[] = [];
-  const feed = { code: 200, text: releasesFeed(['0.9.8', '0.9.7', '0.9.6']), reads: 0 };
+  const feed = { code: 200, text: releasesFeed(['0.9.8', '0.9.7', '0.9.6']), reads: 0, latest: '0.9.8', latestCode: 200 };
   const sheets = new Map<string, FakeSheet>();
   const spreadsheet = {
     getSheetByName: (n: string) => sheets.get(n) ?? null,
@@ -185,6 +185,8 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
     UrlFetchApp: {
       fetch: (url: string, o: { headers?: Record<string, string> }) => {
         if (url.endsWith('/releases.atom')) { feed.reads++; return { getResponseCode: () => feed.code, getContentText: () => feed.text }; }
+        if (url.endsWith('/releases/latest/download/latest.json'))
+          return { getResponseCode: () => feed.latestCode, getContentText: () => JSON.stringify({ version: feed.latest, url: 'https://x/y.zip', sha256: '0'.repeat(64) }) };
         fetches.push(url);
         const m = /files\/([^/]+)\/export\?mimeType=text%2Fmarkdown$/.exec(url);
         const d = m ? docs.get(decodeURIComponent(m[1])) : undefined;
@@ -941,6 +943,7 @@ describe('device management 2 (Apps Script, docs/ke-hoach-quan-ly-thiet-bi-v2.md
     const vs = s.sheets.get('Phiên bản')!;
     vs.rows.push(['0.9.5'], ['bản lạ']);
     s.feed.text = releasesFeed(['0.9.10', '0.9.9']);
+    s.feed.latest = '0.9.10';
     (s.sandbox.refreshVersions as (f: boolean) => void)(true);
     assert.deepEqual(vs.rows.slice(1, 7).map(r => r[0]), ['0.9.10', '0.9.9', '0.9.8', '0.9.7', '0.9.6', '0.9.5']);
     assert.equal(s.sheets.get('Tổng quan')!.rows[3][1], '0.9.10');
@@ -1160,5 +1163,81 @@ describe('usage term per machine (Apps Script, docs/ke-hoach-thoi-han-thiet-bi.m
     const body = s.mails.at(-1)!.body;
     assert.match(body, /Sắp hết thời hạn \(≤ 7 ngày\) \(1\):\n {2}- CC-1A2B-3C4D-5E6F — PC \(u\), còn 2 ngày/);
     assert.match(body, /Đã hết thời hạn \(máy bị khóa tới khi gia hạn\) \(1\):\n {2}- CC-0000-0000-0001/);
+  });
+});
+
+describe('a machine with several rows (Apps Script)', () => {
+  it('a Disabled on any of its rows locks it, the duplicate is logged once', () => {
+    const s = loadService();
+    const machine = 'CC-1A2B-3C4D-5E6F';
+    (s.sandbox.caiDat as () => void)();
+    s.get({ action: 'request', machine, device: 'PC', user: 'u' });
+    const sh = s.sheet()!;
+    const st = (sh.rows[0] as string[]).indexOf('Trạng thái');
+    s.row(machine)![st] = 'Active';
+    const copy = [...s.row(machine)!];
+    copy[st] = 'Disabled';
+    sh.rows.push(copy); // the owner copied the row and disabled the copy
+    assert.match(s.get({ action: 'status', machine }).status, /\|disabled\|/);
+    assert.equal(s.get({ action: 'status', machine }).license, undefined);
+    const key = (s.sandbox.makeKey as (m: string) => string)(machine);
+    assert.equal(s.get({ action: 'activate', machine, key }).ok, false);
+    assert.equal(s.get({ action: 'request', machine, device: 'PC', user: 'u' }).ok, false);
+    assert.equal(s.sheets.get('Nhật ký')!.rows.filter(x => x[2] === 'Mã máy có nhiều dòng').length, 1);
+    copy[st] = 'Active';
+    assert.match(s.get({ action: 'status', machine }).status, /\|active\|/);
+  });
+});
+
+describe('test releases (Pre-release) and "Bản mới nhất" (Apps Script, docs/ke-hoach-kenh-thu.md)', () => {
+  const machine = 'CC-1A2B-3C4D-5E6F';
+  const col = (s: ReturnType<typeof loadService>, header: string) => (s.sheet()!.rows[0] as string[]).indexOf(header);
+  const update = (s: ReturnType<typeof loadService>, ver: string) => {
+    const n = s.get({ action: 'status', machine, ver, nt: '1' }).notice.split('|');
+    return JSON.parse(Buffer.from(n[3], 'base64url').toString('utf8')).update;
+  };
+  const setup = () => {
+    const s = loadService();
+    s.feed.text = releasesFeed(['0.9.14', '0.9.13', '0.9.12']); // 0.9.14 is a Pre-release: in the feed, not latest
+    s.feed.latest = '0.9.13';
+    (s.sandbox.caiDat as () => void)();
+    s.get({ action: 'request', machine, device: 'PC', user: 'u' });
+    s.row(machine)![col(s, 'Trạng thái')] = 'Active';
+    return s;
+  };
+
+  it('B4 is the release marked latest; the test release is listed and marked, never offered below the minimum', () => {
+    const s = setup();
+    assert.equal(s.sheets.get('Tổng quan')!.rows[3][1], '0.9.13');
+    const vs = s.sheets.get('Phiên bản')!;
+    assert.deepEqual(vs.rows.slice(1, 4).map(r => [r[0], r[1]]), [['0.9.14', 'bản thử (chưa phát hành rộng)'], ['0.9.13', ''], ['0.9.12', '']]);
+    s.sheets.get('Tổng quan')!.rows[2][1] = '0.9.13'; // minimum
+    s.cache.delete('vinfo');
+    assert.deepEqual(update(s, '0.9.12'), { version: '0.9.13', min: '0.9.13' }, 'the latest release, not the test one');
+    // the owner picks the test release for this machine: then it is offered
+    s.row(machine)![col(s, 'Cập nhật lên bản')] = '0.9.14';
+    assert.deepEqual(update(s, '0.9.13'), { version: '0.9.14' });
+    assert.deepEqual(update(s, '0.9.12'), { version: '0.9.14', min: '0.9.13' });
+  });
+
+  it('latest.json unreachable: B4 keeps the last known release (a test release never lands there)', () => {
+    const s = setup();
+    s.feed.text = releasesFeed(['0.9.15', '0.9.14', '0.9.13']);
+    s.feed.latestCode = 404;
+    (s.sandbox.refreshVersions as (f: boolean) => void)(true);
+    assert.equal(s.sheets.get('Tổng quan')!.rows[3][1], '0.9.13');
+    assert.equal(s.sheets.get('Phiên bản')!.rows[1][1], 'bản thử (chưa phát hành rộng)', '0.9.15 is above the last known latest');
+  });
+
+  it('released widely ("mở rộng"): the mark goes away, B4 follows; the owner\'s own notes stay with their version', () => {
+    const s = setup();
+    const vs = s.sheets.get('Phiên bản')!;
+    vs.rows[3][1] = 'bản ổn định cho khách A'; // the owner's note on 0.9.12
+    s.feed.latest = '0.9.14';
+    s.feed.text = releasesFeed(['0.9.15', '0.9.14', '0.9.13', '0.9.12']);
+    (s.sandbox.refreshVersions as (f: boolean) => void)(true);
+    assert.equal(s.sheets.get('Tổng quan')!.rows[3][1], '0.9.14');
+    assert.deepEqual(vs.rows.slice(1, 5).map(r => [r[0], r[1]]),
+      [['0.9.15', 'bản thử (chưa phát hành rộng)'], ['0.9.14', ''], ['0.9.13', ''], ['0.9.12', 'bản ổn định cho khách A']]);
   });
 });

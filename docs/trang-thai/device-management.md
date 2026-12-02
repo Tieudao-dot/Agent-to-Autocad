@@ -1,7 +1,13 @@
 # Trạng thái nhánh `claude/device-management` (bảo mật, khóa key & quản lý thiết bị)
 
-san-sang-gop: 3cf4e31
+san-sang-gop: 4052261
 
+
+## Mới nhất (02/12): rà dứt lỗi "đổi Disabled vẫn dùng được" + kênh thử phía máy chủ (commit `c1468f4`, `4052261`; dựa trên `main` @1c0a93b)
+
+- **Lỗi Disabled** (`c1468f4`): máy chủ `machineStatus` (mã máy nhiều dòng: Disabled ở dòng nào cũng khóa, Nhật ký ghi một lần); plugin `ChatController.MaybeRecheckDevice` (đang dùng mà lần kiểm tra trước quá 15 phút thì hỏi lại), `Activation` (`status-high.txt` + registry `StatusHigh`: từ chối mã miễn kiểm tra cũ hơn trạng thái mới nhất; `status-check.txt`: lần kiểm tra gần nhất + lý do, hiện ở ⚙ dòng Kích hoạt và log), `LicenseLogic.IsStaleOffline` / `FormatCheckRecord` / `ParseCheckRecord` / `DescribeChecks` (+ 2 test lõi). Tài liệu: bảng thiết kế vs lỗi trong `activation/README.md`, runbook Phần B thu bằng chứng, test-log K-30 / K-31. Dự kiến plugin **0.9.13**.
+- **Kênh thử** (`4052261`, `docs/ke-hoach-kenh-thu.md` mục 3.2): `refreshVersions` lấy "Bản mới nhất" (Tổng quan B4) từ `releases/latest/download/latest.json`, giữ B4 cũ khi không đọc được; trang Phiên bản ghi "bản thử (chưa phát hành rộng)" cho bản cao hơn, giữ ghi chú của chủ plugin; dưới bản tối thiểu không tự nhắc lên bản thử (+3 test VM, test-log K-32). Chủ plugin phải dán `Code.gs` **trước** bản thử đầu tiên.
+- Test lõi 347/347, trợ lý 238/238; CI Windows `release: false` xanh ở `c1468f4` (run 46844808704) và `4052261` (run 46846089342).
 
 ## Mới nhất (01/12): thời hạn sử dụng cho từng máy (commit `3ff773b` máy chủ, `cccdc25` plugin, `3cf4e31` tài liệu; dựa trên `main` @220e1bc + gộp `main` mới nhất)
 

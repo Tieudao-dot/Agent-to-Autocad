@@ -52,8 +52,11 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
 ## Git và phát hành
 
 - Mỗi thread làm trên nhánh riêng của mình. Không merge / push vào `main`, không tạo PR, không chạy CI với
-  `release: true` khi cậu chưa đồng ý rõ ràng: merge `main` có phiên bản mới là CI tự phát hành bộ cài cho
-  người dùng.
+  `release: true` hay `promote` khi cậu chưa đồng ý rõ ràng.
+- Kênh thử (`docs/ke-hoach-kenh-thu.md`): merge `main` có phiên bản mới là CI đăng **bản thử** (Pre-release); chỉ máy
+  cậu chọn ở cột "Cập nhật lên bản" mới được báo. Chạy CI `promote: "<số>"` là **mở cho mọi máy**: chỉ làm khi cậu
+  đồng ý rõ ràng. `release: true` đăng thẳng cho mọi máy, chỉ dùng khi cậu yêu cầu đích danh.
+- Không đăng lại bộ cài dưới số phiên bản đã dùng (kể cả bản thử). Bản thử lỗi thì bản sửa lấy số kế tiếp.
 - Không bỏ / tắt test để CI xanh. Luôn cập nhật `bo-cai/README.md` và tài liệu trong `docs/` cùng với thay đổi.
 - Không đưa tên hay ID model vào commit, PR, code.
 

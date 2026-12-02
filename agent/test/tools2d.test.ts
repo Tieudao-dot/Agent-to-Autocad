@@ -115,8 +115,10 @@ describe('round 3: annotation extras, divide, regions, import', () => {
 });
 
 describe('tool list size', () => {
-  it('stays under the budget of docs/ke-hoach-nang-cap-tool-2d.md (raise it there first, with the reason)', () => {
+  // 135 000 until 0.9.12 (full); 100 000 since the shared schemas were compacted (docs/ke-hoach-giam-token-tool.md, P1):
+  // about 20 more tools of average size fit. Raise it there first, with the reason.
+  it('stays under the budget of docs/ke-hoach-giam-token-tool.md', () => {
     const n = toolListChars();
-    assert.ok(n < 135_000, `tool list is ${n} characters`);
+    assert.ok(n < 100_000, `tool list is ${n} characters`);
   });
 });
