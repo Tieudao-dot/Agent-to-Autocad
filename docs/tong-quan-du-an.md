@@ -40,7 +40,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | 5 | **Thử key K-5 … K-16:** mạng (K-5, K-6), chỉnh đồng hồ (K-7), chép giấy phép sang máy khác (K-11 … K-16) | Chưa có người làm |
 | 6 | **AutoCAD 2027:** ghi là hỗ trợ, chưa thử trên máy thật | Khi có máy / bản dùng thử |
 | 7 | **Ghi "Đã gỡ lúc"** khi khách gỡ plugin | Đã làm trong "Quản lý thiết bị bản 2" (mục 12): bộ cài báo gỡ cài đặt |
-| 8 | **Tách `ChatControl.cs`** cho dễ bảo trì | Để sau |
+| 8 | **Tách `ChatControl.cs`** cho dễ bảo trì | **Đang làm (02/12):** thread Giao diện & UX, nhánh `claude/ux-autocad`; chỉ di chuyển code, không đổi hành vi. Vào bản thử sau khi thử xong 0.9.13 |
 | 9 | **Hướng dẫn sử dụng:** rà lại theo giao diện thật | Sau khi thử thật |
 | 10 | **Skill nhận .docx và Google Docs** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
 | 11 | **Sửa skill: chọn cách mở** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
@@ -65,7 +65,8 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | [Lưu trữ bộ cài](https://claude.ai/code/session_01D56HmGL5w4NCZNzEyatioe) | Sổ `bo-cai/luu-tru-bo-cai.md` | `claude/luu-tru-bo-cai` | Ghi đủ tới v0.9.7 | Xong | ~$9 |
 | [QnA](https://claude.ai/code/session_01D56HmGkaq6YFfr46Xdigci) | Hỏi đáp về plugin, không sửa code | — | Chuyển lỗi cài đè (→ 0.9.7) | Rảnh | ~$19 |
 | [Dùng thử & Autodesk](https://claude.ai/code/session_01D56HmGdeNRHtH8Vob4cXGr) | Bản dùng thử AutoCAD, case Autodesk 26568211 | — | Bản dùng thử từ 10/11, khoảng 30 ngày | Rảnh | ~$1 |
-| Cài đặt plugin, Giao diện & UX, Kiểm thử, AutoCAD 2026/2027 | — | (đã gộp) | — | Đã lưu trữ 18/11 | ~$27 |
+| [Giao diện & UX](https://claude.ai/code/session_01D56HmHQPBueRAkYDSecN9n) | Khung chat, theme, tiến độ từng bước | `claude/ux-autocad` | Giao diện tới 0.9.5 (đã gộp) | **Mở lại 02/12:** đang tách `ChatControl.cs` | ~$11 |
+| Cài đặt plugin, Kiểm thử, AutoCAD 2026/2027 | — | (đã gộp) | — | Đã lưu trữ 18/11 | ~$16 |
 
 \* Số hệ thống ghi nhận cho từng thread, quy đổi theo giá API. Tổng cộng khoảng **$709**; luồng chính chiếm ~64 % vì ngữ cảnh dài.
 Việc mới nên làm ở thread ngắn.
@@ -159,6 +160,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 02/12 | Cậu yêu cầu tách `ChatControl.cs` (3.635 dòng) luôn, không chờ thử thật. Mở lại thread Giao diện & UX, giao tách bằng `partial class` trên `claude/ux-autocad` từ `main` @56de15a: chỉ di chuyển code, build 3 target + CI Windows, không merge `main`, không nâng phiên bản |
 | 02/12 | Giảm token P3 xong (`claude/tu-kiem-tra` @c47b430, CI xanh run 46927393655; lõi 347, trợ lý 262): 31 tool luôn gửi, 77 tool nạp khi cần; phần cố định mỗi request 107.596 → 52.528 ký tự (~14,4k token, −67 % so với 0.9.12); cache không vỡ; dự phòng về P1 nếu API từ chối. Thử thật phần M (M1–M5). Cậu chọn: thử xong 0.9.13 trước rồi mới ra bản thử 0.9.14 |
 | 02/12 | Cậu yêu cầu làm luôn giảm token đợt 3 (P3: hoãn nạp tool ít dùng, ước ~14k token mỗi request), không chờ phần L. Giao thread Tự kiểm; ra bản thử 0.9.14 khi cậu đồng ý |
 | 02/12 | **Bản thử v0.9.13** đăng qua kênh thử (PR #19, `main` @56de15a, run 46859666654; lõi 347, trợ lý 255): giảm token P1 + sửa Disabled. Pre-release, latest vẫn 0.9.12. SHA-256 449FE062…8C913C33. **Chờ cậu:** chọn 0.9.13 cho máy thử, thử L1–L5 + K-30 … K-32; đạt thì đồng ý promote |
