@@ -159,6 +159,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 02/12 | Runbook chạy thử bảo mật + quản lý thiết bị xong: `docs/chay-thu-bao-mat-0.9.12.md` (`claude/device-management` @a4a8866), 7 phần ~1 giờ 45 phút. **Chờ cậu chạy** và báo kết quả cho thread bảo mật |
 | 02/12 | Cậu yêu cầu (qua QnA) chạy thử bảo mật + quản lý thiết bị trên máy thật (K-1 … K-29). Thread Kiểm thử đang lưu trữ nên giao thread bảo mật soạn runbook có link từng bước rồi ghi kết quả vào test-log. Chưa làm (chỉ ghi lại): làm rối mã DLL, ký số bộ cài, bảo vệ khóa riêng trong Apps Script, sao lưu Sheet tự động |
 | 02/12 | Viết tổng quan tính năng plugin ở bản 0.9.12: [`tong-quan-plugin-0.9.12.md`](tong-quan-plugin-0.9.12.md) (thay bản 0.9.8) |
 | 02/12 | Máy chủ Google đã chạy bản có thời hạn sử dụng (thread bảo mật kiểm: chữ ký CCT1 khớp; `claude/device-management` 02/12). Còn chờ cậu thử K-25 … K-29 trên một máy |
