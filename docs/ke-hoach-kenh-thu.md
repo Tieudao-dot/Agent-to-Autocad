@@ -1,0 +1,123 @@
+# Kế hoạch: kênh thử trước khi phát hành rộng
+
+*Soạn 02/12/2026, thread Gộp nhánh & phát hành, theo yêu cầu của chủ dự án (qua luồng chính). **Chưa code, chờ duyệt.***
+
+**Vấn đề.** Từ 0.9.6 tới 0.9.12, bản nào cũng phát hành thẳng cho mọi máy khi chưa thử trên AutoCAD thật. Hiện merge
+`main` có số phiên bản mới là mọi máy khách được báo cập nhật ngay.
+
+**Mục tiêu.** Bản mới ra dưới dạng **bản thử**: chỉ máy cậu chọn mới được báo. Cậu thử xong, bấm một lần là **mở cho
+mọi máy**. Bộ cài mở rộng là đúng file đã thử, không build lại.
+
+---
+
+## 1. Tóm tắt
+
+| Bước | Ai làm | Việc | Máy khách thường | Máy thử |
+| --- | --- | --- | --- | --- |
+| 1 | Thread phát hành | Merge `main` với số mới (vd. 0.9.13). CI đăng **bản thử** (GitHub gọi là *Pre-release*) | Không thấy gì | Chưa thấy gì |
+| 2 | Cậu | Trong Sheet, cột **Cập nhật lên bản** của máy thử: chọn 0.9.13 | Không thấy gì | Thẻ "Có phiên bản 0.9.13 cho máy này" + nút **Tải về** |
+| 3 | Cậu | Cài và thử theo checklist | Không thấy gì | Chạy bản thử |
+| 4a | Cậu nói "mở rộng" → thread phát hành | Chạy CI ở chế độ **mở rộng** cho 0.9.13 (không build lại) | Được báo có bản 0.9.13 | — |
+| 4b | Nếu thử lỗi | Sửa, ra bản thử số mới 0.9.14; 0.9.13 mãi là bản thử, không bao giờ mở rộng | Không thấy gì | Chọn 0.9.14 để thử lại |
+
+---
+
+## 2. Vì sao làm được với rất ít thay đổi (đã kiểm trong code `main` @ `1c0a93b`)
+
+- **Máy khách thường chỉ biết bản "latest".** Plugin đọc `releases/latest/download/latest.json`
+  (`UpdateService.ManifestUrl`, cấu hình lúc build). GitHub không tính bản *Pre-release* là "latest", nên file này vẫn
+  là của bản chính thức gần nhất.
+- **Máy thử nhận bản qua Sheet.** Cột **Cập nhật lên bản** + **Kiểu thông báo** có từ 0.9.9; plugin tự ghép link
+  `releases/download/v<số>/ClaudeCAD-Setup.exe` (`NoticeLogic.DownloadUrl`). Link này chạy được với cả bản *Pre-release*.
+- **Kết luận: plugin không phải sửa.** Máy thử cần đang chạy 0.9.10 trở lên để có thẻ Tải về; máy cũ hơn thì tải bằng
+  link trực tiếp.
+
+Chưa kiểm được bằng chạy thật (repo chưa từng có bản *Pre-release*): nguồn danh sách bản của máy chủ
+(`releases.atom`) theo tài liệu GitHub là **có** liệt kê cả bản *Pre-release*. Kế hoạch coi là có; lần chạy thử đầu
+tiên sẽ xác nhận.
+
+---
+
+## 3. Thay đổi cần làm
+
+### 3.1. CI (`.github/workflows/build.yml`) — thread phát hành
+
+- Merge `main` có số mới → đăng Release với `prerelease: true`, không đặt làm "latest". Mô tả có dòng đầu
+  "BẢN THỬ, chưa mở cho mọi máy".
+- Thêm chế độ **mở rộng** cho `workflow_dispatch`: nhập số phiên bản → kiểm Release đó tồn tại, đang là bản thử, và số
+  lớn hơn bản "latest" hiện tại → bỏ cờ *Pre-release*, đặt làm "latest", bỏ dòng "BẢN THỬ". Không build, chạy khoảng
+  1 phút.
+- Chế độ `release: true` hiện có giữ nguyên (đường dự phòng).
+- Test: tách phần quyết định "đăng kiểu gì / có được mở rộng không" ra script nhỏ có test, như đã làm với
+  `release-highlights.mjs`.
+
+### 3.2. Máy chủ (`Code.gs.template`) — chuyển thread Bảo mật
+
+- **Lỗi sẽ gặp nếu không sửa:** `refreshVersions` lấy bản cao nhất trong danh sách làm "Bản mới nhất" (Tổng quan B4).
+  Khi có bản thử 0.9.13: Tổng quan và email thứ Hai coi 0.9.13 là mới nhất, và máy dưới **Phiên bản tối thiểu** bị
+  nhắc lên thẳng bản thử.
+- **Sửa:** "Bản mới nhất" lấy từ `latest.json` của bản "latest" (đúng nguồn mà plugin đọc). Trang **Phiên bản** vẫn
+  liệt kê đủ để cậu chọn được bản thử, và ghi chú "bản thử" cho bản cao hơn bản mới nhất.
+- Cậu dán `Code.gs` mới một lần (thread Bảo mật gửi hướng dẫn có link từng bước).
+
+### 3.3. Plugin
+
+Không đổi.
+
+### 3.4. Tài liệu
+
+`bo-cai/README.md` (mục cập nhật), `CLAUDE.md` (mục Git và phát hành: merge `main` = bản thử; mở rộng cần cậu đồng ý),
+sổ lưu trữ bộ cài ghi thêm trạng thái "bản thử / đã mở rộng".
+
+---
+
+## 4. Quy ước số phiên bản
+
+- Vẫn giữ: **không đăng lại bộ cài dưới số đã phát hành**. Bản thử cũng tính là đã dùng số đó.
+- Bản thử dùng số `X.Y.Z` bình thường (plugin và Sheet chỉ nhận dạng này). Bản thử lỗi thì bỏ số đó, bản sửa lấy số kế
+  tiếp. Lịch sử phiên bản sẽ có số bị nhảy; `bo-cai/README.md` ghi rõ số nào chỉ là bản thử.
+
+---
+
+## 5. Tương thích và rủi ro
+
+- **Máy cài bản cũ:** không đổi gì. Máy dưới 0.9.10 không có thẻ Tải về theo máy, nên không làm máy thử qua Sheet được
+  (vẫn cài tay bằng link).
+- **Máy thử dùng `CLAUDECHATUPDATE`:** lệnh này chỉ biết bản "latest", sẽ báo "là bản mới nhất". Máy thử phải dùng nút
+  **Tải về** trên thẻ.
+- **Quay lại bản cũ khi bản thử lỗi:** cài đè bộ cài bản cũ lên. Tớ chưa kiểm bộ cài có cho cài lùi không; sẽ ghi vào
+  mục thử thật.
+- **Giữa lúc sửa CI và lúc dán `Code.gs`:** nếu ra bản thử khi máy chủ chưa cập nhật thì gặp lỗi ở 3.2. Thứ tự làm:
+  máy chủ trước, rồi mới ra bản thử đầu tiên.
+- **Ai biết link vẫn tải được bản thử.** Trang Releases công khai, bản thử hiện ở đó với nhãn *Pre-release*. Kênh thử
+  chỉ ngăn việc **tự báo cập nhật**, không giấu file.
+- **Nhánh khác tách từ `main`:** `main` sẽ chứa code đang thử. Chấp nhận được vì `main` vốn là nhánh gộp.
+- **Bước mở rộng chưa chạy thật lần nào** cho tới bản thử đầu tiên; lần đầu tớ sẽ kiểm Release, `latest.json` và tag
+  ngay sau khi chạy.
+
+---
+
+## 6. Ước tính
+
+| Phần | Thời gian | Lượt CI |
+| --- | --- | --- |
+| CI + script + test + tài liệu (thread phát hành) | khoảng 1,5 giờ | 2 lượt `release: "false"` (~10 phút mỗi lượt) |
+| Máy chủ + test (thread Bảo mật) | khoảng 1 giờ | 1 lượt |
+| Cậu dán `Code.gs` | khoảng 5 phút | — |
+
+**Chi phí token:** tớ không thấy số chính xác. Ước ngang một đợt phát hành thường của thread này; phần tốn nhất là sửa
+`build.yml` + chờ CI, và phần `Code.gs` của thread Bảo mật (file lớn).
+
+---
+
+## 7. Phương án nhẹ hơn
+
+**Chỉ đổi quy trình, không code.** Bản thử là bộ cài lấy từ lượt CI của nhánh (như các "bộ cài thử" trước 0.9.9); cậu
+tải file từ trang lượt CI và cài tay lên máy thử; thử xong mới merge `main`.
+
+- Được: không sửa CI, không sửa máy chủ, làm được ngay.
+- Mất: máy thử không có thẻ báo trong khung chat; tải file từ trang CI phải đăng nhập GitHub và file hết hạn sau 90
+  ngày; bản phát hành là bản build lại từ `main`, không phải đúng file đã thử.
+
+**Phương án giữa.** Làm phần CI (3.1), chưa làm máy chủ (3.2). Chỉ an toàn khi ô **Phiên bản tối thiểu** để trống;
+Tổng quan và email thứ Hai sẽ ghi sai "bản mới nhất" trong lúc có bản thử.
