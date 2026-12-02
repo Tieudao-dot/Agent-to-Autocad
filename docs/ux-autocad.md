@@ -142,3 +142,26 @@ Hiển thị: nhóm "Bước N/M: <tên>" trên câu trả lời, vạch mảnh 
 Dòng "đang làm" (vẫn hiện khi thu gọn) đổi thành "● Bước N/M: <tên> · thời gian · N thao tác". Hết lượt:
 sạch thì bước đang làm thành ✓ ("Đã làm N/M bước"); Dừng / lỗi thì bước đó "dừng giữa chừng". Không lưu vào lịch
 sử chat: mở lại đoạn chat cũ chỉ còn danh sách lệnh như trước.
+
+## 13. Cấu trúc file khung chat (tách 12/2026)
+`UI/ChatControl.cs` (trước 3.635 dòng) được tách bằng `partial class`, chỉ di chuyển code, không đổi tên hay logic
+(293 thành viên trước và sau). Field có giá trị khởi tạo vẫn nằm ở file chính, trừ `_insertAt = -1` và hai hằng
+số, vốn không phụ thuộc thứ tự.
+
+| File | Dòng | Chứa gì |
+| --- | ---: | --- |
+| `ChatControl.cs` | 556 | `ComposedMessage`, sự kiện gửi cho controller, field, constructor dựng toàn bộ giao diện |
+| `ChatControl.Parts.cs` | 347 | Viên gạch dùng chung: nút, nút icon, nhóm thu gọn `Category`, chữ mờ, khung ⚙, `Ui` / `Enqueue`, thêm tin và cuộn |
+| `ChatControl.Settings.cs` | 108 | Áp cài đặt và theme: `ApplySettings`, sáng / tối, font AutoCAD, Ctrl+lăn chuột, danh sách mẫu lệnh |
+| `ChatControl.Input.cs` | 234 | Ô nhập: phím (Enter / Esc / lịch sử), dán, gửi, popup mẫu lệnh `/` và tên `@` |
+| `ChatControl.Attachments.cs` | 317 | Đính kèm: chip đối tượng chọn, ảnh (chọn, kéo thả, dán, chụp vùng đang xem), chọn layer |
+| `ChatControl.Skills.cs` | 294 | Popup Skill, thẻ chung `Card` / `PlaceCard`, thẻ nháp skill, thẻ kế hoạch |
+| `ChatControl.History.cs` | 395 | Đoạn chat: nạp lịch sử, tin của cậu / Claude, tiến độ từng bước, dòng lệnh, ghi chú, thẻ lỗi và xác nhận |
+| `ChatControl.Compact.cs` | 190 | Trạng thái: kết nối, dòng "đang làm", tin chờ gửi, thanh hạn mức, `SetBusy`, chế độ thu gọn |
+| `ChatControl.Tools.cs` | 352 | Gợi ý bước tiếp, Chỉ xem, ghi chú dự án, macro, phiên bản bản vẽ |
+| `ChatControl.Cards.cs` | 350 | Toast, thẻ hạn mức, tài khoản và ô API key, thẻ đăng nhập, thẻ Bắt đầu |
+| `ChatControl.Access.cs` | 307 | Thẻ kích hoạt, khóa máy, cập nhật, tin chủ plugin, thời hạn ⏳ (chỉ hiển thị; logic ở controller) |
+| `ChatControl.AssistantView.cs` | 404 | `AssistantView`: một lượt trả lời (chữ, bước lệnh, tiến độ kế hoạch, thẻ, nút) |
+| `ChatControl.SelfTest.cs` | 34 | Có từ trước: số liệu cho `CLAUDECHATSELFTEST` |
+
+Thêm tính năng mới: đặt vào file đúng nhóm; file nào vượt ~600 dòng thì tách tiếp theo cùng cách.
