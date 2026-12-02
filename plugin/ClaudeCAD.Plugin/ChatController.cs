@@ -984,6 +984,7 @@ namespace ClaudeCAD.Plugin
         {
             if (_busy) return;
             if (!RequireActivation()) return; // retry / edit / plan answers come here without SendComposed
+            MaybeRecheckDevice();
             CancelAutoRetry(); // a new request replaces the one waiting for the limit
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
             if (RefuseOnVersionTab(doc, m.Text)) return;
@@ -1626,6 +1627,7 @@ namespace ClaudeCAD.Plugin
         private void RunMacro(string name, bool atPoint)
         {
             if (!RequireActivation()) return;
+            MaybeRecheckDevice();
             if (_busy) { Ui.SetToolStatus("Đợi lượt hiện tại xong rồi chạy macro."); return; }
             if (_macroStore == null) _macroStore = new MacroStore(MacrosRoot);
             Macro m;
@@ -2367,6 +2369,7 @@ namespace ClaudeCAD.Plugin
         {
             if (Activation.ServiceUrl == null) return;
             if (System.Threading.Interlocked.Exchange(ref _deviceChecking, 1) == 1) return;
+            _lastDeviceCheck = DateTime.UtcNow;
             // what the palette shows now (not a fresh look at the clock: a term may have run out since the last check,
             // and the palette must then lock even when this check cannot reach the service)
             bool before = _uiAllowed ?? Activation.IsAllowed;
@@ -2404,6 +2407,24 @@ namespace ClaudeCAD.Plugin
                     }
                 });
             });
+        }
+
+        // ================================================================= v0.9.13: the owner's decision reaches a machine in use sooner
+
+        private DateTime _lastDeviceCheck = DateTime.MinValue;
+
+        /// <summary>A machine in use asks again when the last check is older than this (besides the hourly check).</summary>
+        internal static readonly TimeSpan RecheckWhenUsed = TimeSpan.FromMinutes(15);
+
+        /// <summary>
+        /// Before 0.9.13 a palette left open picked up "Disabled" only at the hourly check (6 hours before 0.9.9), which
+        /// looked like "Disabled but still working". Now every request also starts a background check when the last
+        /// one is older than RecheckWhenUsed: the request goes ahead, and a Disabled answer locks the palette (and stops
+        /// the assistant) a few seconds later. No extra calls while nobody uses the machine.
+        /// </summary>
+        private void MaybeRecheckDevice()
+        {
+            if (Activation.ServiceUrl != null && DateTime.UtcNow - _lastDeviceCheck > RecheckWhenUsed) CheckDeviceStatus(manual: false);
         }
 
         // ================================================================= v0.9.12: usage term per machine
