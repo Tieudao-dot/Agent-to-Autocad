@@ -151,3 +151,38 @@ lại được.
 
 **Đề xuất:** làm **P1** trước vì rẻ, chắc và đủ mở chỗ khoảng 20 tool. P3 làm sau thành một đợt riêng, sau khi P1 thử
 thật ổn. P3 giảm mạnh nhất nhưng đổi cách Claude thấy tool, nên nên thử trên máy thật trước khi phát hành.
+
+## 6. Đã làm P1 (02/12/2026)
+
+Chủ dự án duyệt "P1 trước, P3 sau" (AskUserQuestion, 02/12).
+
+- `agent/src/tools/common.ts`:
+  - `entityProps` (`layer` / `color` / `linetype` / `lineweight` / `layout`), `color`, `handle(s)`, `points` không còn
+    mô tả. `angle` chỉ còn tên góc.
+  - `point` thành `{"description": "[x,y] or snap"}`. Định dạng vẫn được kiểm bằng zod `refine`: sai dạng thì bị từ
+    chối kèm câu hướng dẫn.
+- `agent/src/agent/systemPrompt.ts`: mục mới "# Parameter conventions (every tool)" giải thích các tham số này một lần,
+  khoảng 760 ký tự.
+- `agent/src/tools/index.ts`: thêm `toolGroups()` (danh sách tool theo nhóm, `buildTools` dùng lại).
+- `agent/src/dev/measurePrompt.ts` + `npm run measure-prompt`: đo đúng gói gửi lên API như mục 1, không cần khóa API,
+  không tốn token.
+- Test:
+  - `agent/test/promptSize.test.ts` (4): số tool nhận tham số chung không giảm; điểm / màu / lineweight / handle sai vẫn
+    bị từ chối; JSON schema của phần lặp thật sự gọn; system prompt có đủ quy ước.
+  - Ngưỡng trong `tools2d.test.ts`: 135.000 → **100.000**.
+- Không đổi tên tool, tên tham số hay plugin, nên macro, `batch_execute` và skill vẫn như cũ. Plugin C# không sửa.
+
+**Số trước / sau** (đo bằng `npm run measure-prompt`; token ước = ký tự / 3,66):
+
+| | Trước (0.9.12) | Sau P1 | Thay đổi |
+| --- | ---: | ---: | ---: |
+| Danh sách tool gửi mỗi request | 147.216 ký tự (~40,2k token) | 93.902 ký tự (~25,7k token) | −36% |
+| System prompt | 12.933 ký tự (~3,5k token) | 13.694 ký tự (~3,7k token) | +761 ký tự |
+| **Cả phần cố định mỗi request** | **160.149 ký tự (~43,8k token)** | **107.596 ký tự (~29,4k token)** | **−33%** |
+| Số đo của test (`toolListChars`) | 134.468 | 81.432 | dư ~18,5k dưới ngưỡng 100.000 |
+
+**Còn lại:**
+
+- **P3** (hoãn nạp tool ít dùng): đợt riêng, làm sau khi phần L của checklist thử thật đạt.
+- Hành vi của Claude chưa thử trên máy thật: phần **L** (L1–L5) của `docs/checklist-thu-that.md`, mã gốc `GT-1` …
+  `GT-5` trong `test-log.md`.

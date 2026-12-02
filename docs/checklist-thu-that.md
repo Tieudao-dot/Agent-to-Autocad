@@ -199,6 +199,32 @@ Cách đo chiều cao chữ: chọn chữ, gõ `LIST`, xem dòng `Height`.
 | K5 | ○ | Bấm **Đoạn chat mới**, gõ "vẽ phòng 3x3m". Khi Claude hỏi, trả lời "2: tường 200/100; layer tường dùng TUONG màu 1" | Có layer `TUONG` màu đỏ (gõ `LAYER` để xem). Tường nằm trên `TUONG`. Thẻ Tự kiểm **không** báo "layer ngoài chuẩn". Gõ tiếp "vẽ thêm 1 bức tường dài 2m": không bị từ chối layer | ☐ | ☐ | TS-5 |
 | K6 | ○ | Bấm **Đoạn chat mới**, gõ "vẽ phòng 3x3m, vẽ theo mẫu" | **Không** hỏi thông số, vẽ luôn bằng giá trị mẫu. Chữ tên phòng (nếu có) cao **350**. Thông số của đoạn chat K5 **không** bị dùng lại | ☐ | ☐ | TS-6 |
 
+## L. Lệnh vẫn đúng sau khi rút gọn danh sách lệnh gửi Claude (~5 phút)
+
+Cần bộ cài có bản rút gọn P1: nhánh `claude/tu-kiem-tra` từ 02/12, sau 0.9.12. Thiết kế:
+[`docs/ke-hoach-giam-token-tool.md`](ke-hoach-giam-token-tool.md).
+
+Mục đích: kiểm Claude vẫn truyền đúng điểm, layer, màu, nét, góc khi phần giải thích của các tham số này chỉ còn nằm
+trong hướng dẫn chung. Mỗi bước, mở danh sách **Thao tác** dưới câu trả lời:
+
+- không có dòng ⚠ ghi `INVALID_PARAMS`;
+- nếu có, tối đa 1 dòng và Claude tự sửa ngay ở bước sau.
+
+Lỗi ở phần này thì ghi lại; chưa phát hành bản rút gọn khi L1–L3 chưa đạt.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| L1 | ★ | Bản vẽ trống, bấm **Đoạn chat mới**, gõ "vẽ phòng 4x3m tường 200 có 1 cửa đi 900, ghi tên phòng và kích thước, vẽ theo mẫu" | Vẽ xong. Thẻ **Tự kiểm … ✓**. Danh sách Thao tác không có ⚠ `INVALID_PARAMS`, hoặc có 1 và đã tự sửa | ☐ | ☐ | GT-1 |
+| L2 | ★ | Gõ "vẽ hình tròn tâm 6000,1500 bán kính 500, màu đỏ, nét DASHED, lineweight 0.35, trên layer XYZ-TAM" | Có layer `XYZ-TAM`. Chọn hình tròn, gõ `LIST`: `Center point` X=6000 Y=1500, `Radius` 500, màu `1 (red)`, `Linetype` DASHED, lineweight 0.35 mm | ☐ | ☐ | GT-2 |
+| L3 | ★ | Gõ "vẽ đường thẳng từ góc dưới trái của phòng tới tâm hình tròn vừa vẽ" | Đường thẳng bắt đúng điểm: gõ `DIST`, bắt từ đầu đường thẳng tới góc phòng (Endpoint) và từ đầu kia tới tâm tròn (Center); cả hai ra **0** | ☐ | ☐ | GT-3 |
+| L4 | ○ | Gõ "chép hình tròn sang phải 2000 rồi xoay bản chép 45 độ quanh tâm của nó" | Có 2 hình tròn, tâm bản chép ở X=8000. `LIST` của bản chép đúng tâm, không lệch | ☐ | ☐ | GT-4 |
+| L5 | ○ | Gõ "ghi kích thước góc giữa đường thẳng vừa vẽ và cạnh đáy phòng" | Có 1 dim góc, số đo hợp lý (bằng góc đo bằng `DIMANGULAR` tay) | ☐ | ☐ | GT-5 |
+
+Sau L5: bấm ⚙ ▸ **Gửi báo cáo lỗi**, rồi gửi file `.zip` (hiện trên Desktop) cho thread "Tự kiểm trước khi báo xong":
+https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS
+
+Tớ sẽ đếm số lỗi tham số trong log để so với trước.
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".
