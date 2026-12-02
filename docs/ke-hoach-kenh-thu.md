@@ -1,6 +1,8 @@
 # Kế hoạch: kênh thử trước khi phát hành rộng
 
-*Soạn 02/12/2026, thread Gộp nhánh & phát hành, theo yêu cầu của chủ dự án (qua luồng chính). **Chưa code, chờ duyệt.***
+*Soạn 02/12/2026, thread Gộp nhánh & phát hành, theo yêu cầu của chủ dự án (qua luồng chính). **Chủ dự án duyệt bản
+đầy đủ 02/12.** Phần CI đã code trên `claude/release` (`bundle/release-channel.mjs`, `.github/workflows/build.yml`,
+test `agent/test/release-channel.test.ts`); phần máy chủ (3.2) chuyển thread Bảo mật.*
 
 **Vấn đề.** Từ 0.9.6 tới 0.9.12, bản nào cũng phát hành thẳng cho mọi máy khi chưa thử trên AutoCAD thật. Hiện merge
 `main` có số phiên bản mới là mọi máy khách được báo cập nhật ngay.
@@ -121,3 +123,28 @@ tải file từ trang lượt CI và cài tay lên máy thử; thử xong mới 
 
 **Phương án giữa.** Làm phần CI (3.1), chưa làm máy chủ (3.2). Chỉ an toàn khi ô **Phiên bản tối thiểu** để trống;
 Tổng quan và email thứ Hai sẽ ghi sai "bản mới nhất" trong lúc có bản thử.
+
+---
+
+## 8. Cách chạy (sau khi gộp `main`)
+
+**Ra bản thử:** merge `main` có số mới như trước. CI đăng Release `vX.Y.Z` có nhãn *Pre-release*, tên "ClaudeCAD vX.Y.Z
+(bản thử)", mô tả mở đầu bằng dòng **BẢN THỬ**.
+
+**Cậu chọn máy thử** (sau khi máy chủ đã dán `Code.gs` có phần 3.2):
+
+1. Mở bảng thiết bị: <https://drive.google.com/drive/search?q=ClaudeCAD> → mở bảng tính **ClaudeCAD – Thiết bị** → trang
+   **Thiết bị**.
+2. Ở dòng của máy thử, cột **Cập nhật lên bản**: chọn `X.Y.Z`. Cột **Kiểu thông báo**: để trống hoặc `Báo + nút Tải về`.
+3. Trên máy thử: mở AutoCAD (hoặc ⚙ → **Kiểm tra lại**). Đúng: khung chat có thẻ "Có phiên bản X.Y.Z cho máy này" với nút
+   **Tải về**. Tự kiểm bản thử có trên GitHub: <https://github.com/Tieudao-dot/Agent-to-Autocad/releases> (có nhãn
+   *Pre-release*).
+4. Máy khác không thấy gì. Tự kiểm: <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json>
+   vẫn ghi bản chính thức cũ.
+
+**Mở cho mọi máy:** cậu đồng ý thì thread phát hành chạy CI với `promote: "X.Y.Z"` (hoặc cậu tự chạy: mở
+<https://github.com/Tieudao-dot/Agent-to-Autocad/actions/workflows/build.yml> → **Run workflow** → ô *Open the test
+release…* gõ `X.Y.Z` → **Run workflow**). Lượt chạy chỉ khoảng 1 phút, không build. Nó từ chối nếu bản đó không phải bản
+thử, thiếu bộ cài, hoặc không mới hơn bản chính thức hiện tại. Đúng: link
+<https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json> ghi `X.Y.Z`; lượt CI tự kiểm điều
+này ở bước **Verify**.

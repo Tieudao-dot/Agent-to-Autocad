@@ -25,6 +25,11 @@ Sau khi cài: gõ `CLAUDECHATSELFTEST` để tự kiểm tra (báo cáo ✓/✗ 
 
 - Khung chat tự kiểm tra bản mới mỗi ngày và báo trong chat. Gõ `CLAUDECHATUPDATE` để tải; bản mới được cài khi đóng AutoCAD.
 - Từ plugin 0.9.9, chủ plugin chọn được **bản cho từng máy** và **kiểu thông báo** trong Google Sheet: khung chat có thể hiện thẻ **"Có phiên bản X"** với nút **Tải về** (mở trình duyệt tải bộ cài của đúng bản đó) và **Để sau**, chỉ báo không nút, hoặc không báo gì.
+- **Bản thử (từ sau 0.9.12):** bản mới được đăng trước dưới dạng **bản thử** (trên trang Releases có nhãn *Pre-release*).
+  Chỉ máy chủ plugin chọn ở cột **Cập nhật lên bản** mới được báo; các máy khác không thấy gì, `CLAUDECHATUPDATE` và link
+  `releases/latest/...` vẫn là bản chính thức trước đó. Thử xong, chủ plugin cho **mở cho mọi máy** (cùng bộ cài đã thử,
+  không build lại) thì mọi máy mới được báo. Bản thử lỗi thì không mở; bản sửa lấy số kế tiếp. Chi tiết:
+  [`docs/ke-hoach-kenh-thu.md`](../docs/ke-hoach-kenh-thu.md).
 - Hoặc tải lại `ClaudeCAD-Setup.exe` ở link trên và chạy đè. Skill cậu đã thêm/sửa, macro, mẫu lệnh, lịch sử chat đều được giữ nguyên.
 - **Đóng AutoCAD trước khi chạy đè.** Bộ cài tới 0.9.6 nếu gặp AutoCAD đang mở sẽ hiện hộp tiếng Anh *"Setup was unable to automatically close all applications"*: đóng hết cửa sổ AutoCAD (nếu vẫn báo, mở Task Manager và End task `acad.exe`, `node.exe` của ClaudeCAD) rồi bấm **Try again**; đừng bấm *Ignore*. Từ 0.9.7, bộ cài tự nhắc bằng tiếng Việt ("đóng AutoCAD rồi bấm Retry") và tự dừng tiến trình trợ lý còn sót.
 
