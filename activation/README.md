@@ -28,6 +28,28 @@ Máy chủ 0.9.9 tìm cột **theo chữ tiêu đề**: kéo đổi thứ tự c
 | Xem máy nào còn dùng | Cột **Lần cuối dùng** (cập nhật mỗi lần máy kiểm tra, tối đa 30 phút/lần) và **Phiên bản**. Từ máy chủ 0.9.9 dòng tự tô **vàng** khi máy ≥ 7 ngày không dùng, **đỏ** khi ≥ 30 ngày. |
 | Bỏ một máy khỏi danh sách | Xóa dòng — máy đó quay về "Chờ duyệt" ở lần kiểm tra kế tiếp (bị khóa cho tới khi duyệt lại). |
 
+### Khi nào máy đã đổi `Disabled` vẫn dùng được (rà ngày 02/12/2026)
+
+Đây là thiết kế, không phải lỗi:
+
+| Tình huống | Dùng thêm được bao lâu |
+| --- | --- |
+| Máy đang mở AutoCAD, chưa tới lần kiểm tra kế tiếp | Plugin ≥ 0.9.13: tối đa **15 phút** nếu đang dùng (mỗi lần gửi tin / chạy macro mà lần kiểm tra trước đã quá 15 phút thì hỏi lại ngay), tối đa 1 giờ nếu để không. 0.9.9–0.9.12: tối đa 1 giờ. ≤ 0.9.8: tối đa ~6 giờ. Mở lại AutoCAD là hỏi ngay |
+| Máy không hỏi được máy chủ: mất mạng, mạng công ty chặn `script.google.com`, máy chủ đang lỗi, hoặc **bộ cài thử build trước lần đổi khóa 11/11** (chữ ký không khớp) | Tối đa **7 ngày** kể từ lần kiểm tra thành công gần nhất, rồi tự khóa |
+| Máy được cấp **mã miễn kiểm tra** (`taoKeyThuCong`, dòng `CCS1|…|offline|…`) và đang không có mạng | Không giới hạn khi mất mạng (đó là mục đích của mã này); có mạng lại thì khóa ở lần kiểm tra kế tiếp |
+
+Lỗi thật đã sửa:
+
+- **Mã máy có 2 dòng trên Sheet** (dòng chép tay): trước đây máy chủ chỉ đọc dòng đầu, Disabled ở dòng dưới không có tác
+  dụng. Từ máy chủ 0.9.13: **dòng nào Disabled là khóa**, và trang Nhật ký ghi "Mã máy có nhiều dòng" một lần.
+- **Dán lại mã miễn kiểm tra cũ** sau khi bị Disabled: plugin ≥ 0.9.13 nhớ ngày của trạng thái mới nhất máy chủ đã gửi
+  (`status-high.txt` + registry) và từ chối mã miễn kiểm tra cũ hơn ngày đó (chủ plugin tạo mã mới nếu cần).
+
+**Bằng chứng trên máy khách** (plugin ≥ 0.9.13): ⚙ ▸ **Hướng dẫn bắt đầu** → dòng **Kích hoạt** ghi *"kiểm tra gần nhất HH:mm
+dd/MM: thành công (active / disabled …)"* hoặc *"thất bại (lý do); thành công gần nhất …"* (lưu ở
+`%LocalAppData%\ClaudeCAD\status-check.txt`, không có key). Log (`CLAUDECHATLOG`) có các dòng `status check ok:` /
+`status check failed:` / `device status:`.
+
 Lưu ý:
 
 - **Máy mất mạng** (hoặc cố tình chặn mạng) dùng được tối đa **7 ngày** kể từ lần kiểm tra thành công gần nhất, sau đó plugin tự khóa tới khi máy kiểm tra lại được. Vì vậy lệnh `Disabled` chậm nhất 7 ngày là có hiệu lực với mọi máy.
@@ -59,12 +81,12 @@ Kế hoạch đã duyệt: [`docs/ke-hoach-quan-ly-thiet-bi-v2.md`](../docs/ke-h
 - Trước khi hiện nút **Tải về**, plugin hỏi GitHub xem bộ cài của bản đó có thật không. Bản chưa từng phát hành (ví dụ gõ tay `0.9.4` vào trang Phiên bản) → thẻ **không có nút** và ghi "Bộ cài bản X chưa có trên trang phát hành… Liên hệ chủ plugin". Máy không hỏi được (mất mạng) thì vẫn hiện nút.
 - Lệnh `CLAUDECHATUPDATE` luôn đọc lại `latest.json` lúc tải (không dùng bản đã nhớ từ lần kiểm tra trong ngày), nên tệp phát hành được thay giữa chừng cũng không báo sai checksum.
 - Lệnh `CLAUDECHATUPDATE` vẫn dùng được với mọi kiểu (người dùng tự gõ), chỉ là không được gợi ý.
-- **Phiên bản tối thiểu** (ô **B3** trang **Tổng quan**, trống = tắt): máy chạy bản thấp hơn luôn thấy thẻ cam **"Máy này cần cập nhật lên bản X"**, kể cả khi để `Không báo` (khi đó thẻ không có nút). Chỉ nhắc, không khóa.
+- **Phiên bản tối thiểu** (ô **B3** trang **Tổng quan**, trống = tắt): máy chạy bản thấp hơn luôn thấy thẻ cam **"Máy này cần cập nhật lên bản X"**, kể cả khi để `Không báo` (khi đó thẻ không có nút). Chỉ nhắc, không khóa. X là bản cậu chọn cho máy (nếu đủ cao), không thì bản mới nhất chính thức — **không bao giờ tự nhắc lên bản thử**.
 
 **Trang mới** (tự tạo):
 
-- **Phiên bản**: danh sách bản đã phát hành cho ô thả xuống, máy chủ tự đọc từ trang phát hành GitHub (tối đa 6 giờ/lần). Cậu gõ thêm bản vào cột A cũng được, máy chủ gộp lại.
-- **Tổng quan**: phiên bản tối thiểu (B3, cậu điền), bản mới nhất (B4, máy chủ điền), số máy theo trạng thái, theo phiên bản, máy Active chưa ở bản mới nhất, máy lâu không dùng. Toàn công thức Google Sheets, tự cập nhật.
+- **Phiên bản**: danh sách bản đã phát hành cho ô thả xuống, máy chủ tự đọc từ trang phát hành GitHub (tối đa 6 giờ/lần). Cậu gõ thêm bản vào cột A cũng được, máy chủ gộp lại. **Kênh thử** (máy chủ 0.9.13, [`docs/ke-hoach-kenh-thu.md`](../docs/ke-hoach-kenh-thu.md)): bản đăng dạng *Pre-release* vẫn có trong danh sách, cột B ghi **"bản thử (chưa phát hành rộng)"**; chọn nó ở **Cập nhật lên bản** cho máy thử. Ghi chú cậu tự gõ ở cột B được giữ theo đúng bản.
+- **Tổng quan**: phiên bản tối thiểu (B3, cậu điền), bản mới nhất (B4, máy chủ điền từ `latest.json` của bản phát hành chính thức — **không bao giờ là bản thử**; không đọc được thì giữ giá trị cũ), số máy theo trạng thái, theo phiên bản, máy Active chưa ở bản mới nhất, máy lâu không dùng. Toàn công thức Google Sheets, tự cập nhật.
 - **Nhật ký**: giờ · mã máy · sự kiện · chi tiết. Ghi khi cậu sửa tay Trạng thái / Cập nhật lên bản / Kiểu thông báo / Thông báo (cũ → mới), và khi máy xin key, kích hoạt bằng key, được báo phiên bản, nhận thông báo, gỡ cài đặt. Giữ 5.000 dòng mới nhất.
 
 **Email tóm tắt thứ Hai 8:00** (giờ Việt Nam): tổng số máy theo trạng thái, máy mới trong tuần, máy lâu không dùng, máy dưới bản tối thiểu / chưa ở bản mới nhất, máy đã gỡ. Bật một lần bằng hàm **`batEmailHangTuan`** (chạy lại không tạo trùng), tắt bằng **`tatEmailHangTuan`**.

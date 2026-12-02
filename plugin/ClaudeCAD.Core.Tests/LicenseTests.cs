@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using ClaudeCAD.Plugin.Core;
 using Xunit;
@@ -175,6 +176,42 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal("https://x/exec?action=request&device=M%C3%A1y%201",
                 LicenseLogic.BuildUrl("https://x/exec", new[] { new KeyValuePair<string, string>("action", "request"), new KeyValuePair<string, string>("device", "Máy 1") }));
             Assert.Equal("https://x/exec?a=1&b=2", LicenseLogic.BuildUrl("https://x/exec?a=1", new[] { new KeyValuePair<string, string>("b", "2") }));
+        }
+    
+        // ---- v0.9.13: "Disabled but still working" — an old offline pass, and the evidence of the last checks
+
+        [Fact]
+        public void AnOfflinePassOlderThanTheNewestServerStatusIsNotTrusted()
+        {
+            StatusCheck Pass(string date) => new StatusCheck { Ok = true, Status = "offline", Date = date, Fresh = true };
+            Assert.True(LicenseLogic.IsStaleOffline(Pass("2026-11-20"), "2026-12-01"));   // pasted again after Disabled
+            Assert.False(LicenseLogic.IsStaleOffline(Pass("2026-12-01"), "2026-12-01"));  // issued the same day
+            Assert.False(LicenseLogic.IsStaleOffline(Pass("2026-12-02"), "2026-12-01"));  // a new pass from the owner
+            Assert.False(LicenseLogic.IsStaleOffline(Pass("2026-11-20"), ""));            // never online: nothing to compare
+            Assert.False(LicenseLogic.IsStaleOffline(new StatusCheck { Ok = true, Status = "active", Date = "2026-11-20" }, "2026-12-01"));
+            Assert.False(LicenseLogic.IsStaleOffline(null, "2026-12-01"));
+        }
+
+        [Fact]
+        public void TheLastChecksAreRecordedAndDescribedWithoutSecrets()
+        {
+            var t = new DateTime(2026, 12, 2, 7, 5, 0, DateTimeKind.Utc);
+            var ok = LicenseLogic.FormatCheckRecord(t, true, "active");
+            var fail = LicenseLogic.FormatCheckRecord(t.AddHours(2), false, "không kết nối được: proxy|407\r\nchi tiết " + new string('x', 300));
+            var p = LicenseLogic.ParseCheckRecord(fail);
+            Assert.Equal(t.AddHours(2), p.utc);
+            Assert.False(p.ok);
+            Assert.DoesNotContain("\n", p.text);
+            Assert.True(p.text.Length <= 160);
+            Assert.StartsWith("không kết nối được: proxy/407", p.text);
+            var vn = TimeZoneInfo.CreateCustomTimeZone("VN", TimeSpan.FromHours(7), "VN", "VN");
+            Assert.Equal(" · kiểm tra gần nhất 14:05 02/12: thành công (active)", LicenseLogic.DescribeChecks(ok, ok, vn));
+            var both = LicenseLogic.DescribeChecks(fail, ok, vn);
+            Assert.StartsWith(" · kiểm tra gần nhất 16:05 02/12: thất bại (không kết nối được", both);
+            Assert.EndsWith("; thành công gần nhất 14:05 02/12", both);
+            Assert.EndsWith("; chưa thành công lần nào", LicenseLogic.DescribeChecks(fail, "", vn));
+            Assert.Equal(" · chưa kiểm tra với chủ plugin lần nào trên máy này", LicenseLogic.DescribeChecks("", "", vn));
+            Assert.Null(LicenseLogic.ParseCheckRecord("rác").utc);
         }
     }
 }
