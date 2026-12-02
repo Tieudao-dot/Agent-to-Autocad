@@ -171,6 +171,8 @@ Chủ dự án duyệt "P1 trước, P3 sau" (AskUserQuestion, 02/12).
     bị từ chối; JSON schema của phần lặp thật sự gọn; system prompt có đủ quy ước.
   - Ngưỡng trong `tools2d.test.ts`: 135.000 → **100.000**.
 - Không đổi tên tool, tên tham số hay plugin, nên macro, `batch_execute` và skill vẫn như cũ. Plugin C# không sửa.
+- Kiểm chứng: trợ lý 238/238, lõi 345/345, build net48 / net8 / net10 trên Linux. CI Windows run 46845303672
+  (`release: false`, commit `7cdba95`) xanh: build 3 target, UI test, bộ cài thử.
 
 **Số trước / sau** (đo bằng `npm run measure-prompt`; token ước = ký tự / 3,66):
 
