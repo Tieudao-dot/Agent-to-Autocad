@@ -159,6 +159,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 02/12 | Cậu yêu cầu (qua QnA) chạy thử bảo mật + quản lý thiết bị trên máy thật (K-1 … K-29). Thread Kiểm thử đang lưu trữ nên giao thread bảo mật soạn runbook có link từng bước rồi ghi kết quả vào test-log. Chưa làm (chỉ ghi lại): làm rối mã DLL, ký số bộ cài, bảo vệ khóa riêng trong Apps Script, sao lưu Sheet tự động |
 | 02/12 | Viết tổng quan tính năng plugin ở bản 0.9.12: [`tong-quan-plugin-0.9.12.md`](tong-quan-plugin-0.9.12.md) (thay bản 0.9.8) |
 | 02/12 | Máy chủ Google đã chạy bản có thời hạn sử dụng (thread bảo mật kiểm: chữ ký CCT1 khớp; `claude/device-management` 02/12). Còn chờ cậu thử K-25 … K-29 trên một máy |
 | 01/12 | **Phát hành v0.9.12** (PR #17, `main` @1c0a93b, run 46678382891; lõi 345, trợ lý 234): thời hạn sử dụng cho từng máy. Cậu chọn phát hành luôn (thread phát hành khuyên thử trước vì là phần khóa máy). SHA-256 3B4DF1EE…74671EBD. **Chờ cậu:** dán máy chủ Google mới; thử K-25 … K-29 trên một máy trước khi đặt thời hạn cho khách |
