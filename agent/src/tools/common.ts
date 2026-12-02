@@ -86,42 +86,41 @@ export const SNAP_KINDS = ['end', 'mid', 'cen', 'int', 'per', 'nea', 'ins'] as c
  */
 export const snapRef = z.looseObject({ snap: z.string() });
 
-export const point = z.union([xy, snapRef]).describe('Point [x, y] in mm (WCS), or a snap reference {"snap", "of", ...}.');
+/**
+ * A point: [x, y] / [x, y, z] in mm, or a snap reference. Every point parameter repeats this schema (102 of them),
+ * so its JSON schema is only a short description; the format is explained once in the system prompt
+ * ("# Parameter conventions") and still checked here (docs/ke-hoach-giam-token-tool.md, P1).
+ */
+export const point = z
+  .any()
+  .refine((v) => xy.safeParse(v).success || snapRef.safeParse(v).success, {
+    message: 'A point is [x, y] (mm, WCS) or a snap reference {"snap": "end", "of": "2F4A", ...}.',
+  })
+  .describe('[x,y] or snap');
 
-export const points = (min: number, what = 'points') =>
-  z.array(point).min(min).describe(`Array of ${what} [[x, y], ...] in mm (at least ${min}); each may also be a snap reference.`);
+/** `what` is only kept for the callers' readability: the schema carries no description (see `point`). */
+export const points = (min: number, _what = 'points') => z.array(point).min(min);
 
 export const handle = z
   .string()
-  .regex(/^[0-9A-Fa-f]{1,16}$/)
-  .describe('Entity handle: hex string exactly as returned by other tools, e.g. "2F4A".');
+  .regex(/^[0-9A-Fa-f]{1,16}$/);
 
-export const handles = z.array(handle).min(1).describe('Entity handles (hex strings) returned by previous tools.');
+export const handles = z.array(handle).min(1);
 
-export const color = z
-  .union([z.number().int().min(0).max(256), z.enum(['bylayer', 'byblock'])])
-  .describe('AutoCAD Color Index 1-255 (1 red, 2 yellow, 3 green, 4 cyan, 5 blue, 6 magenta, 7 white/black, 8 dark grey, 9 light grey) or "bylayer" (default) / "byblock".');
+/** ACI 1-255 or "bylayer" / "byblock" (the meaning is in the system prompt, "# Parameter conventions"). */
+export const color = z.union([z.number().int().min(0).max(256), z.enum(['bylayer', 'byblock'])]);
 
-export const angle = (what = 'Angle') =>
-  z.number().describe(`${what} in degrees, counter-clockwise from the +X axis.`);
+/** Degrees, counter-clockwise from +X (system prompt); the description only names the angle. */
+export const angle = (what = 'Angle') => z.number().describe(what);
 
-/** Optional properties every drawing tool accepts (spec §7). */
+/**
+ * Optional properties every drawing tool accepts (spec §7). 35 tools repeat them, so they carry no descriptions:
+ * the system prompt explains them once ("# Parameter conventions"; docs/ke-hoach-giam-token-tool.md, P1).
+ */
 export const entityProps = {
-  layer: z
-    .string()
-    .optional()
-    .describe('Layer name. Must already exist (create_layer first). Default: current layer.'),
+  layer: z.string().optional(),
   color: color.optional(),
-  linetype: z
-    .string()
-    .optional()
-    .describe('Linetype name, e.g. "CONTINUOUS", "DASHED", "CENTER", "HIDDEN". Loaded from acadiso.lin if missing. Default: ByLayer.'),
-  lineweight: z
-    .union([z.number().min(0).max(211), z.enum(['bylayer', 'byblock', 'default'])])
-    .optional()
-    .describe('Entity lineweight in mm (e.g. 0.25) or "bylayer" (default).'),
-  layout: z
-    .string()
-    .optional()
-    .describe('Create the entity on this paper-space layout (sheet mm coordinates) instead of model space, e.g. for title blocks. Default: model space.'),
+  linetype: z.string().optional(),
+  lineweight: z.union([z.number().min(0).max(211), z.enum(['bylayer', 'byblock', 'default'])]).optional(),
+  layout: z.string().optional(),
 };
