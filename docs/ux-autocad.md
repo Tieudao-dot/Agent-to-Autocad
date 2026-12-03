@@ -185,3 +185,46 @@ phụ thuộc thứ tự.
 | `ChatController.TurnHost.cs` | 198 | `ITurnHost` (phần lượt chat mà bộ điều phối lệnh dùng) và sự kiện tài liệu AutoCAD |
 | `ChatController.Ipc.cs` | 338 | Xử lý tin nhắn từ sidecar (IPC) |
 | `ChatController.SelfTest.cs` | 111 | Có từ trước: phần cho `CLAUDECHATSELFTEST` |
+
+## 15. Quy tắc làm việc với các file khung chat (ChatControl / ChatController)
+Áp dụng cho mọi việc đụng `plugin/ClaudeCAD.Plugin/UI/ChatControl*.cs` và `plugin/ClaudeCAD.Plugin/ChatController*.cs`.
+
+1. **Chỉ mở sẵn 3 file hay dùng:** Khung chat – phần chính, Khung chat – đoạn chat, Bộ điều khiển – phần chính
+   (cột "Mở sẵn" dưới đây). Các file khác chưa mở.
+2. **Có yêu cầu mới:** tra bảng dưới để xác định việc nằm ở file nào. File đó chưa mở thì **hỏi chủ dự án xác nhận
+   trước khi mở** (AskUserQuestion, nêu tên tiếng Việt + tên file + vì sao cần mở). Chỉ mở khi được đồng ý.
+3. **Khi mở:** tìm bằng grep trước, chỉ đọc đoạn cần sửa, không đọc cả file.
+4. **Việc đụng nhiều file:** liệt kê đủ các file cần mở trong một câu hỏi, hỏi một lần.
+5. **Thêm code mới:** đặt vào file đúng nhóm; file vượt ~600 dòng thì tách tiếp theo cách ở mục 13–14 và thêm dòng
+   vào bảng này. Tên file code giữ tiếng Anh (không đổi); tên tiếng Việt chỉ dùng để gọi và tra cứu.
+
+### Khung chat (`UI/ChatControl*.cs`)
+| Tên tiếng Việt | File | Mở sẵn | Chứa gì |
+| --- | --- | :---: | --- |
+| Khung chat – phần chính | `ChatControl.cs` | ✓ | Sự kiện gửi cho bộ điều khiển, field, constructor dựng toàn bộ giao diện |
+| Khung chat – viên gạch giao diện dùng chung | `ChatControl.Parts.cs` | | Nút, nút icon, nhóm thu gọn, chữ mờ, khung ⚙, chạy trên luồng giao diện, thêm tin và cuộn |
+| Khung chat – áp cài đặt và giao diện sáng / tối | `ChatControl.Settings.cs` | | Áp cài đặt, sáng / tối, font AutoCAD, phóng chữ, danh sách mẫu lệnh |
+| Khung chat – ô nhập tin | `ChatControl.Input.cs` | | Phím Enter / Esc / lịch sử, dán, gửi, popup mẫu lệnh `/` và tên `@` |
+| Khung chat – đính kèm và chọn layer | `ChatControl.Attachments.cs` | | Chip đối tượng chọn, ảnh (chọn, kéo thả, dán, chụp vùng đang xem), chọn layer |
+| Khung chat – skill và thẻ kế hoạch | `ChatControl.Skills.cs` | | Popup Skill, thẻ chung, thẻ nháp skill, thẻ kế hoạch |
+| Khung chat – đoạn chat | `ChatControl.History.cs` | ✓ | Nạp lịch sử, tin của cậu / Claude, tiến độ từng bước, dòng lệnh, ghi chú, thẻ lỗi và xác nhận |
+| Khung chat – dòng trạng thái và chế độ thu gọn | `ChatControl.Compact.cs` | | Kết nối, dòng "đang làm", tin chờ gửi, thanh hạn mức, trạng thái bận, thu gọn |
+| Khung chat – gợi ý, chỉ xem, ghi chú, macro, phiên bản | `ChatControl.Tools.cs` | | Gợi ý bước tiếp, Chỉ xem, ghi chú dự án, macro, phiên bản bản vẽ |
+| Khung chat – thông báo nhanh, tài khoản, thẻ Bắt đầu | `ChatControl.Cards.cs` | | Toast, thẻ hạn mức, tài khoản và ô API key, thẻ đăng nhập, thẻ Bắt đầu |
+| Khung chat – thẻ kích hoạt, khóa máy, cập nhật, thời hạn | `ChatControl.Access.cs` | | Thẻ kích hoạt, khóa máy, cập nhật, tin chủ plugin, thời hạn ⏳ (chỉ hiển thị) |
+| Khung chat – một lượt trả lời của Claude | `ChatControl.AssistantView.cs` | | Chữ trả lời, các bước lệnh, tiến độ kế hoạch, thẻ, nút của một lượt |
+| Khung chat – số liệu cho lệnh tự kiểm tra | `ChatControl.SelfTest.cs` | | Số liệu cho `CLAUDECHATSELFTEST` |
+
+### Bộ điều khiển (`ChatController*.cs`)
+| Tên tiếng Việt | File | Mở sẵn | Chứa gì |
+| --- | --- | :---: | --- |
+| Bộ điều khiển – phần chính | `ChatController.cs` | ✓ | Field, constructor (đăng ký sự kiện, timer), vòng đời palette, hàm phụ, giải phóng (`Dispose`) |
+| Bộ điều khiển – cài đặt và skill | `ChatController.Skills.cs` | | Cài đặt / giao diện, skill, thêm skill, sửa skill |
+| Bộ điều khiển – gửi tin và lượt chat | `ChatController.Sending.cs` | | Lịch sử theo bản vẽ, gửi tin, bắt đầu và kết thúc lượt |
+| Bộ điều khiển – thao tác với bản vẽ | `ChatController.Drawing.cs` | | Zoom, chọn, lấy điểm, Chỉ xem, ghi chú, tóm tắt thay đổi, phiên bản bản vẽ, xuất chat |
+| Bộ điều khiển – macro, mẫu lệnh, kế hoạch | `ChatController.Macros.cs` | | Macro, mẫu lệnh, nháp skill, thẻ kế hoạch |
+| Bộ điều khiển – đăng nhập, hạn mức, tài khoản | `ChatController.Account.cs` | | Đăng nhập, lần mở đầu, hạn mức, tài khoản, báo cáo lỗi |
+| Bộ điều khiển – kích hoạt và quản lý máy | `ChatController.Access.cs` | | Kích hoạt, danh sách máy, tin chủ plugin, kiểm lại khi đang dùng, thời hạn |
+| Bộ điều khiển – phục vụ lượt lệnh và sự kiện bản vẽ | `ChatController.TurnHost.cs` | | Phần lượt chat mà bộ điều phối lệnh dùng (`ITurnHost`), sự kiện tài liệu AutoCAD |
+| Bộ điều khiển – nhận tin từ trợ lý | `ChatController.Ipc.cs` | | Xử lý tin nhắn từ sidecar |
+| Bộ điều khiển – lệnh tự kiểm tra | `ChatController.SelfTest.cs` | | Phần cho `CLAUDECHATSELFTEST` |
