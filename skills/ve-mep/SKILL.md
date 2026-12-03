@@ -29,7 +29,7 @@ Quy ước: mm, WCS, tỷ lệ in mặc định 1:100. Bản vẽ MEP thường 
    3. Khoảng cách tuyến tới mặt trong tường: dây điện 50, ống cấp 100, ống thoát 150, máng cáp 300
    4. Ký hiệu thiết bị: dùng block có sẵn trong bản vẽ (nếu có) hay vẽ block mẫu (E-DEN, E-OCAM, E-CTAC...)
    5. Ống thoát nước: độ dốc i = 2%
-   6. Chữ: ghi chú ống / dây cao 250, tên mạch cao 200 (ở 1:100)
+   6. Chữ trên giấy (bảng chữ ở mục 2): ghi chú tuyến 2.5 mm, tên mạch / nhãn thiết bị 2.0 mm, tiêu đề 5.0 mm, chữ kích thước 2.5 mm (ở 1:100 là 250 / 200 / 500 / 250)
    ```
 3. Tạo trong **một `batch_execute`** các layer còn thiếu theo bảng mục 2.
 4. Nếu thiếu block ký hiệu cần dùng (mục 4), vẽ và `define_block` một lần rồi mới chèn.
@@ -53,6 +53,22 @@ Quy ước: mm, WCS, tỷ lệ in mặc định 1:100. Bản vẽ MEP thường 
 | `P-FIXT` | thiết bị vệ sinh, van, phễu thu | 7 | CONTINUOUS | 0.25 |
 | `P-TEXT` | ghi chú cấp thoát nước | 7 | CONTINUOUS | 0.18 |
 
+### Chữ và kích thước theo tỷ lệ in
+
+> Khung mặc định, **chưa phải chuẩn công ty**: sửa số theo chuẩn của cậu, giữ nguyên tiêu đề mục, cột `Trên giấy` và dòng `Chữ kích thước` để plugin đọc được.
+
+Chiều cao **trên giấy** cố định; chiều cao **trong model** = chiều cao giấy × mẫu số tỷ lệ in. Chữ không ghi chiều cao thì công cụ vẽ lấy dòng "Ghi chú tuyến".
+
+| Loại | Trên giấy | 1:50 | 1:100 | 1:200 |
+| --- | --- | --- | --- | --- |
+| Tiêu đề (tên bản vẽ, tên hệ thống) | 5.0 mm | 250 | 500 | 1000 |
+| Ghi chú tuyến (đường kính ống, loại dây, độ dốc) | 2.5 mm | 125 | 250 | 500 |
+| Tên mạch, nhãn thiết bị (attribute `KY_HIEU`) | 2.0 mm | 100 | 200 | 400 |
+| Bảng thiết bị | 2.5 mm | 125 | 250 | 500 |
+| Chữ kích thước | 2.5 mm | dim style scale 50 | scale 100 | scale 200 |
+
+Dim style `ME-100` (thay số 100 theo tỷ lệ): `create_dim_style` với `{"name": "ME-100", "scale": 100, "text_height": 2.5, "arrow": "closed_filled", "arrow_size": 2, "decimals": 0}`.
+
 ## 3. Nguyên tắc đi tuyến
 
 - Tuyến ống / dây đi **song song tường**, cách mặt trong tường: dây điện âm tường 50, ống cấp nước 100, ống thoát 150, máng cáp 300 (tính tới tim tuyến). Ưu tiên `offset_entity` từ nét tường trong (đúng khoảng cách, luôn song song), rồi `trim_entities` / `extend_entities` hai đầu tới tuyến hoặc thiết bị cần nối. Chỉ tự tính tọa độ khi không có nét tường để bám.
@@ -73,14 +89,14 @@ Quy ước: mm, WCS, tỷ lệ in mặc định 1:100. Bản vẽ MEP thường 
 | `P-VAN` | van: hai tam giác đối đỉnh 200x150 | `P-FIXT` |
 | `P-PTSAN` | phễu thu sàn: vòng tròn R100 + chữ thập | `P-FIXT` |
 
-Mỗi block có attribute `KY_HIEU` (cao 200, invisible = false) nếu cần đánh số (ví dụ "Đ1", "OC2"). Vẽ hình bằng `batch_execute`, rồi `define_block` với `base_point` ở tâm; chèn hàng loạt bằng `insert_block` với `positions`.
+Mỗi block có attribute `KY_HIEU` (cao theo dòng "Tên mạch, nhãn thiết bị" của bảng chữ mục 2: 200 ở 1:100; invisible = false) nếu cần đánh số (ví dụ "Đ1", "OC2"). Vẽ hình bằng `batch_execute`, rồi `define_block` với `base_point` ở tâm; chèn hàng loạt bằng `insert_block` với `positions`.
 
 ## 5. Ghi chú
 
-- Đường kính ống: `add_mleader` chữ "D110", "D90 i=2%", "PPR D25", cao 250 (1:100), layer `P-TEXT`, mũi tên chạm tuyến ống.
+- Đường kính ống: `add_mleader` chữ "D110", "D90 i=2%", "PPR D25", cao theo dòng "Ghi chú tuyến" của bảng chữ mục 2 (250 ở 1:100), layer `P-TEXT`, mũi tên chạm tuyến ống.
 - Dây điện: `add_mleader` "CV 2x2.5mm² + E2.5 - PVC D20", layer `E-TEXT`.
-- Tên mạch cạnh đèn/ổ cắm: `add_text` cao 200, ví dụ "L1", "P2".
-- Bảng thiết bị: `add_table` cột [STT, Ký hiệu, Tên thiết bị, Đơn vị, Số lượng]; đếm số lượng bằng `count_entities` với `types: ["INSERT"]` và lọc layer.
+- Tên mạch cạnh đèn/ổ cắm: `add_text` cao theo dòng "Tên mạch, nhãn thiết bị" (200 ở 1:100), ví dụ "L1", "P2".
+- Bảng thiết bị: `add_table` (chữ theo dòng "Bảng thiết bị", tiêu đề bảng theo dòng "Tiêu đề") cột [STT, Ký hiệu, Tên thiết bị, Đơn vị, Số lượng]; đếm số lượng bằng `count_entities` với `types: ["INSERT"]` và lọc layer.
 
 ## 6. Ví dụ ngắn: 4 đèn trong phòng 4x6 m (trục [0,0]–[4000,6000])
 
