@@ -69,7 +69,7 @@ const blockStop = { type: 'stream_event', parent_tool_use_id: null, uuid: 'u', s
 const init = { type: 'system', subtype: 'init', session_id: 's1', model: 'claude-opus-5-5', apiKeySource: 'oauth', tools: [], skills: ['ve-kien-truc'] } as unknown as SDKMessage;
 const result = (subtype = 'success') => ({ type: 'result', subtype, is_error: subtype !== 'success', session_id: 's1' }) as unknown as SDKMessage;
 
-function makeSession(fn: QueryFn, skillsDir?: string) {
+function makeSession(fn: QueryFn, skillsDir?: string, log: (m: string) => void = () => {}) {
   const events: SidecarToPlugin[] = [];
   let cancelled = 0;
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'claudecad-test-'));
@@ -79,7 +79,7 @@ function makeSession(fn: QueryFn, skillsDir?: string) {
     version: 'test',
     workDir,
     skillsDir,
-    log: () => {},
+    log,
     onCancel: () => cancelled++,
     queryFn: fn,
   });
@@ -101,6 +101,24 @@ describe('AgentSession', () => {
     await tick();
     const end = events.find((e) => e.type === 'turn_end') as { turn_id?: string };
     assert.equal(end.turn_id, 't-7');
+  });
+
+  it('logs the prompt-cache use and the ToolSearch loads of the turn (P3 check on real machines)', async () => {
+    const lines: string[] = [];
+    const { fn } = fakeQuery(async (input, push) => {
+      for await (const _m of input) {
+        push(init);
+        push({
+          type: 'assistant', parent_tool_use_id: null, session_id: 's1',
+          message: { content: [{ type: 'tool_use', id: 't1', name: 'ToolSearch', input: { query: 'select:mcp__claudecad__draw_hatch' } }] },
+        } as unknown as SDKMessage);
+        push({ ...result(), usage: { input_tokens: 12, cache_read_input_tokens: 9000, cache_creation_input_tokens: 300, output_tokens: 50 } } as unknown as SDKMessage);
+      }
+    });
+    const { s } = makeSession(fn, undefined, (m) => lines.push(m));
+    s.send('vẽ hatch', 'a.dwg');
+    await tick();
+    assert.ok(lines.includes('usage: input 12, cache read 9000, cache write 300, output 50, tool searches 1'), lines.join('\n'));
   });
 
   it('streams text deltas and ends the turn on result', async () => {
@@ -129,7 +147,10 @@ describe('AgentSession', () => {
     assert.equal(s.busy, false);
     // permission / isolation configuration (spec §5)
     assert.equal(calls.options.permissionMode, 'dontAsk');
-    assert.deepEqual(calls.options.tools, ['Read', 'Skill']);
+    // ToolSearch loads the deferred ClaudeCAD tools (docs/ke-hoach-giam-token-tool.md, P3)
+    assert.deepEqual(calls.options.tools, ['Read', 'Skill', 'ToolSearch']);
+    assert.ok(calls.options.allowedTools.includes('ToolSearch'));
+    assert.equal(calls.options.env.ENABLE_TOOL_SEARCH, 'true');
     assert.ok(calls.options.disallowedTools.includes('Bash'));
     assert.ok(calls.options.disallowedTools.includes('WebSearch'));
     assert.ok(calls.options.allowedTools.includes('mcp__claudecad'));

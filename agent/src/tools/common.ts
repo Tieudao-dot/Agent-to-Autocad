@@ -2,6 +2,7 @@ import { tool, type SdkMcpToolDefinition } from '@anthropic-ai/claude-agent-sdk'
 import { z } from 'zod';
 import { summarizeResult } from '../agent/content.js';
 import type { ToolResponse } from '../ipc/protocol.js';
+import { ALWAYS_LOADED } from './core.js';
 
 /** What a tool body needs: forward the call to the plugin and report status to the palette. */
 export interface ToolStatusExtra {
@@ -66,6 +67,8 @@ export function cadTool<Shape extends z.ZodRawShape>(
         destructiveHint: opts.destructive ?? false,
         openWorldHint: false,
       },
+      // the rest is deferred behind ToolSearch (core.ts)
+      alwaysLoad: ALWAYS_LOADED.has(name),
     },
   ) as unknown as AnyTool;
 }

@@ -15,6 +15,7 @@ import { InputQueue } from './inputQueue.js';
 import { SKILLS_PLUGIN_NAME, enabledSkills, librarySkills, prepareSkillsPlugin } from './skills.js';
 import { SelfCheckTracker } from './selfCheck.js';
 import { SYSTEM_PROMPT } from './systemPrompt.js';
+import { TOOL_SEARCH } from '../tools/core.js';
 
 export type QueryFn = typeof sdkQuery;
 
@@ -36,6 +37,11 @@ export interface SessionConfig {
 }
 
 /** Built-in Claude Code tools we never want in a CAD session (spec §5). */
+/** ENABLE_TOOL_SEARCH for the CLI: on, unless CLAUDECAD_TOOL_SEARCH=0 (diagnosis: every tool sent, as up to 0.9.13). */
+export function toolSearchEnv(env: NodeJS.ProcessEnv = process.env): string {
+  return env.CLAUDECAD_TOOL_SEARCH === '0' ? 'false' : 'true';
+}
+
 export const DISALLOWED_BUILTINS = [
   'Bash', 'BashOutput', 'KillShell', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit',
   'WebSearch', 'WebFetch', 'Glob', 'Grep', 'Task', 'Agent', 'TodoWrite',
@@ -98,6 +104,8 @@ export class AgentSession {
   private turnErrorCode?: string;
   // next-step buttons: Claude called suggest_next_steps this turn → the SDK's predicted prompt is not shown too
   private toolSuggested = false;
+  /** ToolSearch calls of the turn: loads of deferred tools (logged with the turn's usage). */
+  private toolSearches = 0;
   private suggestionsOn = true;
   // skills per chat: the list the palette sent (undefined = an older plugin → skills.json), the list the
   // running Claude process was started with, and the list of the previous message of this conversation
@@ -186,13 +194,14 @@ export class AgentSession {
       ...(this.cfg.effort ? { effort: this.cfg.effort as Options['effort'] } : {}),
       mcpServers: { [MCP_SERVER_NAME]: server },
       strictMcpConfig: true,
-      // Base tool set: only Read (to read skill files) and Skill. Everything CAD comes from our MCP server.
-      tools: ['Read', 'Skill'],
+      // Base tool set: only Read (to read skill files), Skill and ToolSearch. Everything CAD comes from our MCP server;
+      // only the core tools are sent every request, the others load through ToolSearch (tools/core.ts).
+      tools: ['Read', 'Skill', TOOL_SEARCH],
       disallowedTools: DISALLOWED_BUILTINS,
       // Auto-allow our tools; Read ONLY inside the generated skills plugin (relative to cwd = workDir).
       // Anything else is denied without prompting (dontAsk): text inside a received drawing cannot make
       // Claude read credentials or other files of this PC.
-      allowedTools: [`mcp__${MCP_SERVER_NAME}`, `mcp__${MCP_SERVER_NAME}__*`, `Read(./${SKILLS_PLUGIN_NAME}/**)`, 'Skill'],
+      allowedTools: [`mcp__${MCP_SERVER_NAME}`, `mcp__${MCP_SERVER_NAME}__*`, `Read(./${SKILLS_PLUGIN_NAME}/**)`, 'Skill', TOOL_SEARCH],
       permissionMode: 'dontAsk',
       permissionPrompts: 'none',
       // Isolation: ignore ~/.claude settings, CLAUDE.md, project MCP configs.
@@ -207,7 +216,8 @@ export class AgentSession {
       promptSuggestions: true,
       persistSession: true,
       stderr: (data) => this.cfg.log(`[claude] ${data.trimEnd()}`),
-      env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: `claudecad/${this.cfg.version}` },
+      // deferred tools (docs/ke-hoach-giam-token-tool.md, P3); CLAUDECAD_TOOL_SEARCH=0 sends every tool (diagnosis only)
+      env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: `claudecad/${this.cfg.version}`, ENABLE_TOOL_SEARCH: toolSearchEnv() },
     };
     if (resume) options.resume = resume;
     return options;
@@ -286,6 +296,7 @@ export class AgentSession {
     this.lastPlan = msg.plan;
     this.turnErrorCode = undefined;
     this.toolSuggested = false;
+    this.toolSearches = 0;
     this.suggestionsOn = msg.context?.suggestions !== false;
     this.lastUser = msg.text;
     this.lastConfirm = msg.confirm;
@@ -484,6 +495,8 @@ export class AgentSession {
       }
 
       case 'assistant':
+        if (msg.parent_tool_use_id === null && Array.isArray(msg.message?.content))
+          for (const b of msg.message.content as Array<{ type?: string; name?: string }>) if (b.type === 'tool_use' && b.name === TOOL_SEARCH) this.toolSearches++;
         if (msg.error && msg.parent_tool_use_id === null) {
           this.turnErrorCode = msg.error;
           this.cfg.emit({ type: 'agent_error', message: ERROR_TEXT[msg.error] ?? `Lỗi từ Claude: ${msg.error}`, code: msg.error });
@@ -521,6 +534,11 @@ export class AgentSession {
           output_tokens: u.output_tokens ?? 0,
           ...(typeof msg.total_cost_usd === 'number' ? { session_cost_usd: msg.total_cost_usd } : {}),
         };
+        // the prompt cache and the deferred-tool loads of the turn, for checking docs/ke-hoach-giam-token-tool.md on real machines
+        this.cfg.log(
+          `usage: input ${u.input_tokens ?? 0}, cache read ${u.cache_read_input_tokens ?? 0}, cache write ${u.cache_creation_input_tokens ?? 0}, ` +
+            `output ${u.output_tokens ?? 0}, tool searches ${this.toolSearches}`,
+        );
         this.pending = undefined;
         if (this.cancelRequested) {
           this.finishTurn({ cancelled: true, usage });

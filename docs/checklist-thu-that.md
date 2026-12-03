@@ -225,6 +225,31 @@ https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS
 
 Tớ sẽ đếm số lỗi tham số trong log để so với trước.
 
+## M. Lệnh ít dùng được nạp khi cần (~6 phút)
+
+Cần bộ cài có P3 của kế hoạch giảm token: nhánh `claude/tu-kiem-tra` từ 02/12, dự kiến bản thử 0.9.14. Thiết kế:
+[`docs/ke-hoach-giam-token-tool.md`](ke-hoach-giam-token-tool.md) mục 7.
+
+Mục đích: kiểm Claude vẫn dùng đúng các lệnh ít dùng, dù danh sách mỗi lần chỉ có tên các lệnh đó.
+
+- Khung chat không hiện bước Claude nạp lệnh; bước này chỉ làm lượt dài thêm vài giây.
+- Mỗi bước, mở danh sách **Thao tác** dưới câu trả lời: không có dòng ⚠ ghi `INVALID_PARAMS` hay "chưa nạp"; nếu có,
+  tối đa 1 dòng và Claude tự sửa ngay.
+- Lỗi ở phần này thì ghi lại; chưa mở bản này cho khách khi M1–M3 chưa đạt.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 | ★ | Bản vẽ trống, bấm **Đoạn chat mới**, gõ "vẽ hình chữ nhật 3000x2000 rồi hatch ANSI31 bên trong" | Có hình chữ nhật và hatch ANSI31 lấp kín bên trong. Thẻ **Tự kiểm … ✓**. Lượt xong trong khoảng thời gian bình thường; chậm hơn thường lệ tối đa khoảng 10 giây | ☐ | ☐ | GT-6 |
+| M2 | ★ | Cùng đoạn chat: "vẽ 2 đường thẳng 0,0→2000,0 và 0,0→1500,1500 rồi ghi kích thước góc giữa chúng" | Có dim góc đúng **45°** | ☐ | ☐ | GT-7 |
+| M3 | ★ | Cùng đoạn chat: "vẽ phòng 4x3m bằng tường đôi dày 220, rồi vẽ lưới trục 2x2 bước 4000 và 3000" | Tường đôi kín, góc sạch; lưới trục có bong bóng 1, 2 / A, B. Thẻ Tự kiểm ✓ | ☐ | ☐ | GT-8 |
+| M4 | ○ | Gõ "vẽ 5 hình tròn bán kính 300 cách đều 1000 theo trục X và hatch SOLID cả 5" | 5 hình tròn, cả 5 đều được tô SOLID. Danh sách Thao tác có 1 dòng *batch* (nhiều lệnh một lần), không có ⚠ | ☐ | ☐ | GT-9 |
+| M5 | ○ | Gõ "tạo layout A3 tên BAN-VE-01" rồi "chèn khung nhìn trong layout đó, tỷ lệ 1:100" | Có layout `BAN-VE-01` và 1 khung nhìn tỷ lệ 1:100 | ☐ | ☐ | GT-10 |
+
+Sau M5: bấm ⚙ ▸ **Gửi báo cáo lỗi**, rồi gửi file `.zip` (hiện trên Desktop) cho thread "Tự kiểm trước khi báo xong":
+https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS
+
+Tớ sẽ đọc các dòng `usage: … cache read … tool searches …` trong log để kiểm cache và số lần nạp lệnh của từng lượt.
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".
