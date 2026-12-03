@@ -16,7 +16,7 @@ phát hành.
 | 03/12/2026 | **Dọn code khung chat (người dùng không thấy gì thay đổi).** Hai file lớn của khung chat tách thành 12 + 9 file nhỏ, chỉ di chuyển code; thread làm việc về sau đọc ít hơn, tốn ít token hơn. Kèm quy tắc mở file khung chat trong `CLAUDE.md`. | `claude/ux-autocad` @a162854 | Xanh, run 46929708426, 47024049312 | Chưa | **Thấp–trung bình.** Không đổi hành vi, nhưng chạm toàn bộ khung chat nên cần lướt lại các thao tác chính (gửi tin, lịch sử, thu gọn, ⚙, skill) một lần trên AutoCAD thật. | [`ux-autocad.md`](ux-autocad.md) mục 13–15; phần B–D của [`checklist-thu-that.md`](checklist-thu-that.md) |
 | 03/12/2026 | **Chữ đúng cỡ theo tỷ lệ in cho bản vẽ MEP và hạ tầng.** Skill `ve-mep` (1:50 / 1:100 / 1:200) và `ve-ha-tang` (1:200 / 1:500 / 1:1000) có bảng chiều cao chữ như skill kiến trúc; chữ không ghi chiều cao tự tính theo tỷ lệ, Tự kiểm báo chữ / dim sai cỡ. | `claude/nghien-cuu-skill` @7aefee9 | Xanh, run 47026432650 | Chưa | **Thấp.** Số liệu là khung mặc định, chưa phải chuẩn công ty: nên rà lại số trước khi mở cho khách. Máy từng sửa skill mẫu thì bản sửa (`<tên>-sua`) không nhận bảng mới. | I14, I15 của [`checklist-thu-that.md`](checklist-thu-that.md) |
 
-CI của cả nhánh sau khi gộp: xem mục "Nhật ký gộp".
+CI Windows của cả nhánh sau khi gộp: xanh, run 47030056403 (@7fc14f7).
 
 ## Đã xuất bản
 
@@ -28,7 +28,7 @@ CI của cả nhánh sau khi gộp: xem mục "Nhật ký gộp".
 
 | Ngày | Việc | Kết quả |
 | --- | --- | --- |
-| 03/12/2026 | Tạo nhánh từ `main` @56de15a; merge commit lần lượt `claude/tu-kiem-tra`, `claude/ux-autocad`, `claude/nghien-cuu-skill` | 1 xung đột ở `bo-cai/README.md` (hai dòng "Bản kế tiếp"): ghép nội dung cả hai vào một dòng, bỏ chữ "dự kiến bản thử 0.9.14" vì số phiên bản do thread phát hành quyết. Không xung đột code. Test trợ lý 262/262 đạt; test lõi .NET không chạy được tại chỗ (mạng chặn tải .NET SDK), dựa vào CI Windows. |
+| 03/12/2026 | Tạo nhánh từ `main` @56de15a; merge commit lần lượt `claude/tu-kiem-tra`, `claude/ux-autocad`, `claude/nghien-cuu-skill` | 1 xung đột ở `bo-cai/README.md` (hai dòng "Bản kế tiếp"): ghép nội dung cả hai vào một dòng, bỏ chữ "dự kiến bản thử 0.9.14" vì số phiên bản do thread phát hành quyết. Không xung đột code. Test trợ lý 262/262 đạt; test lõi .NET không chạy được tại chỗ (mạng chặn tải .NET SDK), dựa vào CI Windows: xanh, run 47030056403 (@7fc14f7). |
 
 ## Cách hoạt động của thread
 
