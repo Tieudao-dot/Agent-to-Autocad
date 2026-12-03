@@ -1,0 +1,44 @@
+# Deploy Product — kho code chờ phát hành
+
+Nhánh `claude/deploy-product` gom code các bản cập nhật / tính năng mà các thread đã làm xong, CI xanh, **chưa lên
+phiên bản mới**. Khi chủ dự án quyết xuất bản, thread Gộp nhánh & phát hành lấy nhánh này để nâng số phiên bản và
+phát hành.
+
+- Nền: `main` @56de15a (bản thử 0.9.13; bản chính thức 0.9.12).
+- Số phiên bản trên nhánh: không đổi so với `main`.
+- Cập nhật sổ lần cuối: 03/12/2026.
+
+## Đang chờ phát hành
+
+| Ngày nhận | Tính năng (cho người dùng) | Nhánh @ commit gốc | CI | Thử AutoCAD thật | Rủi ro / lưu ý | Bước thử thật |
+| --- | --- | --- | --- | --- | --- | --- |
+| 03/12/2026 | **Mỗi lượt chat tốn ít token hơn nữa.** Claude chỉ nhận đầy đủ 31 lệnh hay dùng; 77 lệnh ít dùng (hatch, block, layout, xref, dim góc…) chỉ gửi tên, cần thì tự nạp. Mỗi request ước từ ~29,4k xuống ~14,4k token, hạn mức Claude dùng chậm hơn. | `claude/tu-kiem-tra` @c47b430 | Xanh, run 46927393655 | Chưa | **Trung bình.** Đổi cách Claude nhận lệnh: lần đầu dùng một lệnh ít dùng trong đoạn chat có thể chậm vài giây; nếu Claude không tự nạp được thì lệnh đó coi như không dùng được. Chưa mở cho khách khi M1–M3 chưa đạt. Không đổi tên lệnh; macro, skill, bản vẽ cũ không ảnh hưởng. | Phần M (M1–M5) của [`checklist-thu-that.md`](checklist-thu-that.md); kế hoạch [`ke-hoach-giam-token-tool.md`](ke-hoach-giam-token-tool.md) §7 |
+| 03/12/2026 | **Dọn code khung chat (người dùng không thấy gì thay đổi).** Hai file lớn của khung chat tách thành 12 + 9 file nhỏ, chỉ di chuyển code; thread làm việc về sau đọc ít hơn, tốn ít token hơn. Kèm quy tắc mở file khung chat trong `CLAUDE.md`. | `claude/ux-autocad` @a162854 | Xanh, run 46929708426, 47024049312 | Chưa | **Thấp–trung bình.** Không đổi hành vi, nhưng chạm toàn bộ khung chat nên cần lướt lại các thao tác chính (gửi tin, lịch sử, thu gọn, ⚙, skill) một lần trên AutoCAD thật. | [`ux-autocad.md`](ux-autocad.md) mục 13–15; phần B–D của [`checklist-thu-that.md`](checklist-thu-that.md) |
+| 03/12/2026 | **Chữ đúng cỡ theo tỷ lệ in cho bản vẽ MEP và hạ tầng.** Skill `ve-mep` (1:50 / 1:100 / 1:200) và `ve-ha-tang` (1:200 / 1:500 / 1:1000) có bảng chiều cao chữ như skill kiến trúc; chữ không ghi chiều cao tự tính theo tỷ lệ, Tự kiểm báo chữ / dim sai cỡ. | `claude/nghien-cuu-skill` @7aefee9 | Xanh, run 47026432650 | Chưa | **Thấp.** Số liệu là khung mặc định, chưa phải chuẩn công ty: nên rà lại số trước khi mở cho khách. Máy từng sửa skill mẫu thì bản sửa (`<tên>-sua`) không nhận bảng mới. | I14, I15 của [`checklist-thu-that.md`](checklist-thu-that.md) |
+
+CI của cả nhánh sau khi gộp: xem mục "Nhật ký gộp".
+
+## Đã xuất bản
+
+| Ngày phát hành | Phiên bản | Tính năng | Nhánh @ commit gốc |
+| --- | --- | --- | --- |
+| *(chưa có)* | | | |
+
+## Nhật ký gộp
+
+| Ngày | Việc | Kết quả |
+| --- | --- | --- |
+| 03/12/2026 | Tạo nhánh từ `main` @56de15a; merge commit lần lượt `claude/tu-kiem-tra`, `claude/ux-autocad`, `claude/nghien-cuu-skill` | 1 xung đột ở `bo-cai/README.md` (hai dòng "Bản kế tiếp"): ghép nội dung cả hai vào một dòng, bỏ chữ "dự kiến bản thử 0.9.14" vì số phiên bản do thread phát hành quyết. Không xung đột code. Test trợ lý 262/262 đạt; test lõi .NET không chạy được tại chỗ (mạng chặn tải .NET SDK), dựa vào CI Windows. |
+
+## Cách hoạt động của thread
+
+- **Nhận phần mới:** luồng chính nhắn `[Chuyển việc từ thread Luồng chính]` kèm nhánh + commit + số run CI. Thread này
+  merge bằng merge commit (không squash, không rebase nhánh của thread khác), chạy test, chạy CI Windows với
+  `release: "false"`, rồi ghi 1 dòng vào bảng "Đang chờ phát hành".
+- **Xung đột:** ở tài liệu / `CLAUDE.md` thì giữ nội dung cả hai bên; ở code thì dừng, báo luồng chính.
+- **Không làm:** viết tính năng, sửa lỗi của thread khác, đổi số phiên bản, merge / push `main`, tạo PR, chạy CI
+  `release: true` hay `promote`.
+- **Nhắc hằng tuần:** cập nhật sổ, báo chủ dự án các phần mới đang chờ (làm được gì, rủi ro, đã thử thật chưa) để cân
+  nhắc xuất bản; không có gì mới thì báo 1 dòng. Không tự phát hành.
+- **Khi chủ dự án quyết xuất bản:** bàn giao nhánh + sổ này cho thread Gộp nhánh & phát hành; phát hành xong thì
+  chuyển các dòng sang mục "Đã xuất bản".
