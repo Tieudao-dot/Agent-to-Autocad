@@ -165,3 +165,23 @@ số, vốn không phụ thuộc thứ tự.
 | `ChatControl.SelfTest.cs` | 34 | Có từ trước: số liệu cho `CLAUDECHATSELFTEST` |
 
 Thêm tính năng mới: đặt vào file đúng nhóm; file nào vượt ~600 dòng thì tách tiếp theo cùng cách.
+
+## 14. Cấu trúc file controller (tách 12/2026)
+`ChatController.cs` (trước 3.158 dòng) tách cùng cách với mục 13: `partial class`, chỉ di chuyển code (263 thành
+viên trước và sau, không mất dòng nào). File chính giữ toàn bộ field đầu file, constructor (đăng ký sự kiện,
+timer), vòng đời palette, các hàm phụ và `Dispose`, nên thứ tự khởi tạo / gỡ không đổi. Field có giá trị khởi
+tạo nằm rải rác ở các mục khác (khóa, danh sách, mốc thời gian, hằng `TimeSpan`) đi theo mục của nó; không cái nào
+phụ thuộc thứ tự.
+
+| File | Dòng | Chứa gì |
+| --- | ---: | --- |
+| `ChatController.cs` | 399 | Field, constructor, vòng đời palette, hàm phụ (bắt lỗi sự kiện AutoCAD…), `Dispose` |
+| `ChatController.Skills.cs` | 508 | Cài đặt / theme, skill (+ Add skill), "Sửa" skill (ứng dụng / Mở bằng / Word) |
+| `ChatController.Sending.cs` | 578 | Lịch sử theo bản vẽ, gửi tin (payload, ngữ cảnh), bắt đầu và kết thúc lượt |
+| `ChatController.Drawing.cs` | 298 | Tương tác bản vẽ (zoom, chọn, lấy điểm), nhìn bản vẽ / Chỉ xem / ghi chú, tóm tắt thay đổi, phiên bản bản vẽ, xuất chat |
+| `ChatController.Macros.cs` | 402 | Macro, mẫu lệnh, nháp skill, thẻ kế hoạch |
+| `ChatController.Account.cs` | 282 | Đăng nhập và lần mở đầu, hạn mức, tài khoản, báo cáo lỗi |
+| `ChatController.Access.cs` | 331 | Kích hoạt, danh sách máy, tin chủ plugin, kiểm lại khi đang dùng, thời hạn theo máy |
+| `ChatController.TurnHost.cs` | 198 | `ITurnHost` (phần lượt chat mà bộ điều phối lệnh dùng) và sự kiện tài liệu AutoCAD |
+| `ChatController.Ipc.cs` | 338 | Xử lý tin nhắn từ sidecar (IPC) |
+| `ChatController.SelfTest.cs` | 111 | Có từ trước: phần cho `CLAUDECHATSELFTEST` |

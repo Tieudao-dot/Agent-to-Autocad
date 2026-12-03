@@ -1,6 +1,6 @@
 # Khung chat ClaudeCAD — 20 tính năng (v0.4.0)
 
-Phần giao diện của palette `CLAUDECHAT` sau đợt nâng cấp. Code: `plugin/ClaudeCAD.Plugin/UI/*`, `ChatController.cs`, `Drawing/Interaction.cs`, lõi thuần trong `Core/MarkdownLite.cs`, `ChatStore.cs`, `PaletteSettings.cs`, `QuickTemplates.cs`; phía sidecar `agent/src/agent/content.ts`, `session.ts`, `tools/interaction.ts`.
+Phần giao diện của palette `CLAUDECHAT` sau đợt nâng cấp. Code: `plugin/ClaudeCAD.Plugin/UI/*` (khung chat: `UI/ChatControl*.cs`), `ChatController*.cs`, `Drawing/Interaction.cs`, lõi thuần trong `Core/MarkdownLite.cs`, `ChatStore.cs`, `PaletteSettings.cs`, `QuickTemplates.cs`; phía sidecar `agent/src/agent/content.ts`, `session.ts`, `tools/interaction.ts`.
 
 ## A. Tương tác hai chiều với bản vẽ
 
