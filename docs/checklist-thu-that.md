@@ -143,6 +143,8 @@ Cần bản cài có nhánh `claude/tu-kiem-tra`. Hỏng thì ghi lại, không 
 | I11 | ★ | Cùng skill: "vẽ 1 hình tròn bán kính 500 trên layer XYZ-TAM" | Được vẽ trên `XYZ-TAM` (cậu đã nêu tên), thẻ không báo layer ngoài chuẩn. Gõ tiếp "vẽ thêm 1 hình tròn" (không nêu layer) → không lên `XYZ-TAM` / `0` | ☐ | ☐ | TK-11 |
 | I12 | ○ | Đổi tỷ lệ trên thanh ngữ cảnh sang 1:50, nhờ "ghi chữ GHI CHÚ ở giữa phòng" (không nói chiều cao) | Chữ cao 125 (2.5 mm × 50) | ☐ | ☐ | TK-12 |
 | I13 | ○ | **+ Add skill** một file `.md` có "Bảng layer chuẩn" nhưng tên layer không nằm trong dấu \` \` | Thẻ báo "plugin không đọc được bảng chuẩn" + dòng sai; danh sách Skill ghi ⚠ dưới skill đó; skill vẫn dùng được | ☐ | ☐ | TK-13 |
+| I14 | ○ | Chỉ dùng skill `ve-mep`, tỷ lệ 1:100: "ghi chữ L1 tại 0,0" (không nói chiều cao), trả lời "ok" khi Claude hỏi thông số; rồi đổi tỷ lệ sang 1:50, "ghi chữ L2 tại 0,1000" | Gõ `LIST`, chọn từng chữ: L1 cao 250 (2.5 mm × 100), L2 cao 125 (2.5 mm × 50); thẻ Tự kiểm không báo `TEXT_HEIGHT` | ☐ | ☐ | TK-14 |
+| I15 | ○ | Chỉ dùng skill `ve-ha-tang`, tỷ lệ 1:500: "ghi chữ M1 tại 0,0" (không nói chiều cao), trả lời "ok" khi Claude hỏi thông số; rồi đổi tỷ lệ sang 1:1000, "ghi chữ M2 tại 0,5000" | `LIST`: M1 cao 1250 (2.5 mm × 500), M2 cao 2500 (2.5 mm × 1000); thẻ Tự kiểm không báo `TEXT_HEIGHT` | ☐ | ☐ | TK-15 |
 
 ## J. Lệnh vẽ / sửa 2D mới (~6 phút)
 

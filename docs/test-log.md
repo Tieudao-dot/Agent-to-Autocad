@@ -235,6 +235,8 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | TK-11 | Layer ngoài bảng chuẩn chỉ được dùng khi người dùng nêu tên (I11) | ⬜ chưa chạy | |
 | TK-12 | Chữ không ghi chiều cao lấy theo bảng chữ × tỷ lệ 1:50 (I12) | ⬜ chưa chạy | |
 | TK-13 | Thêm skill có bảng chuẩn sai định dạng → báo ngay, danh sách Skill có ⚠ (I13) | ⬜ chưa chạy | |
+| TK-14 | Skill MEP: chữ không ghi chiều cao = 2.5 mm × tỷ lệ (250 ở 1:100, 125 ở 1:50), đo bằng `LIST` (I14) | ⬜ chưa chạy | |
+| TK-15 | Skill hạ tầng: chữ không ghi chiều cao = 2.5 mm × tỷ lệ (1250 ở 1:500, 2500 ở 1:1000), đo bằng `LIST` (I15) | ⬜ chưa chạy | |
 | 2D-1 | edit_geometry stretch: cạnh phòng dời, nét nối theo (J1) | ⬜ chưa chạy | |
 | 2D-2 | edit_geometry break giữa hai điểm (J2) | ⬜ chưa chạy | |
 | 2D-3 | edit_geometry lengthen delta / total (J3) | ⬜ chưa chạy | |

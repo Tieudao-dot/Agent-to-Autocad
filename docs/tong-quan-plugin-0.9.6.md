@@ -196,7 +196,8 @@ Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy
 - Skill mẫu có sẵn trong thư viện nhưng **không tự dùng**.
 - **Tự cập nhật:** lần mở AutoCAD đầu tiên sau khi cập nhật, skill mẫu khách **chưa sửa** được thay bằng bản mới. Đã
   sửa dù một chữ thì giữ nguyên; bản mẫu mới nằm ở `Contents\skills-mau` để so.
-- Bảng chữ theo tỷ lệ in hiện chỉ có ở skill kiến trúc, nên kiểm chiều cao chữ / dim style chưa chạy với MEP và hạ tầng.
+- Bảng chữ theo tỷ lệ in: tới 0.9.13 chỉ có ở skill kiến trúc; từ bản kế tiếp `ve-mep` và `ve-ha-tang` cũng có (03/12), nên
+  kiểm chiều cao chữ / dim style chạy với cả 3 skill mẫu.
 
 ### 4.5 Skill tốt nên có
 
@@ -351,7 +352,7 @@ Kiểm file tải về: mở PowerShell trong thư mục chứa file, chạy `Ge
 | Thử thật bộ cài 0.9.6 rồi quyết phát hành | Chờ cậu thử (mục 8) và đồng ý rõ thì mới merge `main` |
 | Ghi "Đã gỡ lúc" khi gỡ plugin | Để sau, không có trong 0.9.6 (nhánh `claude/device-management`) |
 | Máy đã đổi `Disabled` vẫn dùng được | Đang tìm nguyên nhân. Cậu đóng hẳn rồi mở lại AutoCAD trên máy đó; nếu vẫn dùng được thì gửi mã máy `CC-…` cho thread bảo mật |
-| Số liệu chuẩn công ty cho 3 skill mẫu | Chờ cậu gửi tài liệu chuẩn. Kèm theo: bảng chữ theo tỷ lệ in cho MEP và hạ tầng |
+| Số liệu chuẩn công ty cho 3 skill mẫu | Chờ cậu gửi tài liệu chuẩn. Bảng chữ theo tỷ lệ in cho MEP và hạ tầng đã thêm (03/12, khung mặc định) |
 | Thử key K-5 … K-16 | Chưa làm |
 | Thử AutoCAD 2027 trên máy thật | Chưa làm |
 | Tách file `ChatControl.cs` (code khung chat quá lớn) | Để sau |
