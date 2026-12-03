@@ -40,7 +40,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | 5 | **Thử key K-5 … K-16:** mạng (K-5, K-6), chỉnh đồng hồ (K-7), chép giấy phép sang máy khác (K-11 … K-16) | Chưa có người làm |
 | 6 | **AutoCAD 2027:** ghi là hỗ trợ, chưa thử trên máy thật | Khi có máy / bản dùng thử |
 | 7 | **Ghi "Đã gỡ lúc"** khi khách gỡ plugin | Đã làm trong "Quản lý thiết bị bản 2" (mục 12): bộ cài báo gỡ cài đặt |
-| 8 | **Tách `ChatControl.cs`** cho dễ bảo trì | **Code xong (02/12), chưa gộp:** `claude/ux-autocad` @753b8f9, CI Windows xanh (run 46929708426). 3.635 dòng → 12 file `ChatControl.<Phần>.cs` (file lớn nhất 556 dòng), chỉ di chuyển code. Bảng file: `docs/ux-autocad.md` mục 13 trên nhánh đó. Vào bản thử sau khi thử xong 0.9.13. **Đang làm (03/12):** tách tiếp `ChatController.cs` (3.158 dòng) cùng cách, cùng nhánh |
+| 8 | **Tách `ChatControl.cs` + `ChatController.cs`** cho dễ bảo trì | **Code xong (03/12), chưa gộp:** `claude/ux-autocad` @a162854. `ChatControl.cs` 3.635 dòng → 12 file (CI Windows xanh run 46929708426); `ChatController.cs` 3.158 dòng → 9 file (CI xanh run 47024049312, @77919c7). Chỉ di chuyển code. Kèm quy tắc mới cậu yêu cầu (`docs/ux-autocad.md` mục 15 + `CLAUDE.md` trên nhánh đó): mỗi file có tên tiếng Việt, chỉ mở sẵn 3 file hay dùng, file khác hỏi cậu trước khi mở. Vào bản thử sau khi thử xong 0.9.13 |
 | 9 | **Hướng dẫn sử dụng:** rà lại theo giao diện thật | Sau khi thử thật |
 | 10 | **Skill nhận .docx và Google Docs** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
 | 11 | **Sửa skill: chọn cách mở** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
@@ -65,7 +65,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | [Lưu trữ bộ cài](https://claude.ai/code/session_01D56HmGL5w4NCZNzEyatioe) | Sổ `bo-cai/luu-tru-bo-cai.md` | `claude/luu-tru-bo-cai` | Ghi đủ tới v0.9.7 | Xong | ~$9 |
 | [QnA](https://claude.ai/code/session_01D56HmGkaq6YFfr46Xdigci) | Hỏi đáp về plugin, không sửa code | — | Chuyển lỗi cài đè (→ 0.9.7) | Rảnh | ~$19 |
 | [Dùng thử & Autodesk](https://claude.ai/code/session_01D56HmGdeNRHtH8Vob4cXGr) | Bản dùng thử AutoCAD, case Autodesk 26568211 | — | Bản dùng thử từ 10/11, khoảng 30 ngày | Rảnh | ~$1 |
-| [Giao diện & UX](https://claude.ai/code/session_01D56HmHQPBueRAkYDSecN9n) | Khung chat, theme, tiến độ từng bước | `claude/ux-autocad` | Giao diện tới 0.9.5 (đã gộp) | Tách `ChatControl.cs` xong 02/12 (@753b8f9); 03/12 đang tách `ChatController.cs` | ~$11 |
+| [Giao diện & UX](https://claude.ai/code/session_01D56HmHQPBueRAkYDSecN9n) | Khung chat, theme, tiến độ từng bước | `claude/ux-autocad` | Giao diện tới 0.9.5 (đã gộp) | Tách `ChatControl.cs` + `ChatController.cs` xong 03/12 (@a162854), chờ gộp | ~$11 |
 | Cài đặt plugin, Kiểm thử, AutoCAD 2026/2027 | — | (đã gộp) | — | Đã lưu trữ 18/11 | ~$16 |
 
 \* Số hệ thống ghi nhận cho từng thread, quy đổi theo giá API. Tổng cộng khoảng **$709**; luồng chính chiếm ~64 % vì ngữ cảnh dài.
@@ -160,6 +160,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 03/12 | Tách `ChatController.cs` xong (`claude/ux-autocad` @77919c7, CI Windows xanh run 47024049312): 9 file partial, 263 thành viên trước / sau không đổi. Cậu yêu cầu trực tiếp trên thread Giao diện & UX quy tắc file khung chat (tên tiếng Việt, mở sẵn 3 file, hỏi trước khi mở file khác): `docs/ux-autocad.md` mục 15 + `CLAUDE.md` @a162854, mới có trên nhánh đó. Chưa gộp `main` |
 | 03/12 | Cậu yêu cầu tách tiếp `ChatController.cs` (3.158 dòng). Giao thread Giao diện & UX, cùng nhánh `claude/ux-autocad`, cùng cách (chỉ di chuyển code, CI Windows, không gộp `main`) |
 | 02/12 | Tách `ChatControl.cs` xong (`claude/ux-autocad` @753b8f9, CI Windows xanh run 46929708426): 12 file partial, 293 thành viên trước / sau không đổi, chỉ di chuyển code. Chưa gộp `main`; đi cùng một bản thử sau 0.9.13. Thread đề xuất tách tiếp `ChatController.cs` |
 | 02/12 | Cậu yêu cầu tách `ChatControl.cs` (3.635 dòng) luôn, không chờ thử thật. Mở lại thread Giao diện & UX, giao tách bằng `partial class` trên `claude/ux-autocad` từ `main` @56de15a: chỉ di chuyển code, build 3 target + CI Windows, không merge `main`, không nâng phiên bản |
