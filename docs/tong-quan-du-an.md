@@ -160,6 +160,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 03/12 | Cậu hỏi bảng chữ cho skill MEP / hạ tầng: chưa làm (trước đó chờ chuẩn công ty). Giao thread Nghiên cứu Skill thêm bảng chữ theo tỷ lệ in (số liệu khung mặc định) vào `ve-mep`, `ve-ha-tang` trên `claude/nghien-cuu-skill`, không gộp `main`; đi cùng bản thử 0.9.14 |
 | 03/12 | Tách `ChatController.cs` xong (`claude/ux-autocad` @77919c7, CI Windows xanh run 47024049312): 9 file partial, 263 thành viên trước / sau không đổi. Cậu yêu cầu trực tiếp trên thread Giao diện & UX quy tắc file khung chat (tên tiếng Việt, mở sẵn 3 file, hỏi trước khi mở file khác): `docs/ux-autocad.md` mục 15 + `CLAUDE.md` @a162854, mới có trên nhánh đó. Chưa gộp `main` |
 | 03/12 | Cậu yêu cầu tách tiếp `ChatController.cs` (3.158 dòng). Giao thread Giao diện & UX, cùng nhánh `claude/ux-autocad`, cùng cách (chỉ di chuyển code, CI Windows, không gộp `main`) |
 | 02/12 | Tách `ChatControl.cs` xong (`claude/ux-autocad` @753b8f9, CI Windows xanh run 46929708426): 12 file partial, 293 thành viên trước / sau không đổi, chỉ di chuyển code. Chưa gộp `main`; đi cùng một bản thử sau 0.9.13. Thread đề xuất tách tiếp `ChatController.cs` |
