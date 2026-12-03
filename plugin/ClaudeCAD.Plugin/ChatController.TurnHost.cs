@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Autodesk.AutoCAD.ApplicationServices;
+using ClaudeCAD.Plugin.Core;
+using ClaudeCAD.Plugin.Drawing;
+using ClaudeCAD.Plugin.Ipc;
+using ClaudeCAD.Plugin.Sidecar;
+using ClaudeCAD.Plugin.UI;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace ClaudeCAD.Plugin
+{
+    // ChatController, part: ITurnHost (the tool dispatcher's view of the turn) and document events.
+    public sealed partial class ChatController
+    {
+        // ================================================================= ITurnHost
+
+        public Document ResolveDocument()
+        {
+            lock (_gate)
+            {
+                if (!_busy)
+                    throw new FatalToolException("This chat turn has already ended (stopped, timed out or disconnected). Do not continue; wait for the user's next message.");
+                if (_turnInvalidReason != null) throw new FatalToolException(_turnInvalidReason);
+                var active = AcApp.DocumentManager.MdiActiveDocument;
+                if (_turnDoc == null) _turnDoc = active;
+                if (_turnDoc == null || _turnDoc.IsDisposed)
+                    throw new FatalToolException("No drawing is open in AutoCAD. Stop and ask the user to open or create a drawing.");
+                if (active != _turnDoc)
+                    throw new FatalToolException("The user switched to another drawing during this turn. Stop now and tell the user; do not retry.");
+                return _turnDoc;
+            }
+        }
+
+        /// <summary>"Chỉ xem" of the drawing whose chat is shown (the turn's drawing).</summary>
+        public bool ReadOnly => _transcript?.ReadOnly == true;
+
+        public void RecordCall(string tool, Dictionary<string, object> parameters, object result) => _recorder.Record(tool, parameters, result);
+
+        public IReadOnlyDictionary<string, string> TurnChanges()
+        {
+            var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (kind, h) in _changes.Snapshot())
+                if (kind != "erased") d[h] = kind;
+            return d;
+        }
+
+        public void RecordSelfCheck(SelfCheckSummary summary) => _selfCheck = summary;
+
+        public int UndoableTurns => _undoableTurns;
+
+        /// <summary>A macro replays what the user saved: no standard is enforced on it.</summary>
+        public DrawingStandard Standard => _macroRunning ? null : _turnStandard;
+
+        /// <summary>The palette's Tỷ lệ box; when it is empty, the scale the user confirmed in the chat.</summary>
+        public double? PrintScale => DrawingStandard.ScaleDenominator(_settings.Scale) ?? DrawingStandard.ScaleDenominator(_transcript?.Confirmed?.Scale);
+
+        public bool PaletteScaleSet => DrawingStandard.ScaleDenominator(_settings.Scale) != null;
+
+        public DrawingStandard SkillStandard => _macroRunning ? null : _turnSkillStandard;
+
+        public StandardOverrides ChatOverrides => _transcript?.Confirmed;
+
+        public void SetChatOverrides(StandardOverrides overrides)
+        {
+            var t = _transcript ?? throw ToolException.Invalid("set_chat_standard: no chat is open for this drawing.");
+            t.Confirmed = overrides == null || overrides.IsEmpty ? null : overrides;
+            _turnStandard = StandardOverrides.Apply(_turnSkillStandard, t.Confirmed);
+            SaveTranscript();
+        }
+
+        /// <summary>A message of this chat names the layer, the Layer button picked it, or the project notes name it.</summary>
+        public bool UserNamedLayerInChat(string layer)
+        {
+            if (string.IsNullOrEmpty(layer)) return false;
+            if (UserAllowsLayer(layer)) return true;
+            var t = _transcript;
+            if (t != null)
+                foreach (var e in t.Entries.Where(x => x.Role == "user"))
+                    if (e.Layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase)) || DrawingStandard.TextNamesLayer(e.Text, layer)) return true;
+            try { return DrawingStandard.TextNamesLayer(NotesFor(_transcriptDoc), layer); }
+            catch (Exception ex) { Logger.Warn("notes not read: " + ex.Message); return false; }
+        }
+
+        public bool UserAllowsLayer(string layer) =>
+            !string.IsNullOrEmpty(layer) &&
+            (_turnLayers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase)) || DrawingStandard.TextNamesLayer(_turnLabel, layer));
+
+        /// <summary>The machine-readable tables of the chat's skills (layer B); a broken file only loses its standard.</summary>
+        private DrawingStandard LoadStandard(List<string> skills)
+        {
+            if (_skillStore == null || skills == null || skills.Count == 0) return null;
+            var list = new List<DrawingStandard>();
+            foreach (var name in skills)
+            {
+                try
+                {
+                    var file = _skillStore.SkillFile(name);
+                    if (System.IO.File.Exists(file)) list.Add(DrawingStandard.Parse(System.IO.File.ReadAllText(file, Encoding.UTF8), name));
+                }
+                catch (Exception ex) { Logger.Warn($"standard of skill {name} not read: {ex.Message}"); }
+            }
+            var std = DrawingStandard.Merge(list);
+            return std.IsEmpty ? null : std;
+        }
+
+        /// <summary>First change of a chat turn: keep a copy of the drawing as it was (every 30 min max).</summary>
+        public void BeforeWrite(Document doc)
+        {
+            var check = _selfCheck;
+            if (check != null) check.Stale = true; // changed again after the last self-check (a new check replaces it)
+            if (_versionChecked || !_settings.Versions || doc == null) return;
+            _versionChecked = true;
+            try
+            {
+                var v = History.MaybeSaveVersion(doc, KeyFor(doc), _turnLabel);
+                if (v != null)
+                {
+                    Ui.ShowToast($"Đã lưu phiên bản {v.Time:HH:mm} trước khi sửa — xem bằng nút Phiên bản.", ChatControl.ToastKind.Success);
+                    if (doc == _transcriptDoc) RefreshVersions();
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("version copy failed", ex);
+                Ui.ShowToast("Không lưu được phiên bản trước khi sửa: " + ex.Message, ChatControl.ToastKind.Warning, 8); // the status line is cleared when the turn ends
+            }
+        }
+
+        // ================================================================= document events
+
+        private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e) => Quiet("drawing closing", () => OnDocumentToBeDestroyedCore(sender, e));
+
+        private void OnDocumentToBeDestroyedCore(object sender, DocumentCollectionEventArgs e)
+        {
+            bool cancel = false;
+            lock (_gate)
+            {
+                if (_busy && e.Document == _turnDoc)
+                {
+                    _turnInvalidReason = "The drawing was closed during this turn. Stop now and tell the user.";
+                    cancel = true;
+                }
+            }
+            Undo.Abandon(e.Document);
+            Interaction.Unwatch(e.Document);
+            if (_versionDocs.Remove(e.Document) && _versionDocs.Count == 0) Ui.HideVersionBanner();
+            _watchedDocs.Remove(e.Document);
+            if (e.Document == _transcriptDoc) { SaveTranscript(); _transcriptDoc = null; }
+            if (cancel)
+            {
+                _ipc.Send(new Dictionary<string, object> { ["type"] = "cancel" });
+                Ui.AddNote("Bản vẽ bị đóng giữa lượt — đã dừng.", true);
+            }
+        }
+
+        private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e) => Quiet("drawing activated", () => OnDocumentActivatedCore(sender, e));
+
+        private void OnDocumentActivatedCore(object sender, DocumentCollectionEventArgs e)
+        {
+            // an old version opened from the palette: no chat of its own
+            if (_openingVersion.HasValue && e.Document != null && !_versionDocs.ContainsKey(e.Document) && e.Document != _transcriptDoc)
+            {
+                _versionDocs[e.Document] = _openingVersion.Value;
+                _openingVersion = null;
+            }
+            bool isVersion = e.Document != null && _versionDocs.ContainsKey(e.Document);
+            if (isVersion) { var vd = _versionDocs[e.Document]; Ui.ShowVersionBanner(VersionBannerText(vd.original, vd.info)); }
+            else if (_versionDocs.Count > 0) Ui.HideVersionBanner();
+            bool cancel = false;
+            lock (_gate)
+            {
+                if (_busy && _turnDoc != null && e.Document != _turnDoc && _turnInvalidReason == null)
+                {
+                    _turnInvalidReason = "The user switched to another drawing during this turn. Stop now and tell the user; do not retry.";
+                    cancel = true;
+                }
+            }
+            if (cancel)
+            {
+                _ipc.Send(new Dictionary<string, object> { ["type"] = "cancel" });
+                Ui.AddNote("Cậu đã chuyển sang bản vẽ khác giữa lượt — đã dừng lượt để an toàn.", true);
+                _pendingSwitch = true;
+                return;
+            }
+            if (isVersion || !_started || e.Document == _transcriptDoc) return; // a version tab has no chat of its own
+            if (_busy) { _pendingSwitch = true; return; }
+            WatchDoc(e.Document);
+            LoadTranscriptFor(e.Document);
+        }
+    }
+}

@@ -66,6 +66,14 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
 - Không đưa key, SECRET, khóa riêng, email chủ dự án vào commit, chat, prompt, tin chuyển việc hay báo cáo.
 - Không mở / in file chứa khóa; dùng lệnh kín.
 
+## File khung chat (ChatControl / ChatController)
+
+- `UI/ChatControl*.cs` và `ChatController*.cs` đã tách theo nhóm chức năng; mỗi file có tên tiếng Việt trong bảng
+  `docs/ux-autocad.md` mục 15. Chỉ mở sẵn 3 file hay dùng (Khung chat – phần chính, Khung chat – đoạn chat,
+  Bộ điều khiển – phần chính).
+- Việc mới: tra bảng để biết file nào; file chưa mở thì **hỏi cậu xác nhận (AskUserQuestion) trước khi mở**, nêu tên
+  tiếng Việt + tên file + lý do. Mở rồi chỉ đọc đoạn cần sửa (grep trước). Đụng nhiều file thì hỏi một lần.
+
 ## Build và test
 
 - Plugin: build từng target riêng, xóa `obj` / `bin` giữa các lần:
