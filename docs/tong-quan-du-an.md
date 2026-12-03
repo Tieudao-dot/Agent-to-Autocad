@@ -61,7 +61,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | [Bảo mật, khóa key & thiết bị](https://claude.ai/code/session_01D56HmEsRHYufkFu48qFmGR) | Key, kích hoạt, Apps Script / Sheet | `claude/device-management` | Khóa key, quản lý thiết bị, tách `BiMat.gs`, rà bảo mật đẩy skill | **Chờ cậu:** mã máy Disabled | ~$92 |
 | [Đẩy skill theo máy](https://claude.ai/code/session_01D56HmERgjnrwP5MTbkGKro) | Gán skill theo mã máy | `claude/day-skill-theo-may` | Đẩy skill, nhãn, giữ bản gốc khi sửa (đã vào 0.9.6) | Xong. Dòng "chờ đồng ý" trên thread là tin cũ | ~$13 |
 | [Tự kiểm trước khi báo xong](https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS) | Tự kiểm bản vẽ, bắt điểm, áp chuẩn | `claude/tu-kiem-tra` | 14 mã, bắt điểm, áp chuẩn lúc vẽ (đã vào 0.9.6) | Xong | ~$21 |
-| [Nghiên cứu Skill](https://claude.ai/code/session_01D56HmG6vg6SvpZDrVxxKT7) | Nghiên cứu, đề xuất về Skill | `claude/nghien-cuu-skill` | `docs/nghien-cuu-skill.md`, viết lại 3 skill mẫu | **Chờ cậu:** chuẩn công ty | ~$9 |
+| [Nghiên cứu Skill](https://claude.ai/code/session_01D56HmG6vg6SvpZDrVxxKT7) | Nghiên cứu, đề xuất về Skill | `claude/nghien-cuu-skill` | `docs/nghien-cuu-skill.md`, viết lại 3 skill mẫu, bảng chữ MEP / hạ tầng (03/12, @7aefee9) | Xong, chờ gộp vào 0.9.14. Chuẩn công ty: khi cậu có thì thay số khung | ~$9 |
 | [Lưu trữ bộ cài](https://claude.ai/code/session_01D56HmGL5w4NCZNzEyatioe) | Sổ `bo-cai/luu-tru-bo-cai.md` | `claude/luu-tru-bo-cai` | Ghi đủ tới v0.9.7 | Xong | ~$9 |
 | [QnA](https://claude.ai/code/session_01D56HmGkaq6YFfr46Xdigci) | Hỏi đáp về plugin, không sửa code | — | Chuyển lỗi cài đè (→ 0.9.7) | Rảnh | ~$19 |
 | [Dùng thử & Autodesk](https://claude.ai/code/session_01D56HmGdeNRHtH8Vob4cXGr) | Bản dùng thử AutoCAD, case Autodesk 26568211 | — | Bản dùng thử từ 10/11, khoảng 30 ngày | Rảnh | ~$1 |
@@ -160,6 +160,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 03/12 | Bảng chữ theo tỷ lệ in cho skill MEP / hạ tầng xong (`claude/nghien-cuu-skill` @7aefee9, CI Windows xanh run 47026432650; lõi 349, trợ lý 255). MEP 1:50 / 1:100 / 1:200, hạ tầng 1:200 / 1:500 / 1:1000; số liệu khung mặc định, chưa phải chuẩn công ty. Thử thật: checklist I14 / I15, test-log TK-14 / TK-15. Chưa gộp `main`; đi cùng bản thử 0.9.14 |
 | 03/12 | Cậu hỏi bảng chữ cho skill MEP / hạ tầng: chưa làm (trước đó chờ chuẩn công ty). Giao thread Nghiên cứu Skill thêm bảng chữ theo tỷ lệ in (số liệu khung mặc định) vào `ve-mep`, `ve-ha-tang` trên `claude/nghien-cuu-skill`, không gộp `main`; đi cùng bản thử 0.9.14 |
 | 03/12 | Tách `ChatController.cs` xong (`claude/ux-autocad` @77919c7, CI Windows xanh run 47024049312): 9 file partial, 263 thành viên trước / sau không đổi. Cậu yêu cầu trực tiếp trên thread Giao diện & UX quy tắc file khung chat (tên tiếng Việt, mở sẵn 3 file, hỏi trước khi mở file khác): `docs/ux-autocad.md` mục 15 + `CLAUDE.md` @a162854, mới có trên nhánh đó. Chưa gộp `main` |
 | 03/12 | Cậu yêu cầu tách tiếp `ChatController.cs` (3.158 dòng). Giao thread Giao diện & UX, cùng nhánh `claude/ux-autocad`, cùng cách (chỉ di chuyển code, CI Windows, không gộp `main`) |
