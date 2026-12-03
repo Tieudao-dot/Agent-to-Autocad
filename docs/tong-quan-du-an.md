@@ -1,55 +1,59 @@
 # Tổng quan dự án ClaudeCAD
 
-*Cập nhật: 23/11/2026 (giờ Việt Nam). Luồng chính cập nhật mục "Tình hình" và "Nhật ký" khi có mốc mới.*
+*Cập nhật: 03/12/2026 (giờ Việt Nam). Luồng chính cập nhật mục "Tình hình" và "Nhật ký" khi có mốc mới.*
 
 File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `plugin-tong-quan.md` và `ke-hoach-gop-nhanh.md`.
 
-## 1. Tình hình
+## 1. Tình hình (03/12/2026)
 
-- **Bản đang phát hành: v0.9.12** (01/12/2026). Trước đó: v0.9.11 (01/12/2026).
+- **Bản chính thức: v0.9.12** (01/12/2026). Mọi máy được báo cập nhật tới bản này.
   - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.12/ClaudeCAD-Setup.exe
-  - SHA-256: `3B4DF1EE452FD644F4AAE0404703033D7E4DB9B0798D365E33BDF94374671EBD`. Trang: [Releases v0.9.12](https://github.com/Tieudao-dot/Agent-to-Autocad/releases/tag/v0.9.12).
-  - `main` @6e90240 (PR [Tieudao-dot/Agent-to-Autocad#8](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/8)).
-- **Hai bản ra trong ngày 22/11:**
-  - **v0.9.6** (PR [Tieudao-dot/Agent-to-Autocad#7](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/7)):
-    - đẩy skill theo máy, có nhãn Admin / Default / You;
-    - sửa skill Default / Admin thì chép sang `<tên>-sua`, bản gốc giữ nguyên;
-    - tự kiểm bản vẽ 14 mã lỗi, bắt điểm theo đối tượng, áp chuẩn layer / chữ lúc vẽ;
-    - 3 skill mẫu viết lại và tự cập nhật.
+  - SHA-256: `3B4DF1EE452FD644F4AAE0404703033D7E4DB9B0798D365E33BDF94374671EBD`.
+- **Bản thử: v0.9.13** (02/12/2026, PR [Tieudao-dot/Agent-to-Autocad#19](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/19), `main` @56de15a). Chỉ máy cậu chọn ở cột "Cập nhật lên bản" trong Sheet mới được báo.
+  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.13/ClaudeCAD-Setup.exe
+  - SHA-256: `449FE062355A6A9D623D7E196369090ABF4B7E5A7C648A1C64907D508C913C33`.
+  - Có thêm: giảm token đợt 1 (phần cố định mỗi request giảm 33 %), kênh thử, sửa lỗi máy Disabled vẫn dùng được.
+- **Kho Deploy Product** (`claude/deploy-product` @90bf9b7, CI Windows xanh, chưa lên phiên bản). Sổ: `docs/deploy-product.md` trên nhánh đó. Đang chứa:
+  1. Giảm token đợt 3: 31 tool luôn gửi, 77 tool nạp khi cần; phần cố định mỗi request giảm 67 % so với 0.9.12.
+  2. Tách `ChatControl.cs` (12 file) và `ChatController.cs` (9 file), chỉ di chuyển code; kèm quy tắc file khung chat (tên tiếng Việt, mở sẵn 3 file, hỏi cậu trước khi mở file khác).
+  3. Bảng chữ theo tỷ lệ in cho skill MEP / hạ tầng (số khung mặc định, chưa phải chuẩn công ty).
 
-    Chi tiết: [`tong-quan-plugin-0.9.6.md`](tong-quan-plugin-0.9.6.md).
-  - **v0.9.7:** chỉ sửa bộ cài. Khi cài đè mà AutoCAD đang mở, bộ cài hỏi Thử lại / Hủy bằng tiếng Việt rồi dừng tiến trình của plugin. Plugin và trợ lý giống 0.9.6.
-- **Chưa thử trên máy thật:** cậu chọn phát hành 0.9.6 ngay, bỏ qua thử thật.
-  - Trên AutoCAD thật chưa thử: đẩy skill, tự kiểm, bắt điểm, skill mẫu tự cập nhật.
-  - Trên Windows thật chưa thử: hộp thoại khi cài đè của 0.9.7.
-- **Máy chủ Google:** đã cập nhật cho 0.9.6 ngày 22/11.
-  - Bí mật nằm riêng trong `BiMat.gs`; `Code.gs` không chứa bí mật.
-  - Có thêm trang Skill và Gán skill.
-  - Link máy chủ không đổi; `?action=ping` trả `ready:true`.
-- **Nâng cấp từ 0.9.5:** không phải kích hoạt lại. Skill, macro, lịch sử chat được giữ.
-- **Sổ bộ cài:** [`bo-cai/luu-tru-bo-cai.md`](../bo-cai/luu-tru-bo-cai.md), có v0.9.7 ở đầu sổ.
+  Thread Deploy Product nhắc cậu thứ Năm hằng tuần 8:43 (lần đầu 10/12). Cậu quyết xuất bản thì thread Gộp nhánh & phát hành lấy nhánh này.
+- **Các bản từ 29/11:**
+
+  | Bản | Ngày | Nội dung chính |
+  | --- | --- | --- |
+  | 0.9.9 | 29/11, đăng lại 30/11 | Nâng cấp tool vẽ 2D (10 tool mới, tự kiểm 16 mã); bản đăng lại thêm Quản lý thiết bị bản 2 |
+  | 0.9.10 | 30/11 | Cùng nội dung 0.9.9 đăng lại, số mới để máy đã cài 0.9.9 được báo cập nhật |
+  | 0.9.11 | 01/12 | 3 skill mẫu hỏi thông số trước khi vẽ; thông số đã xác nhận giữ theo từng đoạn chat |
+  | 0.9.12 | 01/12 | Thời hạn sử dụng cho từng máy (3 / 7 / 15 / 30 ngày hoặc vĩnh viễn), thẻ ⏳, khóa khi hết hạn |
+  | 0.9.13 (thử) | 02/12 | Giảm token đợt 1, kênh thử, sửa lỗi Disabled |
+- **Máy chủ Google:** đang chạy bản có Quản lý thiết bị bản 2, thời hạn và kênh thử. `?action=ping` trả `ready:true`. Bí mật nằm riêng trong `BiMat.gs`.
+- **Chưa thử trên AutoCAD thật:** mọi thứ từ 0.9.6 tới 0.9.13 và cả 3 phần trong kho. Mới qua test tự động và CI Windows.
+- **Sổ bộ cài:** [`bo-cai/luu-tru-bo-cai.md`](../bo-cai/luu-tru-bo-cai.md).
+- **Tính năng đầy đủ ở 0.9.12:** [`tong-quan-plugin-0.9.12.md`](tong-quan-plugin-0.9.12.md).
 
 ## 2. Việc còn mở
 
 | # | Việc | Ai làm / chờ gì |
 | --- | --- | --- |
-| 1 | **Thử trên máy thật:** 0.9.6 (`docs/ke-hoach-day-skill.md` mục 6, checklist I10–I13, `test-log.md` S-6 … S-8) và cài đè 0.9.7 khi AutoCAD đang mở | Cậu |
-| 2 | **Máy đã đổi Disabled vẫn dùng được** (từ 18/11). Máy chủ trả trạng thái đúng; nghi lỗi phía máy khách. Plugin kiểm tra khi mở AutoCAD và 6 giờ một lần | Cậu: đóng hẳn rồi mở lại AutoCAD; vẫn dùng được thì gửi mã máy `CC-…` cho thread bảo mật |
-| 3 | **Chuẩn vẽ công ty** để thay số liệu mẫu trong 3 skill mẫu | Cậu gửi cho thread nghiên cứu Skill |
-| 4 | **Mô tả trang Release v0.9.6 / v0.9.7 / v0.9.8:** chưa có "Điểm mới" (đăng trước khi CI tự nối). Từ bản sau CI tự nối mục C của `docs/ghi-chu-phat-hanh-nhap.md` (tiêu đề file phải ghi đúng phiên bản mới). Bản cũ muốn có thì dán tay | Cậu (nếu muốn) |
-| 5 | **Thử key K-5 … K-16:** mạng (K-5, K-6), chỉnh đồng hồ (K-7), chép giấy phép sang máy khác (K-11 … K-16) | Chưa có người làm |
+| 1 | **Thử bản thử 0.9.13** trên máy thật: phần L (L1–L5) trong `docs/checklist-thu-that.md`, K-30…K-32 trong `docs/test-log.md`. Đạt thì quyết mở 0.9.13 cho mọi máy | Cậu |
+| 2 | **Quyết xuất bản kho Deploy Product** (3 phần ở mục 1). Thử thật sau khi cài: M1–M5, I14 / I15, lướt lại khung chat | Cậu; thread Deploy Product nhắc hằng tuần |
+| 3 | **Chạy thử bảo mật trên máy thật** theo `docs/chay-thu-bao-mat-0.9.12.md` (7 phần, khoảng 1 giờ 45). Kết quả gửi thread bảo mật | Cậu |
+| 4 | **Thử thật các bản đã phát hành:** đẩy skill, tự kiểm, bắt điểm (0.9.6); cài đè (0.9.7); skill .docx / Google Docs (0.9.8); tool 2D phần J (0.9.9); quản lý thiết bị K-17…K-23; thời hạn K-25… | Cậu |
+| 5 | **Thử key K-5 … K-16:** mạng, chỉnh đồng hồ, chép giấy phép sang máy khác | Chưa có người làm |
 | 6 | **AutoCAD 2027:** ghi là hỗ trợ, chưa thử trên máy thật | Khi có máy / bản dùng thử |
-| 7 | **Ghi "Đã gỡ lúc"** khi khách gỡ plugin | Đã làm trong "Quản lý thiết bị bản 2" (mục 12): bộ cài báo gỡ cài đặt |
-| 8 | **Tách `ChatControl.cs` + `ChatController.cs`** cho dễ bảo trì | **Code xong (03/12), chưa gộp:** `claude/ux-autocad` @a162854. `ChatControl.cs` 3.635 dòng → 12 file (CI Windows xanh run 46929708426); `ChatController.cs` 3.158 dòng → 9 file (CI xanh run 47024049312, @77919c7). Chỉ di chuyển code. Kèm quy tắc mới cậu yêu cầu (`docs/ux-autocad.md` mục 15 + `CLAUDE.md` trên nhánh đó): mỗi file có tên tiếng Việt, chỉ mở sẵn 3 file hay dùng, file khác hỏi cậu trước khi mở. Vào bản thử sau khi thử xong 0.9.13 |
-| 9 | **Hướng dẫn sử dụng:** rà lại theo giao diện thật | Sau khi thử thật |
-| 10 | **Skill nhận .docx và Google Docs** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
-| 11 | **Sửa skill: chọn cách mở** | Đã phát hành trong v0.9.8. Chờ cậu thử trên máy thật |
-| 12 | **Quản lý thiết bị bản 2** (kế hoạch `docs/ke-hoach-quan-ly-thiet-bi-v2.md`, cậu duyệt 9 đề xuất): máy chủ có thêm cột, trang Phiên bản / Tổng quan / Nhật ký, tô màu, email thứ Hai, báo gỡ cài đặt, thông báo ký CCN1; plugin có thẻ "Có phiên bản X" (Tải về / Để sau), tin nhắn chủ plugin hiện 1 lần, kiểm tra trạng thái mỗi giờ | Thread bảo mật, `claude/device-management` @a50617e, CI xanh run 46285667392 (lõi 287, trợ lý 208). **Chờ cậu:** (1) cập nhật máy chủ Google theo hướng dẫn thread bảo mật; (2) 30/11 cậu chọn **phát hành lại 0.9.9** có kèm phần này (máy đã cài 0.9.9 hôm 29/11 sẽ không được báo cập nhật). **Đã có trong v0.9.9 đăng lại 30/11** (PR #12). Máy chủ Google bản 2 đã triển khai, thread bảo mật kiểm từ cloud đạt (ping, chữ ký CCS1 + CCN1, báo gỡ). **Chờ cậu:** thử thật K-17 … K-23 |
-| 13 | **Nâng cấp tool vẽ 2D** (yêu cầu qua QnA 29/11, không làm 3D): 10 mục, gồm lệnh sửa còn thiếu (stretch, break, lengthen, align, matchprop, draw order, overkill), hatch bằng điểm trong vùng kín, tường đôi nét + lưới trục, chọn đối tượng mạnh hơn, undo từng bước, ghi chú thêm, divide/measure, group/region, nhập Excel/CSV/ảnh/DWG, verify kiểm thêm | Thread tự kiểm, nhánh `claude/tu-kiem-tra` (từ main @77713d4). Xong cả 4 đợt @e010074, CI xanh (run 46292458914; lõi 313, trợ lý 211). 10 tool mới (92 → 102), `verify_drawing` 16 mã, danh sách tool to thêm 13,8 %. **Đã phát hành v0.9.9** (29/11, PR #11, `main` @3ffb990). **Chờ cậu:** thử thật checklist phần J (J1–J23) |
+| 7 | **Chuẩn vẽ công ty** để thay số khung trong 3 skill mẫu (không bắt buộc: skill đã hỏi thông số trước khi vẽ) | Cậu gửi cho thread nghiên cứu Skill |
+| 8 | **Sao lưu Sheet và bảo vệ khóa riêng** | Chưa làm, chờ cậu quyết |
+| 9 | **Làm rối DLL, ký số bộ cài** | Cậu chưa chọn làm |
+| 10 | **Trang giới thiệu cho khách** (https://claude.ai/artifact/UwUE8EbEpk68yetVsAopu5): đang riêng tư, cậu bấm Share thì khách mới xem được; chưa có thông tin liên hệ | Cậu (nếu muốn) |
+| 11 | **Hướng dẫn sử dụng:** rà lại theo giao diện thật | Sau khi thử thật |
+
+Đã xong, bỏ khỏi bảng: lỗi máy Disabled (sửa trong 0.9.13), ghi "Đã gỡ lúc", Quản lý thiết bị bản 2, nâng cấp tool 2D, tách file khung chat, bảng chữ MEP / hạ tầng.
 
 ## 3. Chi phí khi dùng
 
-- Từ 0.9.6, Claude có thêm lệnh (bắt điểm, tự kiểm), nên mỗi lượt chat tốn thêm khoảng 9 % (~2,5k token, có cache).
+- Phần cố định gửi kèm mỗi request (danh sách tool): 0.9.12 khoảng 44k token; 0.9.13 khoảng 29,4k (−33 %); bản trong kho Deploy Product khoảng 14,4k (−67 % so với 0.9.12). Phần này có cache nên chi phí thật thấp hơn số token.
 - Tự kiểm có thể thêm tối đa 2 vòng sửa mỗi lượt khi bản vẽ có lỗi.
 
 ## 4. Các thread (rà soát 23/11/2026)
