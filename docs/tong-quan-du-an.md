@@ -10,7 +10,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
   - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.13/ClaudeCAD-Setup.exe
   - SHA-256: `449FE062355A6A9D623D7E196369090ABF4B7E5A7C648A1C64907D508C913C33`.
   - So với 0.9.12: giảm token đợt 1 (phần cố định mỗi request giảm 33 %), kênh thử, sửa lỗi máy Disabled vẫn dùng được.
-  - Cậu chọn mở cho mọi máy khi chưa thử phần L trên AutoCAD thật.
+  - Trước khi mở, cậu đã cài 0.9.13 qua kênh thử trên một máy và báo dùng ổn (K-32). Phần L (L1–L5) chưa có kết quả ghi lại.
 - **Bản trước: v0.9.12** (01/12/2026): https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.12/ClaudeCAD-Setup.exe
 - **Bản thử:** hiện không có.
 - **Kho Deploy Product** (`claude/deploy-product` @1c262d2, CI Windows xanh run 47278565024, chưa lên phiên bản). Sổ: `docs/deploy-product.md` trên nhánh đó. Đang chứa:
@@ -168,6 +168,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 04/12 | Thread bảo mật ghi thêm K-32 (kênh thử) đạt theo cậu báo trực tiếp ở thread đó: trang Phiên bản có bản thử 0.9.13, máy được chọn thấy thẻ Tải về, cài 0.9.13 xong dùng ổn (`claude/device-management` @aa224bd). Thread lưu trữ bộ cài đã ghi sổ 0.9.13 (@539e860). Nhờ thread Deploy Product gộp dòng K-32 vào kho |
 | 04/12 | Kho Deploy Product @1c262d2 đã có bản sửa bộ cài (merge `claude/release` @c22a70a, một xung đột tài liệu đã ghép) và ghi 0.9.13 là bản chính thức. CI Windows xanh run 47278565024, trợ lý 272/272. Kho có 5 phần chờ; 4 phần có code đều chưa thử thật |
 | 04/12 | Thread Gộp nhánh & phát hành báo: cậu cũng yêu cầu phát hành 0.9.13 trực tiếp ở thread đó; lượt promote của thread (run 47277900608) báo đã mở rồi, không đổi gì. Thread có thêm bản sửa bộ cài "không chặn nâng cấp ngay sau khi đóng AutoCAD, đề nghị đóng AutoCAD" (cậu duyệt), `claude/release` @c22a70a, CI xanh run 47276690130; cậu dặn chưa ra 0.9.14. Chuyển vào kho Deploy Product |
 | 04/12 | Cậu yêu cầu "public version 0.9.13". Chạy CI `promote: "0.9.13"` (run 47277619480, xanh): v0.9.13 thành bản chính thức, `releases/latest` và `latest.json` ghi 0.9.13, máy chủ ping `ready:true`. Không build lại, cùng bộ cài bản thử. Báo thread lưu trữ bộ cài ghi sổ |
