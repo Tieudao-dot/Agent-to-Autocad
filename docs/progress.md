@@ -299,5 +299,5 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
   mảng); máy chủ luôn ghi `,`. Ô không có dấu phẩy (B10) thì đúng.
 - **Sửa:** `formulaSep` dò dấu bằng công thức thử ở Tổng quan Z1, `fx` đổi dấu cho mọi công thức (Tổng quan, Còn lại, tô
   màu), ô Còn lại đang lỗi được viết lại; `kiemTra` dừng khi ô Tổng quan lỗi, ghi B4 + lần đọc `latest.json` gần nhất.
-- Test: agent 260 (+5 VM). Thử thật: K-33 sau khi chủ dự án dán `Code.gs` mới.
+- Test: agent 260 (+5 VM). **Máy chủ thật đã chạy bản này (04/12):** chủ dự án dán `Code.gs` + `kiemTra` + Phiên bản mới, báo chung K-33 đạt (B4 = 0.9.13, hết `#ERROR!`).
 - **Kênh thử (02/12, thread phát hành, mục 3.2 của `docs/ke-hoach-kenh-thu.md`):** máy chủ lấy "Bản mới nhất" từ `latest.json` của bản phát hành chính thức (feed GitHub có cả Pre-release); trang Phiên bản ghi "bản thử"; dưới bản tối thiểu không tự nhắc lên bản thử. Cần dán `Code.gs` (gộp chung lần dán với bản sửa dòng trùng) **trước** bản thử đầu tiên.

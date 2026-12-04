@@ -7,7 +7,8 @@ san-sang-gop: 4052261
 
 - Bảng tính ngôn ngữ Việt Nam báo `#ERROR!` cho công thức máy chủ ghi kiểu `,`. `formulaSep` (dò bằng công thức thử ở
   Tổng quan Z1) + `fx` cho mọi `setFormula` / `whenFormulaSatisfied`; ô Còn lại lỗi được viết lại; `kiemTra` kiểm ô
-  Tổng quan + ghi B4 / lần đọc `latest.json`. `npm test` 260/260 (+5). Chủ dự án cần dán `Code.gs` mới (K-33).
+  Tổng quan + ghi B4 / lần đọc `latest.json`. `npm test` 260/260 (+5).
+- **Máy chủ thật đang chạy bản 04/12 (@7a4bae4):** chủ dự án đã dán + `kiemTra` + Phiên bản mới, báo chung đạt (K-33); ping và chữ ký kiểm từ cloud đúng.
 
 ## Mới nhất (04/12): kết quả thử thật bảo mật (chỉ tài liệu, dựa trên `main` @56de15a)
 
