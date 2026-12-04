@@ -30,7 +30,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
   | 0.9.11 | 01/12 | 3 skill mẫu hỏi thông số trước khi vẽ; thông số đã xác nhận giữ theo từng đoạn chat |
   | 0.9.12 | 01/12 | Thời hạn sử dụng cho từng máy (3 / 7 / 15 / 30 ngày hoặc vĩnh viễn), thẻ ⏳, khóa khi hết hạn |
   | 0.9.13 | 02/12 (thử), 04/12 (mọi máy) | Giảm token đợt 1, kênh thử, sửa lỗi Disabled |
-- **Máy chủ Google:** đang chạy bản có Quản lý thiết bị bản 2, thời hạn và kênh thử. `?action=ping` trả `ready:true`. Bí mật nằm riêng trong `BiMat.gs`.
+- **Máy chủ Google:** đang chạy bản 04/12 (Quản lý thiết bị bản 2, thời hạn, kênh thử, công thức theo ngôn ngữ bảng tính). Ô B4 trang Tổng quan = 0.9.13. `?action=ping` trả `ready:true`. Bí mật nằm riêng trong `BiMat.gs`.
 - **Đã thử trên máy thật (04/12, cậu báo đạt):** phần bảo mật và quản lý thiết bị, phần A–F của bài thử.
 - **Chưa thử trên AutoCAD thật:** phần vẽ, tự kiểm, skill từ 0.9.6 tới 0.9.13 và cả 3 phần trong kho. Mới qua test tự động và CI Windows.
 - **Sổ bộ cài:** [`bo-cai/luu-tru-bo-cai.md`](../bo-cai/luu-tru-bo-cai.md).
@@ -40,10 +40,9 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 
 | # | Việc | Ai làm / chờ gì |
 | --- | --- | --- |
-| 1 | **Thử 0.9.13 trên máy thật** (đã mở cho mọi máy 04/12): phần L (L1–L5) trong `docs/checklist-thu-that.md`, K-30…K-32 trong `docs/test-log.md`. Sheet: kiểm ô "Bản mới nhất" đã là 0.9.13 (chậm tối đa 6 giờ, chạy `caiDat` để cập nhật ngay) | Cậu |
+| 1 | **Thử 0.9.13 trên máy thật** (đã mở cho mọi máy 04/12): phần L (L1–L5) trong `docs/checklist-thu-that.md`, K-30, K-31 trong `docs/test-log.md` | Cậu |
 | 2 | **Quyết xuất bản kho Deploy Product** (5 phần ở mục 1). Thử thật sau khi cài: M1–M5, I14 / I15, lướt lại khung chat, AC-1…AC-5 (bộ cài, trên Windows thật). Bộ cài đã đổi nên bản sau phải lấy số mới | Cậu; thread Deploy Product nhắc hằng tuần |
 | 3 | **Thử bảo mật trên máy thật:** cậu báo 04/12 phần A–F của `docs/chay-thu-bao-mat-0.9.12.md` đều đạt (kích hoạt, khóa Disabled, báo phiên bản / tin nhắn, thời hạn, mất mạng / đồng hồ / sửa file, máy bản cũ); lỗi cũ Disabled không tái hiện. Còn phần G: chép giấy phép sang máy thứ hai (K-5), kích hoạt không mạng (K-6) | Đã ghi vào `docs/test-log.md` (`claude/device-management` @72a04e1, đang chuyển vào kho Deploy Product). Phần G: khi cậu có máy thứ hai |
-| 3b | **Trang Tổng quan của Sheet hiện `#ERROR!`** ở các ô thống kê (04/12); B4 chưa lên 0.9.13 | Nguyên nhân: bảng tính ngôn ngữ Việt Nam cần `;` giữa đối số, máy chủ ghi `,`. Đã sửa (`claude/device-management` @7a4bae4, test trợ lý 260/260): máy chủ tự dò dấu. **Chờ cậu:** dán `Code.gs` mới, chạy `kiemTra`, Phiên bản mới (hướng dẫn `activation/README.md` trên nhánh đó), rồi kiểm K-33 |
 | 4 | **Thử thật các bản đã phát hành:** đẩy skill, tự kiểm, bắt điểm (0.9.6); cài đè (0.9.7); skill .docx / Google Docs (0.9.8); tool 2D phần J (0.9.9); quản lý thiết bị K-17…K-23; thời hạn K-25… | Cậu |
 | 5 | **Mục bảo mật còn chưa thử:** K-5, K-6 (phần G ở mục 3); K-13; K-30 … K-32 (đi cùng việc thử 0.9.13 ở mục 1); K-8, K-11, K-15, K-16, K-23, K-24 (ngoài bài thử 04/12). Thread bảo mật đánh giá không mục nào chặn phát hành | Chưa có người làm |
 | 6 | **AutoCAD 2027:** ghi là hỗ trợ, chưa thử trên máy thật | Khi có máy / bản dùng thử |
@@ -53,7 +52,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | 10 | **Trang giới thiệu cho khách** (https://claude.ai/artifact/UwUE8EbEpk68yetVsAopu5): đang riêng tư, cậu bấm Share thì khách mới xem được; chưa có thông tin liên hệ | Cậu (nếu muốn) |
 | 11 | **Hướng dẫn sử dụng:** rà lại theo giao diện thật | Sau khi thử thật |
 
-Đã xong, bỏ khỏi bảng: lỗi máy Disabled (sửa trong 0.9.13), ghi "Đã gỡ lúc", Quản lý thiết bị bản 2, nâng cấp tool 2D, tách file khung chat, bảng chữ MEP / hạ tầng.
+Đã xong, bỏ khỏi bảng: lỗi `#ERROR!` trang Tổng quan của Sheet (sửa 04/12, cậu dán `Code.gs` và báo đạt), lỗi máy Disabled (sửa trong 0.9.13), ghi "Đã gỡ lúc", Quản lý thiết bị bản 2, nâng cấp tool 2D, tách file khung chat, bảng chữ MEP / hạ tầng.
 
 ## 3. Chi phí khi dùng
 
@@ -169,6 +168,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 04/12 | Cậu dán `Code.gs` bản sửa công thức (@7a4bae4), chạy `kiemTra`, Phiên bản mới và báo "mọi thứ đều oke": trang Tổng quan hết `#ERROR!`, B4 = 0.9.13. Ping từ cloud `ready:true`. Nhờ thread bảo mật ghi K-33 |
 | 04/12 | Thread bảo mật tìm ra nguyên nhân `#ERROR!` trang Tổng quan: bảng tính ngôn ngữ Việt Nam đọc công thức với `;` và `\\`, máy chủ luôn ghi `,`; cột "Còn lại (ngày)" và tô màu có thể cũng hỏng. Sửa @7a4bae4 (`Code.gs.template` tự dò dấu, viết lại ô lỗi, `kiemTra` ghi B4 + lần đọc GitHub vào nhật ký), chỉ ảnh hưởng hiển thị. Chờ cậu dán `Code.gs` + `kiemTra` + Phiên bản mới, kiểm K-33 |
 | 04/12 | Cậu gửi ảnh trang Tổng quan của Sheet: B4 vẫn 0.9.12 (chưa tới lượt làm mới 6 giờ; hướng dẫn chạy `caiDat`); các ô công thức B7–B9, D7, H7, L7, A13 hiện `#ERROR!`, B10 đúng. Nghi công thức ghi bằng dấu phẩy không hợp ngôn ngữ bảng tính; chỉ ảnh hưởng phần thống kê hiển thị. Giao thread bảo mật tìm nguyên nhân và sửa `Code.gs.template` |
 | 04/12 | Thread bảo mật ghi thêm K-32 (kênh thử) đạt theo cậu báo trực tiếp ở thread đó: trang Phiên bản có bản thử 0.9.13, máy được chọn thấy thẻ Tải về, cài 0.9.13 xong dùng ổn (`claude/device-management` @aa224bd). Thread lưu trữ bộ cài đã ghi sổ 0.9.13 (@539e860). Nhờ thread Deploy Product gộp dòng K-32 vào kho |
