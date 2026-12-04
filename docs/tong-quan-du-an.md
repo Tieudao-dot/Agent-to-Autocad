@@ -40,9 +40,9 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | --- | --- | --- |
 | 1 | **Thử bản thử 0.9.13** trên máy thật: phần L (L1–L5) trong `docs/checklist-thu-that.md`, K-30…K-32 trong `docs/test-log.md`. Đạt thì quyết mở 0.9.13 cho mọi máy | Cậu |
 | 2 | **Quyết xuất bản kho Deploy Product** (3 phần ở mục 1). Thử thật sau khi cài: M1–M5, I14 / I15, lướt lại khung chat | Cậu; thread Deploy Product nhắc hằng tuần |
-| 3 | **Thử bảo mật trên máy thật:** cậu báo 04/12 phần A–F của `docs/chay-thu-bao-mat-0.9.12.md` đều đạt (kích hoạt, khóa Disabled, báo phiên bản / tin nhắn, thời hạn, mất mạng / đồng hồ / sửa file, máy bản cũ); lỗi cũ Disabled không tái hiện. Còn phần G: chép giấy phép sang máy thứ hai (K-5), kích hoạt không mạng (K-6) | Thread bảo mật đang ghi vào `docs/test-log.md`. Phần G: khi cậu có máy thứ hai |
+| 3 | **Thử bảo mật trên máy thật:** cậu báo 04/12 phần A–F của `docs/chay-thu-bao-mat-0.9.12.md` đều đạt (kích hoạt, khóa Disabled, báo phiên bản / tin nhắn, thời hạn, mất mạng / đồng hồ / sửa file, máy bản cũ); lỗi cũ Disabled không tái hiện. Còn phần G: chép giấy phép sang máy thứ hai (K-5), kích hoạt không mạng (K-6) | Đã ghi vào `docs/test-log.md` (`claude/device-management` @72a04e1, đang chuyển vào kho Deploy Product). Phần G: khi cậu có máy thứ hai |
 | 4 | **Thử thật các bản đã phát hành:** đẩy skill, tự kiểm, bắt điểm (0.9.6); cài đè (0.9.7); skill .docx / Google Docs (0.9.8); tool 2D phần J (0.9.9); quản lý thiết bị K-17…K-23; thời hạn K-25… | Cậu |
-| 5 | **Thử key còn lại:** K-5, K-6 (phần G ở mục 3) và K-8, K-11, K-13, K-15, K-16 (ngoài bài thử 04/12) | Chưa có người làm |
+| 5 | **Mục bảo mật còn chưa thử:** K-5, K-6 (phần G ở mục 3); K-13; K-30 … K-32 (đi cùng việc thử 0.9.13 ở mục 1); K-8, K-11, K-15, K-16, K-23, K-24 (ngoài bài thử 04/12). Thread bảo mật đánh giá không mục nào chặn phát hành | Chưa có người làm |
 | 6 | **AutoCAD 2027:** ghi là hỗ trợ, chưa thử trên máy thật | Khi có máy / bản dùng thử |
 | 7 | **Chuẩn vẽ công ty** để thay số khung trong 3 skill mẫu (không bắt buộc: skill đã hỏi thông số trước khi vẽ) | Cậu gửi cho thread nghiên cứu Skill |
 | 8 | **Sao lưu Sheet và bảo vệ khóa riêng** | Chưa làm, chờ cậu quyết |
@@ -166,6 +166,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 04/12 | Thread bảo mật ghi kết quả thử thật vào `docs/test-log.md` (`claude/device-management` @72a04e1, chỉ tài liệu): ✅ 20 mục K của phần A–F; K-5, K-6, K-13 giữ chưa chạy. Chuyển commit vào kho Deploy Product |
 | 04/12 | Cậu báo đã chạy bài thử bảo mật trên máy thật, "không vấn đề gì": phần A–F đạt, phần G (máy thứ hai) chưa làm; không nói rõ bản 0.9.12 hay 0.9.13, không kèm ảnh. Lỗi cũ Disabled coi như không tái hiện. Chuyển thread bảo mật ghi `docs/test-log.md` |
 | 03/12 | Kho Deploy Product sẵn sàng: `claude/deploy-product` @90bf9b7 = `main` @56de15a + giảm token đợt 3 + tách file khung chat và quy tắc + bảng chữ MEP / hạ tầng. CI Windows xanh (run 47030056403), trợ lý 262/262, không đổi số phiên bản. Một xung đột ở dòng "Bản kế tiếp" của `bo-cai/README.md`, đã ghép. Cả 3 phần chưa thử AutoCAD thật |
 | 03/12 | Cậu yêu cầu tạo thread **Deploy Product**: kho chứa code các bản cập nhật / tính năng mới (`claude/deploy-product`), chưa lên phiên bản mới; khoảng mỗi tuần nhắc cậu các phần đang chờ để cậu cân nhắc xuất bản. Đã tạo thread + lịch nhắc thứ Năm 8:43 (giờ Việt Nam, lần đầu 10/12). Việc đầu: gom giảm token đợt 3, tách file khung chat + quy tắc, bảng chữ MEP / hạ tầng. Từ nay phần nào xong thì luồng chính chuyển vào kho này, không ra bản thử ngay |
