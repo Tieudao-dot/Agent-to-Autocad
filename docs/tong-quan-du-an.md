@@ -6,13 +6,13 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 
 ## 1. Tình hình (03/12/2026)
 
-- **Bản chính thức: v0.9.12** (01/12/2026). Mọi máy được báo cập nhật tới bản này.
-  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.12/ClaudeCAD-Setup.exe
-  - SHA-256: `3B4DF1EE452FD644F4AAE0404703033D7E4DB9B0798D365E33BDF94374671EBD`.
-- **Bản thử: v0.9.13** (02/12/2026, PR [Tieudao-dot/Agent-to-Autocad#19](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/19), `main` @56de15a). Chỉ máy cậu chọn ở cột "Cập nhật lên bản" trong Sheet mới được báo.
+- **Bản chính thức: v0.9.13** (đăng bản thử 02/12/2026, mở cho mọi máy 04/12/2026 bằng CI `promote`, run 47277619480). PR [Tieudao-dot/Agent-to-Autocad#19](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/19), `main` @56de15a.
   - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.13/ClaudeCAD-Setup.exe
   - SHA-256: `449FE062355A6A9D623D7E196369090ABF4B7E5A7C648A1C64907D508C913C33`.
-  - Có thêm: giảm token đợt 1 (phần cố định mỗi request giảm 33 %), kênh thử, sửa lỗi máy Disabled vẫn dùng được.
+  - So với 0.9.12: giảm token đợt 1 (phần cố định mỗi request giảm 33 %), kênh thử, sửa lỗi máy Disabled vẫn dùng được.
+  - Cậu chọn mở cho mọi máy khi chưa thử phần L trên AutoCAD thật.
+- **Bản trước: v0.9.12** (01/12/2026): https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.12/ClaudeCAD-Setup.exe
+- **Bản thử:** hiện không có.
 - **Kho Deploy Product** (`claude/deploy-product` @90bf9b7, CI Windows xanh, chưa lên phiên bản). Sổ: `docs/deploy-product.md` trên nhánh đó. Đang chứa:
   1. Giảm token đợt 3: 31 tool luôn gửi, 77 tool nạp khi cần; phần cố định mỗi request giảm 67 % so với 0.9.12.
   2. Tách `ChatControl.cs` (12 file) và `ChatController.cs` (9 file), chỉ di chuyển code; kèm quy tắc file khung chat (tên tiếng Việt, mở sẵn 3 file, hỏi cậu trước khi mở file khác).
@@ -27,7 +27,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
   | 0.9.10 | 30/11 | Cùng nội dung 0.9.9 đăng lại, số mới để máy đã cài 0.9.9 được báo cập nhật |
   | 0.9.11 | 01/12 | 3 skill mẫu hỏi thông số trước khi vẽ; thông số đã xác nhận giữ theo từng đoạn chat |
   | 0.9.12 | 01/12 | Thời hạn sử dụng cho từng máy (3 / 7 / 15 / 30 ngày hoặc vĩnh viễn), thẻ ⏳, khóa khi hết hạn |
-  | 0.9.13 (thử) | 02/12 | Giảm token đợt 1, kênh thử, sửa lỗi Disabled |
+  | 0.9.13 | 02/12 (thử), 04/12 (mọi máy) | Giảm token đợt 1, kênh thử, sửa lỗi Disabled |
 - **Máy chủ Google:** đang chạy bản có Quản lý thiết bị bản 2, thời hạn và kênh thử. `?action=ping` trả `ready:true`. Bí mật nằm riêng trong `BiMat.gs`.
 - **Đã thử trên máy thật (04/12, cậu báo đạt):** phần bảo mật và quản lý thiết bị, phần A–F của bài thử.
 - **Chưa thử trên AutoCAD thật:** phần vẽ, tự kiểm, skill từ 0.9.6 tới 0.9.13 và cả 3 phần trong kho. Mới qua test tự động và CI Windows.
@@ -38,7 +38,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 
 | # | Việc | Ai làm / chờ gì |
 | --- | --- | --- |
-| 1 | **Thử bản thử 0.9.13** trên máy thật: phần L (L1–L5) trong `docs/checklist-thu-that.md`, K-30…K-32 trong `docs/test-log.md`. Đạt thì quyết mở 0.9.13 cho mọi máy | Cậu |
+| 1 | **Thử 0.9.13 trên máy thật** (đã mở cho mọi máy 04/12): phần L (L1–L5) trong `docs/checklist-thu-that.md`, K-30…K-32 trong `docs/test-log.md`. Sheet: kiểm ô "Bản mới nhất" đã là 0.9.13 (chậm tối đa 6 giờ, chạy `caiDat` để cập nhật ngay) | Cậu |
 | 2 | **Quyết xuất bản kho Deploy Product** (3 phần ở mục 1). Thử thật sau khi cài: M1–M5, I14 / I15, lướt lại khung chat | Cậu; thread Deploy Product nhắc hằng tuần |
 | 3 | **Thử bảo mật trên máy thật:** cậu báo 04/12 phần A–F của `docs/chay-thu-bao-mat-0.9.12.md` đều đạt (kích hoạt, khóa Disabled, báo phiên bản / tin nhắn, thời hạn, mất mạng / đồng hồ / sửa file, máy bản cũ); lỗi cũ Disabled không tái hiện. Còn phần G: chép giấy phép sang máy thứ hai (K-5), kích hoạt không mạng (K-6) | Đã ghi vào `docs/test-log.md` (`claude/device-management` @72a04e1, đang chuyển vào kho Deploy Product). Phần G: khi cậu có máy thứ hai |
 | 4 | **Thử thật các bản đã phát hành:** đẩy skill, tự kiểm, bắt điểm (0.9.6); cài đè (0.9.7); skill .docx / Google Docs (0.9.8); tool 2D phần J (0.9.9); quản lý thiết bị K-17…K-23; thời hạn K-25… | Cậu |
@@ -54,7 +54,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 
 ## 3. Chi phí khi dùng
 
-- Phần cố định gửi kèm mỗi request (danh sách tool): 0.9.12 khoảng 44k token; 0.9.13 khoảng 29,4k (−33 %); bản trong kho Deploy Product khoảng 14,4k (−67 % so với 0.9.12). Phần này có cache nên chi phí thật thấp hơn số token.
+- Phần cố định gửi kèm mỗi request (danh sách tool): 0.9.12 khoảng 44k token; 0.9.13 (bản chính thức) khoảng 29,4k (−33 %); bản trong kho Deploy Product khoảng 14,4k (−67 % so với 0.9.12). Phần này có cache nên chi phí thật thấp hơn số token.
 - Tự kiểm có thể thêm tối đa 2 vòng sửa mỗi lượt khi bản vẽ có lỗi.
 
 ## 4. Các thread (rà soát 23/11/2026)
@@ -166,6 +166,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 04/12 | Cậu yêu cầu "public version 0.9.13". Chạy CI `promote: "0.9.13"` (run 47277619480, xanh): v0.9.13 thành bản chính thức, `releases/latest` và `latest.json` ghi 0.9.13, máy chủ ping `ready:true`. Không build lại, cùng bộ cài bản thử. Báo thread lưu trữ bộ cài ghi sổ |
 | 04/12 | Thread bảo mật ghi kết quả thử thật vào `docs/test-log.md` (`claude/device-management` @72a04e1, chỉ tài liệu): ✅ 20 mục K của phần A–F; K-5, K-6, K-13 giữ chưa chạy. Chuyển commit vào kho Deploy Product |
 | 04/12 | Cậu báo đã chạy bài thử bảo mật trên máy thật, "không vấn đề gì": phần A–F đạt, phần G (máy thứ hai) chưa làm; không nói rõ bản 0.9.12 hay 0.9.13, không kèm ảnh. Lỗi cũ Disabled coi như không tái hiện. Chuyển thread bảo mật ghi `docs/test-log.md` |
 | 03/12 | Kho Deploy Product sẵn sàng: `claude/deploy-product` @90bf9b7 = `main` @56de15a + giảm token đợt 3 + tách file khung chat và quy tắc + bảng chữ MEP / hạ tầng. CI Windows xanh (run 47030056403), trợ lý 262/262, không đổi số phiên bản. Một xung đột ở dòng "Bản kế tiếp" của `bo-cai/README.md`, đã ghép. Cả 3 phần chưa thử AutoCAD thật |
