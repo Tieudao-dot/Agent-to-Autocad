@@ -57,10 +57,11 @@ Thêm vào `docs/test-log.md`:
 
 ## 4. Phát hành
 
-Bộ cài thay đổi thì phải dùng số mới. 0.9.13 đang là bản thử, chưa mở cho mọi máy.
+Bộ cài thay đổi thì phải dùng số mới.
 
-- Nếu thử 0.9.13 đạt: mở 0.9.13 cho mọi máy như kế hoạch, phần sửa bộ cài này đi vào bản thử 0.9.14.
-- Nếu muốn đưa phần này vào ngay: bỏ 0.9.13, ra bản thử 0.9.14 gồm cả hai. Cậu phải thử lại L1–L5 trên 0.9.14.
+**Cập nhật 04/12/2026:** 0.9.13 đã là bản chính thức, mở cho mọi máy (CI `promote` run 47277619480), nên
+phần sửa bộ cài này đi vào bản kế tiếp (0.9.14). Code đang nằm ở kho `claude/deploy-product`
+([`deploy-product.md`](deploy-product.md)), chờ chủ dự án quyết xuất bản.
 
 ## 5. Ước tính
 
