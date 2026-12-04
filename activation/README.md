@@ -45,6 +45,11 @@ Lỗi thật đã sửa:
 - **Dán lại mã miễn kiểm tra cũ** sau khi bị Disabled: plugin ≥ 0.9.13 nhớ ngày của trạng thái mới nhất máy chủ đã gửi
   (`status-high.txt` + registry) và từ chối mã miễn kiểm tra cũ hơn ngày đó (chủ plugin tạo mã mới nếu cần).
 
+**Thử thật 04/12/2026:** chủ dự án chạy [`docs/chay-thu-bao-mat-0.9.12.md`](../docs/chay-thu-bao-mat-0.9.12.md) phần A–F, báo
+chung đạt: đổi `Disabled` → mở lại AutoCAD là khóa (K-9), key cũ không mở được (K-10), xóa `activation.json` không né được
+(K-14); lỗi cũ không tái hiện. Chưa thử: chép giấy phép sang máy khác / mã miễn kiểm tra (K-5, K-6), dòng trùng mã máy
+(K-30), hỏi lại khi đang dùng của plugin 0.9.13 (K-31). Kết quả từng mục: [`docs/test-log.md`](../docs/test-log.md).
+
 **Bằng chứng trên máy khách** (plugin ≥ 0.9.13): ⚙ ▸ **Hướng dẫn bắt đầu** → dòng **Kích hoạt** ghi *"kiểm tra gần nhất HH:mm
 dd/MM: thành công (active / disabled …)"* hoặc *"thất bại (lý do); thành công gần nhất …"* (lưu ở
 `%LocalAppData%\ClaudeCAD\status-check.txt`, không có key). Log (`CLAUDECHATLOG`) có các dòng `status check ok:` /

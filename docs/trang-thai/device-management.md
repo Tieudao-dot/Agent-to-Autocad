@@ -3,6 +3,13 @@
 san-sang-gop: 4052261
 
 
+## Mới nhất (04/12): kết quả thử thật bảo mật (chỉ tài liệu, dựa trên `main` @56de15a)
+
+- Chủ dự án chạy `docs/chay-thu-bao-mat-0.9.12.md`, báo chung **phần A–F đạt**, phần G chưa làm. `docs/test-log.md`:
+  ✅ K-1, K-2, K-3, K-4, K-7, K-9, K-10, K-12, K-14, K-17…K-22, K-25…K-29; K-5, K-6 chưa chạy; K-13 không báo riêng.
+- Lỗi "đổi Disabled vẫn dùng được" (mở từ 18/11) không tái hiện; ghi ở `activation/README.md`, `docs/progress.md`,
+  `docs/ban-0.9.6.md`. Không kèm ảnh / log, không rõ 0.9.12 hay bản thử 0.9.13.
+
 ## Mới nhất (02/12): rà dứt lỗi "đổi Disabled vẫn dùng được" + kênh thử phía máy chủ (commit `c1468f4`, `4052261`; dựa trên `main` @1c0a93b)
 
 - **Lỗi Disabled** (`c1468f4`): máy chủ `machineStatus` (mã máy nhiều dòng: Disabled ở dòng nào cũng khóa, Nhật ký ghi một lần); plugin `ChatController.MaybeRecheckDevice` (đang dùng mà lần kiểm tra trước quá 15 phút thì hỏi lại), `Activation` (`status-high.txt` + registry `StatusHigh`: từ chối mã miễn kiểm tra cũ hơn trạng thái mới nhất; `status-check.txt`: lần kiểm tra gần nhất + lý do, hiện ở ⚙ dòng Kích hoạt và log), `LicenseLogic.IsStaleOffline` / `FormatCheckRecord` / `ParseCheckRecord` / `DescribeChecks` (+ 2 test lõi). Tài liệu: bảng thiết kế vs lỗi trong `activation/README.md`, runbook Phần B thu bằng chứng, test-log K-30 / K-31. Dự kiến plugin **0.9.13**.
