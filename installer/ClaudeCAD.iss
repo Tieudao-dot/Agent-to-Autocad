@@ -725,9 +725,9 @@ begin
   begin
     Log('acad check: installing as ' + AcadMe + '; acad.exe of this user: ' + IntToStr(AcadMine.Count) +
       ', of other users: ' + IntToStr(AcadOther.Count) + ', plugin dlls held open: ' + IntToStr(AcadLocked.Count));
-    for I := 0 to AcadMine.Count - 1 do Log('acad check:   this user: ' + AcadMine[I]);
-    for I := 0 to AcadOther.Count - 1 do Log('acad check:   other user (does not block): ' + AcadOther[I]);
-    for I := 0 to AcadLocked.Count - 1 do Log('acad check:   held open: ' + AcadLocked[I]);
+    for I := 0 to AcadMine.Count - 1 do Log('acad check:   this user: ' + AcadMine.Strings[I]);
+    for I := 0 to AcadOther.Count - 1 do Log('acad check:   other user (does not block): ' + AcadOther.Strings[I]);
+    for I := 0 to AcadLocked.Count - 1 do Log('acad check:   held open: ' + AcadLocked.Strings[I]);
   end;
 end;
 
@@ -736,22 +736,36 @@ begin
   Result := (AcadMine.Count > 0) or (AcadLocked.Count > 0);
 end;
 
+{ seconds since midnight (Pascal Script has no tick counter); WaitForAcad handles the wrap at midnight }
+function SecondsOfDay(): Integer;
+var
+  T: String;
+begin
+  T := GetDateTimeString('hh:nn:ss', '-', ':');
+  Result := StrToIntDef(Copy(T, 1, 2), 0) * 3600 + StrToIntDef(Copy(T, 4, 2), 0) * 60 + StrToIntDef(Copy(T, 7, 2), 0);
+end;
+
+function SecondsSince(Started: Integer): Integer;
+begin
+  Result := SecondsOfDay() - Started;
+  if Result < 0 then Result := Result + 86400;
+end;
+
 { probes every 1-2 s for up to Seconds; True as soon as nothing blocks. Shows "Đang chờ AutoCAD đóng…" unless silent. }
 function WaitForAcad(Seconds: Integer; const What: String): Boolean;
 var
-  Started: Cardinal;
-  Elapsed: Integer;
+  Started, Elapsed: Integer;
   Shown: Boolean;
 begin
   ProbeAcad(False);
   Result := not AcadBlocks();
   if Result then exit;
-  Started := GetTickCount;
+  Started := SecondsOfDay();
   Shown := (not WizardSilent) and (AcadWaitPage <> nil);
   if Shown then AcadWaitPage.Show;
   try
     repeat
-      Elapsed := Integer((GetTickCount - Started) div 1000);
+      Elapsed := SecondsSince(Started);
       if Shown then
       begin
         AcadWaitPage.SetText('Đang chờ AutoCAD đóng… (' + IntToStr(Elapsed) + ' / ' + IntToStr(Seconds) + ' giây)', What);
@@ -760,12 +774,12 @@ begin
       Sleep(1000);
       ProbeAcad(False);
       Result := not AcadBlocks();
-    until Result or ((GetTickCount - Started) div 1000 >= Cardinal(Seconds));
+    until Result or (SecondsSince(Started) >= Seconds);
   finally
     if Shown then AcadWaitPage.Hide;
   end;
-  if Result then Log('acad check: AutoCAD closed after ' + IntToStr((GetTickCount - Started) div 1000) + ' s')
-  else Log('acad check: still open after waiting ' + IntToStr((GetTickCount - Started) div 1000) + ' s');
+  if Result then Log('acad check: AutoCAD closed after ' + IntToStr(SecondsSince(Started)) + ' s')
+  else Log('acad check: still open after waiting ' + IntToStr(SecondsSince(Started)) + ' s');
 end;
 
 function AcadList(L: TStringList): String;
@@ -773,7 +787,7 @@ var
   I: Integer;
 begin
   Result := '';
-  for I := 0 to L.Count - 1 do Result := Result + '• ' + AcadDescribe(L[I]) + #13#10;
+  for I := 0 to L.Count - 1 do Result := Result + '• ' + AcadDescribe(L.Strings[I]) + #13#10;
 end;
 
 function AcadOthersNote(): String;
@@ -784,10 +798,10 @@ begin
   Result := '';
   Who := '';
   for I := 0 to AcadOther.Count - 1 do
-    if Pos(AcadField(AcadOther[I], 3), Who) = 0 then
+    if Pos(AcadField(AcadOther.Strings[I], 3), Who) = 0 then
     begin
       if Who <> '' then Who := Who + ', ';
-      Who := Who + AcadField(AcadOther[I], 3);
+      Who := Who + AcadField(AcadOther.Strings[I], 3);
     end;
   if Who <> '' then
     Result := #13#10 + 'AutoCAD đang chạy ở tài khoản ' + Who + ': đăng nhập tài khoản đó để đóng.';
