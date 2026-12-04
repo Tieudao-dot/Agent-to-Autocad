@@ -120,7 +120,7 @@ Quy ước dữ liệu:
 
 ## 7. Danh mục tool
 
-Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn chung: `layer` (string), `color` (ACI/bylayer), `linetype`. Mọi tool tạo/sửa trả về `handles` của entity liên quan.
+Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn chung: `layer` (string), `color` (ACI/bylayer), `linetype`, `lineweight`, `layout`. Mọi tool tạo/sửa trả về `handles` của entity liên quan. Để giảm token, schema gửi Claude không kèm mô tả của các tham số chung, của điểm, handle và góc; system prompt giải thích một lần (mục "Parameter conventions", `docs/ke-hoach-giam-token-tool.md` P1). Đo lại kích thước gửi mỗi request: `cd agent && npm run build && npm run measure-prompt`.
 
 **Bắt điểm** (`docs/ke-hoach-tu-kiem.md` §9): mọi tham số điểm (kể cả trong `batch_execute`, kể cả từng đỉnh của danh sách) nhận `[x, y]` hoặc tham chiếu `{"snap": "end"|"mid"|"cen"|"int"|"per"|"nea"|"ins", "of": handle, "near"?, "offset"?, "from"?}`. Plugin tính điểm như object snap của AutoCAD; trong batch `"of": "@n"` là đối tượng lệnh thứ n (đếm từ 0) vừa tạo. Macro lưu điểm đã tính thành `[x, y]`.
 
