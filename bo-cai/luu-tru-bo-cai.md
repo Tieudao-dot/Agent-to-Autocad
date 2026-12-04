@@ -87,8 +87,8 @@ khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCA
 | Mục | Giá trị |
 | --- | --- |
 | Trạng thái | ✅ **Dùng được — bản đang dùng.** Đăng dạng bản thử 02/12/2026 (Pre-release), **mở cho mọi máy 04/12/2026** theo yêu cầu chủ dự án (CI `promote: "0.9.13"`, run **47277619480**, xanh, không build lại). Đã kiểm 04/12: bản mới nhất là v0.9.13, không còn nhãn Pre-release; `latest.json` ghi 0.9.13 |
-| Ngày phát hành | Thử 02/12/2026 (10:24 UTC) → chính thức 04/12/2026 |
-| Ngày thử / giao | — / — |
+| Ngày phát hành | Thử 02/12/2026 (10:24 UTC) → chính thức 04/12/2026 (~05:58 UTC) |
+| Ngày thử / giao | Đã cài thử trên máy chủ dự án qua thẻ **Tải về** (thread bảo mật ghi test-log K-32) / — |
 | Phiên bản | **0.9.13** (⚙ ghi 0.9.13) |
 | Nguồn | `main` @ `56de15a` (PR #19 từ `claude/release` @ `b2376d0`, gồm `claude/tu-kiem-tra` @ `6bd47ec`), tag `v0.9.13` trỏ `56de15a`. CI đăng run **46859666654** (xanh); CI nhánh run 46857880127 (xanh) |
 | Link tải | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.13/ClaudeCAD-Setup.exe (tải trực tiếp, không cần đăng nhập). Link "bản mới nhất" `releases/latest/download/ClaudeCAD-Setup.exe` giờ tải bản này |
