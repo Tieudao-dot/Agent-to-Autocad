@@ -169,6 +169,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 04/12/2026 | Soạn báo cáo chi tiết cho chủ dự án dạng trang xem trước: tính năng plugin 0.9.13, quản lý thiết bị, bảo mật, phần đã / chưa thử thật, 6 phần trong kho Deploy Product. Trang riêng tư: https://claude.ai/artifact/SrW7xtE55TyZ5Vf9QcHGgy (nguồn: `docs/tong-quan-plugin-0.9.12.md`, `docs/deploy-product.md`, `docs/test-log.md`). |
 | 04/12 | Thread bảo mật ghi K-33 đạt (@de7340d); kho Deploy Product gộp bản sửa công thức máy chủ (@594e074, trợ lý 277/277, không cần CI Windows). Kho có 6 phần chờ |
 | 04/12 | Cậu dán `Code.gs` bản sửa công thức (@7a4bae4), chạy `kiemTra`, Phiên bản mới và báo "mọi thứ đều oke": trang Tổng quan hết `#ERROR!`, B4 = 0.9.13. Ping từ cloud `ready:true`. Nhờ thread bảo mật ghi K-33 |
 | 04/12 | Thread bảo mật tìm ra nguyên nhân `#ERROR!` trang Tổng quan: bảng tính ngôn ngữ Việt Nam đọc công thức với `;` và `\\`, máy chủ luôn ghi `,`; cột "Còn lại (ngày)" và tô màu có thể cũng hỏng. Sửa @7a4bae4 (`Code.gs.template` tự dò dấu, viết lại ô lỗi, `kiemTra` ghi B4 + lần đọc GitHub vào nhật ký), chỉ ảnh hưởng hiển thị. Chờ cậu dán `Code.gs` + `kiemTra` + Phiên bản mới, kiểm K-33 |
