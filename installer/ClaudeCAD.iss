@@ -59,6 +59,8 @@ Source: "{#BundleDir}\*"; DestDir: "{app}"; Excludes: "Contents\skills\*"; Flags
 ; skills: never overwrite files the user may have edited. Newer sample skills reach an existing install through
 ; Contents\skills-mau (a program file, copied by the line above): the plugin replaces a sample the user never edited.
 Source: "{#BundleDir}\Contents\skills\*"; DestDir: "{app}\Contents\skills"; Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall
+; helper used before copying (which AutoCAD blocks an upgrade, closing it on request); never installed
+Source: "acad-check.ps1"; Flags: dontcopy
 
 #define ClaudeExe "{app}\Contents\agent\node_modules\@anthropic-ai\claude-agent-sdk-win32-x64\claude.exe"
 
@@ -264,6 +266,7 @@ end;
 
 var
   KeyPage: TWizardPage;
+  AcadWaitPage: TOutputProgressWizardPage;
   KeyEdit, CodeEdit: TNewEdit;
   KeyStatus: TNewStaticText;
   AskButton: TNewButton;
@@ -493,6 +496,7 @@ var
   CopyButton: TNewButton;
 begin
   KeyPage := CreateCustomPage(wpWelcome, 'Kích hoạt ClaudeCAD', 'Chủ plugin cấp quyền dùng cho từng máy.');
+  AcadWaitPage := CreateOutputProgressPage('Đang chờ AutoCAD đóng', 'ClaudeCAD chỉ cập nhật được khi AutoCAD của tài khoản này đã đóng hẳn.');
 
   Intro := TNewStaticText.Create(KeyPage);
   Intro.Parent := KeyPage.Surface;
@@ -604,12 +608,221 @@ end;
   AutoCAD keeps the plugin dll open and Restart Manager cannot close AutoCAD: the user only saw the English box
   "Setup was unable to automatically close all applications". So before any file is copied: ask (in Vietnamese)
   to close AutoCAD, and stop the plugin's own helper processes (bundled node.exe, Claude Code) if any is left. }
-function AcadRunning(): Boolean;
+{ Which AutoCAD blocks the upgrade (docs/ke-hoach-bo-cai-acad-dang-mo.md). ClaudeCAD is installed in this Windows
+  user's own folder, so only an acad.exe of this user can hold its files: AutoCAD of another account, or of another
+  product of another user, is logged and never blocks. acad-check.ps1 lists every acad.exe (pid, owner, session, path)
+  and the plugin dlls held open; a dll held open blocks too, whoever holds it. }
+var
+  AcadMine, AcadOther, AcadLocked: TStringList;
+  AcadMinePids, AcadMe: String;
+  AcadProbeOk: Boolean;
+
+function AcadField(const Line: String; Index: Integer): String;
+var
+  Rest: String;
+  I, P: Integer;
+begin
+  Rest := Line;
+  for I := 0 to Index - 1 do
+  begin
+    P := Pos('|', Rest);
+    if P = 0 then begin Result := ''; exit; end;
+    Rest := Copy(Rest, P + 1, Length(Rest));
+  end;
+  P := Pos('|', Rest);
+  if P > 0 then Result := Copy(Rest, 1, P - 1) else Result := Rest;
+end;
+
+function AcadCheckRun(const Mode, Pids: String; var Lines: TArrayOfString): Boolean;
+var
+  Script, OutFile, Args: String;
+  ResultCode: Integer;
+begin
+  Result := False;
+  SetArrayLength(Lines, 0);
+  Script := ExpandConstant('{tmp}\acad-check.ps1');
+  if not FileExists(Script) then
+    try
+      ExtractTemporaryFile('acad-check.ps1');
+    except
+      Log('acad check: helper not extracted: ' + GetExceptionMessage);
+      exit;
+    end;
+  OutFile := ExpandConstant('{tmp}\acad-check-' + Mode + '.txt');
+  DeleteFile(OutFile);
+  Args := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script + '" -Mode ' + Mode +
+    ' -App "' + ExpandConstant('{app}') + '" -Out "' + OutFile + '"';
+  if Pids <> '' then Args := Args + ' -Pids ' + Pids;
+  if not Exec('powershell.exe', Args, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  begin
+    Log('acad check: powershell could not run (' + Mode + ')');
+    exit;
+  end;
+  Result := LoadStringsFromFile(OutFile, Lines) and (GetArrayLength(Lines) > 0);
+  if not Result then Log('acad check: no answer from the helper (' + Mode + ', exit ' + IntToStr(ResultCode) + ')');
+end;
+
+{ fallback without PowerShell: acad.exe of this user name only, as tasklist sees it }
+function AcadRunningForThisUser(): Boolean;
 var
   ResultCode: Integer;
 begin
-  Result := Exec(ExpandConstant('{cmd}'), '/C tasklist /FI "IMAGENAME eq acad.exe" /NH 2>nul | find /I "acad.exe" >nul',
+  Result := Exec(ExpandConstant('{cmd}'), '/C tasklist /FI "IMAGENAME eq acad.exe" /FI "USERNAME eq ' +
+    GetEnv('USERDOMAIN') + '\' + GetUserNameString + '" /NH 2>nul | find /I "acad.exe" >nul',
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+function AcadDescribe(const Line: String): String;
+var
+  Path: String;
+begin
+  Result := 'acad.exe (PID ' + AcadField(Line, 1) + ', tài khoản ' + AcadField(Line, 3) + ')';
+  Path := AcadField(Line, 5);
+  if Path <> '' then Result := Result + ': ' + Path;
+end;
+
+{ fills AcadMine / AcadOther / AcadLocked; logs what it saw when Verbose }
+procedure ProbeAcad(Verbose: Boolean);
+var
+  Lines: TArrayOfString;
+  I: Integer;
+  Kind: String;
+begin
+  if AcadMine = nil then
+  begin
+    AcadMine := TStringList.Create;
+    AcadOther := TStringList.Create;
+    AcadLocked := TStringList.Create;
+  end;
+  AcadMine.Clear;
+  AcadOther.Clear;
+  AcadLocked.Clear;
+  AcadMinePids := '';
+  AcadProbeOk := AcadCheckRun('probe', '', Lines);
+  if not AcadProbeOk then
+  begin
+    if AcadRunningForThisUser() then AcadMine.Add('P|?|1|' + GetEnv('USERDOMAIN') + '\' + GetUserNameString + '|?|');
+    if Verbose then Log('acad check: fallback tasklist, acad.exe of this user: ' + IntToStr(AcadMine.Count));
+    exit;
+  end;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    Kind := AcadField(Lines[I], 0);
+    if Kind = 'ME' then AcadMe := AcadField(Lines[I], 1)
+    else if Kind = 'P' then
+    begin
+      if AcadField(Lines[I], 2) = '1' then
+      begin
+        AcadMine.Add(Lines[I]);
+        if AcadMinePids <> '' then AcadMinePids := AcadMinePids + ',';
+        AcadMinePids := AcadMinePids + AcadField(Lines[I], 1);
+      end
+      else AcadOther.Add(Lines[I]);
+    end
+    else if Kind = 'L' then AcadLocked.Add(AcadField(Lines[I], 1));
+  end;
+  if Verbose then
+  begin
+    Log('acad check: installing as ' + AcadMe + '; acad.exe of this user: ' + IntToStr(AcadMine.Count) +
+      ', of other users: ' + IntToStr(AcadOther.Count) + ', plugin dlls held open: ' + IntToStr(AcadLocked.Count));
+    for I := 0 to AcadMine.Count - 1 do Log('acad check:   this user: ' + AcadMine[I]);
+    for I := 0 to AcadOther.Count - 1 do Log('acad check:   other user (does not block): ' + AcadOther[I]);
+    for I := 0 to AcadLocked.Count - 1 do Log('acad check:   held open: ' + AcadLocked[I]);
+  end;
+end;
+
+function AcadBlocks(): Boolean;
+begin
+  Result := (AcadMine.Count > 0) or (AcadLocked.Count > 0);
+end;
+
+{ probes every 1-2 s for up to Seconds; True as soon as nothing blocks. Shows "Đang chờ AutoCAD đóng…" unless silent. }
+function WaitForAcad(Seconds: Integer; const What: String): Boolean;
+var
+  Started: Cardinal;
+  Elapsed: Integer;
+  Shown: Boolean;
+begin
+  ProbeAcad(False);
+  Result := not AcadBlocks();
+  if Result then exit;
+  Started := GetTickCount;
+  Shown := (not WizardSilent) and (AcadWaitPage <> nil);
+  if Shown then AcadWaitPage.Show;
+  try
+    repeat
+      Elapsed := Integer((GetTickCount - Started) div 1000);
+      if Shown then
+      begin
+        AcadWaitPage.SetText('Đang chờ AutoCAD đóng… (' + IntToStr(Elapsed) + ' / ' + IntToStr(Seconds) + ' giây)', What);
+        AcadWaitPage.SetProgress(Elapsed, Seconds);
+      end;
+      Sleep(1000);
+      ProbeAcad(False);
+      Result := not AcadBlocks();
+    until Result or ((GetTickCount - Started) div 1000 >= Cardinal(Seconds));
+  finally
+    if Shown then AcadWaitPage.Hide;
+  end;
+  if Result then Log('acad check: AutoCAD closed after ' + IntToStr((GetTickCount - Started) div 1000) + ' s')
+  else Log('acad check: still open after waiting ' + IntToStr((GetTickCount - Started) div 1000) + ' s');
+end;
+
+function AcadList(L: TStringList): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to L.Count - 1 do Result := Result + '• ' + AcadDescribe(L[I]) + #13#10;
+end;
+
+function AcadOthersNote(): String;
+var
+  I: Integer;
+  Who: String;
+begin
+  Result := '';
+  Who := '';
+  for I := 0 to AcadOther.Count - 1 do
+    if Pos(AcadField(AcadOther[I], 3), Who) = 0 then
+    begin
+      if Who <> '' then Who := Who + ', ';
+      Who := Who + AcadField(AcadOther[I], 3);
+    end;
+  if Who <> '' then
+    Result := #13#10 + 'AutoCAD đang chạy ở tài khoản ' + Who + ': đăng nhập tài khoản đó để đóng.';
+end;
+
+{ "Đóng AutoCAD giúp tôi": ask the windows to close (AutoCAD asks to save drawings itself), wait, and only on a
+  second, explicit yes stop the process. Only acad.exe of this user (acad-check.ps1 checks the owner again). }
+procedure CloseAcadForUser();
+var
+  Lines: TArrayOfString;
+  Pids: String;
+begin
+  if MsgBox('Hãy lưu bản vẽ trước.' + #13#10#13#10 +
+       'Bộ cài sẽ yêu cầu AutoCAD đóng. Bản vẽ nào chưa lưu, AutoCAD sẽ hỏi lưu như khi bấm nút đóng cửa sổ.',
+       mbConfirmation, MB_OKCANCEL) <> IDOK then
+  begin
+    Log('acad check: close for the user cancelled');
+    exit;
+  end;
+  Pids := AcadMinePids;
+  Log('acad check: asking AutoCAD to close: ' + Pids);
+  AcadCheckRun('close', Pids, Lines);
+  if WaitForAcad(60, 'AutoCAD có thể đang hỏi lưu bản vẽ: hãy trả lời hộp đó.') then exit;
+  if AcadMine.Count = 0 then exit;
+  if TaskDialogMsgBox('AutoCAD chưa đóng',
+       'Có thể AutoCAD đang chờ trả lời hộp lưu bản vẽ, hoặc bị treo.' + #13#10#13#10 +
+       AcadList(AcadMine) + #13#10 +
+       'Buộc dừng thì phần chưa lưu của bản vẽ sẽ mất.',
+       mbError, MB_YESNO, ['Buộc dừng AutoCAD', 'Không, để tôi tự xử lý'], 0) = IDYES then
+  begin
+    Log('acad check: user chose to stop AutoCAD: ' + AcadMinePids);
+    AcadCheckRun('kill', AcadMinePids, Lines);
+    WaitForAcad(15, 'Đang dừng AutoCAD…');
+  end
+  else Log('acad check: user declined to stop AutoCAD');
 end;
 
 procedure StopBundleProcesses();
@@ -630,20 +843,52 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Answer: Integer;
 begin
   Result := '';
   { first install: nothing of ours is in use }
   if not DirExists(ExpandConstant('{app}\Contents')) then exit;
-  while AcadRunning() do
+  ProbeAcad(True);
+  if AcadBlocks() then
   begin
-    Log('upgrade: AutoCAD is running');
-    if SuppressibleMsgBox('AutoCAD đang mở nên chưa cập nhật được ClaudeCAD.' + #13#10#13#10 +
-         'Hãy lưu bản vẽ, đóng hết các cửa sổ AutoCAD rồi bấm Retry (Thử lại).',
-         mbError, MB_RETRYCANCEL, IDCANCEL) <> IDRETRY then
+    Log('upgrade: AutoCAD of this user is running or a plugin dll is held open: waiting for it to close');
+    { AutoCAD often runs on for 10-30 s after its window is closed }
+    if not WaitForAcad(30, 'Nếu vừa đóng AutoCAD, chờ vài giây là xong.') then ProbeAcad(True);
+  end;
+  while AcadBlocks() do
+  begin
+    { silent install (many machines at once): never show a box, never close AutoCAD }
+    if WizardSilent then
     begin
+      Log('upgrade: silent install stopped: AutoCAD still open after waiting');
       Result := 'AutoCAD đang mở. Hãy đóng AutoCAD rồi chạy lại bộ cài ClaudeCAD.';
       exit;
     end;
+    if AcadMine.Count > 0 then
+      Answer := TaskDialogMsgBox('AutoCAD đang mở nên chưa cập nhật được ClaudeCAD',
+        'Đang thấy:' + #13#10 + AcadList(AcadMine) + #13#10 +
+        'Hãy lưu bản vẽ, đóng hết các cửa sổ AutoCAD rồi bấm Thử lại; hoặc bấm "Đóng AutoCAD giúp tôi".' + AcadOthersNote(),
+        mbError, MB_YESNOCANCEL, ['Đóng AutoCAD giúp tôi', 'Thử lại', 'Hủy'], 0)
+    else
+    begin
+      { a plugin dll is held open although no AutoCAD of this user runs }
+      if MsgBox('Tệp của ClaudeCAD đang bị một chương trình khác giữ nên chưa cập nhật được.' + #13#10 + AcadOthersNote() +
+           #13#10#13#10 + 'Đóng AutoCAD (ở mọi tài khoản đang đăng nhập) rồi bấm Retry (Thử lại).',
+           mbError, MB_RETRYCANCEL) = IDRETRY then Answer := IDNO
+      else Answer := IDCANCEL;
+    end;
+    Log('upgrade: answer ' + IntToStr(Answer) + ' (6 = close for me, 7 = retry, 2 = cancel)');
+    case Answer of
+      IDYES: CloseAcadForUser();
+      IDNO: WaitForAcad(30, 'Đang kiểm tra lại…');
+    else
+      begin
+        Result := 'AutoCAD đang mở. Hãy đóng AutoCAD rồi chạy lại bộ cài ClaudeCAD.';
+        exit;
+      end;
+    end;
+    ProbeAcad(True);
   end;
   StopBundleProcesses();
 end;

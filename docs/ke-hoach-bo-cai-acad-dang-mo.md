@@ -1,6 +1,9 @@
 # Kế hoạch: bộ cài không chặn nhầm khi AutoCAD vừa đóng
 
-*Soạn 04/12/2026, thread Gộp nhánh & phát hành, theo yêu cầu của chủ dự án (qua thread QnA). **Chưa code, chờ duyệt.***
+*Soạn 04/12/2026, thread Gộp nhánh & phát hành, theo yêu cầu của chủ dự án (qua thread QnA). **Chủ dự án duyệt bản
+đầy đủ 04/12; đã code** trên `claude/release`: `installer/ClaudeCAD.iss` (`ProbeAcad`, `WaitForAcad`,
+`CloseAcadForUser`, `PrepareToInstall`), `installer/acad-check.ps1`, test tĩnh `agent/test/installer-acad.test.ts`.
+Mục thử ở `docs/test-log.md` đánh số AC-1 … AC-5 (số I-7 … đã có người dùng).*
 
 ## 1. Lỗi
 
