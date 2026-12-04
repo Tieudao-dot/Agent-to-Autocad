@@ -3,6 +3,12 @@
 san-sang-gop: 4052261
 
 
+## Mới nhất (04/12): công thức Tổng quan theo ngôn ngữ bảng tính (chỉ máy chủ `Code.gs.template`)
+
+- Bảng tính ngôn ngữ Việt Nam báo `#ERROR!` cho công thức máy chủ ghi kiểu `,`. `formulaSep` (dò bằng công thức thử ở
+  Tổng quan Z1) + `fx` cho mọi `setFormula` / `whenFormulaSatisfied`; ô Còn lại lỗi được viết lại; `kiemTra` kiểm ô
+  Tổng quan + ghi B4 / lần đọc `latest.json`. `npm test` 260/260 (+5). Chủ dự án cần dán `Code.gs` mới (K-33).
+
 ## Mới nhất (04/12): kết quả thử thật bảo mật (chỉ tài liệu, dựa trên `main` @56de15a)
 
 - Chủ dự án chạy `docs/chay-thu-bao-mat-0.9.12.md`, báo chung **phần A–F đạt**, phần G chưa làm. `docs/test-log.md`:

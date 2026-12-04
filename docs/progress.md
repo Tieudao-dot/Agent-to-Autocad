@@ -290,4 +290,14 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
 - Test: lõi 347, agent 235 (thêm test dòng trùng); build net48 + net8. Thử thật: Phần B runbook + K-30, K-31.
 - **Thử thật 04/12 (chủ dự án, báo chung):** runbook phần A–F đạt, lỗi cũ không tái hiện; phần G (K-5, K-6) chưa làm.
   Chưa thử thật: K-13 (không báo riêng), K-30, K-31, K-32 sau bản thử. Không kèm ảnh, không rõ 0.9.12 hay 0.9.13.
+
+### Công thức Tổng quan theo ngôn ngữ bảng tính ✅ code xong (nhánh `claude/device-management`, chỉ máy chủ)
+
+- **Báo (04/12, luồng chính, ảnh của chủ dự án):** Tổng quan B7–B9, A13, D7, H7, L7 hiện `#ERROR!`, B10 đúng; B4 còn 0.9.12
+  sau khi mở 0.9.13 (B4 làm mới tối đa 6 giờ / lần, `kiemTra` / `caiDat` làm mới ngay).
+- **Nguyên nhân:** bảng tính ngôn ngữ Việt Nam đọc công thức script ghi như công thức gõ tay (`;` giữa đối số, `\` giữa cột
+  mảng); máy chủ luôn ghi `,`. Ô không có dấu phẩy (B10) thì đúng.
+- **Sửa:** `formulaSep` dò dấu bằng công thức thử ở Tổng quan Z1, `fx` đổi dấu cho mọi công thức (Tổng quan, Còn lại, tô
+  màu), ô Còn lại đang lỗi được viết lại; `kiemTra` dừng khi ô Tổng quan lỗi, ghi B4 + lần đọc `latest.json` gần nhất.
+- Test: agent 260 (+5 VM). Thử thật: K-33 sau khi chủ dự án dán `Code.gs` mới.
 - **Kênh thử (02/12, thread phát hành, mục 3.2 của `docs/ke-hoach-kenh-thu.md`):** máy chủ lấy "Bản mới nhất" từ `latest.json` của bản phát hành chính thức (feed GitHub có cả Pre-release); trang Phiên bản ghi "bản thử"; dưới bản tối thiểu không tự nhắc lên bản thử. Cần dán `Code.gs` (gộp chung lần dán với bản sửa dòng trùng) **trước** bản thử đầu tiên.

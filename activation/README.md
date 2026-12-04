@@ -91,7 +91,9 @@ Kế hoạch đã duyệt: [`docs/ke-hoach-quan-ly-thiet-bi-v2.md`](../docs/ke-h
 **Trang mới** (tự tạo):
 
 - **Phiên bản**: danh sách bản đã phát hành cho ô thả xuống, máy chủ tự đọc từ trang phát hành GitHub (tối đa 6 giờ/lần). Cậu gõ thêm bản vào cột A cũng được, máy chủ gộp lại. **Kênh thử** (máy chủ 0.9.13, [`docs/ke-hoach-kenh-thu.md`](../docs/ke-hoach-kenh-thu.md)): bản đăng dạng *Pre-release* vẫn có trong danh sách, cột B ghi **"bản thử (chưa phát hành rộng)"**; chọn nó ở **Cập nhật lên bản** cho máy thử. Ghi chú cậu tự gõ ở cột B được giữ theo đúng bản.
-- **Tổng quan**: phiên bản tối thiểu (B3, cậu điền), bản mới nhất (B4, máy chủ điền từ `latest.json` của bản phát hành chính thức — **không bao giờ là bản thử**; không đọc được thì giữ giá trị cũ), số máy theo trạng thái, theo phiên bản, máy Active chưa ở bản mới nhất, máy lâu không dùng. Toàn công thức Google Sheets, tự cập nhật.
+- **Tổng quan**: phiên bản tối thiểu (B3, cậu điền), bản mới nhất (B4, máy chủ điền từ `latest.json` của bản phát hành chính thức — **không bao giờ là bản thử**; không đọc được thì giữ giá trị cũ), số máy theo trạng thái, theo phiên bản, máy Active chưa ở bản mới nhất, máy lâu không dùng. Toàn công thức Google Sheets, tự cập nhật, ghi theo ngôn ngữ của bảng
+  tính (`,` kiểu Hoa Kỳ hoặc `;` kiểu Việt Nam, máy chủ tự dò từ 04/12/2026). B4 làm mới tối đa 6 giờ một lần; muốn ngay thì
+  chạy `kiemTra` (hoặc `caiDat`), dòng nhật ký ghi lần đọc GitHub gần nhất thành công hay lỗi.
 - **Nhật ký**: giờ · mã máy · sự kiện · chi tiết. Ghi khi cậu sửa tay Trạng thái / Cập nhật lên bản / Kiểu thông báo / Thông báo (cũ → mới), và khi máy xin key, kích hoạt bằng key, được báo phiên bản, nhận thông báo, gỡ cài đặt. Giữ 5.000 dòng mới nhất.
 
 **Email tóm tắt thứ Hai 8:00** (giờ Việt Nam): tổng số máy theo trạng thái, máy mới trong tuần, máy lâu không dùng, máy dưới bản tối thiểu / chưa ở bản mới nhất, máy đã gỡ. Bật một lần bằng hàm **`batEmailHangTuan`** (chạy lại không tạo trùng), tắt bằng **`tatEmailHangTuan`**.
@@ -247,6 +249,24 @@ Dự án Apps Script gồm **2 file**:
 5. Chạy **`batEmailHangTuan`** một lần (bật email thứ Hai).
 6. Quản lý triển khai → ✏️ → **Phiên bản mới** → mở `URL?action=ping` (URL trong `activation/activation.json`), phải
    thấy `"ready":true`.
+
+**Sửa ô `#ERROR!` trên trang Tổng quan (04/12/2026, khoảng 3 phút, không cần quyền mới).** Bảng tính đặt ngôn ngữ
+Việt Nam (Tệp → Cài đặt → Ngôn ngữ) đọc công thức với dấu `;` giữa các đối số và `\` giữa các cột của `{…}`, còn máy chủ cũ
+luôn ghi dấu `,` kiểu Hoa Kỳ. Vì vậy các ô B7–B9, A13, D7, H7, L7 trang Tổng quan báo `#ERROR!`; cột **Còn lại (ngày)** và
+tô màu vàng / đỏ / cam có thể cũng hỏng. B10 (`=COUNTA(…)`, không có dấu phẩy) vẫn đúng. Máy chủ mới tự thử một công thức
+ở ô Z1 trang Tổng quan (xóa ngay sau đó) để chọn đúng dấu, ghi lại mọi công thức khi chạy `caiDat` / `kiemTra`, và viết lại
+ô Còn lại đang lỗi. Chỉ ảnh hưởng phần hiển thị: khóa máy, thời hạn, thông báo và email tuần không dùng các công thức này.
+
+1. Mở <https://raw.githubusercontent.com/Tieudao-dot/Agent-to-Autocad/claude/device-management/activation/apps-script/Code.gs.template>
+   → `Ctrl+A` → `Ctrl+C`.
+2. Mở <https://script.google.com/home> → **ClaudeCAD kích hoạt** → file **`Mã.gs`** → bấm vào vùng code → `Ctrl+A` →
+   `Ctrl+V` → 💾 **Lưu**. Không đụng `BiMat.gs`.
+3. Ô chọn hàm cạnh ▶ **Chạy** → **`kiemTra`** → ▶ **Chạy**. Đúng khi: **"Đã hoàn tất thực thi"** và nhật ký thực thi có dòng
+   `Bản mới nhất (Tổng quan B4): 0.9.13 — lần đọc GitHub gần nhất: …: đọc được 0.9.13 — dấu ngăn công thức: ";"`.
+   Nếu báo *"ô … trang Tổng quan báo #ERROR!"* thì gửi ảnh ô đó + ảnh Tệp → Cài đặt.
+4. **Triển khai ▾** → **Quản lý triển khai** → ✏️ → **Phiên bản mới** → **Triển khai**.
+5. Tự kiểm: <https://drive.google.com/drive/search?q=ClaudeCAD> → **ClaudeCAD – Thiết bị** → trang **Tổng quan**: B7–B9 là
+   số, A13 là bảng theo phiên bản, B4 = bản mới nhất; trang **Thiết bị**: cột Còn lại (ngày) là số hoặc "Hết hạn".
 
 **Cập nhật lên máy chủ 0.9.12** (thời hạn sử dụng, làm một lần, khoảng 3 phút, không cần quyền mới):
 
