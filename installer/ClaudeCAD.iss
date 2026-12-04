@@ -873,8 +873,8 @@ begin
     else
     begin
       { a plugin dll is held open although no AutoCAD of this user runs }
-      if MsgBox('Tệp của ClaudeCAD đang bị một chương trình khác giữ nên chưa cập nhật được.' + #13#10 + AcadOthersNote() +
-           #13#10#13#10 + 'Đóng AutoCAD (ở mọi tài khoản đang đăng nhập) rồi bấm Retry (Thử lại).',
+      if MsgBox('Tệp của ClaudeCAD đang bị một chương trình khác giữ nên chưa cập nhật được.' + #13#10 + AcadOthersNote() + #13#10#13#10 +
+           'Đóng AutoCAD (ở mọi tài khoản đang đăng nhập) rồi bấm Retry (Thử lại).',
            mbError, MB_RETRYCANCEL) = IDRETRY then Answer := IDNO
       else Answer := IDCANCEL;
     end;

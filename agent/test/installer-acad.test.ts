@@ -71,3 +71,11 @@ describe('installer: AutoCAD open during an upgrade', () => {
     assert.match(ps1, /'P\|\{0\}\|\{1\}\|\{2\}\|\{3\}\|\{4\}' -f \$p\.ProcessId, \$mine, \$owner, \$p\.SessionId, \$path/);
   });
 });
+
+describe('installer script: preprocessor', () => {
+  it('no code line starts with #: ISPP reads it as a directive and the compile aborts', () => {
+    const code = iss.slice(iss.indexOf('[Code]'));
+    const bad = code.split(/\r?\n/).map((l, i) => ({ l, i })).filter(({ l }) => /^\s*#(?!(if|ifdef|ifndef|else|elif|endif|define|include|undef|error|emit|expr|sub|endsub|for|pragma)\b)/.test(l));
+    assert.deepEqual(bad.map(({ l }) => l.trim()), []);
+  });
+});
