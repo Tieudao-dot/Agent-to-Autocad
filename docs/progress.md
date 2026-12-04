@@ -288,4 +288,6 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
 - **Thiết kế (ghi `activation/README.md`):** chưa tới lần kiểm tra (≤ 0.9.8: ~6 giờ, 0.9.9–0.9.12: 1 giờ); không hỏi được máy chủ ≤ 7 ngày (gồm bộ cài thử build trước lần đổi khóa 11/11); mã miễn kiểm tra khi mất mạng.
 - **Sửa:** máy chủ — dòng trùng mã máy: Disabled ở dòng nào cũng khóa; plugin — hỏi lại khi đang dùng (quá 15 phút), từ chối mã miễn kiểm tra cũ, ⚙ ghi lần kiểm tra gần nhất + lý do (`status-check.txt`, log).
 - Test: lõi 347, agent 235 (thêm test dòng trùng); build net48 + net8. Thử thật: Phần B runbook + K-30, K-31.
+- **Thử thật 04/12 (chủ dự án, báo chung):** runbook phần A–F đạt, lỗi cũ không tái hiện; phần G (K-5, K-6) chưa làm.
+  Chưa thử thật: K-13 (không báo riêng), K-30, K-31, K-32 sau bản thử. Không kèm ảnh, không rõ 0.9.12 hay 0.9.13.
 - **Kênh thử (02/12, thread phát hành, mục 3.2 của `docs/ke-hoach-kenh-thu.md`):** máy chủ lấy "Bản mới nhất" từ `latest.json` của bản phát hành chính thức (feed GitHub có cả Pre-release); trang Phiên bản ghi "bản thử"; dưới bản tối thiểu không tự nhắc lên bản thử. Cần dán `Code.gs` (gộp chung lần dán với bản sửa dòng trùng) **trước** bản thử đầu tiên.
