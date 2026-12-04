@@ -17,6 +17,8 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
   1. Giảm token đợt 3: 31 tool luôn gửi, 77 tool nạp khi cần; phần cố định mỗi request giảm 67 % so với 0.9.12.
   2. Tách `ChatControl.cs` (12 file) và `ChatController.cs` (9 file), chỉ di chuyển code; kèm quy tắc file khung chat (tên tiếng Việt, mở sẵn 3 file, hỏi cậu trước khi mở file khác).
   3. Bảng chữ theo tỷ lệ in cho skill MEP / hạ tầng (số khung mặc định, chưa phải chuẩn công ty).
+  4. Tài liệu: kết quả thử bảo mật 04/12.
+  5. Bộ cài không chặn nâng cấp ngay sau khi đóng AutoCAD, đề nghị đóng AutoCAD (`claude/release` @c22a70a; đang gộp vào kho 04/12).
 
   Thread Deploy Product nhắc cậu thứ Năm hằng tuần 8:43 (lần đầu 10/12). Cậu quyết xuất bản thì thread Gộp nhánh & phát hành lấy nhánh này.
 - **Các bản từ 29/11:**
@@ -166,6 +168,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 04/12 | Thread Gộp nhánh & phát hành báo: cậu cũng yêu cầu phát hành 0.9.13 trực tiếp ở thread đó; lượt promote của thread (run 47277900608) báo đã mở rồi, không đổi gì. Thread có thêm bản sửa bộ cài "không chặn nâng cấp ngay sau khi đóng AutoCAD, đề nghị đóng AutoCAD" (cậu duyệt), `claude/release` @c22a70a, CI xanh run 47276690130; cậu dặn chưa ra 0.9.14. Chuyển vào kho Deploy Product |
 | 04/12 | Cậu yêu cầu "public version 0.9.13". Chạy CI `promote: "0.9.13"` (run 47277619480, xanh): v0.9.13 thành bản chính thức, `releases/latest` và `latest.json` ghi 0.9.13, máy chủ ping `ready:true`. Không build lại, cùng bộ cài bản thử. Báo thread lưu trữ bộ cài ghi sổ |
 | 04/12 | Thread bảo mật ghi kết quả thử thật vào `docs/test-log.md` (`claude/device-management` @72a04e1, chỉ tài liệu): ✅ 20 mục K của phần A–F; K-5, K-6, K-13 giữ chưa chạy. Chuyển commit vào kho Deploy Product |
 | 04/12 | Cậu báo đã chạy bài thử bảo mật trên máy thật, "không vấn đề gì": phần A–F đạt, phần G (máy thứ hai) chưa làm; không nói rõ bản 0.9.12 hay 0.9.13, không kèm ảnh. Lỗi cũ Disabled coi như không tái hiện. Chuyển thread bảo mật ghi `docs/test-log.md` |
