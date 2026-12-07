@@ -252,6 +252,18 @@ https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS
 
 Tớ sẽ đọc các dòng `usage: … cache read … tool searches …` trong log để kiểm cache và số lần nạp lệnh của từng lượt.
 
+## N. Giảm token đợt 4a: gợi ý, tên phiên, sửa nhiều chữ một lần (~5 phút)
+
+Cần bộ cài có đợt 4a: nhánh `claude/tu-kiem-tra` từ 07/12. Thiết kế:
+[`docs/ke-hoach-giam-token-dot-4.md`](ke-hoach-giam-token-dot-4.md) mục 7.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| N1 | ★ | Bản vẽ trống, bấm **Đoạn chat mới**, gõ "vẽ hình chữ nhật 3000x2000" | Vẽ xong, thẻ **Tự kiểm … ✓**. Dưới câu trả lời vẫn có **1–3 nút gợi ý** bước tiếp theo (do Claude tạo) | ☐ | ☐ | T4A-1 |
+| N2 | ★ | Gõ "ghi 30 chữ số 1 đến 30 thành một hàng, cao 250, cách nhau 500" rồi "đổi tất cả 30 chữ đó thành cao 350" | Hiện thẻ xác nhận (sửa hơn 20 đối tượng). Bấm **Đồng ý**: cả 30 chữ cao **350** (chọn vài chữ, `LIST` dòng `Height`). Danh sách **Thao tác** có **1 dòng "Sửa text"**, không phải một batch 30 lệnh | ☐ | ☐ | T4A-2 |
+| N3 | ★ | Gõ `U` một lần | Cả 30 chữ về lại cao 250 (một lần U hoàn tác cả lệnh sửa) | ☐ | ☐ | T4A-3 |
+| N4 | ○ | Gửi thêm 3–4 tin ngắn trong cùng đoạn chat, rồi bấm ⚙ ▸ **Gửi báo cáo lỗi** và gửi file `.zip` cho thread "Tự kiểm trước khi báo xong": https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS | Tớ đọc các dòng `usage: … cache read …` trong log để so số token mỗi lượt với trước đợt 4a | ☐ | ☐ | T4A-4 |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

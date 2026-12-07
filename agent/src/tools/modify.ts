@@ -95,9 +95,11 @@ export function modifyTools(b: ToolBridge): AnyTool[] {
     cadTool(b, 'edit_text',
       'Edit text of a TEXT, MTEXT, block attribute (use its own handle from find_text), dimension (text override; "" restores the measured value, ' +
         '"<>" stands for it), multileader, or table cell (row, col). Either replace everything with "text", or replace a substring with ' +
-        '"find" + "replace_with" (keeps MTEXT formatting). Optional new height (mm) and rotation (degrees).',
+        '"find" + "replace_with" (keeps MTEXT formatting). Optional new height (mm) and rotation (degrees). ' +
+        'Many texts with the same change (e.g. all room names to height 350): ONE call with "handles" instead of a batch of edit_text calls.',
       {
-        handle,
+        handle: handle.optional(),
+        handles: handles.max(5000).optional().describe('Instead of handle: apply the same change to all of these.'),
         text: z.string().optional(),
         find: z.string().optional(),
         replace_with: z.string().optional(),

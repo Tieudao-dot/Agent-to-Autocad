@@ -447,9 +447,30 @@ namespace ClaudeCAD.Plugin.Drawing
             return sb.ToString();
         }
 
+        /// <summary>
+        /// One text ("handle"), or the same change on many ("handles", like set_entity_props): one call instead of a
+        /// batch of edit_text calls, so Claude does not write one line per text (docs/ke-hoach-giam-token-dot-4.md, T5).
+        /// </summary>
         private static object EditText(ToolContext ctx, Params p)
         {
-            var h = p.Handle("handle");
+            if (p.Has("handle") == p.Has("handles"))
+                throw ToolException.Invalid("edit_text: give either 'handle' or 'handles'.");
+            if (p.Has("handle")) return EditOneText(ctx, p, p.Handle("handle"));
+            var hs = p.Handles("handles", MaxModifyHandles);
+            int replacements = 0;
+            bool find = p.Has("find");
+            foreach (var h in hs)
+            {
+                var one = (Dictionary<string, object>)EditOneText(ctx, p, h);
+                if (find && one.TryGetValue("replacements", out var n) && n is int k) replacements += k;
+            }
+            var r = new Dictionary<string, object> { ["count"] = hs.Count, ["handles"] = hs.Cast<object>().ToList() };
+            if (find) r["replacements"] = replacements;
+            return r;
+        }
+
+        private static object EditOneText(ToolContext ctx, Params p, string h)
+        {
             var ent = Acad.GetEntity(ctx, h, true);
             string text = p.Str("text", null);
             string find = p.Str("find", null);

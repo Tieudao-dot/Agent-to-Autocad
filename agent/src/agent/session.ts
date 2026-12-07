@@ -104,6 +104,8 @@ export class AgentSession {
   private turnErrorCode?: string;
   // next-step buttons: Claude called suggest_next_steps this turn → the SDK's predicted prompt is not shown too
   private toolSuggested = false;
+  /** Title of the SDK session (never shown: the palette names chats by drawing); set so the SDK does not generate one. */
+  private sessionTitle = 'ClaudeCAD';
   /** ToolSearch calls of the turn: loads of deferred tools (logged with the turn's usage). */
   private toolSearches = 0;
   private suggestionsOn = true;
@@ -212,8 +214,11 @@ export class AgentSession {
       includePartialMessages: true,
       // self-check before reporting done (docs/ke-hoach-tu-kiem.md)
       hooks: { Stop: [{ hooks: [async () => this.onStop()] }] },
-      // predicted next prompt after each turn → a next-step button (nearly free: rides the prompt cache)
-      promptSuggestions: true,
+      // No SDK next-prompt prediction: Claude's own suggest_next_steps gives the buttons. The SDK version re-sent
+      // the whole chat after every turn, ~1/5 of a small turn (docs/ke-hoach-giam-token-dot-4.md, T2).
+      promptSuggestions: false,
+      // A fixed title: without it the SDK sends a title request with every message (T1). The palette names chats itself.
+      title: this.sessionTitle,
       persistSession: true,
       stderr: (data) => this.cfg.log(`[claude] ${data.trimEnd()}`),
       // deferred tools (docs/ke-hoach-giam-token-tool.md, P3); CLAUDECAD_TOOL_SEARCH=0 sends every tool (diagnosis only)
@@ -273,6 +278,7 @@ export class AgentSession {
         added = msg.skills.filter((x) => !prev.includes(x));
       }
     }
+    if (msg.drawing && !this.q) this.sessionTitle = `ClaudeCAD · ${msg.drawing}`.slice(0, 120);
     try {
       this.ensureStarted();
     } catch (err) {

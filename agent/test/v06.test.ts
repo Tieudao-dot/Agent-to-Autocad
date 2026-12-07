@@ -161,9 +161,11 @@ describe('predicted next prompt', () => {
     return { s, events };
   }
 
-  it('is enabled in the query options', () => {
+  // off since docs/ke-hoach-giam-token-dot-4.md T2: the SDK prediction re-sent the whole chat after each turn;
+  // the buttons come from Claude's suggest_next_steps. A suggestion that still arrives is shown (below).
+  it('is off in the query options (Claude\'s suggest_next_steps gives the buttons)', () => {
     const { s } = session();
-    assert.equal(s.buildOptions().promptSuggestions, true);
+    assert.equal(s.buildOptions().promptSuggestions, false);
   });
 
   it('becomes an sdk suggestion for the palette', () => {

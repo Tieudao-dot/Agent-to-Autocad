@@ -240,7 +240,8 @@ const SCENARIOS: Scenario[] = [
         message: { text: 'Đồng ý', drawing: 'du-an.dwg', context: ctx, confirm: 'yes' },
         steps: [
           [{ tool: 'ToolSearch', input: { query: 'select:mcp__claudecad__edit_text' } }],
-          [cad('batch_execute', { calls: Array.from({ length: 180 }, (_, i) => ({ tool: 'edit_text', params: { handle: H(i), height: 350 } })) })],
+          // T5 (docs/ke-hoach-giam-token-dot-4.md): one edit_text with handles instead of a batch of 180 edit_text calls
+          [cad('edit_text', { handles: Array.from({ length: 180 }, (_, i) => H(i)), height: 350 })],
           [cad('set_entity_props', { handles: Array.from({ length: 180 }, (_, i) => H(i)), layer: 'A-ANNO' })],
           [cad('verify_drawing', {})],
           { text: 'Xong: 180 chữ đã cao 350 và nằm trên A-ANNO. Tự kiểm: ✓.' },

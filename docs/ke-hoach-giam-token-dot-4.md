@@ -160,3 +160,38 @@ Xếp theo tiết kiệm. Ước tiết kiệm dựa trên số đo ở mục 2.
 - Tốn nhất: dựng API giả chạy theo kịch bản, chạy 4 kịch bản (mỗi lần 8–10 phút), và dò ra hai loại request phụ của
   SDK cùng ngưỡng nén.
 - Không xem được số token chính xác của việc này.
+
+## 7. Đã làm đợt 4a (07/12/2026)
+
+Chủ dự án duyệt **chỉ đợt 4a = T1 + T2 + T5** (qua luồng chính, 07/12). Các phương án T3, T4, T6–T9 chưa làm.
+
+- **T1** (`agent/src/agent/session.ts`): đặt `title` cho phiên SDK, là `ClaudeCAD · <tên bản vẽ>` (khi chưa biết bản
+  vẽ thì `ClaudeCAD`). SDK thôi gửi request đặt tên ở mỗi tin nhắn. Khung chat không dùng tên này.
+- **T2**: `promptSuggestions: false`. Nút gợi ý vẫn do Claude tạo bằng `suggest_next_steps`, vì system prompt vẫn yêu
+  cầu. Gợi ý của SDK nếu còn tới (phiên cũ) vẫn hiện như trước.
+- **T5**:
+  - `edit_text` nhận `handles[]` cùng một thay đổi chung (`EditText` trong `plugin/…/Drawing/ModifyTools.cs`), giống
+    `set_entity_props`.
+  - Mô tả tool dặn Claude dùng một lệnh thay cho một batch nhiều `edit_text`.
+  - Thẻ xác nhận đếm số đối tượng y như batch: `confirmation.ts`.
+- **Log `usage`:** không thêm số request phụ, vì sau T1 + T2 không còn request phụ nào. Trợ lý cũng không thấy
+  request phụ của CLI.
+- **Test:**
+  - mới: `agent/test/tokenRound4.test.ts` (5): `title`; `promptSuggestions` tắt và system prompt vẫn yêu cầu
+    `suggest_next_steps`; schema `handles`; đếm xác nhận bằng batch; ngắn hơn batch ít nhất 4 lần;
+  - sửa: `v06.test.ts` chuyển sang khẳng định gợi ý của SDK đã tắt.
+- `measureTurns.ts`: kịch bản C sửa 180 chữ bằng một `edit_text`.
+
+**Số trước / sau** (`npm run measure-turns`, token quy đổi có cache):
+
+| | Trước 4a | Sau 4a | Thay đổi |
+| --- | ---: | ---: | ---: |
+| A. Vẽ mặt bằng | 84,2k | 76,6k | −9% |
+| B. Rà soát file lớn | 96,9k | 90,5k | −7% |
+| C. Sửa hàng loạt 180 chữ | 104,9k | 72,6k | −31% |
+| D. Chat 12 lượt | 133,2k | 98,0k | −26% |
+| Một lượt nhỏ (D, từ lượt 2) | ~8,6k | ~5,7k | −34% |
+| Request phụ của SDK (cả 4 kịch bản) | 38 | 0 | |
+| Phần cố định mỗi request (`npm run measure-prompt`) | 52.528 ký tự | 52.558 ký tự | +30 (mô tả `edit_text`) |
+
+**Thử thật:** phần **N** (N1–N4) của `docs/checklist-thu-that.md`, mã gốc `T4A-1` … `T4A-4` trong `test-log.md`.
