@@ -169,6 +169,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 07/12 | Tự kiểm xong **T4**: `claude/tu-kiem-tra` @0a4441d (đã gộp kho @432704b), CI 47839399400 xanh. Đo: rà soát file lớn 97,1k → 63,9k (−34 %), sửa 180 chữ −2 %. Lõi 366/366, trợ lý 296 đạt + 3 bỏ qua sẵn có. Checklist phần P. **Chưa vào kho Deploy Product**: chờ cậu đồng ý chuyển. |
 | 07/12 | Cậu duyệt **T4** (kết quả lệnh đọc bản vẽ gọn hơn: `list_layers` bỏ trường mặc định, `list_entities` mặc định 50 + làm tròn, bảng theo layer lấy 30 dòng lớn nhất, `list_block_defs` gọn). Đã giao thread Tự kiểm, nhánh `claude/tu-kiem-tra`, theo quy tắc thường (quyền tự chấp thuận đã hết). Chưa duyệt: T3, T6, T7, T8, T9. Ghi nhận khi đọc code (chưa thử thật): chat tạo trên bản vẽ chưa lưu không đi theo file sau khi lưu và mở lại (thuộc thread UX, chưa giao). |
 | 07/12 | Cậu yêu cầu **hoãn, luồng chính không tự giao việc nữa**: chỉ giao khi cậu nói rõ. Quyền tự chấp thuận tới 22:00 coi như hết. Giảm token còn T3, T4, T6, T7, T8, T9 chưa làm, chờ cậu chọn. |
 | 07/12 | Deploy Product nhận **phần 9** (4a + nút Nén ngay): merge @49e49b6, kho @432704b, CI 47824221985 xanh, không đổi phiên bản. Kho nay **9 phần** chờ cậu quyết xuất bản. Deploy Product không có tác vụ tự chấp thuận. |
