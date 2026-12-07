@@ -387,12 +387,14 @@ namespace ClaudeCAD.UI.Tests
                 b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 c.SetCompacting(true);
                 Pump();
-                lockedInput = FindAll<TextBox>(c).Any(t => t.IsEnabled);
+                // the chat input itself (other text boxes, e.g. in closed panels, are not concerned)
+                var input = (TextBox)typeof(ChatControl).GetField("_input", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(c);
+                lockedInput = input.IsEnabled;
                 lockedButton = !b.IsEnabled;
                 c.SetCompacting(false);
                 c.RemoveCompactCard();
                 Pump();
-                unlocked = FindAll<TextBox>(c).Any(t => t.IsEnabled) && !FindAll<Border>(c).Any(x => x.Tag as string == "compact");
+                unlocked = input.IsEnabled && !FindAll<Border>(c).Any(x => x.Tag as string == "compact");
             });
             Assert.Equal(1, cards);
             Assert.Equal("Cuộc trò chuyện đã dài (~660k token), mỗi tin sẽ tốn nhiều hơn. Nén lại để tiết kiệm?", line);
