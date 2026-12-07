@@ -283,3 +283,18 @@ theo tỷ lệ, và `verify_drawing` không chạy `TEXT_HEIGHT` / `DIM_STYLE` v
 - Kiểm bằng code đọc bảng thật: test lõi mới `MepTextTableGivesHeightsPerScale`, `InfrastructureTextTableGivesHeightsPerScale`;
   test `NothingIsAddedWhereTheSkillHasNoTable` trước đây dùng `ve-mep` làm "skill không có bảng chữ", nay dùng một skill tạo
   sẵn trong test (giữ nguyên ý kiểm). Thử thật: checklist I14, I15 (test-log TK-14, TK-15).
+
+## 11. Skill Default thứ tư: `kiem-tra-cau-truc-ban-ve` (07/12/2026)
+
+Chủ dự án yêu cầu (qua thread QnA → luồng chính): thêm skill rà soát / audit cấu trúc file DWG-DXF vào nhóm **Default**,
+**giữ nguyên văn** bản gốc (4975 byte, sha256 `0ffb9dfb…00202799`, đã so khớp).
+
+- `SkillStore.BuiltinNames` thêm tên này: nhãn Default, nút Sửa mở bản sao như 3 skill mẫu kia. Bộ cài và `skills-mau` chép
+  cả thư mục `skills/`, nên không phải sửa: máy đã cài nhận skill mới khi cài bản cập nhật (bộ cài thêm file chưa có).
+- Skill chỉ đọc, không có bảng layer / bảng chữ: `DrawingStandard` đọc ra chuẩn rỗng, không có lỗi, nên công cụ vẽ và
+  `verify_drawing` không áp gì thêm; dùng chung với skill vẽ thì bảng của skill vẽ vẫn áp.
+- Test: lõi thêm `TheDrawingCheckSkillHasNoTablesSoNothingIsEnforced`, `TheFourSampleSkillsAreDefault`; trợ lý: 3 kiểm tra
+  chỉ dành cho skill vẽ (mục "Quy trình chuẩn bị", mục tự kiểm, bảng layer) bỏ qua có ghi lý do với skill chỉ đọc, thêm test
+  "skill kiểm tra không nhắc tool sửa bản vẽ"; test tool hoãn nạp kiểm cả skill này (`list_layouts`, `list_xrefs`,
+  `list_block_defs`… đều có tên thật, Claude nạp qua tìm tool).
+- Không sửa chữ nào trong skill dù QnA nêu 5 điểm nên sửa (chủ dự án đã chọn giữ nguyên).

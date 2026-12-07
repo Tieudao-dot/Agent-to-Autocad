@@ -231,8 +231,10 @@ layer cần sửa → **Dùng layer đã chọn** → chip *"Layer: …"* đư�
 
 Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy cách, quy trình. Claude vẽ theo skill đang dùng.
 
-- Có sẵn 3 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
-  cao độ, cống, bảng tọa độ). Skill mẫu nằm trong thư viện nhưng **không tự dùng**: bấm + khi cần.
+- Có sẵn 4 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
+  cao độ, cống, bảng tọa độ), và `kiem-tra-cau-truc-ban-ve` (rà soát / audit cấu trúc file rồi báo cáo: layout, xref,
+  layer, block, style, đối tượng lạc, layer 0, chính tả tên tờ; chỉ đọc, không sửa). Skill mẫu nằm trong thư viện nhưng
+  **không tự dùng**: bấm + khi cần.
   Số liệu trong skill mẫu là số mẫu: trước lần vẽ đầu tiên trong đoạn chat, Claude hỏi lại các thông số chính (tỷ lệ in,
   tường, layer, chữ, dim…) kèm giá trị mẫu. Trả lời "ok" để dùng hết giá trị mẫu, hoặc chỉ ghi dòng cần đổi (vd. "2: 200/100").
   Đã trả lời rồi thì Claude dùng tiếp cho cả đoạn chat, không hỏi lại. Giá trị cậu đổi so với bảng của skill (cỡ chữ,
@@ -394,7 +396,7 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
 - **Tin nhắn từ chủ plugin** (thẻ ✉): chủ plugin gửi riêng cho máy bạn, hiện một lần. Bấm **Đã đọc** để ẩn.
 - Gõ `CLAUDECHATUPDATE` để tải. Bản mới được cài khi bạn đóng AutoCAD. Hoặc tải lại `ClaudeCAD-Setup.exe` và chạy đè.
 - Skill bạn đã thêm / sửa, macro, mẫu lệnh, lịch sử chat đều được giữ nguyên. Không phải nhập lại key.
-- Ba skill mẫu đi kèm plugin: nếu bạn chưa sửa thì được thay bằng bản mẫu mới ở lần mở AutoCAD đầu tiên sau khi cập nhật; nếu bạn đã sửa thẳng skill mẫu thì phần sửa được giữ lại thành skill riêng `<tên>-sua` (nhãn You), còn skill mẫu trở về bản mới.
+- Các skill mẫu đi kèm plugin: nếu bạn chưa sửa thì được thay bằng bản mẫu mới ở lần mở AutoCAD đầu tiên sau khi cập nhật; nếu bạn đã sửa thẳng skill mẫu thì phần sửa được giữ lại thành skill riêng `<tên>-sua` (nhãn You), còn skill mẫu trở về bản mới.
 
 **Gỡ cài đặt:** đóng AutoCAD, vào Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall**.
 
