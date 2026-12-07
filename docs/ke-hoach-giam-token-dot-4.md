@@ -230,3 +230,38 @@ Chủ dự án yêu cầu đích danh (qua luồng chính, 07/12). Đây là b�
 - **CI Windows:** run 47821185065 đỏ, vì UI test mới kiểm nhầm mọi ô chữ thay vì đúng ô nhập; đã sửa test (`fad39f2`).
   Run 47821984369 (`release: false`) xanh, gồm cả UI test của thẻ.
 - **Thử thật:** phần **O** (O1–O6) của `docs/checklist-thu-that.md`, mã gốc `NEN-1` … `NEN-6`.
+
+## 9. Đã làm T4: kết quả lệnh đọc bản vẽ gọn hơn (07/12/2026)
+
+Chủ dự án duyệt T4 (qua luồng chính, 07/12). T3, T6–T9 vẫn chưa làm.
+
+**Quy tắc** (`plugin/…/Core/ResultCompaction.cs`, dùng ở `QueryTools`, `LayerTools`, `BatchAndInfoTools`, `BlockTools`):
+
+| Lệnh | Trước | Sau |
+| --- | --- | --- |
+| `list_layers` | Mọi trường của mọi layer | Bỏ các trường đang ở mặc định: bật, không đóng băng, không khóa, có in, không hiện hành, linetype Continuous, lineweight default. Kết quả có dòng `defaults` nói rõ điều này. Trạng thái bất thường vẫn hiện đủ |
+| `list_entities` | Mặc định 200; số tới 1e-6 | Mặc định **50**, tối đa vẫn 2000, có `offset`. Số làm tròn 0,1 (diện tích tới mm², hướng / tỷ lệ 0,0001). Danh sách bị cắt luôn có `note`: "Only 50 of 340 returned (290 more). Use offset=50…" |
+| `get_drawing_info` | `by_layer` 50 layer lớn nhất, không nói phần còn lại | `by_layer` **30** layer lớn nhất, cộng `by_layer_more` (số layer, số đối tượng còn lại, cách lấy đủ) |
+| `count_entities` | `by_layer` đủ mọi layer | 30 layer lớn nhất + `by_layer_more`; tham số mới `all_layers: true` để lấy đủ |
+| `list_block_defs` | Mọi tag thuộc tính, mô tả đầy đủ | Giữ `name`, `entities` (tìm block nặng), `references` (0 = không dùng), cờ dynamic / xref. Tag thuộc tính tối đa 8 (có `attribute_count` khi bị cắt), mô tả tối đa 80 ký tự |
+
+- **Số đầy đủ vẫn còn:** `get_entity` giữ số đủ (chỉ bảng tóm tắt của `list_entities` mới làm tròn). Bắt điểm tính từ chính
+  đối tượng, không từ số trong danh sách. `verify_drawing` đọc đối tượng trực tiếp, không qua các lệnh này.
+- **Mô tả tool** đã sửa: `list_entities` mặc định 50, số làm tròn, cách lấy tiếp; `count_entities` / `get_drawing_info` 30
+  layer; `list_layers` bỏ trường mặc định; `list_block_defs`.
+- **Skill `kiem-tra-cau-truc-ban-ve`** bước 4: câu "so với by_layer" nay dặn gọi `count_entities` với `all_layers: true` khi
+  cần đủ mọi layer.
+- **Test:**
+  - lõi `ResultCompactionTests` (6): làm tròn giữ trường; ghi chú "còn nữa"; layer bất thường vẫn hiện; top 30 và dòng
+    gộp; block giữ `entities` / `references`; skill có `all_layers`;
+  - trợ lý `readResults.test.ts` (4): mô tả, `all_layers`, không còn chỗ nào hứa "limit 200", skill.
+
+**Số trước / sau** (`npm run measure-turns`; `MEASURE_FORMAT=old` cho định dạng cũ):
+
+| Kịch bản | Trước T4 | Sau T4 | Thay đổi |
+| --- | ---: | ---: | ---: |
+| B. Rà soát file 150 layer | 97,1k | 63,9k | **−34%** |
+| B: kết quả lệnh đọc trong request cuối | 25,9k token | 9,8k token | −62% (`list_entities` 12,4k → 2,7k; `list_layers` 7,6k → 3,3k; `count_entities` 2,0k → 0,4k) |
+| C. Sửa hàng loạt 180 chữ | 74,8k | 73,2k | −2% (vẫn cần đủ 180 handle; chỉ được phần làm tròn) |
+
+**Thử thật:** phần **P** (P1–P5) của `docs/checklist-thu-that.md`, mã gốc `T4-1` … `T4-5`.

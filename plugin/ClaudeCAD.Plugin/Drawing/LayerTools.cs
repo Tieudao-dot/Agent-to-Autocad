@@ -107,12 +107,13 @@ namespace ClaudeCAD.Plugin.Drawing
                 var ltr = (LayerTableRecord)ctx.Tr.GetObject(id, OpenMode.ForRead);
                 if (ltr.IsErased) continue;
                 if (!string.IsNullOrEmpty(filter) && ltr.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0 && !WildcardMatch(ltr.Name, filter)) continue;
-                list.Add(LayerInfo(ctx, ltr));
+                list.Add(ResultCompaction.Layer(LayerInfo(ctx, ltr)));
             }
             return new Dictionary<string, object>
             {
                 ["count"] = list.Count,
                 ["current"] = Acad.LayerName(ctx, ctx.Db.Clayer),
+                ["defaults"] = ResultCompaction.LayerDefaults,
                 ["layers"] = list,
             };
         }

@@ -44,7 +44,19 @@ async function loadTokenizer(): Promise<void> {
 // ------------------------------------------------------------------ fake drawing results of realistic size
 
 const H = (i: number) => (0x2a0 + i).toString(16).toUpperCase();
-const pt = (i: number) => [Math.round(1000 + i * 137.5 * 10) / 10, Math.round(2000 + i * 91.3 * 10) / 10];
+/**
+ * Result formats: MEASURE_FORMAT=old = up to 0.9.12 / T4 not done (numbers to 1e-6, every layer field, 200 entities,
+ * 50 layers by count); otherwise T4 of docs/ke-hoach-giam-token-dot-4.md (0.1, defaults left out, 50 entities, top 30).
+ */
+const OLD = process.env.MEASURE_FORMAT === 'old';
+const num = (x: number) => (OLD ? Math.round(x * 1e6) / 1e6 : Math.round(x * 10) / 10);
+const pt = (i: number) => [num(1000.123457 + i * 137.512381), num(2000.654321 + i * 91.318273)];
+const byLayer = (layers: string[], total: number, cut: number) => {
+  const all = layers.map((l, i) => [l, Math.max(1, Math.round(total / (i + 2)))] as const);
+  if (OLD) return { by_layer: Object.fromEntries(all.slice(0, cut)) };
+  const rest = all.slice(30);
+  return { by_layer: Object.fromEntries(all.slice(0, 30)), ...(rest.length ? { by_layer_more: { layers: rest.length, entities: rest.reduce((n, [, c]) => n + c, 0), note: `30 of ${all.length} layers listed (the largest); ${rest.length} more. Call count_entities with all_layers: true for every layer.` } } : {}) };
+};
 
 interface Drawing {
   layers: string[];
@@ -66,17 +78,29 @@ function fakeResult(tool: string, params: Record<string, unknown>, d: Drawing): 
         drawing: 'du-an.dwg', path: 'D:\\Du an\\Nha pho\\du-an.dwg', units: 'millimeters', insunits: 4, measurement: 'metric',
         entity_count: d.entities,
         by_type: { LINE: Math.round(d.entities * 0.45), LWPOLYLINE: Math.round(d.entities * 0.2), INSERT: Math.round(d.entities * 0.1), TEXT: Math.round(d.entities * 0.1), DIMENSION: Math.round(d.entities * 0.08), ARC: Math.round(d.entities * 0.05), HATCH: Math.round(d.entities * 0.02) },
-        by_layer: Object.fromEntries(d.layers.slice(0, 50).map((l, i) => [l, Math.max(1, Math.round(d.entities / (i + 2)))])),
+        ...byLayer(d.layers, d.entities, 50),
         extents: { min: [0, 0], max: [42000, 28000] }, current_layer: '0', current_text_style: 'Standard', current_dim_style: 'ISO-25',
         layer_count: d.layers.length, block_definition_count: d.blocks, ltscale: 1, dimscale: 1, textsize: 2.5, modified: false,
       };
     case 'list_layers':
       return {
         count: d.layers.length, current: '0',
-        layers: d.layers.map((name, i) => ({ name, color: (i % 9) + 1, linetype: i % 5 === 0 ? 'DASHED' : 'Continuous', lineweight: i % 3 === 0 ? 0.25 : 'default', on: true, frozen: false, locked: false, plottable: name !== 'Defpoints', current: name === '0' })),
+        ...(OLD ? {} : { defaults: 'Fields at their default are left out: on, not frozen, not locked, plottable, not current, linetype Continuous, lineweight default.' }),
+        layers: d.layers.map((name, i) => {
+          const full: Record<string, unknown> = { name, color: (i % 9) + 1, linetype: i % 5 === 0 ? 'DASHED' : 'Continuous', lineweight: i % 3 === 0 ? 0.25 : 'default', on: i % 17 !== 5, frozen: i % 23 === 7, locked: false, plottable: name !== 'Defpoints', current: name === '0' };
+          if (OLD) return full;
+          const def: Record<string, unknown> = { linetype: 'Continuous', lineweight: 'default', on: true, frozen: false, locked: false, plottable: true, current: false };
+          return Object.fromEntries(Object.entries(full).filter(([k, v]) => def[k] !== v));
+        }),
       };
     case 'list_block_defs':
-      return { count: d.blocks, blocks: Array.from({ length: d.blocks }, (_, i) => ({ name: `KH-${['CUA', 'COT', 'DEN', 'OCAM', 'WC', 'BAN'][i % 6]}-${i}`, entities: 4 + (i % 30), attributes: i % 4, references: i % 17, dynamic: i % 5 === 0 })) };
+      return {
+        count: d.blocks,
+        blocks: Array.from({ length: d.blocks }, (_, i) => {
+          const tags = Array.from({ length: i % 7 === 0 ? 14 : i % 4 }, (_, k) => `TAG_${k}`);
+          return { name: `KH-${['CUA', 'COT', 'DEN', 'OCAM', 'WC', 'BAN'][i % 6]}-${i}`, entities: 4 + (i % 30), references: i % 17, ...(tags.length ? (OLD || tags.length <= 8 ? { attribute_tags: tags } : { attribute_count: tags.length, attribute_tags: tags.slice(0, 8) }) : {}), ...(i % 5 === 0 ? { dynamic: true } : {}) };
+        }),
+      };
     case 'list_styles':
       return { text_styles: ['Standard', 'KT-ARIAL', 'ROMANS', 'VNI-TIMES'].map((n) => ({ name: n, font: n === 'Standard' ? 'txt.shx' : 'arial.ttf', height: 0, width_factor: 0.85 })), dim_styles: ['ISO-25', 'KT-100', 'KT-50'].map((n) => ({ name: n, scale: 100, text_height: 2.5 })) };
     case 'list_layouts':
@@ -84,9 +108,9 @@ function fakeResult(tool: string, params: Record<string, unknown>, d: Drawing): 
     case 'list_xrefs':
       return { count: 2, xrefs: [{ name: 'KC', path: '..\\KC\\kc.dwg', type: 'overlay', status: 'Resolved', references: 1 }, { name: 'MEP', path: '..\\MEP\\mep.dwg', type: 'attach', status: 'FileNotFound', references: 1 }] };
     case 'count_entities':
-      return { total: d.entities, by_type: { LINE: 5400, LWPOLYLINE: 2400, INSERT: 1200, TEXT: 1200, DIMENSION: 960, ARC: 600, HATCH: 240 }, by_layer: Object.fromEntries(d.layers.map((l, i) => [l, Math.max(1, Math.round(d.entities / (i + 2)))])) };
+      return { total: d.entities, by_type: { LINE: 5400, LWPOLYLINE: 2400, INSERT: 1200, TEXT: 1200, DIMENSION: 960, ARC: 600, HATCH: 240 }, ...byLayer(d.layers, d.entities, d.layers.length) };
     case 'list_entities': {
-      const limit = typeof params.limit === 'number' ? params.limit : 200;
+      const limit = typeof params.limit === 'number' ? params.limit : OLD ? 200 : 50;
       const total = typeof params.total === 'number' ? params.total : Math.min(d.entities, 600);
       const n = Math.min(limit, total);
       const textOnly = params.types && JSON.stringify(params.types).includes('TEXT');
@@ -94,10 +118,10 @@ function fakeResult(tool: string, params: Record<string, unknown>, d: Drawing): 
         textOnly
           ? { handle: H(i), type: 'TEXT', layer: 'A-TEXT', text: ['P. NGỦ 1', 'P. KHÁCH', 'BẾP', 'WC', 'S=12.5m²'][i % 5], height: 250, position: pt(i) }
           : i % 3 === 0
-            ? { handle: H(i), type: 'LWPOLYLINE', layer: d.layers[i % d.layers.length], vertices: 4 + (i % 5), closed: i % 2 === 0, length: 12400.5, area: 9600000, first: pt(i) }
-            : { handle: H(i), type: 'LINE', layer: d.layers[i % d.layers.length], start: pt(i), end: pt(i + 1), length: 3600 + i },
+            ? { handle: H(i), type: 'LWPOLYLINE', layer: d.layers[i % d.layers.length], vertices: 4 + (i % 5), closed: i % 2 === 0, length: num(12400.512345 + i), area: OLD ? 9600123.456789 : 9600123, first: pt(i) }
+            : { handle: H(i), type: 'LINE', layer: d.layers[i % d.layers.length], start: pt(i), end: pt(i + 1), length: num(3600.000123 + i * 1.234567) },
       );
-      return { total, returned: n, offset: 0, entities, ...(n < total ? { note: `Only ${n} of ${total} returned. Use offset=${n} for the next page, or narrow the filter.` } : {}) };
+      return { total, returned: n, offset: 0, entities, ...(n < total ? { note: OLD ? `Only ${n} of ${total} returned. Use offset=${n} for the next page, or narrow the filter.` : `Only ${n} of ${total} returned (${total - n} more). Use offset=${n} for the next page, a larger limit (max 2000), or narrow the filter.` } : {}) };
     }
     case 'get_entity':
       return { handle: params.handle ?? '2A0', type: 'LWPOLYLINE', layer: 'A-WALL', vertices: [[0, 0], [3600, 0], [3600, 4200], [0, 4200]], closed: true, length: 15600, area: 15120000, color: 'bylayer', linetype: 'ByLayer', lineweight: 'ByLayer' };
@@ -218,7 +242,7 @@ const SCENARIOS: Scenario[] = [
           [{ tool: 'ToolSearch', input: { query: 'select:mcp__claudecad__list_block_defs,mcp__claudecad__list_styles,mcp__claudecad__list_layouts,mcp__claudecad__list_xrefs,mcp__claudecad__count_entities' } }],
           [cad('list_block_defs'), cad('list_styles'), cad('list_layouts'), cad('list_xrefs')],
           [cad('count_entities')],
-          [cad('list_entities', { layers: ['0'], limit: 200, total: 340 })],
+          [cad('list_entities', OLD ? { layers: ['0'], limit: 200, total: 340 } : { layers: ['0'], total: 340 })],
           { text: LONG(2600, 'Kết quả rà soát: 150 layer, 37 layer xref KC, 12 layer trống; 340 đối tượng trên layer 0 (nên chuyển); 1 xref MEP không tìm thấy file; 80 block, 14 block không dùng; 3 text style trùng font. ') },
         ],
       },

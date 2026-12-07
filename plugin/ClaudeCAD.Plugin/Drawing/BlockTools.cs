@@ -207,7 +207,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 if (btr.IsDynamicBlock) d["dynamic"] = true;
                 if (btr.IsFromExternalReference) d["xref"] = true;
                 if (!string.IsNullOrEmpty(btr.Comments)) d["description"] = btr.Comments;
-                list.Add(d);
+                list.Add(ResultCompaction.Block(d));
             }
             return new Dictionary<string, object> { ["count"] = list.Count, ["blocks"] = list };
         }

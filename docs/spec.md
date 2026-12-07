@@ -283,7 +283,7 @@ System prompt của sidecar phải quy định:
 Hiệu năng:
 
 - Một `batch_execute` = một lần marshal vào main thread + một transaction. Mục tiêu: batch 200 line hoàn thành dưới 2 giây tính từ lúc plugin nhận request.
-- `list_entities` có `limit` mặc định 200 và trả tóm tắt gọn (handle, type, layer, vài thông số chính) để không tràn context của Claude; chi tiết đầy đủ chỉ qua `get_entity`.
+- `list_entities` có `limit` mặc định 50 (tối đa 2000, có `offset`) và trả tóm tắt gọn (handle, type, layer, vài thông số chính, số làm tròn 0,1) để không tràn context của Claude; khi còn đối tượng chưa trả, `note` ghi "N trên tổng M, còn K" và cách lấy tiếp. Chi tiết và số đủ chỉ qua `get_entity` / `get_snap_points`. `list_layers` bỏ các trường đang ở giá trị mặc định; `get_drawing_info` / `count_entities` chỉ liệt kê 30 layer nhiều đối tượng nhất (`by_layer_more` gộp phần còn lại; `count_entities` `all_layers: true` để lấy đủ); `list_block_defs` cắt tag thuộc tính quá 8 và mô tả quá 80 ký tự (`docs/ke-hoach-giam-token-dot-4.md` mục 9).
 - Không regen sau từng call; regen một lần cuối batch nếu cần.
 
 An toàn dữ liệu bản vẽ:

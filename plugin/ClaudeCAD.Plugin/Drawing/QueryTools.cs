@@ -108,7 +108,7 @@ namespace ClaudeCAD.Plugin.Drawing
     /// <summary>Spec §7.6 — read and query.</summary>
     public static partial class DrawingService
     {
-        public const int DefaultListLimit = 200;
+        public const int DefaultListLimit = 50; // 200 until docs/ke-hoach-giam-token-dot-4.md T4
         public const int MaxListLimit = 2000;
 
         private static void RegisterQuery(ToolDispatcher d)
@@ -131,7 +131,7 @@ namespace ClaudeCAD.Plugin.Drawing
             int total = 0;
             foreach (var e in f.Apply(ctx))
             {
-                if (total >= offset && items.Count < limit) items.Add(EntityInfo.Summary(ctx, e));
+                if (total >= offset && items.Count < limit) items.Add(ResultCompaction.RoundSummary(EntityInfo.Summary(ctx, e)));
                 total++;
             }
             var r = new Dictionary<string, object>
@@ -142,7 +142,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 ["entities"] = items,
             };
             if (offset + items.Count < total)
-                r["note"] = $"Only {items.Count} of {total} returned. Use offset={offset + items.Count} for the next page, or narrow the filter.";
+                r["note"] = ResultCompaction.MoreNote(items.Count, total, offset);
             return r;
         }
 
@@ -159,12 +159,19 @@ namespace ClaudeCAD.Plugin.Drawing
                 byType[t] = byType.TryGetValue(t, out var n) ? n + 1 : 1;
                 byLayer[e.Layer] = byLayer.TryGetValue(e.Layer, out var m) ? m + 1 : 1;
             }
-            return new Dictionary<string, object>
+            var r = new Dictionary<string, object>
             {
                 ["total"] = total,
                 ["by_type"] = byType.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
-                ["by_layer"] = byLayer.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
             };
+            // the largest layers only, unless all are asked for (e.g. to find the empty ones)
+            if (p.Bool("all_layers", false)) r["by_layer"] = byLayer.OrderByDescending(kv => kv.Value).ToDictionary(kv => kv.Key, kv => (object)kv.Value);
+            else
+            {
+                r["by_layer"] = ResultCompaction.Top(byLayer, out var more, "Call count_entities with all_layers: true for every layer.");
+                if (more != null) r["by_layer_more"] = more;
+            }
+            return r;
         }
 
         private static object GetEntity(ToolContext ctx, Params p)

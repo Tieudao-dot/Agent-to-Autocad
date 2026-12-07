@@ -284,6 +284,20 @@ Ngưỡng thật là 600k token, khó đạt khi thử. Cách nhanh để vượ
 | O5 | ○ | Đóng AutoCAD rồi mở lại bản vẽ của một đoạn chat đã vượt ngưỡng nhưng **chưa** nén | Dòng đề nghị kèm nút hiện lại một lần khi mở đoạn chat | ☐ | ☐ | NEN-5 |
 | O6 | ○ | Bấm **Nén ngay** rồi ngay lập tức bấm ⊞ **Chat mới** | Ô nhập mở lại; đoạn chat mới không có dòng "Đã nén"; không treo | ☐ | ☐ | NEN-6 |
 
+## P. Kết quả lệnh đọc bản vẽ gọn hơn (~8 phút)
+
+Cần bộ cài có T4 của kế hoạch giảm token đợt 4: nhánh `claude/tu-kiem-tra` từ 07/12. Thiết kế:
+[`docs/ke-hoach-giam-token-dot-4.md`](ke-hoach-giam-token-dot-4.md) mục 9. Nên thử trên một bản vẽ lớn (trên 100 layer,
+vài nghìn đối tượng).
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1 | ★ | **Đoạn chat mới**, bấm + skill `kiem-tra-cau-truc-ban-ve`, gõ "kiểm tra cấu trúc bản vẽ này" | Báo cáo đủ các mục của skill. Phần layer nêu đúng các layer **tắt / đóng băng / khóa / không in** (so với hộp thoại Layer của AutoCAD) | ☐ | ☐ | T4-1 |
+| P2 | ★ | Gõ "những layer nào không có đối tượng nào?" | Danh sách khớp thực tế (mở `LAYER`, so với số đối tượng; ví dụ thử 2–3 layer bằng `QSELECT`). Claude không trả lời chỉ dựa trên 30 layer lớn nhất | ☐ | ☐ | T4-2 |
+| P3 | ★ | Gõ "liệt kê các đối tượng trên layer 0" (layer có hơn 50 đối tượng) | Claude nói rõ có tổng bao nhiêu đối tượng; nếu chỉ liệt kê một phần thì nói "còn nữa" chứ không coi là đủ | ☐ | ☐ | T4-3 |
+| P4 | ○ | Gõ "vẽ đường thẳng từ đầu mút của đường X tới tâm hình tròn Y" (chọn 2 đối tượng có tọa độ lẻ, ví dụ 1234.567) | Bắt đúng điểm: `DIST` từ đầu đường thẳng tới đầu mút / tâm ra **0** (số làm tròn trong danh sách không làm lệch điểm) | ☐ | ☐ | T4-4 |
+| P5 | ○ | Gõ "liệt kê các block, block nào không dùng?" | Có danh sách block kèm số lần chèn; block không dùng (0 lần) được nêu đúng | ☐ | ☐ | T4-5 |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".
