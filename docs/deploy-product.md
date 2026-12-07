@@ -6,7 +6,7 @@ phát hành.
 
 - Nền: `main` @56de15a (bản chính thức 0.9.13, mở cho mọi máy 04/12/2026 — CI `promote` run 47277619480).
 - Số phiên bản trên nhánh: không đổi so với `main`.
-- Cập nhật sổ lần cuối: 04/12/2026.
+- Cập nhật sổ lần cuối: 07/12/2026.
 
 ## Đang chờ phát hành
 
@@ -32,6 +32,7 @@ CI Windows của cả nhánh sau khi gộp: xanh, run 47278565024 (@3cfb5a1). L�
 | Ngày | Việc | Kết quả |
 | --- | --- | --- |
 | 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
+| 07/12/2026 | Thử merge `claude/device-management` @90e599a ("Kiểm tra cập nhật ngay") — **dừng, chưa gộp** | Xung đột code không tự xử lý: nhánh nguồn làm trên `main` chưa tách file khung chat, kho đã rút 5838 dòng khỏi `ChatController.cs` / `UI/ChatControl.cs` sang các file nhỏ, nên git để cả hai file thành một khối xung đột. Thay đổi thực chất nhỏ (ChatController +115/−6, ChatControl +3). Đã `git merge --abort`, báo luồng chính. |
 | 04/12/2026 | Merge `claude/device-management` @de7340d (công thức theo ngôn ngữ bảng tính + tài liệu K-33) | Không xung đột. Test trợ lý 277/277 đạt. Không chạy CI Windows vì không đổi plugin / bộ cài. |
 | 04/12/2026 | Merge `claude/device-management` @aa224bd (3 commit tiếp, chỉ sửa 1 dòng K-32 trong `docs/test-log.md`) | Không xung đột. Không chạy CI / test vì chỉ tài liệu. |
 | 04/12/2026 | Merge `claude/release` @c22a70a (bộ cài không chặn khi AutoCAD vừa đóng) | 1 xung đột ở `bo-cai/README.md` (hai dòng "Bản kế tiếp"): ghép nội dung cả hai vào một dòng. `docs/test-log.md`, `docs/progress.md` tự gộp được. Không xung đột code. |
