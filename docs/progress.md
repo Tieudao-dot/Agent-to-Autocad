@@ -302,7 +302,13 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
 - Test: agent 260 (+5 VM). **Máy chủ thật đã chạy bản này (04/12):** chủ dự án dán `Code.gs` + `kiemTra` + Phiên bản mới, báo chung K-33 đạt (B4 = 0.9.13, hết `#ERROR!`).
 - **Kênh thử (02/12, thread phát hành, mục 3.2 của `docs/ke-hoach-kenh-thu.md`):** máy chủ lấy "Bản mới nhất" từ `latest.json` của bản phát hành chính thức (feed GitHub có cả Pre-release); trang Phiên bản ghi "bản thử"; dưới bản tối thiểu không tự nhắc lên bản thử. Cần dán `Code.gs` (gộp chung lần dán với bản sửa dòng trùng) **trước** bản thử đầu tiên.
 
-### Kiểm tra cập nhật ngay ✅ code xong (nhánh `claude/device-management`, dự kiến 0.9.14)
+### Bộ cài: không chặn nhầm khi AutoCAD vừa đóng ✅ code xong (04/12/2026, nhánh `claude/release`, chưa phát hành)
+
+- **Lỗi chủ dự án gặp:** đóng AutoCAD rồi bấm Retry vẫn báo "AutoCAD đang mở". `tasklist` thấy mọi `acad.exe` (tài khoản khác, AutoCAD còn chạy 10–30 giây sau khi đóng cửa sổ) và Retry không chờ.
+- **Sửa** (kế hoạch `docs/ke-hoach-bo-cai-acad-dang-mo.md`): `installer/acad-check.ps1` (giải nén tạm, không cài) liệt kê `acad.exe` kèm PID / chủ / phiên / đường dẫn và dll của plugin bị giữ. Chỉ chặn AutoCAD của tài khoản đang cài hoặc dll bị giữ; chờ tối đa 30 giây có trang "Đang chờ AutoCAD đóng…"; hộp 3 nút (Đóng AutoCAD giúp tôi / Thử lại / Hủy); đóng nhẹ (CloseMainWindow) rồi chờ 60 giây, buộc dừng chỉ khi người dùng đồng ý lần hai; cài ngầm không hỏi, không tắt AutoCAD; log chẩn đoán.
+- Test tĩnh `agent/test/installer-acad.test.ts` (9 bài). Hành vi thật chỉ thử được trên Windows: `test-log.md` AC-1 … AC-5.
+
+### Kiểm tra cập nhật ngay ✅ code xong (nhánh `claude/device-management`, bản kế tiếp)
 
 - **Yêu cầu (07/12, thread QnA, chủ dự án chọn Cách B, duyệt kế hoạch đủ):** khách hỏi Claude "có bản cập nhật mới không"
   thì Claude trả lời "không tra được". Kế hoạch: `docs/ke-hoach-kiem-tra-cap-nhat.md`.

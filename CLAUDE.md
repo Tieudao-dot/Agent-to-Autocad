@@ -66,6 +66,14 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
 - Không đưa key, SECRET, khóa riêng, email chủ dự án vào commit, chat, prompt, tin chuyển việc hay báo cáo.
 - Không mở / in file chứa khóa; dùng lệnh kín.
 
+## File khung chat (ChatControl / ChatController)
+
+- `UI/ChatControl*.cs` và `ChatController*.cs` đã tách theo nhóm chức năng; mỗi file có tên tiếng Việt trong bảng
+  `docs/ux-autocad.md` mục 15. Chỉ mở sẵn 3 file hay dùng (Khung chat – phần chính, Khung chat – đoạn chat,
+  Bộ điều khiển – phần chính).
+- Việc mới: tra bảng để biết file nào; file chưa mở thì **hỏi cậu xác nhận (AskUserQuestion) trước khi mở**, nêu tên
+  tiếng Việt + tên file + lý do. Mở rồi chỉ đọc đoạn cần sửa (grep trước). Đụng nhiều file thì hỏi một lần.
+
 ## Build và test
 
 - Plugin: build từng target riêng, xóa `obj` / `bin` giữa các lần:
@@ -92,5 +100,6 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
 | Nghiên cứu Skill | `session_01D56HmG6vg6SvpZDrVxxKT7` | Nhánh `claude/nghien-cuu-skill`: nghiên cứu và đề xuất về Skill (chất lượng skill, quản lý skill, skill mới, chuẩn Agent Skills); viết `docs/nghien-cuu-skill.md`, không sửa code |
 | Tự kiểm trước khi báo xong | `session_01D56HmJy4Urvum4vU5EmdwS` | Nhánh `claude/tu-kiem-tra`: thiết kế + code bước plugin tự kiểm bản vẽ (verify, hook trước khi kết thúc lượt, thẻ Tự kiểm) sau khi Claude làm xong việc người dùng giao và trước khi báo xong trong khung chat; cả gói "Công cụ vẽ & tự kiểm" (bắt điểm theo đối tượng, verify 12 mã, công cụ vẽ tự áp chuẩn) theo `docs/nghien-cuu-skill.md` |
 | Đẩy skill theo máy | `session_01D56HmERgjnrwP5MTbkGKro` | Nhánh `claude/day-skill-theo-may`: chủ plugin gán bộ skill cho từng mã máy trong Sheet, máy chủ trả kèm có chữ ký số, plugin tự nhận vào thư viện. Phần máy chủ + chữ ký nhờ thread bảo mật rà trước khi triển khai. Từ 25/11 thêm nhánh `claude/skill-docx-gdocs`: skill nhận file .docx và nội dung từ Google Docs |
+| Deploy Product | `session_01D56HmJHQm1fpoFEZMUFKof` | Nhánh `claude/deploy-product`: kho gom code các bản cập nhật / tính năng đã làm xong, chờ phát hành; sổ `docs/deploy-product.md`; nhắc chủ dự án khoảng mỗi tuần. Không viết tính năng, không nâng phiên bản, không phát hành (bàn giao cho thread gộp nhánh & phát hành khi cậu quyết xuất bản) |
 
 Link mở thread: `https://claude.ai/code/<session id>`.

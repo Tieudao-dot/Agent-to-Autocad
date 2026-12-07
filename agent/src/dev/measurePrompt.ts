@@ -1,7 +1,9 @@
 /**
  * Measures what every request to the Claude API carries (docs/ke-hoach-giam-token-tool.md §1): the tool list as
- * actually sent (per group), the built-in tools and the system prompt. Runs one real AgentSession turn against a
- * local fake API that records the request and answers an error, so it needs no credentials and costs nothing.
+ * actually sent (per group), the built-in tools, the names of the deferred tools (P3) and the system prompt. Runs one
+ * real AgentSession turn against a local fake API that records the requests and answers an error, so it needs no
+ * credentials and costs nothing. The fake error makes the CLI retry without deferred tools: that retry is reported
+ * apart as the fallback (what a request costs when the API refuses tool search).
  *
  *   npm run build && node dist/dev/measurePrompt.js
  *
@@ -28,18 +30,19 @@ interface SentTool {
 interface SentRequest {
   tools?: SentTool[];
   system?: Array<{ text: string }> | string;
+  messages?: unknown[];
 }
 
-/** Starts the fake API; resolves with the largest request body that carried tools. */
-async function capture(run: (baseUrl: string) => Promise<void>): Promise<SentRequest | null> {
-  let best: SentRequest | null = null;
+/** Starts the fake API; resolves with the requests that carried tools, in order. */
+async function capture(run: (baseUrl: string) => Promise<void>): Promise<SentRequest[]> {
+  const sent: SentRequest[] = [];
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (c: Buffer) => (body += c.toString('utf8')));
     req.on('end', () => {
       try {
         const b = JSON.parse(body) as SentRequest;
-        if (b.tools && b.tools.length > (best?.tools?.length ?? 0)) best = b;
+        if (b.tools && b.tools.length > 0) sent.push(b);
       } catch {
         // not JSON (certificate / probe requests)
       }
@@ -54,11 +57,32 @@ async function capture(run: (baseUrl: string) => Promise<void>): Promise<SentReq
   } finally {
     server.close();
   }
-  return best;
+  return sent;
+}
+
+/** The text listing the deferred tools by name (a system reminder inside the messages); "" when none. */
+function deferredList(req: SentRequest): string {
+  const texts: string[] = [];
+  const walk = (v: unknown): void => {
+    if (typeof v === 'string') {
+      if (v.includes('deferred tools') && v.includes(`mcp__${MCP_SERVER_NAME}__`)) texts.push(v);
+    } else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(req.messages ?? []);
+  // only the block itself: from its first line to the last tool name
+  return texts
+    .map((t) => {
+      const start = t.lastIndexOf('\n', t.indexOf('deferred tools')) + 1;
+      const names = [...t.matchAll(new RegExp(`mcp__${MCP_SERVER_NAME}__[a-z0-9_]+`, 'g'))];
+      const last = names[names.length - 1];
+      return last ? t.slice(start, (last.index ?? 0) + last[0].length) : '';
+    })
+    .join('\n');
 }
 
 export async function main(): Promise<void> {
-  const req = await capture(async (baseUrl) => {
+  const sent = await capture(async (baseUrl) => {
     process.env.ANTHROPIC_BASE_URL = baseUrl;
     process.env.ANTHROPIC_API_KEY = 'sk-ant-measure';
     process.env.NO_PROXY = process.env.no_proxy = '127.0.0.1,localhost';
@@ -81,6 +105,7 @@ export async function main(): Promise<void> {
     await Promise.race([ended, new Promise((r) => setTimeout(r, 90_000))]);
     session.close();
   });
+  const req = sent[0];
   if (!req?.tools) {
     console.error('No request with tools was captured.');
     process.exit(1);
@@ -110,9 +135,17 @@ export async function main(): Promise<void> {
     console.log(`${g}\t${r.n}${r.deferred ? ` (${r.deferred} deferred)` : ''}\t${r.chars}\t${r.desc}\t${tok(r.chars)}`);
   }
   const system = Array.isArray(req.system) ? req.system.map((s) => s.text).join('\n') : (req.system ?? '');
-  console.log(`TOOLS\t${req.tools.length}\t${total}\t\t${tok(total)}`);
+  const names = deferredList(req);
+  const fixed = total + names.length + system.length;
+  console.log(`TOOLS SENT\t${req.tools.length}\t${total}\t\t${tok(total)}`);
+  console.log(`DEFERRED NAMES\t${(names.match(/mcp__/g) ?? []).length}\t${names.length}\t\t${tok(names.length)}`);
   console.log(`SYSTEM PROMPT\t\t${system.length}\t\t${tok(system.length)}`);
-  console.log(`EVERY REQUEST\t\t${total + system.length}\t\t${tok(total + system.length)}`);
+  console.log(`EVERY REQUEST\t\t${fixed}\t\t${tok(fixed)}`);
+  const full = sent.reduce<SentRequest | null>((m, r) => ((r.tools?.length ?? 0) > (m?.tools?.length ?? 0) ? r : m), null);
+  if (full && full !== req && full.tools) {
+    const c = JSON.stringify(full.tools).length + system.length;
+    console.log(`(fallback if the API refuses tool search: ${full.tools.length} tools, ${c} characters, ~${tok(c)} tokens)`);
+  }
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

@@ -49,6 +49,30 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void MepTextTableGivesHeightsPerScale()
+        {
+            var std = DrawingStandard.Parse(RepoSkill("ve-mep"), "ve-mep");
+            Assert.Equal(new[] { 200.0, 250, 500 }, std.TextHeights(100));
+            Assert.Equal(2.5, std.DimTextMm);
+            Assert.Equal(250, std.DefaultTextHeight(100)); // "Ghi chú tuyến"
+            Assert.Equal(125, std.DefaultTextHeight(50));
+            Assert.True(std.TextHeightOk(200, 100)); // circuit name / device tag
+            Assert.False(std.TextHeightOk(300, 100));
+        }
+
+        [Fact]
+        public void InfrastructureTextTableGivesHeightsPerScale()
+        {
+            var std = DrawingStandard.Parse(RepoSkill("ve-ha-tang"), "ve-ha-tang");
+            Assert.Equal(new[] { 1250.0, 1750, 2500 }, std.TextHeights(500));
+            Assert.Equal(2.5, std.DimTextMm);
+            Assert.Equal(1250, std.DefaultTextHeight(500)); // "Tên mốc, bảng tọa độ, ghi chú"
+            Assert.Equal(500, std.DefaultTextHeight(200));
+            Assert.Equal(2500, std.DefaultTextHeight(1000));
+            Assert.False(std.TextHeightOk(1000, 500));
+        }
+
+        [Fact]
         public void BrokenTablesAreReportedLineByLine()
         {
             var md = "# X\n\n## 2. Bảng layer chuẩn\n\n| Layer | Nội dung | Màu | Linetype | Lineweight |\n| --- | --- | --- | --- | --- |\n" +

@@ -3,6 +3,13 @@
 san-sang-gop: b097379
 
 
+## Mới nhất (07/12): gộp `claude/deploy-product` @1fda92f (khung chat đã tách file)
+
+- Áp lại phần "Kiểm tra cập nhật ngay" (b097379) vào file đã tách, không đổi hành vi: `ChatController.Access.cs`
+  (`CheckDeviceStatusAsync`, `CheckUpdatesNowAsync`, `CheckUpdatesFromMenu`), `ChatController.Ipc.cs` (nhánh
+  `check_updates`), `ChatController.cs` (đăng ký sự kiện), `UI/ChatControl.cs` (sự kiện), `UI/ChatControl.Parts.cs` (nút ⟳).
+  Chủ dự án đồng ý mở 3 file chưa mở sẵn. Test lõi 353/353, trợ lý 278/278; build net48 + net8.
+
 ## Mới nhất (07/12): kiểm tra cập nhật ngay (plugin + trợ lý, dự kiến 0.9.14)
 
 - `check_updates` (`agent/src/tools/query.ts`, plugin `ChatController.CheckUpdatesNowAsync` chạy ngoài luồng chính),

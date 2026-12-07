@@ -1,0 +1,53 @@
+# Deploy Product — kho code chờ phát hành
+
+Nhánh `claude/deploy-product` gom code các bản cập nhật / tính năng mà các thread đã làm xong, CI xanh, **chưa lên
+phiên bản mới**. Khi chủ dự án quyết xuất bản, thread Gộp nhánh & phát hành lấy nhánh này để nâng số phiên bản và
+phát hành.
+
+- Nền: `main` @56de15a (bản chính thức 0.9.13, mở cho mọi máy 04/12/2026 — CI `promote` run 47277619480).
+- Số phiên bản trên nhánh: không đổi so với `main`.
+- Cập nhật sổ lần cuối: 07/12/2026.
+
+## Đang chờ phát hành
+
+| Ngày nhận | Tính năng (cho người dùng) | Nhánh @ commit gốc | CI | Thử AutoCAD thật | Rủi ro / lưu ý | Bước thử thật |
+| --- | --- | --- | --- | --- | --- | --- |
+| 03/12/2026 | **Mỗi lượt chat tốn ít token hơn nữa.** Claude chỉ nhận đầy đủ 31 lệnh hay dùng; 77 lệnh ít dùng (hatch, block, layout, xref, dim góc…) chỉ gửi tên, cần thì tự nạp. Mỗi request ước từ ~29,4k xuống ~14,4k token, hạn mức Claude dùng chậm hơn. | `claude/tu-kiem-tra` @c47b430 | Xanh, run 46927393655 | Chưa | **Trung bình.** Đổi cách Claude nhận lệnh: lần đầu dùng một lệnh ít dùng trong đoạn chat có thể chậm vài giây; nếu Claude không tự nạp được thì lệnh đó coi như không dùng được. Chưa mở cho khách khi M1–M3 chưa đạt. Không đổi tên lệnh; macro, skill, bản vẽ cũ không ảnh hưởng. | Phần M (M1–M5) của [`checklist-thu-that.md`](checklist-thu-that.md); kế hoạch [`ke-hoach-giam-token-tool.md`](ke-hoach-giam-token-tool.md) §7 |
+| 03/12/2026 | **Dọn code khung chat (người dùng không thấy gì thay đổi).** Hai file lớn của khung chat tách thành 12 + 9 file nhỏ, chỉ di chuyển code; thread làm việc về sau đọc ít hơn, tốn ít token hơn. Kèm quy tắc mở file khung chat trong `CLAUDE.md`. | `claude/ux-autocad` @a162854 | Xanh, run 46929708426, 47024049312 | Chưa | **Thấp–trung bình.** Không đổi hành vi, nhưng chạm toàn bộ khung chat nên cần lướt lại các thao tác chính (gửi tin, lịch sử, thu gọn, ⚙, skill) một lần trên AutoCAD thật. | [`ux-autocad.md`](ux-autocad.md) mục 13–15; phần B–D của [`checklist-thu-that.md`](checklist-thu-that.md) |
+| 03/12/2026 | **Chữ đúng cỡ theo tỷ lệ in cho bản vẽ MEP và hạ tầng.** Skill `ve-mep` (1:50 / 1:100 / 1:200) và `ve-ha-tang` (1:200 / 1:500 / 1:1000) có bảng chiều cao chữ như skill kiến trúc; chữ không ghi chiều cao tự tính theo tỷ lệ, Tự kiểm báo chữ / dim sai cỡ. | `claude/nghien-cuu-skill` @7aefee9 | Xanh, run 47026432650 | Chưa | **Thấp.** Số liệu là khung mặc định, chưa phải chuẩn công ty: nên rà lại số trước khi mở cho khách. Máy từng sửa skill mẫu thì bản sửa (`<tên>-sua`) không nhận bảng mới. | I14, I15 của [`checklist-thu-that.md`](checklist-thu-that.md) |
+
+| 04/12/2026 | **Chỉ tài liệu, người dùng không thấy gì thay đổi.** Ghi kết quả bài thử bảo mật chủ dự án chạy trên máy thật 04/12: phần A–F đạt (K-1…K-4, K-7, K-9, K-10, K-12, K-14, K-17…K-22, K-25…K-29), lỗi Disabled cũ không tái hiện; phần G (K-5, K-6) chưa làm. Thêm K-32 (kênh thử): máy được chọn thấy thẻ Tải về bản thử 0.9.13, cài xong dùng ổn. | `claude/device-management` @de7340d | Không cần (chỉ tài liệu) | Không cần | **Không có.** Đúng 6 file tài liệu, không có code. | Không cần |
+| 04/12/2026 | **Cài bản mới ngay sau khi vừa đóng AutoCAD không còn bị chặn nhầm.** Bộ cài chỉ tính AutoCAD của chính tài khoản Windows đang cài, tự chờ tới 30 giây cho AutoCAD tắt hẳn (có dòng "Đang chờ AutoCAD đóng…"), hộp báo ghi rõ AutoCAD nào và có nút đề nghị **Đóng AutoCAD giúp tôi**. | `claude/release` @c22a70a | Xanh, run 47276690130 (nhánh nguồn) và 47278565024 (trên kho) | **Chưa** — chưa chạy bộ cài trên Windows thật | **Trung bình.** Đổi bộ cài: nếu phần chờ / đóng AutoCAD sai thì có thể chặn cài hoặc cài lúc AutoCAD còn mở. Bộ cài đổi thì bản sau phải lấy số mới. | AC-1…AC-5 trong [`test-log.md`](test-log.md) (mục bộ cài, ngay sau I-6); kế hoạch [`ke-hoach-bo-cai-acad-dang-mo.md`](ke-hoach-bo-cai-acad-dang-mo.md) |
+| 04/12/2026 | **Trang Tổng quan của Google Sheet không còn báo `#ERROR!`.** Máy chủ ghi công thức theo ngôn ngữ của bảng tính, nên bảng tính đặt ngôn ngữ Việt Nam cũng đọc được (trước đây Tổng quan hiện `#ERROR!`). Chỉ phần máy chủ, không đụng plugin. | `claude/device-management` @de7340d (bản sửa @7a4bae4) | Không cần CI Windows (không đổi plugin / bộ cài); test trợ lý 277/277 đạt trên kho | **Đã chạy thật rồi:** chủ dự án dán `Code.gs` lên máy chủ Google 04/12, chạy `kiemTra`, báo đạt (K-33) | **Thấp.** Máy chủ thật đang chạy bản này từ 04/12, nên phần này không cần chờ bản plugin mới; đưa vào kho chỉ để code trong repo khớp máy chủ đang chạy. | K-33 trong [`test-log.md`](test-log.md) (đã đạt) |
+CI Windows của cả nhánh sau khi gộp: xanh, run 47278565024 (@3cfb5a1). Lần trước: run 47030056403 (@7fc14f7).
+
+## Đã xuất bản
+
+| Ngày phát hành | Phiên bản | Tính năng | Nhánh @ commit gốc |
+| --- | --- | --- | --- |
+| *(chưa có)* | | | |
+
+## Nhật ký gộp
+
+| Ngày | Việc | Kết quả |
+| --- | --- | --- |
+| 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
+| 07/12/2026 | Thử merge `claude/device-management` @90e599a ("Kiểm tra cập nhật ngay") — **dừng, chưa gộp** | Xung đột code không tự xử lý: nhánh nguồn làm trên `main` chưa tách file khung chat, kho đã rút 5838 dòng khỏi `ChatController.cs` / `UI/ChatControl.cs` sang các file nhỏ, nên git để cả hai file thành một khối xung đột. Thay đổi thực chất nhỏ (ChatController +115/−6, ChatControl +3). Đã `git merge --abort`, báo luồng chính. |
+| 04/12/2026 | Merge `claude/device-management` @de7340d (công thức theo ngôn ngữ bảng tính + tài liệu K-33) | Không xung đột. Test trợ lý 277/277 đạt. Không chạy CI Windows vì không đổi plugin / bộ cài. |
+| 04/12/2026 | Merge `claude/device-management` @aa224bd (3 commit tiếp, chỉ sửa 1 dòng K-32 trong `docs/test-log.md`) | Không xung đột. Không chạy CI / test vì chỉ tài liệu. |
+| 04/12/2026 | Merge `claude/release` @c22a70a (bộ cài không chặn khi AutoCAD vừa đóng) | 1 xung đột ở `bo-cai/README.md` (hai dòng "Bản kế tiếp"): ghép nội dung cả hai vào một dòng. `docs/test-log.md`, `docs/progress.md` tự gộp được. Không xung đột code. |
+| 04/12/2026 | 0.9.13 thành bản chính thức (CI `promote` run 47277619480, `releases/latest` = v0.9.13): sửa cách ghi trên nhánh | `bo-cai/README.md` bỏ ghi chú *(bản thử, chỉ máy được chọn)* ở dòng 0.9.13; cập nhật `docs/ghi-chu-phat-hanh-nhap.md`, `docs/ke-hoach-bo-cai-acad-dang-mo.md` mục Phát hành và dòng "Nền" của sổ này. Không đổi số phiên bản ở file code nào. |
+| 03/12/2026 | Tạo nhánh từ `main` @56de15a; merge commit lần lượt `claude/tu-kiem-tra`, `claude/ux-autocad`, `claude/nghien-cuu-skill` | 1 xung đột ở `bo-cai/README.md` (hai dòng "Bản kế tiếp"): ghép nội dung cả hai vào một dòng, bỏ chữ "dự kiến bản thử 0.9.14" vì số phiên bản do thread phát hành quyết. Không xung đột code. Test trợ lý 262/262 đạt; test lõi .NET không chạy được tại chỗ (mạng chặn tải .NET SDK), dựa vào CI Windows: xanh, run 47030056403 (@7fc14f7). |
+
+## Cách hoạt động của thread
+
+- **Nhận phần mới:** luồng chính nhắn `[Chuyển việc từ thread Luồng chính]` kèm nhánh + commit + số run CI. Thread này
+  merge bằng merge commit (không squash, không rebase nhánh của thread khác), chạy test, chạy CI Windows với
+  `release: "false"`, rồi ghi 1 dòng vào bảng "Đang chờ phát hành".
+- **Xung đột:** ở tài liệu / `CLAUDE.md` thì giữ nội dung cả hai bên; ở code thì dừng, báo luồng chính.
+- **Không làm:** viết tính năng, sửa lỗi của thread khác, đổi số phiên bản, merge / push `main`, tạo PR, chạy CI
+  `release: true` hay `promote`.
+- **Nhắc hằng tuần:** cập nhật sổ, báo chủ dự án các phần mới đang chờ (làm được gì, rủi ro, đã thử thật chưa) để cân
+  nhắc xuất bản; không có gì mới thì báo 1 dòng. Không tự phát hành.
+- **Khi chủ dự án quyết xuất bản:** bàn giao nhánh + sổ này cho thread Gộp nhánh & phát hành; phát hành xong thì
+  chuyển các dòng sang mục "Đã xuất bản".

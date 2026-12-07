@@ -41,7 +41,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
         emit({ type: 'confirm_request', id, text: args.text, ...(args.count !== undefined ? { count: args.count } : {}), ...(args.handles ? { handles: args.handles } : {}) });
         return textResult('The confirmation card is shown to the user. End your turn now; their answer comes in the next message.');
       },
-      { annotations: { readOnlyHint: true, openWorldHint: false } },
+      { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
     ) as unknown as AnyTool,
 
     tool(
@@ -60,7 +60,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
         emit({ type: 'plan_request', id, summary: args.summary, steps: args.steps });
         return textResult('The plan card is shown to the user. End your turn now without changing the drawing; the answer comes in the next message.');
       },
-      { annotations: { readOnlyHint: true, openWorldHint: false } },
+      { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
     ) as unknown as AnyTool,
 
     tool(
@@ -81,7 +81,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
         emit({ type: 'progress', step, ...(steps && steps.length > 0 ? { steps } : {}), ...(args.note?.trim() ? { note: args.note.trim() } : {}) });
         return textResult('ok');
       },
-      { annotations: { readOnlyHint: true, openWorldHint: false } },
+      { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
     ) as unknown as AnyTool,
 
     tool(
@@ -96,7 +96,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
         emit({ type: 'suggestions', items: args.items, source: 'tool' });
         return textResult('ok');
       },
-      { annotations: { readOnlyHint: true, openWorldHint: false } },
+      { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
     ) as unknown as AnyTool,
 
     tool(
@@ -115,7 +115,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
         emit({ type: 'skill_draft', name: args.name, description: args.description, content: skillMarkdown(args.name, args.description, args.body) });
         return textResult('The draft is shown to the user with "Xem / sửa" and "Thêm vào plugin" buttons. Tell them briefly what the skill contains and end your turn.');
       },
-      { annotations: { readOnlyHint: true, openWorldHint: false } },
+      { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
     ) as unknown as AnyTool,
   ];
 }
