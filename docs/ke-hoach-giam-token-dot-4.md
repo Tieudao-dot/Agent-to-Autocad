@@ -194,6 +194,8 @@ Chủ dự án duyệt **chỉ đợt 4a = T1 + T2 + T5** (qua luồng chính, 0
 | Request phụ của SDK (cả 4 kịch bản) | 38 | 0 | |
 | Phần cố định mỗi request (`npm run measure-prompt`) | 52.528 ký tự | 52.558 ký tự | +30 (mô tả `edit_text`) |
 
+**CI Windows** run 47819532614 (`release: false`, commit `3873e3a`) xanh.
+
 **Thử thật:** phần **N** (N1–N4) của `docs/checklist-thu-that.md`, mã gốc `T4A-1` … `T4A-4` trong `test-log.md`.
 
 ## 8. Nút "Nén ngay" khi hội thoại vượt 600k token (07/12/2026)
@@ -225,4 +227,6 @@ Chủ dự án yêu cầu đích danh (qua luồng chính, 07/12). Đây là b�
   - trợ lý `compact.test.ts` (4): kích thước là request cuối, `/compact` ẩn và không stream tóm tắt, từ chối và báo
     lỗi, giao thức;
   - UI `CompactCardOffersOnceAndLocksInputWhileCompacting`, chạy trên CI Windows.
+- **CI Windows:** run 47821185065 đỏ, vì UI test mới kiểm nhầm mọi ô chữ thay vì đúng ô nhập; đã sửa test (`fad39f2`).
+  Run 47821984369 (`release: false`) xanh, gồm cả UI test của thẻ.
 - **Thử thật:** phần **O** (O1–O6) của `docs/checklist-thu-that.md`, mã gốc `NEN-1` … `NEN-6`.
