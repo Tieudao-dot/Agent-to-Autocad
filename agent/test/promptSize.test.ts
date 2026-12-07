@@ -57,3 +57,15 @@ describe('compact shared schemas (P1)', () => {
     }
   });
 });
+
+describe('check_updates (v0.9.14, docs/ke-hoach-kiem-tra-cap-nhat.md)', () => {
+  it('is a read-only tool without parameters and a short description', () => {
+    const t = tools.find((x) => x.name === 'check_updates') as unknown as { description: string; inputSchema: object; annotations?: { readOnlyHint?: boolean } };
+    assert.ok(t, 'missing check_updates');
+    assert.deepEqual(Object.keys(t.inputSchema), []);
+    assert.equal(t.annotations?.readOnlyHint, true);
+    assert.ok(t.description.length <= 300, `description ${t.description.length} chars`);
+    assert.match(t.description, /say/);
+    assert.match(t.description, /no link/);
+  });
+});

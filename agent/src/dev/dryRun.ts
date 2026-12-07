@@ -70,6 +70,8 @@ export class FakeDrawing {
           width: 1, height: 1, region: 'view', min: [0, 0, 0], max: [1000, 1000, 0], mm_per_pixel: 1000,
           note: 'dry run: no real picture',
         };
+      case 'check_updates':
+        return { current: '0.9.14', update: null, download_button: false, checked_at: '', say: 'Máy đang dùng bản mới nhất (0.9.14).' };
       case 'get_drawing_info':
         return {
           drawing: 'dry-run.dwg', units: 'millimeters', insunits: 4, entity_count: this.entities.length,

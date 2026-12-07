@@ -29,7 +29,7 @@ Quy ước hệ thống vẫn là **mm**; tọa độ thực tính bằng **mét
    3. Mặt cắt đường: mặt đường rộng 7.5 m; vỉa hè mỗi bên rộng bao nhiêu?
    4. Cọc lý trình: mỗi 50 m, lý trình 0 tại điểm đầu tuyến
    5. Layer: bảng mẫu C-* (tim đường, mép đường, bó vỉa, vỉa hè, cống, ranh giới...)
-   6. Chữ: 2.5 mm trên giấy (1250 ở 1:500); lý trình dạng Km0+125.50, cao độ dạng +12.350
+   6. Chữ trên giấy (bảng chữ ở mục 2): lý trình / cao độ / tên mốc 2.5 mm, tên tuyến 3.5 mm, tiêu đề 5.0 mm, chữ kích thước 2.5 mm (ở 1:500 là 1250 / 1750 / 2500 / 1250); lý trình dạng Km0+125.50, cao độ dạng +12.350
    ```
 3. Tạo trong **một `batch_execute`** các layer còn thiếu theo bảng mục 2.
 4. **Gốc tọa độ**: tọa độ VN-2000 cỡ hàng trăm nghìn – hàng triệu mét (×1000 thành 10⁸–10⁹ mm). Vẽ theo tọa độ thực hay trừ điểm gốc: theo câu trả lời dòng 2 của câu hỏi thông số ở bước 2. Nếu dùng gốc cục bộ, ghi một dòng `add_text` ở góc bản vẽ: "Gốc tọa độ: X = …, Y = … (VN-2000)".
@@ -51,6 +51,23 @@ Quy ước hệ thống vẫn là **mm**; tọa độ thực tính bằng **mét
 | `C-LEVEL` | ký hiệu và chữ cao độ | 2 | CONTINUOUS | 0.18 |
 | `C-TEXT` | ghi chú chung | 7 | CONTINUOUS | 0.18 |
 
+### Chữ và kích thước theo tỷ lệ in
+
+> Khung mặc định, **chưa phải chuẩn công ty**: sửa số theo chuẩn của cậu, giữ nguyên tiêu đề mục, cột `Trên giấy` và dòng `Chữ kích thước` để plugin đọc được.
+
+Chiều cao **trên giấy** cố định; chiều cao **trong model** = chiều cao giấy × mẫu số tỷ lệ in. Chữ không ghi chiều cao thì công cụ vẽ lấy dòng "Tên mốc, bảng tọa độ, ghi chú".
+
+| Loại | Trên giấy | 1:200 | 1:500 | 1:1000 |
+| --- | --- | --- | --- | --- |
+| Tiêu đề (tên bản vẽ, tên bảng) | 5.0 mm | 1000 | 2500 | 5000 |
+| Tên tuyến, tên đường | 3.5 mm | 700 | 1750 | 3500 |
+| Lý trình, tên cọc | 2.5 mm | 500 | 1250 | 2500 |
+| Cao độ | 2.5 mm | 500 | 1250 | 2500 |
+| Tên mốc, bảng tọa độ, ghi chú | 2.5 mm | 500 | 1250 | 2500 |
+| Chữ kích thước | 2.5 mm | dim style scale 200 | scale 500 | scale 1000 |
+
+Dim style `HT-500` (thay số 500 theo tỷ lệ): `create_dim_style` với `{"name": "HT-500", "scale": 500, "text_height": 2.5, "arrow": "closed_filled", "arrow_size": 2, "decimals": 0}`.
+
 ## 3. Tuyến đường
 
 - Tim tuyến: `draw_polyline` qua các điểm tọa độ (đã đổi trục, ×1000), layer `C-ROAD-CL`. Đoạn cong nằm ngang: dùng `bulges` (bulge = tan(góc ở tâm / 4), dấu dương khi cong phải theo chiều đi).
@@ -60,17 +77,17 @@ Quy ước hệ thống vẫn là **mm**; tọa độ thực tính bằng **mét
 ## 4. Lý trình
 
 - Ghi dạng `Km0+125.50` (km + mét, 2 chữ số thập phân). Lý trình 0 tại điểm đầu tuyến (hoặc theo người dùng).
-- Vạch lý trình mỗi 50 m (cọc chẵn) và tại điểm đầu/cuối, đỉnh cong: đoạn ngắn 2000 vuông góc tim tuyến, layer `C-STATION`; chữ cao 1250 (2.5 mm × 500), xoay song song vạch.
+- Vạch lý trình mỗi 50 m (cọc chẵn) và tại điểm đầu/cuối, đỉnh cong: đoạn ngắn 2000 vuông góc tim tuyến, layer `C-STATION`; chữ cao theo dòng "Lý trình, tên cọc" của bảng chữ mục 2 (1250 ở 1:500), xoay song song vạch.
 - Tính vị trí: dùng `get_entity` của tim tuyến (vertices) để tính chiều dài cộng dồn; với đoạn thẳng nội suy tuyến tính. Trung điểm vạch lý trình phải nằm **đúng trên** tim tuyến.
 
 ## 5. Cao độ
 
-- Ghi `+12.350` (mét, 3 chữ số thập phân, có dấu + / −). Ký hiệu: tam giác đều cạnh 750 đỉnh chạm điểm + đường nằm ngang, chữ cao 1250, layer `C-LEVEL`. Có thể `define_block` `C-CAODO` với attribute `CAO_DO`.
+- Ghi `+12.350` (mét, 3 chữ số thập phân, có dấu + / −). Ký hiệu: tam giác đều cạnh 750 đỉnh chạm điểm + đường nằm ngang, chữ cao theo dòng "Cao độ" của bảng chữ mục 2 (1250 ở 1:500), layer `C-LEVEL`. Có thể `define_block` `C-CAODO` với attribute `CAO_DO`.
 - Cao độ thiết kế và tự nhiên ghi hai dòng: thiết kế trên, tự nhiên dưới (trong ngoặc).
 
 ## 6. Bảng tọa độ
 
-`add_table` layer `C-COORD`, title "BẢNG TỌA ĐỘ MỐC", cột: `Điểm | X (m) | Y (m)` (giá trị VN-2000 gốc, 3 chữ số thập phân, **không** đổi trục trong bảng), `col_widths` [3000, 6000, 6000] cho 1:500, text_height 1250. Mỗi mốc trên bản vẽ: `draw_circle` R500 + `add_text` tên mốc cao 1250, layer `C-COORD`.
+`add_table` layer `C-COORD`, title "BẢNG TỌA ĐỘ MỐC", cột: `Điểm | X (m) | Y (m)` (giá trị VN-2000 gốc, 3 chữ số thập phân, **không** đổi trục trong bảng), `col_widths` [3000, 6000, 6000] cho 1:500 (nhân theo tỷ lệ khác), text_height theo dòng "Tên mốc, bảng tọa độ, ghi chú" (1250 ở 1:500). Mỗi mốc trên bản vẽ: `draw_circle` R500 + `add_text` tên mốc cao theo cùng dòng đó (1250 ở 1:500), layer `C-COORD`.
 
 Ví dụ (gốc cục bộ X0 = 1 234 000, Y0 = 567 000; điểm M1 X = 1 234 012.500, Y = 567 045.250 → x_cad = 45 250, y_cad = 12 500):
 

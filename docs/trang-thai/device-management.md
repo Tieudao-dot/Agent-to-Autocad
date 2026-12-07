@@ -1,7 +1,36 @@
 # Trạng thái nhánh `claude/device-management` (bảo mật, khóa key & quản lý thiết bị)
 
-san-sang-gop: 4052261
+san-sang-gop: b097379
 
+
+## Mới nhất (07/12): gộp `claude/deploy-product` @1fda92f (khung chat đã tách file)
+
+- Áp lại phần "Kiểm tra cập nhật ngay" (b097379) vào file đã tách, không đổi hành vi: `ChatController.Access.cs`
+  (`CheckDeviceStatusAsync`, `CheckUpdatesNowAsync`, `CheckUpdatesFromMenu`), `ChatController.Ipc.cs` (nhánh
+  `check_updates`), `ChatController.cs` (đăng ký sự kiện), `UI/ChatControl.cs` (sự kiện), `UI/ChatControl.Parts.cs` (nút ⟳).
+  Chủ dự án đồng ý mở 3 file chưa mở sẵn. Test lõi 353/353, trợ lý 278/278; build net48 + net8.
+
+## Mới nhất (07/12): kiểm tra cập nhật ngay (plugin + trợ lý, dự kiến 0.9.14)
+
+- `check_updates` (`agent/src/tools/query.ts`, plugin `ChatController.CheckUpdatesNowAsync` chạy ngoài luồng chính),
+  ⚙ ▸ ⟳ Kiểm tra cập nhật, 1 lần / phút; `NoticeLogic.Describe` / `CheckNowWait` (+4 test lõi), `UpdatePrompt.NoInstaller`,
+  `UpdateService.CheckNowAsync`. Máy chủ không đổi. Kế hoạch: `docs/ke-hoach-kiem-tra-cap-nhat.md`.
+- Test lõi 351/351, trợ lý 261/261; CI Windows `release: false` xanh ở `b097379` (run 47738831830).
+- Lưu ý khi gộp: `agent/src/tools/query.ts` thêm 1 công cụ sau `get_drawing_info`; `UI/ToolLabels.cs` thêm nhãn.
+
+## Mới nhất (04/12): công thức Tổng quan theo ngôn ngữ bảng tính (chỉ máy chủ `Code.gs.template`)
+
+- Bảng tính ngôn ngữ Việt Nam báo `#ERROR!` cho công thức máy chủ ghi kiểu `,`. `formulaSep` (dò bằng công thức thử ở
+  Tổng quan Z1) + `fx` cho mọi `setFormula` / `whenFormulaSatisfied`; ô Còn lại lỗi được viết lại; `kiemTra` kiểm ô
+  Tổng quan + ghi B4 / lần đọc `latest.json`. `npm test` 260/260 (+5).
+- **Máy chủ thật đang chạy bản 04/12 (@7a4bae4):** chủ dự án đã dán + `kiemTra` + Phiên bản mới, báo chung đạt (K-33); ping và chữ ký kiểm từ cloud đúng.
+
+## Mới nhất (04/12): kết quả thử thật bảo mật (chỉ tài liệu, dựa trên `main` @56de15a)
+
+- Chủ dự án chạy `docs/chay-thu-bao-mat-0.9.12.md`, báo chung **phần A–F đạt**, phần G chưa làm. `docs/test-log.md`:
+  ✅ K-1, K-2, K-3, K-4, K-7, K-9, K-10, K-12, K-14, K-17…K-22, K-25…K-29; K-5, K-6 chưa chạy; K-13 không báo riêng.
+- Lỗi "đổi Disabled vẫn dùng được" (mở từ 18/11) không tái hiện; ghi ở `activation/README.md`, `docs/progress.md`,
+  `docs/ban-0.9.6.md`. Không kèm ảnh / log, không rõ 0.9.12 hay bản thử 0.9.13.
 
 ## Mới nhất (02/12): rà dứt lỗi "đổi Disabled vẫn dùng được" + kênh thử phía máy chủ (commit `c1468f4`, `4052261`; dựa trên `main` @1c0a93b)
 

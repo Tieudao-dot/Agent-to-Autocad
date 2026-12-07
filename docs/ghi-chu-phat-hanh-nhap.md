@@ -1,4 +1,4 @@
-# Ghi chú phát hành ClaudeCAD 0.9.13 (bản thử)
+# Ghi chú phát hành ClaudeCAD 0.9.13
 
 *Soạn 02/12/2026 trên nhánh `claude/release`. Bản đầu tiên đi qua kênh thử ([`ke-hoach-kenh-thu.md`](ke-hoach-kenh-thu.md)):
 merge `main` đăng **bản thử** (Pre-release), chỉ máy chủ plugin chọn mới được báo. Thử đạt và chủ dự án đồng ý thì
@@ -31,7 +31,7 @@ mới mở cho mọi máy. Nội dung từ `claude/tu-kiem-tra` @ `6bd47ec` (gi�
 
 ## B. Dòng "Lịch sử phiên bản" trong `bo-cai/README.md`
 
-Dòng `0.9.13` ghi *(bản thử, chỉ máy được chọn)*. Khi mở cho mọi máy: bỏ phần ghi chú đó.
+Dòng `0.9.13` từng ghi *(bản thử, chỉ máy được chọn)*. Đã bỏ phần ghi chú đó ngày 04/12/2026 khi 0.9.13 mở cho mọi máy.
 
 ---
 

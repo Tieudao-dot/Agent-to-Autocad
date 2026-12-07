@@ -61,7 +61,7 @@ describe('deferred tools (P3)', () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const skillsDir = path.resolve(here, '..', '..', '..', 'skills');
     const names = new Set(all.map((t) => t.name));
-    for (const skill of ['ve-kien-truc', 've-mep', 've-ha-tang']) {
+    for (const skill of ['ve-kien-truc', 've-mep', 've-ha-tang', 'kiem-tra-cau-truc-ban-ve']) {
       const md = fs.readFileSync(path.join(skillsDir, skill, 'SKILL.md'), 'utf8');
       const used = [...md.matchAll(/`([a-z]+_[a-z0-9_]+)`/g)].map((m) => m[1]!).filter((n) => /^(draw|add|create|set|get|list|insert|verify|batch|edit|capture|offset|trim|move|copy|erase|measure|import|divide)_/.test(n));
       for (const n of used) assert.ok(names.has(n), `${skill} names ${n}`);

@@ -127,33 +127,49 @@ namespace ClaudeCAD.Plugin.Sidecar
             catch { }
             if (!UpdateLogic.ShouldCheck(last, DateTime.UtcNow)) return;
 
-            Task.Run(async () =>
+            Task.Run(() => ReadManifestAsync(url, stamp, found));
+        }
+
+        /// <summary>
+        /// v0.9.14 (check_updates / ⟳ Kiểm tra cập nhật): reads latest.json now, whatever the daily stamp. Returns null
+        /// when it was read, else why not (for the answer: "không kết nối được…").
+        /// </summary>
+        public static Task<string> CheckNowAsync(Action<UpdateManifest> found)
+        {
+            var url = ManifestUrl;
+            if (string.IsNullOrEmpty(url)) return Task.FromResult("plugin này không có địa chỉ kiểm tra bản mới");
+            return ReadManifestAsync(url, Path.Combine(StateDir, "last-check.txt"), found);
+        }
+
+        private static async Task<string> ReadManifestAsync(string url, string stamp, Action<UpdateManifest> found)
+        {
+            try
             {
-                try
+                using (var c = NewClient())
                 {
-                    using (var c = NewClient())
+                    var json = await c.GetStringAsync(url).ConfigureAwait(false);
+                    var m = UpdateLogic.ParseManifest(json);
+                    File.WriteAllText(stamp, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                    if (UpdateLogic.IsNewer(CurrentVersion, m.Version))
                     {
-                        var json = await c.GetStringAsync(url).ConfigureAwait(false);
-                        var m = UpdateLogic.ParseManifest(json);
-                        File.WriteAllText(stamp, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
-                        if (UpdateLogic.IsNewer(CurrentVersion, m.Version))
-                        {
-                            _available = m;
-                            try { File.WriteAllText(KnownLatestFile, $"{m.Version.Major}.{Math.Max(0, m.Version.Minor)}.{Math.Max(0, m.Version.Build)}"); } catch { }
-                            Logger.Info($"update available: {m.Version}");
-                            found?.Invoke(m);
-                        }
-                        else
-                        {
-                            try { if (File.Exists(KnownLatestFile)) File.Delete(KnownLatestFile); } catch { }
-                        }
+                        _available = m;
+                        try { File.WriteAllText(KnownLatestFile, $"{m.Version.Major}.{Math.Max(0, m.Version.Minor)}.{Math.Max(0, m.Version.Build)}"); } catch { }
+                        Logger.Info($"update available: {m.Version}");
+                        found?.Invoke(m);
                     }
+                    else
+                    {
+                        _available = null;
+                        try { if (File.Exists(KnownLatestFile)) File.Delete(KnownLatestFile); } catch { }
+                    }
+                    return null;
                 }
-                catch (Exception ex)
-                {
-                    Logger.Warn("update check failed: " + ex.Message);
-                }
-            });
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("update check failed: " + ex.Message);
+                return "không đọc được danh sách bản mới trên GitHub";
+            }
         }
 
         /// <summary>

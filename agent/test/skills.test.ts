@@ -26,11 +26,25 @@ function frontmatter(md: string): Record<string, string> {
   return out;
 }
 
+/** Sample skills that draw (spec §8) and the read-only sample (drawing structure check, Default since 07/12). */
+const DRAWING_SKILLS = ['ve-kien-truc', 've-mep', 've-ha-tang'];
+const READ_ONLY_SKILLS = ['kiem-tra-cau-truc-ban-ve'];
+
 const skills = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 
 describe('sample skills', () => {
-  it('ships the three skills of spec §8', () => {
-    for (const s of ['ve-kien-truc', 've-mep', 've-ha-tang']) assert.ok(skills.includes(s), s);
+  it('ships the three drawing skills of spec §8 and the read-only drawing check', () => {
+    for (const s of [...DRAWING_SKILLS, ...READ_ONLY_SKILLS]) assert.ok(skills.includes(s), s);
+  });
+
+  it('the drawing check only reads: it names no tool that changes the drawing', () => {
+    for (const name of READ_ONLY_SKILLS) {
+      const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8');
+      assert.match(md, /Chỉ đọc, không sửa/, name);
+      const named = [...md.matchAll(/`([a-z0-9_]+)`/g)].map((m) => m[1]!).filter((t) => toolNames.has(t));
+      const writes = named.filter((t) => /^(draw|add|create|set|insert|define|move|copy|rotate|scale|mirror|offset|array|fillet|chamfer|explode|join|erase|edit|save|purge)_/.test(t));
+      assert.deepEqual(writes, [], name);
+    }
   });
 
   for (const name of skills) {
@@ -44,7 +58,8 @@ describe('sample skills', () => {
         assert.ok(fm.description && fm.description.length >= 100 && fm.description.length <= 1024, `description length ${fm.description?.length}`);
       });
 
-      it('has the mandatory "Quy trình chuẩn bị" section calling get_drawing_info + list_layers', () => {
+      it('has the mandatory "Quy trình chuẩn bị" section calling get_drawing_info + list_layers (drawing skills)', (t) => {
+        if (READ_ONLY_SKILLS.includes(name)) return t.skip('read-only skill: starts with its own overview step');
         const idx = md.indexOf('Quy trình chuẩn bị');
         assert.ok(idx > 0);
         const section = md.slice(idx, idx + 1500);
@@ -68,7 +83,8 @@ describe('sample skills', () => {
         for (const m of md.matchAll(/"snap":\s*"([a-z]+)"/g)) assert.ok((SNAP_KINDS as readonly string[]).includes(m[1]!), m[1]);
       });
 
-      it('the self-check section runs verify_drawing and states the gap threshold', () => {
+      it('the self-check section runs verify_drawing and states the gap threshold', (t) => {
+        if (READ_ONLY_SKILLS.includes(name)) return t.skip('read-only skill: draws nothing, no self-check / layer table');
         const idx = md.indexOf('Kiểm tra trước khi báo xong');
         assert.ok(idx > 0, 'missing "Kiểm tra trước khi báo xong"');
         const section = md.slice(idx, md.indexOf('\n## ', idx + 10));
@@ -77,7 +93,8 @@ describe('sample skills', () => {
         assert.match(section, /^Ngưỡng khe hở: \d+(?:[.,]\d+)? mm$/m);
       });
 
-      it('the layer table keeps the machine-readable format', () => {
+      it('the layer table keeps the machine-readable format', (t) => {
+        if (READ_ONLY_SKILLS.includes(name)) return t.skip('read-only skill: draws nothing, no self-check / layer table');
         const idx = md.indexOf('Bảng layer chuẩn');
         assert.ok(idx > 0, 'missing "Bảng layer chuẩn"');
         const lines = md.slice(idx).split('\n');
