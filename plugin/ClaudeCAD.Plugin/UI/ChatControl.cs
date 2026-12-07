@@ -84,6 +84,8 @@ namespace ClaudeCAD.Plugin.UI
         public event Action LoginRequested;
         public event Action SelfTestRequested;
         public event Action WelcomeRequested;
+        /// <summary>⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật (v0.9.14).</summary>
+        public event Action CheckUpdatesRequested;
         // v0.9.2: account + bug report
         public event Action SettingsOpened;
         public event Action SwitchAccountRequested;
@@ -818,6 +820,7 @@ namespace ClaudeCAD.Plugin.UI
             var helpButtons = new WrapPanel();
             Act(helpButtons, "Gửi báo cáo lỗi", "Gom thông tin máy, log, kết quả tự kiểm tra thành một file .zip trên Desktop để gửi cho người hỗ trợ", () => ReportRequested?.Invoke());
             Act(helpButtons, "Hướng dẫn bắt đầu", "Kiểm tra cài đặt, đăng nhập, tự kiểm tra", () => WelcomeRequested?.Invoke());
+            Act(helpButtons, "⟳ Kiểm tra cập nhật", "Hỏi ngay chủ plugin và trang phát hành: có bản mới cho máy này không (tối đa 1 lần mỗi phút)", () => CheckUpdatesRequested?.Invoke());
             help.Children.Add(helpButtons);
             p.Children.Add(new Category("TRỢ GIÚP", help, expanded: false).Root);
 

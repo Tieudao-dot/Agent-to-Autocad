@@ -3,6 +3,13 @@
 san-sang-gop: 4052261
 
 
+## Mới nhất (07/12): kiểm tra cập nhật ngay (plugin + trợ lý, dự kiến 0.9.14)
+
+- `check_updates` (`agent/src/tools/query.ts`, plugin `ChatController.CheckUpdatesNowAsync` chạy ngoài luồng chính),
+  ⚙ ▸ ⟳ Kiểm tra cập nhật, 1 lần / phút; `NoticeLogic.Describe` / `CheckNowWait` (+4 test lõi), `UpdatePrompt.NoInstaller`,
+  `UpdateService.CheckNowAsync`. Máy chủ không đổi. Kế hoạch: `docs/ke-hoach-kiem-tra-cap-nhat.md`.
+- Lưu ý khi gộp: `agent/src/tools/query.ts` thêm 1 công cụ sau `get_drawing_info`; `UI/ToolLabels.cs` thêm nhãn.
+
 ## Mới nhất (04/12): công thức Tổng quan theo ngôn ngữ bảng tính (chỉ máy chủ `Code.gs.template`)
 
 - Bảng tính ngôn ngữ Việt Nam báo `#ERROR!` cho công thức máy chủ ghi kiểu `,`. `formulaSep` (dò bằng công thức thử ở

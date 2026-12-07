@@ -86,6 +86,11 @@ Kế hoạch đã duyệt: [`docs/ke-hoach-quan-ly-thiet-bi-v2.md`](../docs/ke-h
 - Trước khi hiện nút **Tải về**, plugin hỏi GitHub xem bộ cài của bản đó có thật không. Bản chưa từng phát hành (ví dụ gõ tay `0.9.4` vào trang Phiên bản) → thẻ **không có nút** và ghi "Bộ cài bản X chưa có trên trang phát hành… Liên hệ chủ plugin". Máy không hỏi được (mất mạng) thì vẫn hiện nút.
 - Lệnh `CLAUDECHATUPDATE` luôn đọc lại `latest.json` lúc tải (không dùng bản đã nhớ từ lần kiểm tra trong ngày), nên tệp phát hành được thay giữa chừng cũng không báo sai checksum.
 - Lệnh `CLAUDECHATUPDATE` vẫn dùng được với mọi kiểu (người dùng tự gõ), chỉ là không được gợi ý.
+- **Hỏi Claude / ⟳ Kiểm tra cập nhật** (plugin 0.9.14): khách hỏi Claude "có bản mới không" thì Claude gọi công cụ
+  `check_updates`; ⚙ ▸ Trợ giúp ▸ **⟳ Kiểm tra cập nhật** làm cùng việc. Plugin hỏi máy chủ + `latest.json` ngay (tối đa
+  1 lần mỗi phút mỗi máy), hiện lại thẻ, và Claude nói **đúng như thẻ**: `Báo + nút Tải về` → số bản + "bấm Tải về ở thẻ";
+  `Chỉ báo` → số bản, không link; `Không báo` → chỉ *"Máy này chưa có thông báo cập nhật"*, **không lộ số bản**. Claude
+  không bao giờ đưa link tải. Cũng là cách để máy đang dùng nhận ngay thay đổi trên Sheet (không chờ 15 phút / 1 giờ).
 - **Phiên bản tối thiểu** (ô **B3** trang **Tổng quan**, trống = tắt): máy chạy bản thấp hơn luôn thấy thẻ cam **"Máy này cần cập nhật lên bản X"**, kể cả khi để `Không báo` (khi đó thẻ không có nút). Chỉ nhắc, không khóa. X là bản cậu chọn cho máy (nếu đủ cao), không thì bản mới nhất chính thức — **không bao giờ tự nhắc lên bản thử**.
 
 **Trang mới** (tự tạo):

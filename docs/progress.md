@@ -301,3 +301,13 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
   màu), ô Còn lại đang lỗi được viết lại; `kiemTra` dừng khi ô Tổng quan lỗi, ghi B4 + lần đọc `latest.json` gần nhất.
 - Test: agent 260 (+5 VM). **Máy chủ thật đã chạy bản này (04/12):** chủ dự án dán `Code.gs` + `kiemTra` + Phiên bản mới, báo chung K-33 đạt (B4 = 0.9.13, hết `#ERROR!`).
 - **Kênh thử (02/12, thread phát hành, mục 3.2 của `docs/ke-hoach-kenh-thu.md`):** máy chủ lấy "Bản mới nhất" từ `latest.json` của bản phát hành chính thức (feed GitHub có cả Pre-release); trang Phiên bản ghi "bản thử"; dưới bản tối thiểu không tự nhắc lên bản thử. Cần dán `Code.gs` (gộp chung lần dán với bản sửa dòng trùng) **trước** bản thử đầu tiên.
+
+### Kiểm tra cập nhật ngay ✅ code xong (nhánh `claude/device-management`, dự kiến 0.9.14)
+
+- **Yêu cầu (07/12, thread QnA, chủ dự án chọn Cách B, duyệt kế hoạch đủ):** khách hỏi Claude "có bản cập nhật mới không"
+  thì Claude trả lời "không tra được". Kế hoạch: `docs/ke-hoach-kiem-tra-cap-nhat.md`.
+- **Làm:** công cụ `check_updates` (agent `tools/query.ts`; plugin chạy trong `ChatController.HandleToolCall`, ngoài luồng
+  chính AutoCAD), `CheckUpdatesNowAsync` (máy chủ + `UpdateService.CheckNowAsync` đọc `latest.json` ngay, hiện lại thẻ),
+  ⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật, tối đa 1 lần / phút (`NoticeLogic.CheckNowWait`), câu trả lời `NoticeLogic.Describe`.
+- Test lõi 351 (+4), agent (+1). Thử thật: K-34 sau khi có bản 0.9.14.
+

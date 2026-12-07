@@ -194,6 +194,7 @@ namespace ClaudeCAD.Plugin
             ui.ActivationRequestRequested += () => Guard("activation request", RequestActivation);
             ui.ActivationKeySubmitted += k => Guard("activation", () => SubmitActivation(k));
             ui.ActivationCheckRequested += () => Guard("activation check", () => CheckDeviceStatus(manual: true));
+            ui.CheckUpdatesRequested += () => Guard("check updates", CheckUpdatesFromMenu);
             ui.ApiKeyMask = () => ApiKeyStore.HasKey ? ApiKeyStore.Mask(ApiKeyStore.Load()) : null;
 
             Interaction.SelectionPicked += OnSelectionPicked;
@@ -2365,15 +2366,21 @@ namespace ClaudeCAD.Plugin
         /// Asks the activation service for this machine's signed status and locks / unlocks the palette when the
         /// owner's decision changed. manual = the user pressed "Kiểm tra lại" (always report the outcome).
         /// </summary>
-        private void CheckDeviceStatus(bool manual)
+        private void CheckDeviceStatus(bool manual) => CheckDeviceStatusAsync(manual);
+
+        private System.Threading.Tasks.Task<(bool ok, string msg)> _deviceCheckTask;
+
+        /// <summary>CheckDeviceStatus that can be awaited (v0.9.14 check now); a check already running is shared.</summary>
+        private System.Threading.Tasks.Task<(bool ok, string msg)> CheckDeviceStatusAsync(bool manual)
         {
-            if (Activation.ServiceUrl == null) return;
-            if (System.Threading.Interlocked.Exchange(ref _deviceChecking, 1) == 1) return;
+            if (Activation.ServiceUrl == null) return System.Threading.Tasks.Task.FromResult((false, "plugin này không có địa chỉ máy chủ kích hoạt"));
+            if (System.Threading.Interlocked.Exchange(ref _deviceChecking, 1) == 1)
+                return _deviceCheckTask ?? System.Threading.Tasks.Task.FromResult((true, ""));
             _lastDeviceCheck = DateTime.UtcNow;
             // what the palette shows now (not a fresh look at the clock: a term may have run out since the last check,
             // and the palette must then lock even when this check cannot reach the service)
             bool before = _uiAllowed ?? Activation.IsAllowed;
-            Activation.CheckStatusAsync().ContinueWith(t =>
+            var task = Activation.CheckStatusAsync().ContinueWith(t =>
             {
                 System.Threading.Interlocked.Exchange(ref _deviceChecking, 0);
                 var (ok, msg) = t.IsFaulted
@@ -2385,7 +2392,7 @@ namespace ClaudeCAD.Plugin
                 if (after == before)
                 {
                     if (manual) ShowGateStatus(msg, !ok);
-                    return;
+                    return (ok, msg);
                 }
                 bool expired = Activation.TermExpired || Activation.DeviceStatus.Status == "expired";
                 Ui.Enqueue(() =>
@@ -2406,7 +2413,103 @@ namespace ClaudeCAD.Plugin
                         Ui.ShowToast(expired ? "ClaudeCAD đã hết thời hạn sử dụng" : "ClaudeCAD đã bị chủ plugin tạm khóa", ChatControl.ToastKind.Warning, 8);
                     }
                 });
+                return (ok, msg);
             });
+            _deviceCheckTask = task;
+            return task;
+        }
+
+        // ================================================================= v0.9.14: check_updates / ⟳ Kiểm tra cập nhật
+
+        private DateTime? _lastCheckNow;
+        private Dictionary<string, object> _lastCheckNowResult;
+        private readonly object _checkNowGate = new object();
+
+        /// <summary>
+        /// Asks the owner's server (status, notice, term) and GitHub (latest.json) now, shows the update card again
+        /// (also one hidden with "Để sau") and returns what Claude / the ⚙ button says (NoticeLogic.Describe): the same
+        /// decision as the card. At most once a minute (NoticeLogic.CheckNowGap), then the last answer. Runs off the
+        /// AutoCAD main thread: the network may take seconds.
+        /// </summary>
+        internal async System.Threading.Tasks.Task<Dictionary<string, object>> CheckUpdatesNowAsync()
+        {
+            var now = DateTime.UtcNow;
+            lock (_checkNowGate)
+            {
+                var wait = NoticeLogic.CheckNowWait(_lastCheckNow, now);
+                if (wait != null)
+                {
+                    var last = _lastCheckNow.Value.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                    var secs = (int)Math.Ceiling(wait.Value.TotalSeconds);
+                    var r = _lastCheckNowResult != null ? new Dictionary<string, object>(_lastCheckNowResult)
+                        : new Dictionary<string, object> { ["say"] = "Đang kiểm tra." };
+                    r["say"] = $"Vừa kiểm tra lúc {last}, thử lại sau {secs} giây. " + r["say"];
+                    r["rate_limited"] = true;
+                    return r;
+                }
+                _lastCheckNow = now;
+            }
+            var device = CheckDeviceStatusAsync(manual: false);
+            var latest = UpdateService.CheckNowAsync(m => _legacyNotes = m.Notes ?? "");
+            var both = System.Threading.Tasks.Task.WhenAll(device, latest);
+            await System.Threading.Tasks.Task.WhenAny(both, System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(20))).ConfigureAwait(false); // the tool call times out at 30 s
+            var errors = new List<string>();
+            if (!device.IsCompleted || device.IsFaulted || !device.Result.ok) errors.Add("không hỏi được máy chủ của chủ plugin");
+            bool latestRead = latest.IsCompleted && !latest.IsFaulted && latest.Result == null;
+            if (!latestRead) errors.Add(latest.IsCompleted && !latest.IsFaulted && latest.Result != null ? latest.Result : "không đọc được danh sách bản mới trên GitHub");
+            var at = DateTime.Now.ToString("HH:mm dd/MM", CultureInfo.InvariantCulture);
+
+            Dictionary<string, object> result;
+            if (!Activation.IsAllowed)
+                result = new Dictionary<string, object> { ["current"] = "", ["update"] = null, ["download_button"] = false, ["checked_at"] = at, ["say"] = Activation.BlockedMessage };
+            else
+            {
+                var notice = Activation.Notice;
+                var raw = NoticeLogic.Decide(UpdateService.CurrentVersion, notice, UpdateService.KnownLatest);
+                var shown = raw;
+                if (raw.Download)
+                {
+                    bool? exists = null;
+                    var ie = UpdateService.InstallerExistsAsync(NoticeLogic.DownloadUrl(raw.Version));
+                    if (await System.Threading.Tasks.Task.WhenAny(ie, System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(6))).ConfigureAwait(false) == ie
+                        && ie.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) exists = ie.Result;
+                    shown = NoticeLogic.ApplyInstallerCheck(raw, exists);
+                }
+                bool pinned = notice != null && notice.Ok && notice.Pin != null;
+                result = NoticeLogic.Describe(shown, UpdateService.CurrentVersion, latestRead, pinned, at, errors.Count == 0 ? null : string.Join("; ", errors));
+                Ui.Enqueue(() => Guard("update card", () =>
+                {
+                    if (_disposed) return;
+                    if (raw.Kind == UpdatePromptKind.LegacyNote)
+                    {
+                        _legacyNotePending = true; // the note again, as right after the daily check
+                        RefreshNotices();
+                        return;
+                    }
+                    _updateCardKey = raw.Key;
+                    if (raw.Kind == UpdatePromptKind.None) Ui.RemoveUpdateCard();
+                    else Ui.AddUpdateCard(shown.Title, shown.Detail, shown.Download ? NoticeLogic.DownloadUrl(shown.Version) : null, shown.BelowMin);
+                }));
+            }
+            Logger.Info("check updates now: " + result["say"]);
+            lock (_checkNowGate) _lastCheckNowResult = result;
+            return result;
+        }
+
+        /// <summary>⚙ ⟳ "Kiểm tra cập nhật": the same check, the answer as a note in the chat.</summary>
+        private async void CheckUpdatesFromMenu()
+        {
+            try
+            {
+                Ui.ShowToast("Đang kiểm tra cập nhật…", ChatControl.ToastKind.Info, 3);
+                var r = await CheckUpdatesNowAsync().ConfigureAwait(false);
+                Ui.AddNote("⟳ " + r["say"]);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("check updates (menu) failed: " + ex.Message);
+                Ui.AddNote("Không kiểm tra được cập nhật: " + ex.Message, true);
+            }
         }
 
         // ================================================================= v0.9.13: the owner's decision reaches a machine in use sooner
@@ -2935,7 +3038,10 @@ namespace ClaudeCAD.Plugin
         {
             try
             {
-                var response = await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
+                // check_updates waits for the network: off the AutoCAD main thread, outside the dispatcher (v0.9.14)
+                var response = msg.TryGetValue("tool", out var tn) && tn as string == "check_updates"
+                    ? ToolDispatcher.Ok(msg.TryGetValue("id", out var idv) ? idv as string : null, await CheckUpdatesNowAsync().ConfigureAwait(false))
+                    : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
                 await _ipc.SendAsync(response).ConfigureAwait(false);
             }
             catch (Exception ex)

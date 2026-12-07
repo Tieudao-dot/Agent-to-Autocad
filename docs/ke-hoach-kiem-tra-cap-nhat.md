@@ -1,4 +1,4 @@
-# Kế hoạch: Claude biết bản cập nhật + "Kiểm tra ngay" (chờ duyệt)
+# Kế hoạch: Claude biết bản cập nhật + "Kiểm tra ngay" (đã duyệt 07/12, đã code — dự kiến 0.9.14)
 
 Yêu cầu 07/12/2026 (chủ dự án chọn "Cách B", thread QnA chuyển sang): khách hỏi Claude "có bản cập nhật mới không" thì
 Claude trả lời "không tra được" (máy 0.9.10, AutoCAD 2026). Áp dụng từ bản phát hành kế tiếp (0.9.14).
