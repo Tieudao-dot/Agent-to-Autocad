@@ -264,6 +264,26 @@ Cần bộ cài có đợt 4a: nhánh `claude/tu-kiem-tra` từ 07/12. Thiết k
 | N3 | ★ | Gõ `U` một lần | Cả 30 chữ về lại cao 250 (một lần U hoàn tác cả lệnh sửa) | ☐ | ☐ | T4A-3 |
 | N4 | ○ | Gửi thêm 3–4 tin ngắn trong cùng đoạn chat, rồi bấm ⚙ ▸ **Gửi báo cáo lỗi** và gửi file `.zip` cho thread "Tự kiểm trước khi báo xong": https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS | Tớ đọc các dòng `usage: … cache read …` trong log để so số token mỗi lượt với trước đợt 4a | ☐ | ☐ | T4A-4 |
 
+## O. Nén hội thoại dài bằng nút "Nén ngay" (~10 phút)
+
+Cần bộ cài có nút nén: nhánh `claude/tu-kiem-tra` từ 07/12. Thiết kế:
+[`docs/ke-hoach-giam-token-dot-4.md`](ke-hoach-giam-token-dot-4.md) mục 8.
+
+Ngưỡng thật là 600k token, khó đạt khi thử. Cách nhanh để vượt ngưỡng:
+
+- Mở một bản vẽ lớn (nhiều layer, nhiều đối tượng).
+- Lặp lại 6–8 lần trong cùng một đoạn chat: "liệt kê 2000 đối tượng đầu tiên kèm tọa độ" và "liệt kê tất cả layer".
+- Cách đo kích thước hiện tại: sau mỗi lượt xem dòng **Lượt vừa rồi: ↑…** dưới khung chat.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| O1 | ★ | Chat tới khi vượt ngưỡng (như trên) | Ngay sau lượt vượt ngưỡng có **một** dòng ⓘ "Cuộc trò chuyện đã dài (~…k token), mỗi tin sẽ tốn nhiều hơn. Nén lại để tiết kiệm?" kèm nút **Nén ngay**. Không có hộp thoại chặn | ☐ | ☐ | NEN-1 |
+| O2 | ★ | Gửi thêm 1 tin ngắn, chưa bấm nút | Lượt chạy bình thường. **Không** có dòng đề nghị thứ hai | ☐ | ☐ | NEN-2 |
+| O3 | ★ | Bấm **Nén ngay** | Ô nhập và nút Gửi bị khóa; dòng trạng thái ghi "● Đang nén hội thoại…". Xong (thường dưới 1 phút) có dòng "✓ Đã nén: …k → …k token", ô nhập mở lại. Lịch sử trong khung chat vẫn đủ. **Không** có tin "/compact" nào hiện như tin của cậu | ☐ | ☐ | NEN-3 |
+| O4 | ★ | Hỏi "tỷ lệ in và chiều cao chữ tên phòng đang dùng là bao nhiêu?" | Claude trả lời đúng thông số đã dùng trước khi nén | ☐ | ☐ | NEN-4 |
+| O5 | ○ | Đóng AutoCAD rồi mở lại bản vẽ của một đoạn chat đã vượt ngưỡng nhưng **chưa** nén | Dòng đề nghị kèm nút hiện lại một lần khi mở đoạn chat | ☐ | ☐ | NEN-5 |
+| O6 | ○ | Bấm **Nén ngay** rồi ngay lập tức bấm ⊞ **Chat mới** | Ô nhập mở lại; đoạn chat mới không có dòng "Đã nén"; không treo | ☐ | ☐ | NEN-6 |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

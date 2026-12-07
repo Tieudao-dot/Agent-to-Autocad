@@ -66,6 +66,22 @@ export interface TurnEndMessage {
   error?: string;
   cancelled?: boolean;
   usage?: TurnUsage;
+  /**
+   * Size of the conversation after this turn, in tokens: the last request's input (with the cache) + its output.
+   * `usage` sums every request of the turn, so it is not the conversation size. The palette offers to compact
+   * above CompactAdvice.Threshold.
+   */
+  context_tokens?: number;
+}
+
+/** End of a "Nén ngay" compaction (compact message). */
+export interface CompactEndMessage {
+  type: 'compact_end';
+  ok: boolean;
+  /** Conversation size before / after, in tokens (from the SDK's compact boundary). */
+  pre_tokens?: number;
+  post_tokens?: number;
+  error?: string;
 }
 
 /** Claude asks the user to confirm a destructive operation (card with buttons). */
@@ -178,7 +194,8 @@ export type SidecarToPlugin =
   | SuggestionsMessage
   | PlanRequestMessage
   | ProgressMessage
-  | SkillDraftMessage;
+  | SkillDraftMessage
+  | CompactEndMessage;
 
 // ---------------------------------------------------------------- plugin -> sidecar
 
@@ -288,6 +305,11 @@ export interface ReloadSkillsMessage {
   type: 'reload_skills';
 }
 
+/** "Nén ngay": compact the conversation now (never shown as a user message). */
+export interface CompactMessage {
+  type: 'compact';
+}
+
 /** Switch to the conversation of another drawing (resume its session if known). */
 export interface SwitchSessionMessage {
   type: 'switch_session';
@@ -328,6 +350,7 @@ export type PluginToSidecar =
   | SetOptionsMessage
   | SwitchSessionMessage
   | ReloadSkillsMessage
+  | CompactMessage
   | ToolResponse;
 
 const MEDIA_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
@@ -449,6 +472,8 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
       return { type: 'cancel' };
     case 'new_session':
       return { type: 'new_session' };
+    case 'compact':
+      return { type: 'compact' };
     default:
       throw new ProtocolError(`unknown message type: ${JSON.stringify(m.type)}`);
   }

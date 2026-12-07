@@ -195,3 +195,34 @@ Chủ dự án duyệt **chỉ đợt 4a = T1 + T2 + T5** (qua luồng chính, 0
 | Phần cố định mỗi request (`npm run measure-prompt`) | 52.528 ký tự | 52.558 ký tự | +30 (mô tả `edit_text`) |
 
 **Thử thật:** phần **N** (N1–N4) của `docs/checklist-thu-that.md`, mã gốc `T4A-1` … `T4A-4` trong `test-log.md`.
+
+## 8. Nút "Nén ngay" khi hội thoại vượt 600k token (07/12/2026)
+
+Chủ dự án yêu cầu đích danh (qua luồng chính, 07/12). Đây là bản **bấm tay**; nén tự động (T3, đợt 4c) vẫn chưa duyệt.
+
+- **Trợ lý** (`agent/src/agent/session.ts`, `ipc/protocol.ts`):
+  - **Kích thước hội thoại thật:** `turn_end` mang thêm `context_tokens`, tức kích thước hội thoại sau lượt: input của
+    request cuối (gồm cả cache) cộng output của nó. Số `usage` cũ là tổng mọi request của lượt, nên không dùng được.
+  - **Lệnh `compact` từ plugin:** gửi `/compact` kèm hướng dẫn giữ thông số, việc đang dở, layer / style / handle chính
+    (`COMPACT_INSTRUCTIONS`) như một tin ẩn. Bản tóm tắt không bị stream ra như câu trả lời, và việc nén không tính là
+    một lượt.
+  - **Kết quả:** trả `compact_end` kèm `pre_tokens` / `post_tokens`, lấy từ `compact_boundary` của SDK.
+  - **Từ chối:** khi đang có lượt chạy hoặc chưa có hội thoại.
+  - **Hủy:** khi chuyển hội thoại, mở chat mới, hoặc tiến trình Claude kết thúc. Lúc đó plugin luôn được mở khóa.
+- **Lõi** (`Core/CompactAdvice.cs`):
+  - `Threshold = 600_000`, có tên riêng nên dễ chỉnh; không thêm mục cài đặt.
+  - `OnSize`: hiện thẻ một lần mỗi lần vượt ngưỡng; không hiện khi đang chạy lượt; hiện lại sau khi đã nén rồi lại
+    vượt ngưỡng, hoặc khi mở lại đoạn chat (thẻ cũ đã mất).
+  - Kích thước hội thoại được lưu trong file chat (`context_tokens`).
+- **Plugin:**
+  - `ChatController.Compact.cs` (file mới, đã thêm vào bảng của `docs/ux-autocad.md` mục 15), thẻ `AddCompactCard` /
+    `RemoveCompactCard` trong `UI/ChatControl.History.cs`, `SetCompacting` trong `UI/ChatControl.Compact.cs`.
+  - Trong lúc nén: khóa ô nhập, nút Gửi và nút của thẻ; dòng trạng thái ghi "● Đang nén hội thoại…".
+  - Xong: báo "✓ Đã nén: …k → …k token" (lưu vào lịch sử chat). Lỗi: báo lỗi, lịch sử giữ nguyên.
+  - Quá 5 phút không có trả lời thì tự mở khóa.
+- **Test:**
+  - lõi `CompactAdviceTests` (5);
+  - trợ lý `compact.test.ts` (4): kích thước là request cuối, `/compact` ẩn và không stream tóm tắt, từ chối và báo
+    lỗi, giao thức;
+  - UI `CompactCardOffersOnceAndLocksInputWhileCompacting`, chạy trên CI Windows.
+- **Thử thật:** phần **O** (O1–O6) của `docs/checklist-thu-that.md`, mã gốc `NEN-1` … `NEN-6`.

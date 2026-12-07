@@ -47,6 +47,8 @@ namespace ClaudeCAD.Plugin.UI
         public event Action UndoTurnRequested;
         public event Action EditLastRequested;
         public event Action RetryRequested;
+        /// <summary>"Nén ngay" on the long-conversation card.</summary>
+        public event Action CompactRequested;
         public event Action<List<string>> ZoomRequested;
         public event Action<string, bool> ConfirmAnswered;
         public event Action<PaletteSettings> SettingsChanged;

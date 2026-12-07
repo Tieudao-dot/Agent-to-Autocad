@@ -185,6 +185,7 @@ phụ thuộc thứ tự.
 | `ChatController.TurnHost.cs` | 198 | `ITurnHost` (phần lượt chat mà bộ điều phối lệnh dùng) và sự kiện tài liệu AutoCAD |
 | `ChatController.Ipc.cs` | 338 | Xử lý tin nhắn từ sidecar (IPC) |
 | `ChatController.SelfTest.cs` | 111 | Có từ trước: phần cho `CLAUDECHATSELFTEST` |
+| `ChatController.Compact.cs` | 120 | Thêm 07/12: thẻ "Nén ngay" khi hội thoại dài, gửi lệnh nén, báo kết quả |
 
 ## 15. Quy tắc làm việc với các file khung chat (ChatControl / ChatController)
 Áp dụng cho mọi việc đụng `plugin/ClaudeCAD.Plugin/UI/ChatControl*.cs` và `plugin/ClaudeCAD.Plugin/ChatController*.cs`.
@@ -228,3 +229,4 @@ phụ thuộc thứ tự.
 | Bộ điều khiển – phục vụ lượt lệnh và sự kiện bản vẽ | `ChatController.TurnHost.cs` | | Phần lượt chat mà bộ điều phối lệnh dùng (`ITurnHost`), sự kiện tài liệu AutoCAD |
 | Bộ điều khiển – nhận tin từ trợ lý | `ChatController.Ipc.cs` | | Xử lý tin nhắn từ sidecar |
 | Bộ điều khiển – lệnh tự kiểm tra | `ChatController.SelfTest.cs` | | Phần cho `CLAUDECHATSELFTEST` |
+| Bộ điều khiển – nén hội thoại | `ChatController.Compact.cs` | | Thẻ "Nén ngay" khi hội thoại vượt 600k token (một lần mỗi lần vượt), gửi lệnh nén, khóa ô nhập, báo "Đã nén" |

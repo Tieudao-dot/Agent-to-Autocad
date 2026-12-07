@@ -128,6 +128,15 @@ Chuyển bản vẽ là chuyển cuộc chat. Mở lại AutoCAD, cuộc chat v�
 không giữ lịch sử chat cho lần mở sau, nên lưu file DWG trước khi chat. ⊞ **Chat mới** mở đoạn chat mới cho bản vẽ; đoạn cũ
 vẫn xem lại được.
 
+**Nén hội thoại.** Cuộc chat càng dài thì mỗi tin càng tốn token, vì Claude đọc lại cả cuộc chat. Khi cuộc chat vượt
+khoảng 600k token, sau lượt đó khung chat hiện dòng *"Cuộc trò chuyện đã dài (~…k token)… Nén lại để tiết kiệm?"* kèm
+nút **Nén ngay**.
+
+- Bấm nút thì Claude tóm tắt phần cũ, thường dưới một phút. Trong lúc nén, ô nhập bị khóa.
+- Xong, khung chat báo *"Đã nén: …k → …k token"*.
+- Khung chat vẫn hiện đủ lịch sử. Claude chỉ còn nhớ bản tóm tắt: việc đang làm, thông số đã chọn, layer / style đã tạo.
+- Không muốn nén thì bỏ qua; thông báo không lặp lại ở mỗi lượt.
+
 ## 4. Cách ra yêu cầu hiệu quả
 
 Claude làm tốt nhất khi yêu cầu nói rõ: **vẽ gì, kích thước bao nhiêu, ở đâu, layer nào**.

@@ -155,6 +155,20 @@ namespace ClaudeCAD.Plugin.UI
             _usageMeter.Visibility = Visibility.Visible;
         });
 
+        /// <summary>"Nén ngay" running: input, send and the card's button are locked; the status line says so.</summary>
+        public void SetCompacting(bool on) => Ui(() =>
+        {
+            _input.IsEnabled = !on;
+            _send.IsEnabled = !on && !_viewingVersion;
+            if (_compactButton != null) _compactButton.IsEnabled = !on;
+            if (on)
+            {
+                _busyLine.Text = "● Đang nén hội thoại… (thường dưới một phút)";
+                _busyLine.Visibility = Visibility.Visible;
+            }
+            else if (!_busy) _busyLine.Visibility = Visibility.Collapsed;
+        });
+
         public void SetBusy(bool busy) => Ui(() =>
         {
             _busy = busy;
