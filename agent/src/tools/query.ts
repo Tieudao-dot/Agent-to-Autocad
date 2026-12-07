@@ -32,6 +32,12 @@ export function queryTools(b: ToolBridge): AnyTool[] {
       {},
       { readOnly: true }),
 
+    cadTool(b, 'check_updates',
+      'Check now for a ClaudeCAD update for this machine (owner server + newest release) and show the update card. ' +
+        'Use when the user asks about updates or the plugin version; reply with its "say" text, add no link.',
+      {},
+      { readOnly: true }),
+
     cadTool(b, 'list_entities',
       'List model-space entities matching all given filters (types AND layers AND color AND window). Returns a compact summary per entity: ' +
         'handle, type, layer, non-ByLayer color and key numbers (line start/end/length, polyline vertices/closed/length/area, circle center/radius, ' +

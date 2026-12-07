@@ -388,6 +388,9 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
     file vừa tải; bộ cài sẽ nhắc đóng AutoCAD.
   - **Để sau**: ẩn thẻ tới lần mở AutoCAD sau. Thẻ hiện lại mỗi lần mở AutoCAD tới khi máy chạy đúng bản.
   - Có máy chỉ thấy thẻ không có nút, hoặc không thấy gì: đó là lựa chọn của chủ plugin.
+- **Hỏi ngay** (từ bản 0.9.14): hỏi Claude *"có bản cập nhật mới không?"*, hoặc bấm ⚙ ▸ **Trợ giúp** ▸ **⟳ Kiểm tra cập
+  nhật**. Plugin hỏi chủ plugin và trang phát hành ngay lúc đó, hiện lại thẻ cập nhật (kể cả thẻ đã bấm *Để sau*) và trả lời
+  đúng như thẻ. Máy cũng nhận ngay thay đổi chủ plugin vừa làm (khóa, thời hạn, tin nhắn). Tối đa 1 lần mỗi phút.
 - **Tin nhắn từ chủ plugin** (thẻ ✉): chủ plugin gửi riêng cho máy bạn, hiện một lần. Bấm **Đã đọc** để ẩn.
 - Gõ `CLAUDECHATUPDATE` để tải. Bản mới được cài khi bạn đóng AutoCAD. Hoặc tải lại `ClaudeCAD-Setup.exe` và chạy đè.
 - Skill bạn đã thêm / sửa, macro, mẫu lệnh, lịch sử chat đều được giữ nguyên. Không phải nhập lại key.

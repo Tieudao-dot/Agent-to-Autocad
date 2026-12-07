@@ -84,6 +84,8 @@ namespace ClaudeCAD.Plugin.UI
         public event Action LoginRequested;
         public event Action SelfTestRequested;
         public event Action WelcomeRequested;
+        /// <summary>⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật (v0.9.14).</summary>
+        public event Action CheckUpdatesRequested;
         // v0.9.2: account + bug report
         public event Action SettingsOpened;
         public event Action SwitchAccountRequested;

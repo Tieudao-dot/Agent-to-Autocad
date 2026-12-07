@@ -194,6 +194,7 @@ namespace ClaudeCAD.Plugin
             ui.ActivationRequestRequested += () => Guard("activation request", RequestActivation);
             ui.ActivationKeySubmitted += k => Guard("activation", () => SubmitActivation(k));
             ui.ActivationCheckRequested += () => Guard("activation check", () => CheckDeviceStatus(manual: true));
+            ui.CheckUpdatesRequested += () => Guard("check updates", CheckUpdatesFromMenu);
             ui.ApiKeyMask = () => ApiKeyStore.HasKey ? ApiKeyStore.Mask(ApiKeyStore.Load()) : null;
 
             Interaction.SelectionPicked += OnSelectionPicked;

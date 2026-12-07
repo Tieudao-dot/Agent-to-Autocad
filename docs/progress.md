@@ -307,3 +307,13 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
 - **Lỗi chủ dự án gặp:** đóng AutoCAD rồi bấm Retry vẫn báo "AutoCAD đang mở". `tasklist` thấy mọi `acad.exe` (tài khoản khác, AutoCAD còn chạy 10–30 giây sau khi đóng cửa sổ) và Retry không chờ.
 - **Sửa** (kế hoạch `docs/ke-hoach-bo-cai-acad-dang-mo.md`): `installer/acad-check.ps1` (giải nén tạm, không cài) liệt kê `acad.exe` kèm PID / chủ / phiên / đường dẫn và dll của plugin bị giữ. Chỉ chặn AutoCAD của tài khoản đang cài hoặc dll bị giữ; chờ tối đa 30 giây có trang "Đang chờ AutoCAD đóng…"; hộp 3 nút (Đóng AutoCAD giúp tôi / Thử lại / Hủy); đóng nhẹ (CloseMainWindow) rồi chờ 60 giây, buộc dừng chỉ khi người dùng đồng ý lần hai; cài ngầm không hỏi, không tắt AutoCAD; log chẩn đoán.
 - Test tĩnh `agent/test/installer-acad.test.ts` (9 bài). Hành vi thật chỉ thử được trên Windows: `test-log.md` AC-1 … AC-5.
+
+### Kiểm tra cập nhật ngay ✅ code xong (nhánh `claude/device-management`, bản kế tiếp)
+
+- **Yêu cầu (07/12, thread QnA, chủ dự án chọn Cách B, duyệt kế hoạch đủ):** khách hỏi Claude "có bản cập nhật mới không"
+  thì Claude trả lời "không tra được". Kế hoạch: `docs/ke-hoach-kiem-tra-cap-nhat.md`.
+- **Làm:** công cụ `check_updates` (agent `tools/query.ts`; plugin chạy trong `ChatController.HandleToolCall`, ngoài luồng
+  chính AutoCAD), `CheckUpdatesNowAsync` (máy chủ + `UpdateService.CheckNowAsync` đọc `latest.json` ngay, hiện lại thẻ),
+  ⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật, tối đa 1 lần / phút (`NoticeLogic.CheckNowWait`), câu trả lời `NoticeLogic.Describe`.
+- Test lõi 351 (+4), agent (+1). Thử thật: K-34 sau khi có bản 0.9.14.
+

@@ -254,7 +254,10 @@ namespace ClaudeCAD.Plugin
         {
             try
             {
-                var response = await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
+                // check_updates waits for the network: off the AutoCAD main thread, outside the dispatcher (v0.9.14)
+                var response = msg.TryGetValue("tool", out var tn) && tn as string == "check_updates"
+                    ? ToolDispatcher.Ok(msg.TryGetValue("id", out var idv) ? idv as string : null, await CheckUpdatesNowAsync().ConfigureAwait(false))
+                    : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
                 await _ipc.SendAsync(response).ConfigureAwait(false);
             }
             catch (Exception ex)

@@ -211,5 +211,82 @@ namespace ClaudeCAD.Core.Tests
             Assert.Null(NoticeLogic.FromResponse("{\"ok\":true}"));
             Assert.Null(NoticeLogic.FromResponse("<html>"));
         }
-    }
+    
+        // ===================================================== v0.9.14: check_updates / ⟳ Kiểm tra cập nhật
+
+        private static Dictionary<string, object> Say(string current, NoticeCheck n, string latest = null, bool latestRead = true, string error = null,
+            bool? installer = null)
+        {
+            var p = NoticeLogic.ApplyInstallerCheck(Decide(current, n, latest), installer);
+            return NoticeLogic.Describe(p, Version.Parse(current), latestRead, n != null && n.Ok && n.Pin != null, "08:00 07/12", error);
+        }
+
+        [Fact]
+        public void DescribeMatchesTheCardOfEachMode()
+        {
+            var d = Say("0.9.13", Verify(Line(mode: "download")), "0.9.14");
+            Assert.Equal("0.9.14", d["update"]);
+            Assert.Equal(true, d["download_button"]);
+            Assert.Equal("Có phiên bản 0.9.14 (đang dùng bản 0.9.13). Bấm \"Tải về\" ở thẻ cập nhật trong khung chat; bộ cài sẽ hỏi đóng AutoCAD.", d["say"]);
+            Assert.Equal("0.9.13", d["current"]);
+            Assert.Equal("08:00 07/12", d["checked_at"]);
+
+            d = Say("0.9.13", Verify(Line(mode: "notify")), "0.9.14"); // Chỉ báo: the number, no button, no link
+            Assert.Equal("0.9.14", d["update"]);
+            Assert.Equal(false, d["download_button"]);
+            Assert.EndsWith("Liên hệ chủ plugin để được cập nhật.", (string)d["say"]);
+
+            d = Say("0.9.13", Verify(Line(pin: "0.9.14", update: "0.9.14")), "0.9.15"); // chosen for this machine
+            Assert.StartsWith("Có phiên bản 0.9.14 cho máy này", (string)d["say"]);
+
+            d = Say("0.9.13", Verify(Line()), "0.9.14"); // empty cell + newest release: the old note
+            Assert.Equal("0.9.14", d["update"]);
+            Assert.Contains("CLAUDECHATUPDATE", (string)d["say"]);
+
+            foreach (var mode in new[] { "", "none", "notify", "download" }) // never a link
+                Assert.DoesNotContain("http", string.Concat(Say("0.9.13", Verify(Line(mode: mode, update: "0.9.14")), "0.9.15").Values));
+        }
+
+        [Fact]
+        public void DescribeNeverShowsTheVersionWhenTheOwnerChoseKhongBao()
+        {
+            var d = Say("0.9.13", Verify(Line(mode: "none")), "0.9.14");
+            Assert.Null(d["update"]);
+            Assert.Equal("Máy này chưa có thông báo cập nhật (đang dùng bản 0.9.13).", d["say"]);
+            Assert.DoesNotContain("0.9.14", (string)d["say"]);
+            d = Say("0.9.13", Verify(Line(mode: "none", update: "0.9.14")));
+            Assert.Null(d["update"]);
+            // below the minimum the card shows even with Không báo (without the button): Claude says the same
+            d = Say("0.9.12", Verify(Line(mode: "none", update: "0.9.14", min: "0.9.13")));
+            Assert.Equal("0.9.14", d["update"]);
+            Assert.Equal(false, d["download_button"]);
+            Assert.StartsWith("Máy này cần cập nhật lên bản 0.9.14 theo yêu cầu của chủ plugin (đang dùng bản 0.9.12).", (string)d["say"]);
+        }
+
+        [Fact]
+        public void DescribeUpToDatePinnedNoInstallerAndOffline()
+        {
+            Assert.Equal("Máy đang dùng bản mới nhất (0.9.14).", Say("0.9.14", Verify(Line()), null)["say"]);
+            // the owner keeps this machine on its version: not "the newest", just no notice
+            Assert.Equal("Máy này chưa có thông báo cập nhật (đang dùng bản 0.9.13).", Say("0.9.13", Verify(Line(pin: "0.9.13")), "0.9.14")["say"]);
+            // latest.json not read now: no claim to be the newest
+            Assert.StartsWith("Chưa kiểm tra được ngay (không có mạng). Theo lần kiểm tra trước: Máy này chưa có thông báo",
+                (string)Say("0.9.14", Verify(Line()), null, latestRead: false, error: "không có mạng")["say"]);
+            var d = Say("0.9.13", Verify(Line(mode: "download", pin: "0.9.4", update: "0.9.4")), installer: false);
+            Assert.Equal(false, d["download_button"]);
+            Assert.EndsWith("Bộ cài bản này chưa có trên trang phát hành, liên hệ chủ plugin.", (string)d["say"]);
+            Assert.Equal("Máy này chưa có thông báo cập nhật (đang dùng bản 0.9.13).", NoticeLogic.Describe(null, Version.Parse("0.9.13.0"), false, false, "", null)["say"]);
+        }
+
+        [Fact]
+        public void CheckNowAtMostOncePerMinute()
+        {
+            var t0 = new DateTime(2026, 12, 7, 8, 0, 0, DateTimeKind.Utc);
+            Assert.Null(NoticeLogic.CheckNowWait(null, t0));
+            Assert.Equal(TimeSpan.FromSeconds(50), NoticeLogic.CheckNowWait(t0, t0.AddSeconds(10)));
+            Assert.Null(NoticeLogic.CheckNowWait(t0, t0.AddSeconds(60)));
+            Assert.Null(NoticeLogic.CheckNowWait(t0, t0.AddMinutes(5)));
+            Assert.Null(NoticeLogic.CheckNowWait(t0.AddMinutes(5), t0)); // clock moved back: not stuck for long
+        }
+}
 }

@@ -282,6 +282,7 @@ namespace ClaudeCAD.Plugin.UI
             var helpButtons = new WrapPanel();
             Act(helpButtons, "Gửi báo cáo lỗi", "Gom thông tin máy, log, kết quả tự kiểm tra thành một file .zip trên Desktop để gửi cho người hỗ trợ", () => ReportRequested?.Invoke());
             Act(helpButtons, "Hướng dẫn bắt đầu", "Kiểm tra cài đặt, đăng nhập, tự kiểm tra", () => WelcomeRequested?.Invoke());
+            Act(helpButtons, "⟳ Kiểm tra cập nhật", "Hỏi ngay chủ plugin và trang phát hành: có bản mới cho máy này không (tối đa 1 lần mỗi phút)", () => CheckUpdatesRequested?.Invoke());
             help.Children.Add(helpButtons);
             p.Children.Add(new Category("TRỢ GIÚP", help, expanded: false).Root);
 
