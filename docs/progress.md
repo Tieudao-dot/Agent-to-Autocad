@@ -315,5 +315,5 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
 - **Làm:** công cụ `check_updates` (agent `tools/query.ts`; plugin chạy trong `ChatController.HandleToolCall`, ngoài luồng
   chính AutoCAD), `CheckUpdatesNowAsync` (máy chủ + `UpdateService.CheckNowAsync` đọc `latest.json` ngay, hiện lại thẻ),
   ⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật, tối đa 1 lần / phút (`NoticeLogic.CheckNowWait`), câu trả lời `NoticeLogic.Describe`.
-- Test lõi 351 (+4), agent (+1). Thử thật: K-34 sau khi có bản 0.9.14.
+- Test lõi 351 (+4), agent (+1). Thử thật: K-34 sau khi có bản mới (số phiên bản do thread phát hành quyết).
 
