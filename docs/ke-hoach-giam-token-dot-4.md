@@ -1,0 +1,162 @@
+# Kế hoạch giảm token đợt 4: phần thay đổi theo lượt
+
+*Soạn 07/12/2026, thread "Tự kiểm trước khi báo xong", nhánh `claude/tu-kiem-tra`. Nhánh đã gộp
+`claude/deploy-product` @ `e1e76dc` (gồm P1 + P3), tức đúng bản sắp phát hành. Đây là bước đo và lập kế hoạch,
+**chưa sửa code tính năng**. Đợt 1–3: [`ke-hoach-giam-token-tool.md`](ke-hoach-giam-token-tool.md).*
+
+## 1. Cách đo
+
+- **Script `agent/src/dev/measureTurns.ts`** (mới): chạy trợ lý thật (CLI thật, tool thật, hook Stop thật) với một API
+  giả đặt trên máy.
+  - API giả trả lời theo kịch bản: lần lượt gọi những lệnh mà Claude thường gọi.
+  - Plugin giả trả kết quả có cỡ thật, theo đúng định dạng của plugin C#. Ví dụ: `list_layers` của bản vẽ 150 layer,
+    `list_entities` 200 đối tượng, ảnh 1024×640.
+  - Script ghi lại mọi request, kể cả request phụ mà SDK tự gửi.
+  - Không cần khóa API, không tốn tiền.
+- **Đơn vị so sánh: "token quy đổi"** = số token input không cache có cùng giá. Bảng giá Opus 5.5:
+
+  | Loại token | Quy đổi |
+  | --- | --- |
+  | Đọc từ cache | 0,05 |
+  | Ghi cache (CLI dùng TTL 1 giờ) | 2 |
+  | Output | 5 |
+
+  Cách tính: phần nào request trước đã gửi thì tính là đọc cache, phần mới thì tính là ghi cache.
+- **Token đếm bằng bộ đếm công khai của Anthropic.**
+  - Đây là bộ đếm cũ; model hiện nay đếm nhiều hơn khoảng 1–1,35×. Tiếng Việt có dấu tốn token: khoảng 2 ký tự mỗi
+    token.
+  - Ảnh tính bằng rộng × cao / 750.
+  - **Chưa đo token suy nghĩ của Claude** (effort `medium`), vì phần này chỉ có trên máy thật. Xem mục 5.
+- **Chạy lại:**
+
+  ```text
+  cd agent && npm run build && npm i --no-save @anthropic-ai/tokenizer
+  npm run measure-turns
+  ```
+
+  Thêm `MEASURE_ONLY=3` để chỉ chạy một kịch bản.
+
+**4 kịch bản**, đều có Ghi chú dự án khoảng 400 ký tự và tỷ lệ 1:100:
+
+| | Kịch bản | Lượt | Request chính |
+| --- | --- | ---: | ---: |
+| A | Vẽ mặt bằng với skill `ve-kien-truc`. Lượt 1 hỏi thông số; lượt 2 vẽ (tường đôi, cửa, chữ, dim), tự kiểm, chụp ảnh, gợi ý | 2 | 11 |
+| B | Rà soát file lớn (150 layer, 12.000 đối tượng, 80 block) với skill `kiem-tra-cau-truc-ban-ve` | 1 | 7 |
+| C | Sửa hàng loạt 180 chữ. Lượt 1: thẻ xác nhận; lượt 2: sửa, tự kiểm | 2 | 8 |
+| D | Chat dài: 12 lượt nhỏ, mỗi lượt vẽ thêm một hình và ghi kích thước | 12 | 48 |
+
+## 2. Số đo
+
+### 2.1 Chi phí theo phần (token quy đổi, có cache)
+
+| Phần | A | B | C | D (12 lượt) |
+| --- | ---: | ---: | ---: | ---: |
+| Cố định: tool + system prompt | 33,4k | 30,7k | 31,4k | 58,0k |
+| Nhắc của SDK (môi trường, tên tool hoãn nạp) | 4,0k | 3,6k | 5,9k | 10,9k |
+| Tin người dùng + preamble (Ghi chú dự án…) | 1,3k | 0,6k | 1,3k | 11,0k |
+| Skill nạp vào | **22,0k** | 5,0k | – | – |
+| Schema tool nạp thêm (P3) | 2,5k | 1,8k | 0,6k | – |
+| Kết quả lệnh (chữ) | 3,1k | **47,7k** | **26,7k** | 2,9k |
+| Ảnh | 1,8k | – | – | – |
+| Lệnh Claude viết, nằm lại trong lịch sử | 3,1k | 0,2k | 9,5k | 5,2k |
+| Output của Claude (chưa gồm suy nghĩ) | 5,3k | 0,9k | **22,7k** | 9,8k |
+| **Request phụ của SDK:** đặt tên phiên | 2,2k | 1,1k | 2,2k | **13,5k** |
+| **Request phụ của SDK:** gợi ý câu tiếp theo | 5,4k | 5,2k | 4,6k | **21,7k** |
+| **Tổng** | **84k** | **97k** | **105k** | **133k** |
+| *So sánh: không có cache* | *292k* | *187k* | *236k* | *922k* |
+
+### 2.2 Những điều số đo cho thấy
+
+1. **Request phụ của SDK chiếm khoảng 1/3 chi phí mỗi lượt nhỏ** (kịch bản D: 2,9k trên 8,5k token quy đổi mỗi lượt).
+   - **Đặt tên phiên:** SDK gửi một request đặt tên cho mọi tin nhắn, khoảng 1,1k token và không có cache. Plugin
+     không dùng tên này, vì đoạn chat đã đặt theo bản vẽ.
+   - **Gợi ý câu tiếp theo** (`promptSuggestions`): sau mỗi lượt, SDK gửi lại cả đoạn chat (đọc từ cache) kèm một
+     hướng dẫn. Nó trùng việc với lệnh `suggest_next_steps` mà Claude đã gọi.
+2. **Phần cố định vẫn lớn nhất ở lượt nhỏ.**
+   - Mỗi request gửi kèm khoảng 15,8k token: tool lõi 9,6k, system prompt 3,8k, nhắc của SDK khoảng 2,5k.
+   - Đọc từ cache thì mỗi request tốn khoảng 0,8k. Một lượt nhỏ có 4 request, tức khoảng 3,2k.
+   - Lượt đầu của mỗi đoạn chat phải ghi cache phần này với giá 2×, tức khoảng 32k (A, B, C, và lượt 1 của D).
+3. **Kết quả lệnh đọc bản vẽ lớn là phần nặng nhất ở việc rà soát.**
+   - Kịch bản B: `list_entities` 10,2k token (200 đối tượng), `list_layers` 7,6k (150 layer), `count_entities` 2,0k,
+     `list_block_defs` 2,0k.
+   - Kết quả nằm lại trong lịch sử, nên mọi request sau đều đọc lại.
+4. **Sửa hàng loạt tốn nhiều ở phía Claude viết ra.** Để sửa 180 chữ, Claude phải viết một `batch_execute` 180 dòng:
+   khoảng 4,4k token output (giá 5×, tức 22k), rồi nằm lại trong lịch sử.
+5. **Skill nạp một lần nhưng to.**
+   - `ve-kien-truc` (18,8k ký tự tiếng Việt) bằng khoảng 9k token. Ghi cache lần đầu tốn khoảng 18k, sau đó mỗi
+     request đọc lại khoảng 0,45k.
+   - `kiem-tra-cau-truc-ban-ve` khoảng 2,2k token.
+6. **Ảnh không đáng lo.** Ảnh 1024×640 bằng khoảng 870 token; ghi một lần khoảng 1,8k, sau đó mỗi request đọc lại 44.
+7. **Chat dài: lịch sử không bao giờ tự nén, và là nguy cơ lớn nhất về lâu dài.**
+   - Model có cửa sổ 1M token, CLI chỉ tự nén ở **967.000 token** (đọc bằng `getContextUsage`).
+   - Đặt `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=10` **không** hạ được ngưỡng: đã thử tới 163k token mà không nén.
+   - Gửi lệnh `/compact` như một tin nhắn thì **nén được**: đã thử, 158k token còn 0,35k.
+   - Mỗi bản vẽ giữ một đoạn chat qua nhiều ngày, nên lịch sử cứ lớn dần:
+
+     | Lịch sử | Mỗi request | Mỗi lượt nhỏ | Lần đầu mở lại sau hơn 1 giờ (cache đã hết) |
+     | ---: | ---: | ---: | ---: |
+     | 20k | +1k | +4k | +40k |
+     | 50k | +2,5k | +10k | +100k |
+     | 100k | +5k | +20k | +200k |
+     | 200k | +10k | +40k | +400k |
+
+     *Số tính bằng công thức từ giá cache: đọc lịch sử 0,05× mỗi request; khi cache đã hết, ghi lại cả lịch sử 2×.*
+     Một ngày làm việc có vài lượt vẽ hay rà soát là đủ đẩy lịch sử lên 50–100k. Khi đó mỗi lượt nhỏ đắt gấp 2–3 lần
+     một lượt trong đoạn chat mới, và **mỗi sáng mở lại tốn 100–200k**, ngang 12–24 lượt nhỏ.
+8. **Cache vẫn rất quan trọng.** Không có cache thì kịch bản D tốn 922k thay vì 133k.
+
+## 3. Các phương án
+
+Xếp theo tiết kiệm. Ước tiết kiệm dựa trên số đo ở mục 2.
+
+| # | Phương án | Tiết kiệm (ước) | Rủi ro chất lượng | Công |
+| --- | --- | --- | --- | --- |
+| **T1** | Đặt `title` cố định cho phiên SDK (tên bản vẽ), nên SDK thôi gửi request đặt tên ở mỗi tin nhắn. Đã thử: 3 tin nhắn, 3 → 0 request | ~1,1k mỗi lượt; D −10% | Không có: plugin không dùng tên phiên của SDK | 15 phút, 1 file |
+| **T2** | Tắt `promptSuggestions` của SDK; giữ nút gợi ý do Claude tạo bằng `suggest_next_steps` | ~1,8k mỗi lượt; D −16% | Thấp: mất gợi ý dự phòng ở lượt Claude quên gọi `suggest_next_steps` | 15 phút |
+| **T3** | Tự thu gọn chat dài: khi lịch sử vượt ~60k token, cuối lượt (lúc cache còn nóng) trợ lý tự gửi `/compact` kèm hướng dẫn giữ thông số đã xác nhận, việc đang dở và handle chính. Khung chat vẫn hiện đủ lịch sử | Chat 100k: ~−20k mỗi lượt; −200k mỗi lần mở lại hôm sau. Mỗi lần nén tốn ~20k | Trung bình: Claude quên chi tiết cũ. Đỡ được nhờ thông số lưu riêng (`set_chat_standard`), Claude luôn đọc lại bản vẽ, và hướng dẫn tóm tắt | 2–3 giờ, cần thử thật |
+| **T4** | Kết quả lệnh đọc gọn hơn: `list_layers` bỏ trường đang ở giá trị mặc định; `list_entities` mặc định 50 thay vì 200 và làm tròn số; `count_entities` / `get_drawing_info` theo layer chỉ lấy 30 dòng lớn nhất; `list_block_defs` gọn | B: kết quả lệnh −60%, tức −29k (B −30%); C −6k | Thấp–trung bình: Claude phải lấy thêm trang khi cần đủ danh sách | 2–3 giờ (plugin C# + test) |
+| **T5** | Một lệnh sửa nhiều đối tượng: `edit_text` nhận `handles[]` + giá trị chung, như `set_entity_props` đã làm được | C: −4,4k token output, tức ~−30k (C −28%) | Thấp | 1–2 giờ |
+| **T6** | P2 cũ: rút mô tả 31 tool lõi và system prompt (phần cố định 15,8k → ~12k token) | ~0,8k mỗi lượt nhỏ; −8k ở lượt đầu mỗi đoạn chat | Thấp–trung bình: chọn tool kém đi nếu cắt quá tay | 2–3 giờ |
+| **T7** | Skill gọn hơn: tách phần chính và phụ lục (Claude chỉ đọc phụ lục khi cần). `ve-kien-truc` 9k → ~5k token | ~−8k mỗi đoạn chat dùng skill | Trung bình | Thuộc thread **Nghiên cứu Skill**; đề xuất chuyển việc |
+| **T8** | Ghi chú dự án chỉ gửi ở tin đầu của phiên, khi ghi chú đổi, và sau mỗi lần nén (hiện gửi lại ở mọi tin) | Ghi chú 200 token: −0,4k mỗi lượt; ghi chú 2k token: −4k mỗi lượt | Thấp–trung bình | 1 giờ |
+| **T9** | Ảnh tự soát 768 px thay vì 1024 | ~−0,8k mỗi ảnh | Thấp–trung bình: chữ nhỏ khó đọc hơn | 30 phút |
+
+**Đã cân nhắc, không đề xuất:**
+
+- **Cache 5 phút thay vì 1 giờ:** ghi rẻ hơn (1,25× so với 2×), nhưng mất cache mỗi lần cậu nghỉ hơn 5 phút giữa hai
+  lượt, mà khi vẽ thì việc này thường xảy ra.
+- **Biến `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`:** đã thử, không có tác dụng ở SDK 0.3.318.
+- **Hạ mức suy nghĩ (effort):** ảnh hưởng chất lượng, không thuộc phạm vi giảm token "không mất gì".
+
+## 4. Đề xuất làm gì trước
+
+| Đợt | Gồm | Vì sao | Sau đợt (ước) |
+| --- | --- | --- | --- |
+| **4a** | T1 + T2 + T5 | Gần như không rủi ro, công ít (khoảng 2,5 giờ, 1 lần CI) | Lượt nhỏ D: 8,5k → **5,6k** (−34%); C −35%; A −9%; B −7% |
+| **4b** | T4 (+ T8) | Đánh vào việc rà soát file lớn, loại việc tốn nhất hiện nay | B: 97k → **~62k** (−36% tính cả 4a) |
+| **4c** | T3 | Tiết kiệm lớn nhất về lâu dài, nhưng cần thử thật kỹ | Chat dài: mỗi lượt không đắt dần nữa; mở lại hôm sau không còn mất 100–200k |
+| Sau | T6, T9; T7 chuyển thread Nghiên cứu Skill | Tiết kiệm nhỏ hơn hoặc thuộc thread khác | |
+
+## 5. Giữ chất lượng và thử thật
+
+- **Test tự động** (mỗi đợt):
+  - Cấu hình phiên có `title`; `promptSuggestions` tắt.
+  - System prompt vẫn yêu cầu `suggest_next_steps`.
+  - Định dạng kết quả gọn của plugin (test lõi C#) vẫn đủ trường để tự kiểm và skill dùng.
+  - `edit_text` nhiều handle cho ra cùng kết quả như batch.
+  - T3: chỉ nén khi vượt ngưỡng và chỉ ở cuối lượt.
+  - Chạy lại `npm run measure-turns` và `npm run measure-prompt` để ghi số trước / sau.
+- **Thử thật trên máy cậu** (thêm phần mới vào `docs/checklist-thu-that.md` khi làm):
+  - Làm lại các kịch bản như trên, rồi bấm ⚙ ▸ **Gửi báo cáo lỗi**.
+  - Tớ đọc các dòng `usage: input …, cache read …, cache write …, output …, tool searches …` trong log để so trước /
+    sau, gồm cả token suy nghĩ thật mà API giả không đo được.
+  - Tỷ lệ `cache read` / tổng phải cao (≥ 80% ở lượt thứ 2 trở đi).
+  - Riêng T3: hỏi lại thông số đã chọn sau khi nén, Claude phải trả lời đúng.
+- **Lưu ý:** dòng `usage` hiện chỉ ghi request chính. Nếu cần, ở đợt 4a tớ thêm số request phụ vào log.
+
+## 6. Chi phí của việc đo này
+
+- Khoảng 2,5 giờ. Không chạy CI, vì chỉ thêm script trong `agent/src/dev/` và tài liệu.
+- Tốn nhất: dựng API giả chạy theo kịch bản, chạy 4 kịch bản (mỗi lần 8–10 phút), và dò ra hai loại request phụ của
+  SDK cùng ngưỡng nén.
+- Không xem được số token chính xác của việc này.

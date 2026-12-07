@@ -247,3 +247,8 @@ Chủ dự án yêu cầu làm luôn P3, không chờ phần L (qua luồng chí
 
 **Thử thật:** phần **M** (M1–M5) của `docs/checklist-thu-that.md`, mã gốc `GT-6` … `GT-10` trong `test-log.md`. Kèm file
 báo cáo lỗi để đọc các dòng `usage` (cache read / tool searches).
+
+## 8. Đợt 4 (07/12/2026)
+
+Phần thay đổi theo lượt (kết quả lệnh, request phụ của SDK, chat dài, skill, ảnh): đo và kế hoạch ở
+[`ke-hoach-giam-token-dot-4.md`](ke-hoach-giam-token-dot-4.md).
