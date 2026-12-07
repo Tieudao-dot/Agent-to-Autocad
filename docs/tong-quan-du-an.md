@@ -169,6 +169,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 07/12/2026 | Thread Bảo mật xong **"Kiểm tra cập nhật ngay"** (công cụ `check_updates` + ⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật; máy chủ Google không đổi): `claude/device-management` @90e599a (code @b097379), CI Windows xanh run 47738831830, chưa thử thật (K-34). Đã chuyển sang kho Deploy Product làm phần thứ 7; chưa nâng phiên bản. |
 | 04/12/2026 | Soạn báo cáo chi tiết cho chủ dự án dạng trang xem trước: tính năng plugin 0.9.13, quản lý thiết bị, bảo mật, phần đã / chưa thử thật, 6 phần trong kho Deploy Product. Trang riêng tư: https://claude.ai/artifact/SrW7xtE55TyZ5Vf9QcHGgy (nguồn: `docs/tong-quan-plugin-0.9.12.md`, `docs/deploy-product.md`, `docs/test-log.md`). |
 | 04/12 | Thread bảo mật ghi K-33 đạt (@de7340d); kho Deploy Product gộp bản sửa công thức máy chủ (@594e074, trợ lý 277/277, không cần CI Windows). Kho có 6 phần chờ |
 | 04/12 | Cậu dán `Code.gs` bản sửa công thức (@7a4bae4), chạy `kiemTra`, Phiên bản mới và báo "mọi thứ đều oke": trang Tổng quan hết `#ERROR!`, B4 = 0.9.13. Ping từ cloud `ready:true`. Nhờ thread bảo mật ghi K-33 |
