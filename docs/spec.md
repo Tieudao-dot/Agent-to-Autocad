@@ -107,7 +107,7 @@ Plugin trả lời:
 {"id": "req-18", "ok": false, "error": {"code": "LAYER_NOT_FOUND", "message": "Layer 'A-WALL' does not exist. Call create_layer first or list_layers to see existing layers."}}
 ```
 
-Chiều plugin → sidecar: `{"type": "user_message", "text": "..."}` khi người dùng gửi chat, `{"type": "cancel"}` khi bấm Stop, `{"type": "new_session"}`. Chiều sidecar → plugin ngoài tool call còn có event hiển thị: `{"type": "agent_text", "delta": "..."}`, `{"type": "tool_status", "tool": "draw_line", "state": "running|done|error"}`, `{"type": "turn_end"}`.
+Chiều plugin → sidecar: `{"type": "user_message", "text": "..."}` khi người dùng gửi chat, `{"type": "cancel"}` khi bấm Stop, `{"type": "new_session"}`, `{"type": "compact"}` khi bấm **Nén ngay** (sidecar gửi `/compact` vào SDK như tin ẩn, trả `{"type": "compact_end", "ok", "pre_tokens", "post_tokens", "error"?}`; `turn_end` mang `context_tokens` = kích thước hội thoại sau lượt, xem `docs/ke-hoach-giam-token-dot-4.md` mục 8). Chiều sidecar → plugin ngoài tool call còn có event hiển thị: `{"type": "agent_text", "delta": "..."}`, `{"type": "tool_status", "tool": "draw_line", "state": "running|done|error"}`, `{"type": "turn_end"}`.
 
 Quy ước dữ liệu:
 

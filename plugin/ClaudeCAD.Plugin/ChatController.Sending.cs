@@ -58,6 +58,7 @@ namespace ClaudeCAD.Plugin
             _selection = null;
             Ui.SetSelectionChip(null, false);
             Ui.LoadTranscript(_transcript, false);
+            OnChatShown(); // "Nén ngay" again if this chat is still long
             Ui.SetReadOnly(_transcript.ReadOnly);
             Ui.ClearSuggestions();
             Ui.CloseDrawingPanels(); // notes / layer picker belong to the previous drawing
@@ -197,6 +198,7 @@ namespace ClaudeCAD.Plugin
         private void Send(ComposedMessage m, bool edited, string confirm = null, string plan = null)
         {
             if (_busy) return;
+            if (_compacting) { Ui.ShowToast("Đang nén hội thoại, chờ xong rồi gửi.", ChatControl.ToastKind.Info); return; }
             if (!RequireActivation()) return; // retry / edit / plan answers come here without SendComposed
             MaybeRecheckDevice();
             CancelAutoRetry(); // a new request replaces the one waiting for the limit
@@ -423,8 +425,10 @@ namespace ClaudeCAD.Plugin
                 _transcript.SessionId = null;
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
                 _transcript.Confirmed = null; // values confirmed in the old chat are asked again
+                _transcript.ContextTokens = 0;
                 SaveTranscript();
                 Ui.LoadTranscript(_transcript, false);
+                OnChatShown();
             }
             _undoAvailable = false;
             if (_sidecar.State == SidecarState.Failed) { if (Activation.IsAllowed) _sidecar.Restart(); }

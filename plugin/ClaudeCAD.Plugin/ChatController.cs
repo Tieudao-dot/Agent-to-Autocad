@@ -158,6 +158,7 @@ namespace ClaudeCAD.Plugin
             ui.UndoTurnRequested += () => Guard("undo", UndoTurn);
             ui.EditLastRequested += () => Guard("edit", EditLast);
             ui.RetryRequested += () => Guard("retry", Retry);
+            ui.CompactRequested += () => Guard("compact", CompactNow);
             ui.ConfirmAnswered += (id, yes) => Guard("confirm", () => AnswerConfirm(id, yes));
             ui.ExportRequested += () => Guard("export", () => MainThread.Post(Export));
             ui.SettingsChanged += s => Guard("settings", () => OnSettingsChanged(s));

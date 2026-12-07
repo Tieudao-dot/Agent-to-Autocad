@@ -279,6 +279,38 @@ namespace ClaudeCAD.Plugin.UI
             return b;
         }
 
+        private Border _compactCard;
+        private Button _compactButton;
+
+        /// <summary>
+        /// Long conversation (above CompactAdvice.Threshold): a notice in the chat, not a blocking dialog, with
+        /// "Nén ngay". Only one such card at a time.
+        /// </summary>
+        public void AddCompactCard(string text) => Ui(() =>
+        {
+            RemoveCompactCardCore();
+            var stack = new StackPanel();
+            stack.Children.Add(IconLine("ⓘ", Theme.WarnFg, text));
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            var b = SmallButton("Nén ngay", "Tóm tắt phần hội thoại cũ để mỗi tin sau tốn ít token hơn. Khung chat vẫn hiện đủ lịch sử; Claude chỉ còn nhớ bản tóm tắt (thông số đã chọn vẫn giữ).");
+            b.Click += (s, e) => { b.IsEnabled = false; CompactRequested?.Invoke(); };
+            row.Children.Add(b);
+            stack.Children.Add(row);
+            _compactButton = b;
+            _compactCard = NoticeCard(stack, "compact");
+            AppendMessage(_compactCard);
+            ScrollToEnd();
+        });
+
+        public void RemoveCompactCard() => Ui(RemoveCompactCardCore);
+
+        private void RemoveCompactCardCore()
+        {
+            if (_compactCard?.Parent is Panel p) p.Children.Remove(_compactCard);
+            _compactCard = null;
+            _compactButton = null;
+        }
+
         /// <summary>Error card with "Thử lại" (feature 13).</summary>
         public void AddErrorCard(string text, bool canRetry) => Ui(() =>
         {

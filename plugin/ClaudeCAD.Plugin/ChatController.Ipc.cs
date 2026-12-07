@@ -76,8 +76,12 @@ namespace ClaudeCAD.Plugin
                         _turnCancelled = cancelled;
                         if (cancelled && string.IsNullOrEmpty(err)) Ui.AddNote("Đã dừng lượt.");
                         EndTurn(string.IsNullOrEmpty(err) ? null : "Lượt bị lỗi: " + err, true, usage);
+                        if (msg.TryGetValue("context_tokens", out var ctxTokens)) NoteContextSize(ctxTokens);
                         break;
                     }
+                case "compact_end":
+                    HandleCompactEnd(msg);
+                    break;
                 case "agent_error":
                     {
                         var m = msg.TryGetValue("message", out var mv) ? mv as string : "?";
