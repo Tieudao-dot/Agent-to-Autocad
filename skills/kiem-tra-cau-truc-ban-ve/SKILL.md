@@ -39,7 +39,7 @@ Chỉ đọc, không sửa. Không purge, không lưu file. Cuối báo cáo ph�
   - Layer bind xref (`…$0$…`), layer trùng tên đuôi `-1, -2`, layer Revit/BIM `DSC_*`, layer màu RGB.
   - Linetype lỗi: `CONTINOUS`, `IMPORT-*`, `xxx$0$…`, linetype riêng cần file .lin.
   - Nhiều bộ chuẩn layer chồng nhau cho cùng một hạng mục; tên vô nghĩa (`1111…`, tên người, `Layer2`).
-- So với by_layer của get_drawing_info: layer nào có đối tượng, layer nào trống trong Model.
+- So với số đối tượng theo layer: layer nào có đối tượng, layer nào trống trong Model. `by_layer` của get_drawing_info / count_entities chỉ có 30 layer nhiều đối tượng nhất (`by_layer_more` ghi phần còn lại); muốn đủ mọi layer thì gọi `count_entities` với `all_layers: true`.
 
 ## Bước 5: Layer 0 và chất lượng đối tượng
 - `count_entities` layers ["0"], kèm window theo từng cụm. Layer 0 chiếm nhiều thường do ký hiệu hoặc nền đã bị explode.

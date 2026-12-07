@@ -298,6 +298,11 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | NEN-4 | Sau nén Claude vẫn nhớ thông số đã chọn (O4) | ⬜ chưa chạy | |
 | NEN-5 | Mở lại đoạn chat chưa nén: đề nghị hiện lại một lần (O5) | ⬜ chưa chạy | |
 | NEN-6 | Chat mới trong lúc nén: không treo (O6) | ⬜ chưa chạy | |
+| T4-1 | Rà soát cấu trúc: trạng thái layer bất thường vẫn được báo đúng khi bỏ trường mặc định (P1) | ⬜ chưa chạy | |
+| T4-2 | Layer trống: Claude lấy đủ mọi layer (`all_layers`), không dựa vào 30 layer lớn nhất (P2) | ⬜ chưa chạy | |
+| T4-3 | Danh sách bị cắt ở 50: Claude nói còn nữa (P3) | ⬜ chưa chạy | |
+| T4-4 | Số làm tròn trong danh sách không làm lệch bắt điểm (P4) | ⬜ chưa chạy | |
+| T4-5 | Block không dùng vẫn được nêu đúng (P5) | ⬜ chưa chạy | |
 
 ## Đã kiểm chứng tự động trên cloud (Linux)
 

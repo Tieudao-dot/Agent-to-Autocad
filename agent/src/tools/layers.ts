@@ -23,7 +23,8 @@ export function layerTools(b: ToolBridge): AnyTool[] {
       }),
 
     cadTool(b, 'list_layers',
-      'List layers with color, linetype, lineweight (mm), on/frozen/locked/plottable and which is current. Call before drawing to reuse existing layers.',
+      'List layers with color, linetype, lineweight (mm), on/frozen/locked/plottable and which is current; fields at their default are left out ' +
+        '(see "defaults"). Call before drawing to reuse existing layers.',
       { filter: z.string().optional().describe('Optional substring or wildcard (e.g. "A-*") to filter names.') },
       { readOnly: true }),
 
