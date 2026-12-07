@@ -80,7 +80,7 @@ Mỗi đoạn chat (mỗi bản vẽ) dùng **bộ skill riêng**, lấy từ **
       - Mở rồi đóng mà không sửa gì: không có gì xảy ra.
       - Bản sao nằm ở `%LocalAppData%\ClaudeCAD\skill-edit` và tự dọn sau 7 ngày.
 
-**Đoạn chat mới** (bấm Chat mới, hoặc mở bản vẽ chưa có chat) dùng **đúng các skill của đoạn chat gần nhất**. 3 skill mẫu đi kèm plugin có sẵn trong thư viện nhưng **không tự dùng**: bấm **+** khi cần.
+**Đoạn chat mới** (bấm Chat mới, hoặc mở bản vẽ chưa có chat) dùng **đúng các skill của đoạn chat gần nhất**. 4 skill mẫu đi kèm plugin có sẵn trong thư viện nhưng **không tự dùng**: bấm **+** khi cần.
 
 Muốn bỏ hẳn một skill khỏi thư viện: xóa thư mục `<tên skill>` trong thư mục skill (đường dẫn ở bảng dưới).
 
@@ -91,7 +91,7 @@ Cạnh tên mỗi skill trong danh sách có một nhãn:
 | Nhãn | Nghĩa |
 | --- | --- |
 | **Admin** | Chủ plugin gửi tới riêng máy này (qua Google Sheet, xem [`activation/README.md`](../activation/README.md#đẩy-skill-tới-từng-máy-chủ-plugin-từ-plugin-096)). Máy tự nhận ở lần kiểm tra trạng thái kế tiếp, có toast báo. Skill **không tự dùng**: bấm **+** khi cần. |
-| **Default** | 3 skill mẫu đi kèm plugin. |
+| **Default** | 4 skill mẫu đi kèm plugin: 3 skill vẽ (`ve-kien-truc`, `ve-mep`, `ve-ha-tang`) và `kiem-tra-cau-truc-ban-ve` (chỉ đọc). |
 | **You** | Skill cậu tự thêm bằng **+ Add skill**. |
 
 - **Sửa một skill Default hoặc Admin:** bản gốc giữ nguyên. Từ 0.9.8, lưu bản sao xong thì plugin hỏi Tên + Mô tả để
@@ -129,8 +129,11 @@ Chọn một file tên `SKILL.md` thì plugin chép cả các file `.md/.txt/.cs
 | `ve-kien-truc` | mặt bằng kiến trúc: trục, cột, tường 220/110, cửa, kích thước, tên phòng |
 | `ve-mep` | điện (chiếu sáng, ổ cắm, máng cáp) và cấp thoát nước |
 | `ve-ha-tang` | đường, lý trình, cao độ, cống, ranh giới, bảng tọa độ |
+| `kiem-tra-cau-truc-ban-ve` | rà soát / audit cấu trúc file DWG-DXF rồi báo cáo: tổng quan, layout và bộ tờ, xref, layer (quét đủ file vài trăm layer), block, style và font, đối tượng lạc, layer 0, chính tả tên tờ. **Chỉ đọc**, không sửa / purge / lưu file (từ 07/12) |
 
 Skill mẫu là **khung**: số liệu (màu, nét, chiều cao chữ…) chưa được duyệt theo chuẩn công ty, cậu thay bằng chuẩn của mình.
+
+`kiem-tra-cau-truc-ban-ve` là quy trình đọc, không phải chuẩn vẽ: không có bảng layer / bảng chữ, không hỏi thông số, không có bước tự kiểm (lượt chỉ đọc thì plugin không kiểm). Dùng chung với một skill vẽ thì bảng của skill vẽ vẫn áp như thường. Nội dung giữ nguyên văn bản chủ dự án gửi (07/12).
 
 ## Viết skill để Claude vẽ đúng và tự kiểm lại
 

@@ -49,6 +49,20 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void TheDrawingCheckSkillHasNoTablesSoNothingIsEnforced()
+        {
+            // read-only Default skill (07/12): no layer / text table, so drawing tools and verify_drawing apply no standard
+            var problems = new List<string>();
+            var std = DrawingStandard.Parse(RepoSkill("kiem-tra-cau-truc-ban-ve"), "kiem-tra-cau-truc-ban-ve", problems);
+            Assert.Empty(problems);
+            Assert.True(std.IsEmpty);
+            Assert.False(std.HasTexts);
+            Assert.Null(std.GapMm);
+            var withArch = DrawingStandard.Merge(new[] { std, DrawingStandard.Parse(RepoSkill("ve-kien-truc"), "ve-kien-truc") });
+            Assert.True(withArch.Layers.ContainsKey("A-WALL")); // used together, the drawing skill's tables still apply
+        }
+
+        [Fact]
         public void MepTextTableGivesHeightsPerScale()
         {
             var std = DrawingStandard.Parse(RepoSkill("ve-mep"), "ve-mep");
