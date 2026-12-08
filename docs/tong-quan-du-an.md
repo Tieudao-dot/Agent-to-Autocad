@@ -1,27 +1,19 @@
 # Tổng quan dự án ClaudeCAD
 
-*Cập nhật: 03/12/2026 (giờ Việt Nam). Luồng chính cập nhật mục "Tình hình" và "Nhật ký" khi có mốc mới.*
+*Cập nhật: 08/12/2026 (giờ Việt Nam). Luồng chính cập nhật mục "Tình hình" và "Nhật ký" khi có mốc mới.*
 
 File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `plugin-tong-quan.md` và `ke-hoach-gop-nhanh.md`.
 
-## 1. Tình hình (03/12/2026)
+## 1. Tình hình (08/12/2026)
 
-- **Bản chính thức: v0.9.13** (đăng bản thử 02/12/2026, mở cho mọi máy 04/12/2026 bằng CI `promote`, run 47277619480). PR [Tieudao-dot/Agent-to-Autocad#19](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/19), `main` @56de15a.
-  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.13/ClaudeCAD-Setup.exe
-  - SHA-256: `449FE062355A6A9D623D7E196369090ABF4B7E5A7C648A1C64907D508C913C33`.
-  - So với 0.9.12: giảm token đợt 1 (phần cố định mỗi request giảm 33 %), kênh thử, sửa lỗi máy Disabled vẫn dùng được.
-  - Trước khi mở, cậu đã cài 0.9.13 qua kênh thử trên một máy và báo dùng ổn (K-32). Phần L (L1–L5) chưa có kết quả ghi lại.
-- **Bản trước: v0.9.12** (01/12/2026): https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.12/ClaudeCAD-Setup.exe
+- **Bản chính thức: v0.9.14** (08/12/2026, mở cho mọi máy ngay, không qua giai đoạn thử theo quyết định của cậu). PR [Tieudao-dot/Agent-to-Autocad#20](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/20), `main` @9a5e6b7. CI: nhánh 47993156026, `main` 47994255114, promote 47995515273, đều xanh.
+  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.14/ClaudeCAD-Setup.exe
+  - SHA-256: `74C03FA61580D5483935B5E702EAA4AD88B5384CA622536809EEBFE48D4151EC` (141 553 387 byte).
+  - So với 0.9.13: giảm token đợt 3, 4a, T4, 4b; nút "Nén ngay" khi đoạn chat vượt 600k token; "Kiểm tra cập nhật ngay"; skill `kiem-tra-cau-truc-ban-ve`; bảng chữ theo tỷ lệ in cho skill MEP / hạ tầng; tách file khung chat (không đổi hành vi).
+  - **Chưa phần nào trong bản này được thử trên AutoCAD thật.** Lỗi thì bản sửa là 0.9.15.
+- **Bản trước: v0.9.13** (thử 02/12, mọi máy 04/12): https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.13/ClaudeCAD-Setup.exe
 - **Bản thử:** hiện không có.
-- **Kho Deploy Product** (`claude/deploy-product` @594e074, CI Windows xanh run 47278565024 trước phần 6, chưa lên phiên bản). Sổ: `docs/deploy-product.md` trên nhánh đó. Đang chứa:
-  1. Giảm token đợt 3: 31 tool luôn gửi, 77 tool nạp khi cần; phần cố định mỗi request giảm 67 % so với 0.9.12.
-  2. Tách `ChatControl.cs` (12 file) và `ChatController.cs` (9 file), chỉ di chuyển code; kèm quy tắc file khung chat (tên tiếng Việt, mở sẵn 3 file, hỏi cậu trước khi mở file khác).
-  3. Bảng chữ theo tỷ lệ in cho skill MEP / hạ tầng (số khung mặc định, chưa phải chuẩn công ty).
-  4. Tài liệu: kết quả thử bảo mật 04/12.
-  5. Bộ cài không chặn nâng cấp ngay sau khi đóng AutoCAD, đề nghị đóng AutoCAD (`claude/release` @c22a70a; đã gộp vào kho 04/12). Thử thật: AC-1…AC-5 trong `docs/test-log.md`.
-  6. Máy chủ ghi công thức theo ngôn ngữ bảng tính (sửa `#ERROR!` trang Tổng quan; `claude/device-management` @de7340d). Máy chủ Google thật đã chạy bản này từ 04/12, không cần chờ bản plugin mới.
-
-  Thread Deploy Product nhắc cậu thứ Năm hằng tuần 8:43 (lần đầu 10/12). Cậu quyết xuất bản thì thread Gộp nhánh & phát hành lấy nhánh này.
+- **Kho Deploy Product** (`claude/deploy-product` @dff1840, sổ `docs/deploy-product.md` trên nhánh đó): 8 phần đã ra ở 0.9.14 (nhánh build `claude/deploy-product-build1` @4b323d0). **Còn chờ: phần 5**, bộ cài không chặn nâng cấp ngay sau khi đóng AutoCAD và đề nghị đóng AutoCAD (thử thật: AC-1…AC-5 trong `docs/test-log.md`). Thread Deploy Product nhắc cậu thứ Năm hằng tuần 8:43.
 - **Các bản từ 29/11:**
 
   | Bản | Ngày | Nội dung chính |
@@ -31,9 +23,10 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
   | 0.9.11 | 01/12 | 3 skill mẫu hỏi thông số trước khi vẽ; thông số đã xác nhận giữ theo từng đoạn chat |
   | 0.9.12 | 01/12 | Thời hạn sử dụng cho từng máy (3 / 7 / 15 / 30 ngày hoặc vĩnh viễn), thẻ ⏳, khóa khi hết hạn |
   | 0.9.13 | 02/12 (thử), 04/12 (mọi máy) | Giảm token đợt 1, kênh thử, sửa lỗi Disabled |
+  | 0.9.14 | 08/12 (mọi máy) | Giảm token đợt 3 / 4a / T4 / 4b, nút Nén ngay, Kiểm tra cập nhật ngay, skill kiểm tra cấu trúc bản vẽ, bảng chữ MEP / hạ tầng, tách file khung chat |
 - **Máy chủ Google:** đang chạy bản 04/12 (Quản lý thiết bị bản 2, thời hạn, kênh thử, công thức theo ngôn ngữ bảng tính). Ô B4 trang Tổng quan = 0.9.13. `?action=ping` trả `ready:true`. Bí mật nằm riêng trong `BiMat.gs`.
 - **Đã thử trên máy thật (04/12, cậu báo đạt):** phần bảo mật và quản lý thiết bị, phần A–F của bài thử.
-- **Chưa thử trên AutoCAD thật:** phần vẽ, tự kiểm, skill từ 0.9.6 tới 0.9.13 và cả 3 phần trong kho. Mới qua test tự động và CI Windows.
+- **Chưa thử trên AutoCAD thật:** phần vẽ, tự kiểm, skill từ 0.9.6 tới 0.9.14. Mới qua test tự động và CI Windows.
 - **Sổ bộ cài:** [`bo-cai/luu-tru-bo-cai.md`](../bo-cai/luu-tru-bo-cai.md).
 - **Tính năng đầy đủ ở 0.9.12:** [`tong-quan-plugin-0.9.12.md`](tong-quan-plugin-0.9.12.md).
 
@@ -42,7 +35,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | # | Việc | Ai làm / chờ gì |
 | --- | --- | --- |
 | 1 | **Thử 0.9.13 trên máy thật** (đã mở cho mọi máy 04/12): phần L (L1–L5) trong `docs/checklist-thu-that.md`, K-30, K-31 trong `docs/test-log.md` | Cậu |
-| 2 | **0.9.14 đang phát hành** (cậu quyết 08/12 trên thread Deploy Product): lấy 8 phần của kho (1, 2, 3, 7, 8, 9, 10, 11, kèm tài liệu 4, 6) từ nhánh `claude/deploy-product-build1` @4b323d0, CI 47990712925 xanh; **phát hành chính thức cho mọi máy, không qua bản thử** (cậu chọn đích danh sau khi nghe rủi ro: 8 phần chưa thử AutoCAD thật, lỗi thì bản sửa là 0.9.15). **Phần 5 (bộ cài: kiểm AutoCAD đang mở, AC-1…AC-5) ở lại kho** `claude/deploy-product` @dff1840. Thử thật sau khi cài: K-34, checklist M / N / O / P / Q, I14 / I15, lướt lại khung chat | Thread Gộp nhánh & phát hành nâng số + phát hành; cậu thử thật sau khi cài |
+| 2 | **Thử 0.9.14 trên máy thật** (mở cho mọi máy 08/12, chưa qua thử): K-34, checklist M / N / O / P / Q, I14 / I15, lướt lại khung chat. Lỗi thì báo để sửa ở 0.9.15. **Phần 5 của kho (bộ cài, AC-1…AC-5) còn chờ cậu quyết xuất bản** | Cậu; thread Deploy Product nhắc hằng tuần |
 | 3 | **Thử bảo mật trên máy thật:** cậu báo 04/12 phần A–F của `docs/chay-thu-bao-mat-0.9.12.md` đều đạt (kích hoạt, khóa Disabled, báo phiên bản / tin nhắn, thời hạn, mất mạng / đồng hồ / sửa file, máy bản cũ); lỗi cũ Disabled không tái hiện. Còn phần G: chép giấy phép sang máy thứ hai (K-5), kích hoạt không mạng (K-6) | Đã ghi vào `docs/test-log.md` (`claude/device-management` @72a04e1, đang chuyển vào kho Deploy Product). Phần G: khi cậu có máy thứ hai |
 | 4 | **Thử thật các bản đã phát hành:** đẩy skill, tự kiểm, bắt điểm (0.9.6); cài đè (0.9.7); skill .docx / Google Docs (0.9.8); tool 2D phần J (0.9.9); quản lý thiết bị K-17…K-23; thời hạn K-25… | Cậu |
 | 5 | **Mục bảo mật còn chưa thử:** K-5, K-6 (phần G ở mục 3); K-13; K-30 … K-32 (đi cùng việc thử 0.9.13 ở mục 1); K-8, K-11, K-15, K-16, K-23, K-24 (ngoài bài thử 04/12). Thread bảo mật đánh giá không mục nào chặn phát hành | Chưa có người làm |
@@ -69,7 +62,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | [Bảo mật, khóa key & thiết bị](https://claude.ai/code/session_01D56HmEsRHYufkFu48qFmGR) | Key, kích hoạt, Apps Script / Sheet | `claude/device-management` | Khóa key, quản lý thiết bị, tách `BiMat.gs`, rà bảo mật đẩy skill | **Chờ cậu:** mã máy Disabled | ~$92 |
 | [Đẩy skill theo máy](https://claude.ai/code/session_01D56HmERgjnrwP5MTbkGKro) | Gán skill theo mã máy | `claude/day-skill-theo-may` | Đẩy skill, nhãn, giữ bản gốc khi sửa (đã vào 0.9.6) | Xong. Dòng "chờ đồng ý" trên thread là tin cũ | ~$13 |
 | [Tự kiểm trước khi báo xong](https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS) | Tự kiểm bản vẽ, bắt điểm, áp chuẩn | `claude/tu-kiem-tra` | 14 mã, bắt điểm, áp chuẩn lúc vẽ (đã vào 0.9.6) | Xong | ~$21 |
-| [Deploy Product](https://claude.ai/code/session_01D56HmJHQm1fpoFEZMUFKof) | Kho chứa code chờ xuất bản, nhắc cậu mỗi tuần | `claude/deploy-product` | Tạo 03/12; 08/12 tách `claude/deploy-product-build1` @4b323d0 (8 phần) giao phát hành 0.9.14; kho @dff1840 còn giữ đủ 11 phần, sau 0.9.14 chỉ phần 5 (bộ cài) còn chờ; sổ `docs/deploy-product.md` | Chờ 0.9.14 ra; phần 5 chờ cậu quyết. Nhắc cậu thứ Năm hằng tuần 8:43 | — |
+| [Deploy Product](https://claude.ai/code/session_01D56HmJHQm1fpoFEZMUFKof) | Kho chứa code chờ xuất bản, nhắc cậu mỗi tuần | `claude/deploy-product` | Tạo 03/12; 08/12: 8 phần đã ra ở 0.9.14 (nhánh `claude/deploy-product-build1` @4b323d0); kho @dff1840 còn phần 5 (bộ cài) chờ; sổ `docs/deploy-product.md` | Phần 5 chờ cậu quyết. Nhắc cậu thứ Năm hằng tuần 8:43 | — |
 | [Nghiên cứu Skill](https://claude.ai/code/session_01D56HmG6vg6SvpZDrVxxKT7) | Nghiên cứu, đề xuất về Skill | `claude/nghien-cuu-skill` | `docs/nghien-cuu-skill.md`, viết lại 3 skill mẫu, bảng chữ MEP / hạ tầng (03/12, @7aefee9) | Xong, chờ gộp vào 0.9.14. Chuẩn công ty: khi cậu có thì thay số khung | ~$9 |
 | [Lưu trữ bộ cài](https://claude.ai/code/session_01D56HmGL5w4NCZNzEyatioe) | Sổ `bo-cai/luu-tru-bo-cai.md` | `claude/luu-tru-bo-cai` | Ghi đủ tới v0.9.7 | Xong | ~$9 |
 | [QnA](https://claude.ai/code/session_01D56HmGkaq6YFfr46Xdigci) | Hỏi đáp về plugin, không sửa code | — | Chuyển lỗi cài đè (→ 0.9.7) | Rảnh | ~$19 |
@@ -169,6 +162,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 08/12 | **v0.9.14 phát hành chính thức cho mọi máy** (thread Gộp nhánh & phát hành; cậu xác nhận trực tiếp ở thread đó): `claude/deploy-product-build1` @4b323d0 + nâng số → PR #20 → `main` @9a5e6b7; CI nhánh 47993156026, `main` 47994255114, promote 47995515273, đều xanh. Bộ cài 141 553 387 byte, SHA-256 `74C03FA6…4151EC`. Luồng chính đối chiếu trên GitHub: `releases/latest` = v0.9.14, không phải Pre-release, `latest.json` = 0.9.14, mã băm bộ cài khớp. 8 phần chưa thử AutoCAD thật. Đã nhắn thread Lưu trữ bộ cài và Deploy Product. |
 | 08/12 | Trên thread Deploy Product, cậu chọn **build 0.9.14 từ 8 phần của kho** (1, 2, 3, 7, 8, 9, 10, 11; để lại phần 5 bộ cài) và **phát hành chính thức cho mọi máy, không qua bản thử**. Nhánh `claude/deploy-product-build1` @4b323d0 (revert phần installer @29f6c38), CI 47990712925 xanh, test trợ lý 293 đạt + 3 bỏ qua (ít hơn kho 10 test vì `installer-acad.test.ts` đi theo phần 5). Đã bàn giao thread Gộp nhánh & phát hành. Luồng chính đã đối chiếu: câu trả lời "Chính thức luôn cho mọi máy" có trong nhật ký thread Deploy Product; khác biệt giữa nhánh build và kho chỉ gồm installer, test của installer và tài liệu. |
 | 08/12 | Deploy Product nhận **phần 11** (giảm token đợt 4b): merge `claude/tu-kiem-tra` @587328c (chứa @8df4e63 + ghi chú hủy đo, chỉ tài liệu), merge commit @df04946, kho @0ac3199, CI 47977855624 xanh, không đổi phiên bản. Kho nay **11 phần** chờ, 9 phần có code chưa thử máy thật (thêm checklist phần Q, TOK-1…6). `npm run measure-real` nằm trong kho nhưng chưa chạy, không cần key. Nhắc tuần: thứ Năm 10/12. |
 | 08/12 | Cậu đồng ý **chuyển gói giảm token 4b vào kho Deploy Product** (phần 11): `claude/tu-kiem-tra` @66d0b13 + @8df4e63 (kết quả lệnh sửa không lặp handle, log `turn:`, checklist phần Q, script đo để lại chưa chạy). Đã giao thread Deploy Product gộp + chạy CI một lần; không nâng phiên bản, không phát hành. Chờ báo cáo. |
