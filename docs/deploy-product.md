@@ -6,6 +6,9 @@ phát hành.
 
 - Nền: `main` @9a5e6b7 (bản chính thức **0.9.14**, mở cho mọi máy 08/12/2026 — bản thử run 47994255114, `promote` run 47995515273).
 - Nhánh kho hiện chỉ còn **1 phần chờ**: bản sửa bộ cài (phần 5), chủ dự án chọn để lại khi build 0.9.14.
+- Sau 08/12 kho đã gộp `main` @9a5e6b7 (0.9.14) và **revert lại cái revert bộ cài** (@9277e3e), nên kho = `main` +
+  phần 5. Lần sau gộp kho vào nhánh phát hành thì phần bộ cài không bị mất im lặng nữa — đây là bẫy: nhánh build
+  mang commit revert phần 5 lên `main`, nên nếu không revert lại thì mọi lần gộp `main` sẽ gỡ phần 5 đi.
 - Số phiên bản trên nhánh: không đổi so với `main`.
 - Cập nhật sổ lần cuối: 08/12/2026 (sau khi 0.9.14 phát hành).
 
@@ -44,6 +47,7 @@ CI Windows của cả nhánh sau khi gộp: xanh, run 47977855624 (@4aea883). L�
 | Ngày | Việc | Kết quả |
 | --- | --- | --- |
 | 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
+| 08/12/2026 | Gộp `main` @9a5e6b7 (0.9.14) vào kho + revert lại cái revert bộ cài (@9277e3e) | Xung đột chỉ ở tài liệu: `docs/deploy-product.md` giữ bản của kho; `bo-cai/README.md` dựng lại dòng "Bản kế tiếp" chỉ chứa phần bộ cài (dòng 0.9.14 giữ nguyên của `main`). Phần 5 (3 file + `installer/ClaudeCAD.iss`) đã về. Test trợ lý 303 đạt + 3 bỏ qua. |
 | 08/12/2026 | Tách nhánh gói bản mới `claude/deploy-product-build1` @4b323d0 từ kho @0ac3199 và bàn giao | Chủ dự án chọn build phần 1, 2, 3, 7, 8, 9, 10, 11 (kèm tài liệu 4, 6); **phần 5 (bộ cài) để lại kho, chưa build** — revert đúng phần installer trên nhánh build, xung đột chỉ ở tài liệu. CI nhánh build xanh, run 47990712925; test trợ lý 293 đạt + 3 bỏ qua. Chủ dự án yêu cầu đích danh: 0.9.14 phát hành **chính thức cho mọi máy**, không qua bản thử (tớ đã nêu rủi ro). Đã bàn giao cho thread Gộp nhánh & phát hành. |
 | 08/12/2026 | Merge `claude/tu-kiem-tra` @587328c (giảm token đợt 4b) | Gộp tiến thẳng, không xung đột (nhánh nguồn đã gộp kho @8541bab trước). Kiểm trước khi gộp: đầu nhánh chứa @8df4e63 và phần thêm sau đó (@587328c) chỉ sửa `docs/ke-hoach-giam-token-dot-4.md`. `agent/package.json` thêm 2 script đo, không chạm `version`. Test trợ lý 303 đạt + 3 bỏ qua. |
 | 07/12/2026 | Merge `claude/tu-kiem-tra` @0a4441d (giảm token T4: kết quả lệnh đọc bản vẽ gọn hơn) | Gộp tiến thẳng, không xung đột (nhánh nguồn đã gộp kho @432704b trước). `skills/kiem-tra-cau-truc-ban-ve/SKILL.md` đổi 1 dòng (dặn dùng `all_layers`) nên sha256 khác bản phần 8: nay `73d95ef6…`. Test trợ lý 296 đạt + 3 bỏ qua. |
