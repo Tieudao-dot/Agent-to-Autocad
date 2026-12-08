@@ -298,6 +298,25 @@ vài nghìn đối tượng).
 | P4 | ○ | Gõ "vẽ đường thẳng từ đầu mút của đường X tới tâm hình tròn Y" (chọn 2 đối tượng có tọa độ lẻ, ví dụ 1234.567) | Bắt đúng điểm: `DIST` từ đầu đường thẳng tới đầu mút / tâm ra **0** (số làm tròn trong danh sách không làm lệch điểm) | ☐ | ☐ | T4-4 |
 | P5 | ○ | Gõ "liệt kê các block, block nào không dùng?" | Có danh sách block kèm số lần chèn; block không dùng (0 lần) được nêu đúng | ☐ | ☐ | T4-5 |
 
+## Q. Lệnh sửa gọn hơn và đo token trên máy thật (~1 giờ 15 phút, phần lớn là chờ)
+
+Cần bộ cài có việc A–B của [`docs/ke-hoach-giam-token-dot-4.md`](ke-hoach-giam-token-dot-4.md) mục 10–11 (nhánh
+`claude/tu-kiem-tra` từ 08/12). Mỗi lượt chat, log ghi thêm một dòng số: số request, cache, kích thước chữ Claude viết,
+model / effort. Log không ghi nội dung chat. Mục đích:
+- tách phần suy nghĩ khỏi output;
+- xem cache có dùng chung giữa các bản vẽ không (mục 12).
+
+Giữ nguyên ⚙ model / mức suy nghĩ trong cả phần này. **Ghi giờ** từng bước (mục "Ghi chú lỗi" ở cuối là đủ).
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q1 | ★ | Bản vẽ có ≥ 30 chữ trên một layer. Gõ "chuyển tất cả chữ trên layer <tên> sang layer TEXT-MOI, cao 250" rồi xác nhận | Claude báo đúng số chữ đã đổi. Dòng hoạt động trong khung chat vẫn bấm được để xem các đối tượng. `QSELECT` trên TEXT-MOI ra đúng số đó | ☐ | ☐ | TOK-1 |
+| Q2 | ★ | Bản vẽ nhỏ (bản vẽ 1), **đoạn chat mới**: "vẽ hình chữ nhật 3000 x 2000 trên layer 0". Ghi giờ | Vẽ xong, tự kiểm xong như thường | ☐ | ☐ | TOK-2 |
+| Q3 | ★ | **Trong vòng 5 phút**, mở một bản vẽ lớn (bản vẽ 2, > 100 layer). **Đoạn chat mới**, bấm + skill `kiem-tra-cau-truc-ban-ve`, gõ "kiểm tra cấu trúc bản vẽ này". Ghi giờ | Có báo cáo rà soát như phần P | ☐ | ☐ | TOK-3 |
+| Q4 | ★ | Sau Q3 từ 10 tới 50 phút: mở bản vẽ thứ 3 (hoặc tạo mới), **đoạn chat mới**: "vẽ đường tròn bán kính 500 tại 0,0". Ghi giờ | Vẽ xong như thường | ☐ | ☐ | TOK-4 |
+| Q5 | ★ | **Sau hơn 1 giờ** kể từ Q2: quay lại bản vẽ 1 (đoạn chat cũ của nó hiện lại), gõ "vẽ thêm một hình vuông 1000 cạnh hình chữ nhật". Ghi giờ | Claude nhớ hình chữ nhật đã vẽ, vẽ đúng chỗ | ☐ | ☐ | TOK-5 |
+| Q6 | ★ | ⚙ ▸ **Gửi báo cáo lỗi**, gửi file `.zip` trên Desktop kèm giờ của Q2–Q5 và mức suy nghĩ đang chọn trong ⚙ | Tớ chạy `npm run read-usage` trên log trong file và ghi số vào mục 11–12 của kế hoạch | ☐ | ☐ | TOK-6 |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".
