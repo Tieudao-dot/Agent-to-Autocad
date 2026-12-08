@@ -397,7 +397,10 @@ Không thấy ngày giờ, tên bản vẽ hay thứ tự tool khác nhau ở ph
 Khối nhắc ~1,2k sau tin đầu khác nhau theo bộ skill. Khối này nằm sau tin đầu của người dùng, nên không có cách dùng
 chung giữa các đoạn chat; không đề xuất sửa.
 
-## 13. Việc D: đo bằng API thật trên đám mây (08/12/2026, đã viết, chờ key)
+## 13. Việc D: đo bằng API thật trên đám mây (08/12/2026, đã hủy)
+
+**Đã hủy (08/12/2026) theo quyết định của chủ dự án:** không nhập key, không đo bằng API thật. Script `measureReal.ts`
+để lại, chưa từng chạy với key thật. Phương án C-1 (mục 12) chỉ ghi nhận, không làm. Phần dưới giữ để tham khảo.
 
 Chủ dự án chọn đo số thật trên đám mây bằng API thật, với bản vẽ giả lập; không phát hành bản thử.
 
@@ -432,7 +435,7 @@ Chủ dự án chọn đo số thật trên đám mây bằng API thật, với 
   - Chi phí cộng đúng, kể cả lượt resume.
   - Kiểm lại: không file kết quả nào chứa key.
 
-**Kết quả:** chưa có. Luồng chính báo "key đã có" thì tớ:
+**Kết quả:** không có (đã hủy). Kế hoạch cũ, không làm nữa:
 1. chạy `MEASURE_SET=cache` để ước chi phí;
 2. chạy A–D (mỗi kịch bản tối đa 4 lượt) trong trần 5 USD;
 3. ghi bảng số thật vào đây, kèm so với số API giả, tỷ trọng suy nghĩ, kết luận cache giữa các bản vẽ và tổng chi phí.
