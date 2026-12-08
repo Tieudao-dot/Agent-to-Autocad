@@ -303,6 +303,12 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | T4-3 | Danh sách bị cắt ở 50: Claude nói còn nữa (P3) | ⬜ chưa chạy | |
 | T4-4 | Số làm tròn trong danh sách không làm lệch bắt điểm (P4) | ⬜ chưa chạy | |
 | T4-5 | Block không dùng vẫn được nêu đúng (P5) | ⬜ chưa chạy | |
+| TOK-1 | Sửa hàng loạt 30+ chữ: Claude báo đúng số, khung chat vẫn link tới đối tượng (Q1) | ⬜ chưa chạy | |
+| TOK-2 | Log có dòng `turn:` cho đoạn chat mới, bản vẽ nhỏ (Q2) | ⬜ chưa chạy | |
+| TOK-3 | Đoạn chat mới của bản vẽ thứ hai trong 5 phút: cache read của request đầu (Q3, việc C) | ⬜ chưa chạy | |
+| TOK-4 | Đoạn chat mới sau 10–50 phút: cache còn hay hết (Q4) | ⬜ chưa chạy | |
+| TOK-5 | Resume sau hơn 1 giờ: Claude nhớ lượt cũ, log ghi `start resume` (Q5) | ⬜ chưa chạy | |
+| TOK-6 | Đọc log bằng `npm run read-usage`: phần suy nghĩ, tỷ lệ cache (Q6) | ⬜ chưa chạy | |
 
 ## Đã kiểm chứng tự động trên cloud (Linux)
 

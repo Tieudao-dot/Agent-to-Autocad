@@ -16,6 +16,7 @@ import { SKILLS_PLUGIN_NAME, enabledSkills, librarySkills, prepareSkillsPlugin }
 import { SelfCheckTracker } from './selfCheck.js';
 import { SYSTEM_PROMPT } from './systemPrompt.js';
 import { TOOL_SEARCH } from '../tools/core.js';
+import { type AssistantPayload, type TurnStats, newTurnStats, noteAssistant, turnStatsLine } from './turnStats.js';
 
 export type QueryFn = typeof sdkQuery;
 
@@ -120,6 +121,15 @@ export class AgentSession {
   private sessionTitle = 'ClaudeCAD';
   /** ToolSearch calls of the turn: loads of deferred tools (logged with the turn's usage). */
   private toolSearches = 0;
+  /**
+   * Sizes of the turn for telling thinking apart from what Claude wrote (docs/ke-hoach-giam-token-dot-4.md §11,
+   * việc B): the API's output counts both. Only numbers are logged, never the chat's text.
+   */
+  private turnStats = newTurnStats();
+  /** Model the init message named (the one the CLI started with). */
+  private initModel = '';
+  /** When the last turn ended (gap to the next one: the prompt cache lives 5 min / 1 h). */
+  private lastTurnEndAt = 0;
   private suggestionsOn = true;
   // skills per chat: the list the palette sent (undefined = an older plugin → skills.json), the list the
   // running Claude process was started with, and the list of the previous message of this conversation
@@ -291,6 +301,8 @@ export class AgentSession {
       }
     }
     if (msg.drawing && !this.q) this.sessionTitle = `ClaudeCAD · ${msg.drawing}`.slice(0, 120);
+    // a new conversation, a saved one continued by a new Claude process (other drawing, restart), or the same process
+    const start: TurnStats['start'] = this.q ? 'same process' : this.sessionId ? 'resume' : 'new chat';
     try {
       this.ensureStarted();
     } catch (err) {
@@ -315,6 +327,7 @@ export class AgentSession {
     this.turnErrorCode = undefined;
     this.toolSuggested = false;
     this.toolSearches = 0;
+    this.turnStats = { ...newTurnStats(), start, gapS: this.lastTurnEndAt ? Math.round((Date.now() - this.lastTurnEndAt) / 1000) : undefined };
     this.suggestionsOn = msg.context?.suggestions !== false;
     this.lastUser = msg.text;
     this.lastConfirm = msg.confirm;
@@ -500,6 +513,7 @@ export class AgentSession {
     }
     this.turnActive = false;
     this.cancelRequested = false;
+    this.lastTurnEndAt = Date.now();
     this.cfg.emit({ type: 'turn_end', ...(this.turnId ? { turn_id: this.turnId } : {}), ...end, ...(this.contextTokens > 0 ? { context_tokens: this.contextTokens } : {}) });
     if (this.reloadPending) {
       this.reloadPending = false;
@@ -529,6 +543,7 @@ export class AgentSession {
           if (this.lastSentSkills && !this.skillsBySession.has(msg.session_id)) this.skillsBySession.set(msg.session_id, this.lastSentSkills);
           this.sessionId = msg.session_id;
           this.gotInit = true;
+          this.initModel = msg.model;
           this.cfg.emit({ type: 'session_info', session_id: msg.session_id, model: msg.model });
           const auth = !msg.apiKeySource || msg.apiKeySource === 'none' || msg.apiKeySource === 'oauth' ? 'Claude login' : 'API key';
           this.initInfo = `${msg.model} · ${auth}`;
@@ -555,8 +570,10 @@ export class AgentSession {
       }
 
       case 'assistant':
-        if (msg.parent_tool_use_id === null && Array.isArray(msg.message?.content))
+        if (msg.parent_tool_use_id === null && Array.isArray(msg.message?.content)) {
           for (const b of msg.message.content as Array<{ type?: string; name?: string }>) if (b.type === 'tool_use' && b.name === TOOL_SEARCH) this.toolSearches++;
+          if (this.turnActive && !this.compacting) noteAssistant(this.turnStats, msg.message as unknown as AssistantPayload);
+        }
         if (msg.error && msg.parent_tool_use_id === null) {
           this.turnErrorCode = msg.error;
           this.cfg.emit({ type: 'agent_error', message: ERROR_TEXT[msg.error] ?? `Lỗi từ Claude: ${msg.error}`, code: msg.error });
@@ -612,6 +629,8 @@ export class AgentSession {
           `usage: input ${u.input_tokens ?? 0}, cache read ${u.cache_read_input_tokens ?? 0}, cache write ${u.cache_creation_input_tokens ?? 0}, ` +
             `output ${u.output_tokens ?? 0}, tool searches ${this.toolSearches}`,
         );
+        // the same turn in detail, for docs/ke-hoach-giam-token-dot-4.md §11 (npm run read-usage reads both lines)
+        this.cfg.log(turnStatsLine(this.turnStats, this.initModel, this.cfg.effort, (msg as { num_turns?: number }).num_turns));
         this.pending = undefined;
         if (this.cancelRequested) {
           this.finishTurn({ cancelled: true, usage });

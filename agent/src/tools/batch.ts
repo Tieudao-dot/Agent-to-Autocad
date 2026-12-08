@@ -15,7 +15,7 @@ export function batchTools(b: ToolBridge): AnyTool[] {
         'Not allowed inside a batch: batch_execute itself, zoom_*, regen, save_drawing, purge_unused, undo_last_turn. ' +
         'Example: {"calls": [{"tool": "create_layer", "params": {"name": "A-AXIS", "color": 1, "linetype": "CENTER"}}, ' +
         '{"tool": "draw_line", "params": {"start": [0,-1000], "end": [0,11800], "layer": "A-AXIS"}}]}. ' +
-        'Returns {"ok_count", "error_count", "handles" (all created/modified), "results": [{"index", "tool", "ok", "result"|"error"}]}.',
+        'Returns {"ok_count", "error_count", "handles" (created / changed; the handles a call was given are not repeated), "results": [{"index", "tool", "ok", "result"|"error"}]}.',
       {
         calls: z
           .array(

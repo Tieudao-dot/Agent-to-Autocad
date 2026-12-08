@@ -265,3 +265,134 @@ Chủ dự án duyệt T4 (qua luồng chính, 07/12). T3, T6–T9 vẫn chưa l
 | C. Sửa hàng loạt 180 chữ | 74,8k | 73,2k | −2% (vẫn cần đủ 180 handle; chỉ được phần làm tròn) |
 
 **Thử thật:** phần **P** (P1–P5) của `docs/checklist-thu-that.md`, mã gốc `T4-1` … `T4-5`.
+
+## 10. Việc A: kết quả lệnh sửa không lặp lại handle Claude vừa gửi (08/12/2026)
+
+Chủ dự án yêu cầu qua luồng chính (08/12), ngoài T1–T9. T3, T6–T9 vẫn chưa làm.
+
+- **Quy tắc** (`agent/src/tools/common.ts`, `resultForClaude`): lệnh nhận `handles[]` mà kết quả trả lại **đúng tập handle
+  đó** (không phân biệt hoa thường, thứ tự) thì bản gửi Claude bỏ `handles`, giữ mọi trường khác. Kết quả chưa có số đếm thì
+  thêm `count`. Áp cho mọi lệnh cùng kiểu, gồm `move` / `rotate` / `scale` / `mirror` (giữ chỗ) / `erase` /
+  `set_entity_props` / `edit_text` / `reset_dynamic_block` / `edit_geometry` (align…) / `match_properties` /
+  `set_draw_order` / `trim` / `extend` (khi không sinh đối tượng mới).
+- **Giữ nguyên:**
+  - handle của đối tượng **mới** (copy, mảng, explode, break, trim tách đoạn…);
+  - tập con **khác** đầu vào (join → polyline, union → vùng gốc, stretch chỉ một phần);
+  - lệnh chỉ nhận một `handle`.
+- **`batch_execute`:** rút gọn từng lệnh con theo tham số của chính nó. Danh sách `handles` chung dựng lại từ phần còn lại
+  (chỉ còn handle mới); không còn gì thì bỏ.
+- **Handle lỗi:** handle không tồn tại làm cả lệnh báo lỗi `ERROR …` (nêu handle), như trước. Lệnh lỗi trong batch giữ
+  nguyên thông báo lỗi.
+- **Phần dùng nội bộ không đổi:** plugin vẫn trả đủ `handles`. Cắt bớt chỉ xảy ra trong trợ lý, ngay trước khi gửi Claude.
+  - Dòng hoạt động trong khung chat (link bấm tới đối tượng, `summarizeResult`) dùng kết quả gốc.
+  - Đếm số lần ghi của bước tự kiểm (`selfCheck`), đối tượng của lượt (`createdHandles` / `affectedHandles`) và macro
+    (gọi thẳng plugin) cũng dùng kết quả gốc.
+- **Mô tả tool:** `batch_execute` nay nói "handles (created / changed; the handles a call was given are not repeated)".
+- **Test:** `agent/test/resultForClaude.test.ts` (4):
+  - sửa nhiều đối tượng → chỉ còn số đếm;
+  - handle mới / tập con khác / một handle → giữ nguyên;
+  - batch;
+  - khung chat vẫn nhận đủ handle, lỗi không đổi.
+
+**Số trước / sau** (`MEASURE_ONLY=2 npm run measure-turns`, kịch bản C, 180 chữ):
+
+| | Trước | Sau | Thay đổi |
+| --- | ---: | ---: | ---: |
+| Cả kịch bản (token quy đổi) | 73 238 | 70 961 | **−3,1%** |
+| Kết quả `edit_text` + `set_entity_props` trong request cuối | 553 + 553 | 5 + 5 | −99% |
+| Kết quả tool (chữ) trong request cuối | 9 106 | 8 010 | −12% |
+
+Phần còn lớn ở kịch bản C:
+- `list_entities` 180 chữ: ~8,0k, cần để Claude biết chữ nào cần sửa.
+- Claude gửi 180 handle 3 lần (`request_confirmation`, `edit_text`, `set_entity_props`): ~1,7k.
+
+Hai phần này không cắt được mà không đổi cách làm, ví dụ sửa theo bộ lọc thay vì theo danh sách handle. Việc đó chưa đề
+xuất.
+
+## 11. Việc B: log để đo token suy nghĩ trên máy thật (08/12/2026)
+
+Dòng `usage: input …, cache read …, cache write …, output …, tool searches …` có từ P3 (chưa có trong 0.9.13 đã phát hành).
+`output` gộp cả phần suy nghĩ lẫn chữ Claude viết và input của tool call.
+
+- **Dòng mới `turn: …`** ngay sau dòng `usage` của cùng lượt (`agent/src/agent/turnStats.ts`), chỉ có số và tên:
+  `turn: start new chat|resume|same process, gap <giây từ lượt trước> s, model <model khởi động> (served <model trả lời>),
+  effort <mức|default>, requests <số request> (sdk turns N), first request: input …, cache read …, cache write …,
+  written: text <ký tự> chars, tool input <ký tự> chars, thinking <số khối> blocks <ký tự> chars`.
+  - `start`:
+    - `new chat`: lượt đầu của đoạn chat;
+    - `resume`: đoạn chat cũ được tiến trình Claude mới mở lại (đổi bản vẽ, khởi động lại);
+    - `same process`: lượt tiếp trong cùng tiến trình.
+  - `first request`: cache của request đầu lượt. Đây là chỗ thấy phần đầu có dùng chung giữa các đoạn chat hay không
+    (việc C).
+  - `written`: số ký tự Claude viết ra (chữ trả lời + JSON input của tool call). Không ghi nội dung chat, input hay kết quả
+    tool; test kiểm điều này.
+  - `thinking … chars`: chữ suy nghĩ API trả về (tóm tắt hoặc rỗng), **không phải** số token tính tiền.
+- **Đọc log:** `cd agent && npm run build && npm run read-usage -- <thư mục log hoặc file sidecar-*.log>` (`src/dev/readUsage.ts`).
+  - In một bảng mỗi lượt: start, gap, model, effort, số request, input / cache read / cache write / output.
+  - Thêm 3 cột ước: phần nhìn thấy, suy nghĩ = output − nhìn thấy, tỷ lệ cache read.
+  - Thêm cache read / write của request đầu ở mỗi lượt `new chat` / `resume`, kèm cảnh báo khi resume không đọc được gì
+    từ cache.
+  - Log cũ không có dòng `turn:` vẫn đọc được, chỉ thiếu cột ước.
+- **Cách ước phần nhìn thấy:** chữ tiếng Việt ~1,5 ký tự / token, JSON ~2,6 ký tự / token, đo bằng
+  `@anthropic-ai/tokenizer` (tokenizer cũ).
+  - Model hiện tại có thể tốn tới ~1,35× token cho cùng đoạn chữ, nên dòng tổng in thêm mức suy nghĩ tối thiểu.
+  - Sai số chủ yếu ở lượt ngắn; số tổng nhiều lượt đáng tin hơn.
+- **Test:**
+  - `session.test.ts`: dòng `turn:` đúng cho đoạn chat mới / cùng tiến trình / resume, có effort, không có chữ chat.
+  - `turnStats.test.ts` (2): đọc log, log cũ, bảng và cảnh báo.
+- **Thử thật:** phần **Q** của `docs/checklist-thu-that.md` (Q2–Q6, mã `TOK-2` … `TOK-6`). Sau khi chủ dự án gửi file báo
+  cáo lỗi, tớ chạy `read-usage` rồi ghi số vào mục này.
+
+## 12. Việc C: cache dùng chung giữa các bản vẽ (08/12/2026, mới kiểm, chưa sửa)
+
+**Cách kiểm:** `agent/src/dev/compareCachePrefix.ts`, chạy `node dist/dev/compareCachePrefix.js [thư mục]` sau khi build.
+- Script chạy **một** `AgentSession` như plugin: một tiến trình trợ lý, một thư mục làm việc, đổi đoạn chat theo bản vẽ.
+- API giả chỉ trả "ok". Thứ tự lượt:
+  1. A1: bản vẽ A, đoạn chat mới.
+  2. A2: lượt 2 của A.
+  3. B1: bản vẽ B, đoạn chat mới.
+  4. C1: bản vẽ C, đoạn chat mới, bộ skill khác.
+  5. A3: quay lại A (resume).
+- Script so từng byte theo thứ tự API dùng để cache (tools → system → messages) và in:
+  - vị trí khác nhau đầu tiên;
+  - các điểm `cache_control` nằm trước vị trí đó;
+  - các phần khác nhau giữa các lượt.
+
+**Kết quả** (SDK đang dùng, khóa API giả):
+
+| Phần đầu request | Kích thước | A1 vs B1 / C1 (2 bản vẽ) | Cùng tiến trình / resume |
+| --- | ---: | --- | --- |
+| Tool lõi (schema) | ~9,8k | giống hệt | giống hệt |
+| `system[0]`: dòng `x-anthropic-billing-header: cc_version=2.1.318.<3 ký tự>; cc_entrypoint=sdk-ts;` | ~25 | **khác**: 3 ký tự cuối đổi theo đoạn chat (`524` / `e5a` / `63d`), giữ nguyên trong cùng đoạn chat kể cả resume | giống |
+| `system[1]` (câu giới thiệu SDK) + `system[2]` (system prompt ClaudeCAD), 2 điểm cache ở ~9,9k và ~13,8k | ~4,0k | giống hệt | giống hệt |
+| Tin đầu của người dùng (tên bản vẽ, tỷ lệ, ghi chú, lời nhắn) | 0,1–0,3k | khác (đúng là riêng từng bản vẽ) | giống |
+| Khối nhắc của SDK sau tin đầu: thư mục làm việc, hệ điều hành, model, tên tool hoãn nạp, danh sách skill; điểm cache thứ 3 | ~1,2k | giống khi cùng bộ skill; **khác** khi bộ skill khác (C1). Nằm sau tin đầu nên đằng nào cũng không dùng chung | giống |
+
+Không thấy ngày giờ, tên bản vẽ hay thứ tự tool khác nhau ở phần đầu. Thư mục làm việc là một cho mọi bản vẽ.
+
+**Kết luận:**
+- **Cùng đoạn chat** (lượt sau, resume khi đổi bản vẽ rồi quay lại): phần đầu giống hệt tới hết request trước, nên đọc được
+  toàn bộ từ cache nếu còn hạn.
+- **Hai bản vẽ khác nhau:** ~13,8k (tool + system prompt) giống từng byte, **trừ** dòng ghi nhận nguồn gọi ở `system[0]`.
+  Dòng này nằm trước cả hai điểm cache.
+  - Nếu API tính dòng này vào khóa cache thì đoạn chat mới của bản vẽ khác **không** dùng lại được 13,8k: mỗi đoạn chat
+    mới ghi cache lại.
+  - Dòng này do chính Claude Code thêm và API đọc riêng để ghi nhận nguồn gọi. Nhiều khả năng API bỏ nó ra khi tính cache
+    (nếu không, mọi phiên Claude Code mới đều mất cache phần đầu), nhưng không xác nhận được bằng API giả.
+- **Thời hạn cache:** request gửi `cache_control: {"type": "ephemeral"}` không kèm `ttl`, tức **5 phút** khi dùng API key
+  (khóa giả). Với đăng nhập claude.ai, CLI có thể dùng thời hạn khác; log thật (cột gap và cache read của request đầu) sẽ
+  cho biết.
+
+**Xác nhận bằng số thật** (log của việc B, các bước Q3–Q5 của checklist):
+- Đoạn chat mới của bản vẽ thứ hai mở trong thời hạn cache: `first request: cache read` ≈ 13,8k nghĩa là đã dùng chung,
+  không cần sửa. Nếu ≈ 0 và `cache write` ≈ 15k thì không dùng chung.
+
+**Phương án nếu log cho thấy không dùng chung** (chờ chủ dự án duyệt, chưa làm):
+
+| | Phương án | Tiết kiệm (ước) | Rủi ro |
+| --- | --- | --- | --- |
+| C-1 | Đặt biến `CLAUDE_CODE_ATTRIBUTION_HEADER=0` cho tiến trình Claude của trợ lý: CLI thôi thêm dòng `system[0]`, phần đầu giống hệt giữa các bản vẽ | Mỗi đoạn chat mới trong thời hạn cache: ~13,8k ghi cache thành đọc cache, ≈ 13,8k × (1,25 − 0,1) ≈ 16k token quy đổi với cache 5 phút, ≈ 13,8k × (2 − 0,1) ≈ 26k với cache 1 giờ. Ví dụ 10 đoạn chat mới / ngày ≈ 160k–260k | Dòng này dùng để ghi nhận nguồn gọi (phiên bản, `sdk-ts`, Project). Tắt đi có thể ảnh hưởng thống kê / báo cáo sử dụng theo Project của tổ chức. Chưa biết có ảnh hưởng hạn mức hay không. Cần một bộ cài thử và so log trước / sau |
+| C-2 | Không làm gì | 0 | Không |
+
+Khối nhắc ~1,2k sau tin đầu khác nhau theo bộ skill. Khối này nằm sau tin đầu của người dùng, nên không có cách dùng
+chung giữa các đoạn chat; không đề xuất sửa.
