@@ -6,12 +6,12 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 
 ## 1. Tình hình (08/12/2026)
 
-- **Bản chính thức: v0.9.14** (08/12/2026, mở cho mọi máy ngay, không qua giai đoạn thử theo quyết định của cậu). PR [Tieudao-dot/Agent-to-Autocad#20](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/20), `main` @9a5e6b7. CI: nhánh 47993156026, `main` 47994255114, promote 47995515273, đều xanh.
-  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.14/ClaudeCAD-Setup.exe
-  - SHA-256: `74C03FA61580D5483935B5E702EAA4AD88B5384CA622536809EEBFE48D4151EC` (141 553 387 byte).
-  - So với 0.9.13: giảm token đợt 3, 4a, T4, 4b; nút "Nén ngay" khi đoạn chat vượt 600k token; "Kiểm tra cập nhật ngay"; skill `kiem-tra-cau-truc-ban-ve`; bảng chữ theo tỷ lệ in cho skill MEP / hạ tầng; tách file khung chat (không đổi hành vi).
-  - **Chưa phần nào trong bản này được thử trên AutoCAD thật.** Lỗi thì bản sửa là 0.9.15.
-- **Bản trước: v0.9.13** (thử 02/12, mọi máy 04/12): https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.13/ClaudeCAD-Setup.exe
+- **Bản chính thức: v0.9.15** (08/12/2026, mở cho mọi máy ngay theo quyết định của cậu). PR [Tieudao-dot/Agent-to-Autocad#21](https://github.com/Tieudao-dot/Agent-to-Autocad/pull/21), `main` @d611963. CI: bản sửa 48006655441, nâng số 48008755041, `main` 48009789399, promote 48011230149, đều xanh.
+  - Link tải: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.15/ClaudeCAD-Setup.exe
+  - SHA-256: `4D87C08A9DEAD6CFAA80F6466260AE5B600ADB06F838A1510A8729E908D9D0FB` (141 564 166 byte).
+  - So với 0.9.14: sửa lỗi phiên chat không mở được khi ⚙ ▸ Model chọn Sonnet 5.5 ("Fallback model cannot be the same as the main model"; lỗi có từ 0.9.9). Thử thật: mục D-4 trong `docs/test-log.md`.
+  - **Chưa phần nào của 0.9.14 và 0.9.15 được thử trên AutoCAD thật.** Lỗi thì bản sửa là 0.9.16.
+- **Bản trước: v0.9.14** (08/12/2026, mọi máy; PR #20, `main` @9a5e6b7): https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.14/ClaudeCAD-Setup.exe. So với 0.9.13: giảm token đợt 3, 4a, T4, 4b; nút "Nén ngay" khi đoạn chat vượt 600k token; "Kiểm tra cập nhật ngay"; skill `kiem-tra-cau-truc-ban-ve`; bảng chữ theo tỷ lệ in cho skill MEP / hạ tầng; tách file khung chat.
 - **Bản thử:** hiện không có.
 - **Kho Deploy Product** (`claude/deploy-product` @229d6d2 = `main` 0.9.14 + 1 phần chờ; CI Windows xanh run 47996261625; sổ `docs/deploy-product.md` trên nhánh đó): 10 dòng đã chuyển sang "Đã xuất bản". **Còn chờ: phần 5**, bộ cài không chặn nâng cấp ngay sau khi đóng AutoCAD và đề nghị đóng AutoCAD (thử thật: AC-1…AC-5 trong `docs/test-log.md`). Thread Deploy Product nhắc cậu thứ Năm hằng tuần 8:43.
   - **Bẫy khi gộp `main`:** `main` mang commit revert phần bộ cài (@29f6c38, vào qua PR #20). Gộp `main` vào nhánh còn giữ phần bộ cài sẽ gỡ phần đó mà không báo xung đột. Kho đã revert lại (@9277e3e) nên an toàn. Ai làm tiếp bộ cài thì tách nhánh từ kho, hoặc revert lại @29f6c38 nếu tách từ `main`.
@@ -25,9 +25,10 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
   | 0.9.12 | 01/12 | Thời hạn sử dụng cho từng máy (3 / 7 / 15 / 30 ngày hoặc vĩnh viễn), thẻ ⏳, khóa khi hết hạn |
   | 0.9.13 | 02/12 (thử), 04/12 (mọi máy) | Giảm token đợt 1, kênh thử, sửa lỗi Disabled |
   | 0.9.14 | 08/12 (mọi máy) | Giảm token đợt 3 / 4a / T4 / 4b, nút Nén ngay, Kiểm tra cập nhật ngay, skill kiểm tra cấu trúc bản vẽ, bảng chữ MEP / hạ tầng, tách file khung chat |
+  | 0.9.15 | 08/12 (mọi máy) | Sửa lỗi chọn Model = Sonnet 5.5 không mở được phiên chat |
 - **Máy chủ Google:** đang chạy bản 04/12 (Quản lý thiết bị bản 2, thời hạn, kênh thử, công thức theo ngôn ngữ bảng tính). Ô B4 trang Tổng quan = 0.9.13. `?action=ping` trả `ready:true`. Bí mật nằm riêng trong `BiMat.gs`.
 - **Đã thử trên máy thật (04/12, cậu báo đạt):** phần bảo mật và quản lý thiết bị, phần A–F của bài thử.
-- **Chưa thử trên AutoCAD thật:** phần vẽ, tự kiểm, skill từ 0.9.6 tới 0.9.14. Mới qua test tự động và CI Windows.
+- **Chưa thử trên AutoCAD thật:** phần vẽ, tự kiểm, skill từ 0.9.6 tới 0.9.15. Mới qua test tự động và CI Windows.
 - **Sổ bộ cài:** [`bo-cai/luu-tru-bo-cai.md`](../bo-cai/luu-tru-bo-cai.md).
 - **Tính năng đầy đủ ở 0.9.12:** [`tong-quan-plugin-0.9.12.md`](tong-quan-plugin-0.9.12.md).
 
@@ -36,8 +37,7 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 | # | Việc | Ai làm / chờ gì |
 | --- | --- | --- |
 | 1 | **Thử 0.9.13 trên máy thật** (đã mở cho mọi máy 04/12): phần L (L1–L5) trong `docs/checklist-thu-that.md`, K-30, K-31 trong `docs/test-log.md` | Cậu |
-| 2 | **Thử 0.9.14 trên máy thật** (mở cho mọi máy 08/12, chưa qua thử): K-34, checklist M / N / O / P / Q, I14 / I15, lướt lại khung chat. Lỗi thì báo để sửa ở 0.9.15. **Phần 5 của kho (bộ cài, AC-1…AC-5) còn chờ cậu quyết xuất bản** | Cậu; thread Deploy Product nhắc hằng tuần |
-| 2b | **Lỗi chọn Model = Sonnet 5.5 không mở được phiên chat** (có từ 0.9.9 tới 0.9.14). Gỡ tạm: ⚙ ▸ Model chọn Mặc định / Opus 5.5 | Thread Gộp nhánh & phát hành đang sửa (giao 08/12); bản sửa là 0.9.15, chờ cậu chọn kiểu phát hành |
+| 2 | **Thử 0.9.14 / 0.9.15 trên máy thật** (mở cho mọi máy 08/12, chưa qua thử): D-4 (chọn từng model trong ⚙ rồi gửi tin), K-34, checklist M / N / O / P / Q, I14 / I15, lướt lại khung chat. Lỗi thì báo để sửa ở 0.9.16. **Phần 5 của kho (bộ cài, AC-1…AC-5) còn chờ cậu quyết xuất bản** | Cậu; thread Deploy Product nhắc hằng tuần |
 | 3 | **Thử bảo mật trên máy thật:** cậu báo 04/12 phần A–F của `docs/chay-thu-bao-mat-0.9.12.md` đều đạt (kích hoạt, khóa Disabled, báo phiên bản / tin nhắn, thời hạn, mất mạng / đồng hồ / sửa file, máy bản cũ); lỗi cũ Disabled không tái hiện. Còn phần G: chép giấy phép sang máy thứ hai (K-5), kích hoạt không mạng (K-6) | Đã ghi vào `docs/test-log.md` (`claude/device-management` @72a04e1, đang chuyển vào kho Deploy Product). Phần G: khi cậu có máy thứ hai |
 | 4 | **Thử thật các bản đã phát hành:** đẩy skill, tự kiểm, bắt điểm (0.9.6); cài đè (0.9.7); skill .docx / Google Docs (0.9.8); tool 2D phần J (0.9.9); quản lý thiết bị K-17…K-23; thời hạn K-25… | Cậu |
 | 5 | **Mục bảo mật còn chưa thử:** K-5, K-6 (phần G ở mục 3); K-13; K-30 … K-32 (đi cùng việc thử 0.9.13 ở mục 1); K-8, K-11, K-15, K-16, K-23, K-24 (ngoài bài thử 04/12). Thread bảo mật đánh giá không mục nào chặn phát hành | Chưa có người làm |
@@ -164,6 +164,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 08/12 | **v0.9.15 phát hành chính thức cho mọi máy** (cậu chọn "chính thức luôn" ở thread Gộp nhánh & phát hành): sửa lỗi trùng model dự phòng @39c5485 (`session.ts` + `agent/test/fallbackModel.test.ts`; trùng thì lấy model mặc định làm dự phòng, vẫn trùng thì bỏ dự phòng), nâng số @0329e25, PR #21 → `main` @d611963; CI 48006655441, 48008755041, 48009789399, promote 48011230149, đều xanh. Bộ cài 141 564 166 byte, SHA-256 `4D87C08A…D9D0FB`. Luồng chính đối chiếu trên GitHub: `releases/latest` = v0.9.15, không phải Pre-release, `latest.json` = 0.9.15, mã băm khớp. Chờ cậu thử D-4 trên AutoCAD thật. |
 | 08/12 | **Lỗi máy khách:** thẻ đỏ "Fallback model cannot be the same as the main model", phiên chat không mở được khi ⚙ ▸ Model chọn Sonnet 5.5 (model dự phòng mặc định cũng là Sonnet 5.5; `agent/src/index.ts:83`, `agent/src/agent/session.ts:216-217`). Có từ ít nhất 0.9.9, không phải do 0.9.14. Gỡ tạm: chọn Mặc định / Opus 5.5 rồi Thử lại. QnA phát hiện, luồng chính đối chiếu code; cậu đồng ý giao sửa ngay. Đã giao thread Gộp nhánh & phát hành: sửa + test + CI, rồi hỏi cậu kiểu ra 0.9.15. |
 | 08/12 | Deploy Product dọn kho sau 0.9.14: `claude/deploy-product` @229d6d2 = `main` 0.9.14 + phần 5 (bộ cài), CI 47996261625 xanh, trợ lý 303 đạt + 3 bỏ qua; sổ chuyển 10 dòng sang "Đã xuất bản". **Bẫy:** `main` có commit revert phần bộ cài (@29f6c38), gộp `main` vào nhánh còn giữ bộ cài sẽ gỡ im lặng phần đó; kho đã revert lại (@9277e3e). Làm tiếp bộ cài thì tách nhánh từ kho. |
 | 08/12 | **v0.9.14 phát hành chính thức cho mọi máy** (thread Gộp nhánh & phát hành; cậu xác nhận trực tiếp ở thread đó): `claude/deploy-product-build1` @4b323d0 + nâng số → PR #20 → `main` @9a5e6b7; CI nhánh 47993156026, `main` 47994255114, promote 47995515273, đều xanh. Bộ cài 141 553 387 byte, SHA-256 `74C03FA6…4151EC`. Luồng chính đối chiếu trên GitHub: `releases/latest` = v0.9.14, không phải Pre-release, `latest.json` = 0.9.14, mã băm bộ cài khớp. 8 phần chưa thử AutoCAD thật. Thread Lưu trữ bộ cài đã ghi sổ (`claude/luu-tru-bo-cai` @cf1e166); đã nhắn Deploy Product. |
