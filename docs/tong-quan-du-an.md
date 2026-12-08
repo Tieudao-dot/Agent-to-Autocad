@@ -36,17 +36,17 @@ File này là tổng quan duy nhất của dự án. Nó gộp các file cũ `pl
 
 | # | Việc | Ai làm / chờ gì |
 | --- | --- | --- |
-| 1 | **Thử 0.9.13 trên máy thật** (đã mở cho mọi máy 04/12): phần L (L1–L5) trong `docs/checklist-thu-that.md`, K-30, K-31 trong `docs/test-log.md` | Cậu |
 | 2 | **Thử 0.9.14 / 0.9.15 trên máy thật** (mở cho mọi máy 08/12, chưa qua thử): D-4 (chọn từng model trong ⚙ rồi gửi tin), K-34, checklist M / N / O / P / Q, I14 / I15, lướt lại khung chat. Lỗi thì báo để sửa ở 0.9.16. **Phần 5 của kho (bộ cài, AC-1…AC-5) còn chờ cậu quyết xuất bản** | Cậu; thread Deploy Product nhắc hằng tuần |
-| 3 | **Thử bảo mật trên máy thật:** cậu báo 04/12 phần A–F của `docs/chay-thu-bao-mat-0.9.12.md` đều đạt (kích hoạt, khóa Disabled, báo phiên bản / tin nhắn, thời hạn, mất mạng / đồng hồ / sửa file, máy bản cũ); lỗi cũ Disabled không tái hiện. Còn phần G: chép giấy phép sang máy thứ hai (K-5), kích hoạt không mạng (K-6) | Đã ghi vào `docs/test-log.md` (`claude/device-management` @72a04e1, đang chuyển vào kho Deploy Product). Phần G: khi cậu có máy thứ hai |
-| 4 | **Thử thật các bản đã phát hành:** đẩy skill, tự kiểm, bắt điểm (0.9.6); cài đè (0.9.7); skill .docx / Google Docs (0.9.8); tool 2D phần J (0.9.9); quản lý thiết bị K-17…K-23; thời hạn K-25… | Cậu |
-| 5 | **Mục bảo mật còn chưa thử:** K-5, K-6 (phần G ở mục 3); K-13; K-30 … K-32 (đi cùng việc thử 0.9.13 ở mục 1); K-8, K-11, K-15, K-16, K-23, K-24 (ngoài bài thử 04/12). Thread bảo mật đánh giá không mục nào chặn phát hành | Chưa có người làm |
+| 2a | **Kiểm Sheet đã nhận 0.9.15:** ô B4 trang Tổng quan còn ghi 0.9.13 lúc 08/12 (máy chủ đọc GitHub tối đa 6 giờ/lần, khi có máy gọi về). Chưa đổi thì chạy `kiemTra` | Cậu kiểm lại sau 6 tiếng |
+| 2b | **Đoạn chat của bản vẽ chưa lưu không đi theo file** sau khi lưu và mở lại (khóa tạm `unsaved:…`; luồng chính thấy khi đọc code, chưa thử thật) | Chưa giao, chờ cậu quyết |
 | 6 | **AutoCAD 2027:** ghi là hỗ trợ, chưa thử trên máy thật | Khi có máy / bản dùng thử |
 | 7 | **Chuẩn vẽ công ty** để thay số khung trong 3 skill mẫu (không bắt buộc: skill đã hỏi thông số trước khi vẽ) | Cậu gửi cho thread nghiên cứu Skill |
 | 8 | **Sao lưu Sheet và bảo vệ khóa riêng** | Chưa làm, chờ cậu quyết |
 | 9 | **Làm rối DLL, ký số bộ cài** | Cậu chưa chọn làm |
 | 10 | **Trang giới thiệu cho khách** (https://claude.ai/artifact/UwUE8EbEpk68yetVsAopu5): đang riêng tư, cậu bấm Share thì khách mới xem được; chưa có thông tin liên hệ | Cậu (nếu muốn) |
 | 11 | **Hướng dẫn sử dụng:** rà lại theo giao diện thật | Sau khi thử thật |
+
+**Bỏ theo quyết định của cậu 08/12** (việc tồn của các bản từ 0.9.13 trở về trước, không theo dõi nữa): thử 0.9.13 phần L, K-30, K-31; thử thật các bản 0.9.6–0.9.12 (đẩy skill, tự kiểm, bắt điểm, cài đè, skill .docx / Google Docs, tool 2D phần J, quản lý thiết bị K-17…K-23, thời hạn K-25…); bài thử bảo mật 0.9.12 phần G (K-5, K-6) và các mục K-8, K-11, K-13, K-15, K-16, K-23, K-24, K-32. Bảng trên chỉ còn việc của bản mới nhất và việc không gắn với phiên bản.
 
 Đã xong, bỏ khỏi bảng: lỗi `#ERROR!` trang Tổng quan của Sheet (sửa 04/12, cậu dán `Code.gs` và báo đạt), lỗi máy Disabled (sửa trong 0.9.13), ghi "Đã gỡ lúc", Quản lý thiết bị bản 2, nâng cấp tool 2D, tách file khung chat, bảng chữ MEP / hạ tầng.
 
@@ -164,6 +164,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 08/12 | Cậu quyết **bỏ các việc tồn của bản cũ** (từ 0.9.13 trở về trước): thử thật 0.9.6–0.9.13, bài thử bảo mật 0.9.12 phần G và các mục K chưa thử. Mục "Việc còn mở" chỉ giữ việc của bản mới nhất (0.9.14 / 0.9.15) và việc không gắn với phiên bản. Sheet lúc này còn ghi B4 = 0.9.13, cậu kiểm lại sau 6 tiếng. |
 | 08/12 | **v0.9.15 phát hành chính thức cho mọi máy** (cậu chọn "chính thức luôn" ở thread Gộp nhánh & phát hành): sửa lỗi trùng model dự phòng @39c5485 (`session.ts` + `agent/test/fallbackModel.test.ts`; trùng thì lấy model mặc định làm dự phòng, vẫn trùng thì bỏ dự phòng), nâng số @0329e25, PR #21 → `main` @d611963; CI 48006655441, 48008755041, 48009789399, promote 48011230149, đều xanh. Bộ cài 141 564 166 byte, SHA-256 `4D87C08A…D9D0FB`. Luồng chính đối chiếu trên GitHub: `releases/latest` = v0.9.15, không phải Pre-release, `latest.json` = 0.9.15, mã băm khớp. Sổ bộ cài đã ghi (`claude/luu-tru-bo-cai` @9959194). Chờ cậu thử D-4 trên AutoCAD thật. |
 | 08/12 | **Lỗi máy khách:** thẻ đỏ "Fallback model cannot be the same as the main model", phiên chat không mở được khi ⚙ ▸ Model chọn Sonnet 5.5 (model dự phòng mặc định cũng là Sonnet 5.5; `agent/src/index.ts:83`, `agent/src/agent/session.ts:216-217`). Có từ ít nhất 0.9.9, không phải do 0.9.14. Gỡ tạm: chọn Mặc định / Opus 5.5 rồi Thử lại. QnA phát hiện, luồng chính đối chiếu code; cậu đồng ý giao sửa ngay. Đã giao thread Gộp nhánh & phát hành: sửa + test + CI, rồi hỏi cậu kiểu ra 0.9.15. |
 | 08/12 | Deploy Product dọn kho sau 0.9.14: `claude/deploy-product` @229d6d2 = `main` 0.9.14 + phần 5 (bộ cài), CI 47996261625 xanh, trợ lý 303 đạt + 3 bỏ qua; sổ chuyển 10 dòng sang "Đã xuất bản". **Bẫy:** `main` có commit revert phần bộ cài (@29f6c38), gộp `main` vào nhánh còn giữ bộ cài sẽ gỡ im lặng phần đó; kho đã revert lại (@9277e3e). Làm tiếp bộ cài thì tách nhánh từ kho. |
