@@ -42,7 +42,11 @@ Chủ dự án chọn build bản mới với các phần 1, 2, 3, 7, 8, 9, 10, 
   nên để lại trong gói cho gọn.
 - Bộ cài giữ nguyên hành vi 0.9.13, nên **không cần chạy AC-1…AC-5** cho bản này. Việc thử thật cần làm:
   phần M, N, O, P, Q, I14 / I15, K-34 và gọi skill `kiem-tra-cau-truc-ban-ve` trên một file DWG nhiều layer.
-- Số phiên bản vẫn chưa đổi trên nhánh này; thread Gộp nhánh & phát hành nâng số và đăng **bản thử**.
+- CI Windows trên nhánh build: xanh, run 47990712925 (@1fdbcbf). Test trợ lý 293 đạt + 3 bỏ qua (10 test của bộ cài
+  đi theo phần 5).
+- **Chủ dự án quyết 08/12 (yêu cầu đích danh):** 0.9.14 phát hành **chính thức cho mọi máy**, không qua bước bản thử.
+  Tớ đã nêu rủi ro (8 phần chưa thử trên AutoCAD thật; lỗi thì bản sửa phải lấy số 0.9.15) và cậu ấy chọn vậy.
+- Số phiên bản chưa đổi trên nhánh này; thread Gộp nhánh & phát hành nâng số 0.9.14 và phát hành.
 
 ## Đã xuất bản
 
