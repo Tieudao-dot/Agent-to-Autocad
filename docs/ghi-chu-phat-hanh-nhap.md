@@ -1,66 +1,80 @@
-# Ghi chú phát hành ClaudeCAD 0.9.13
+# Ghi chú phát hành ClaudeCAD 0.9.14
 
-*Soạn 02/12/2026 trên nhánh `claude/release`. Bản đầu tiên đi qua kênh thử ([`ke-hoach-kenh-thu.md`](ke-hoach-kenh-thu.md)):
-merge `main` đăng **bản thử** (Pre-release), chỉ máy chủ plugin chọn mới được báo. Thử đạt và chủ dự án đồng ý thì
-mới mở cho mọi máy. Nội dung từ `claude/tu-kiem-tra` @ `6bd47ec` (giảm token P1,
-[`ke-hoach-giam-token-tool.md`](ke-hoach-giam-token-tool.md)) và `claude/device-management` @ `c1468f4` (sửa lỗi Disabled,
-đã có trên `main`).*
+*Soạn 08/12/2026 trên nhánh `claude/release`, từ gói `claude/deploy-product-build1` @ `4b323d0` của thread Deploy
+Product (các phần 1, 2, 3, 7, 8, 9, 10, 11 trong [`deploy-product.md`](deploy-product.md); phần 5, sửa bộ cài khi AutoCAD
+vừa đóng, để lại kho). Chủ dự án chọn phát hành **chính thức cho mọi máy**, không qua bước bản thử, khi chưa thử trên
+AutoCAD thật (xem cuối file).*
 
 ---
 
-## A. Điểm mới so với v0.9.12 (viết cho người dùng)
+## A. Điểm mới so với v0.9.13 (viết cho người dùng)
 
-### 1. Mỗi lượt chat tốn ít token hơn
+### 1. Mỗi lượt chat tốn ít token hơn nữa
 
-- Danh sách lệnh gửi kèm mỗi lần Claude gọi lệnh gọn lại: mỗi request từ khoảng 43,8 nghìn xuống khoảng 29,4 nghìn
-  token (ước, giảm khoảng 33 %), nên hạn mức Claude dùng chậm hơn.
-- Không đổi tên lệnh hay cách dùng; macro, skill và bản vẽ cũ dùng như trước.
+- Claude chỉ nhận đầy đủ 31 lệnh hay dùng; hơn 70 lệnh ít dùng chỉ gửi tên, lần đầu cần trong đoạn chat thì Claude tự
+  nạp. Mỗi request từ khoảng 29,4 nghìn (0.9.13) xuống khoảng 14,4 nghìn token (ước).
+- Bỏ các lần gọi phụ của trợ lý: lượt nhỏ tốn ít hơn khoảng 34 %.
+- Lệnh đọc bản vẽ và lệnh sửa trả kết quả gọn hơn: rà soát một file lớn từ khoảng 97,1 nghìn xuống khoảng 63,9 nghìn
+  token.
+- Lần đầu dùng một lệnh ít dùng trong đoạn chat có thể chậm thêm vài giây. Không đổi tên lệnh; macro, skill, bản vẽ cũ
+  không ảnh hưởng.
 
-### 2. Lệnh khóa máy (Disabled) có hiệu lực nhanh hơn
+### 2. Nút "Nén ngay" cho đoạn chat dài
 
-- Máy đang dùng hỏi lại chủ plugin khi lần kiểm tra trước đã quá 15 phút (trước: mỗi giờ), nên đổi `Disabled` là máy
-  đang chat bị khóa trong vài phút.
-- ⚙ ▸ Hướng dẫn bắt đầu ghi lần kiểm tra gần nhất và lý do khi không kiểm được.
-- Không dán lại được mã miễn kiểm tra cũ sau khi bị khóa.
+- Đoạn chat trên 600 nghìn token có nút **Nén ngay** để thu gọn lịch sử, chat tiếp không phải mở đoạn mới.
 
-### 3. Lưu ý khi nâng cấp từ v0.9.12
+### 3. Kiểm tra cập nhật
 
-- Cập nhật như thường; không phải kích hoạt lại.
+- ⚙ ▸ Trợ giúp có nút **⟳ Kiểm tra cập nhật**; hỏi Claude "có bản mới chưa?" trong chat cũng được.
+
+### 4. Skill mẫu thứ 4: "Kiểm tra cấu trúc bản vẽ"
+
+- Skill `kiem-tra-cau-truc-ban-ve` (nhãn Default): Claude rà soát file DWG (layout, xref, layer kể cả file vài trăm
+  layer, block, style / font, đối tượng lạc, layer 0, chính tả tên tờ) rồi báo cáo lại. Chỉ đọc, không sửa bản vẽ.
+
+### 5. Chữ đúng cỡ theo tỷ lệ in cho skill MEP và hạ tầng
+
+- `ve-mep` và `ve-ha-tang` có bảng chiều cao chữ theo tỷ lệ in như skill kiến trúc; Tự kiểm báo chữ / dim sai cỡ với
+  cả 3 skill mẫu.
+
+### 6. Lưu ý khi nâng cấp từ v0.9.13
+
+- Cập nhật như thường; không phải kích hoạt lại. Skill mẫu mới và bản mẫu cập nhật tự vào máy ở lần mở AutoCAD đầu
+  tiên (skill mẫu bạn đã sửa được giữ nguyên).
+- Bộ cài giữ nguyên cách xử lý khi AutoCAD đang mở như 0.9.13.
 
 ---
 
 ## B. Dòng "Lịch sử phiên bản" trong `bo-cai/README.md`
 
-Dòng `0.9.13` từng ghi *(bản thử, chỉ máy được chọn)*. Đã bỏ phần ghi chú đó ngày 04/12/2026 khi 0.9.13 mở cho mọi máy.
+Đã đổi dòng "Bản kế tiếp" thành `**0.9.14**`.
 
 ---
 
 ## C. Mô tả bản phát hành trên GitHub Releases (CI tự nối vào cuối mô tả)
 
-*CI (`bundle/release-highlights.mjs`) lấy khối markdown đầu tiên của mục C nối vào dưới phần link tải + SHA-256; bản
-thử còn có dòng **BẢN THỬ** ở đầu (CI tự thêm, tự bỏ khi mở cho mọi máy).*
-
 ```markdown
 ### Điểm mới
-- **Mỗi lượt chat tốn ít token hơn:** danh sách lệnh gửi cho Claude gọn lại, mỗi request giảm khoảng 33 %, nên hạn mức dùng chậm hơn. Không đổi cách dùng.
-- **Lệnh khóa máy có hiệu lực nhanh hơn:** máy đang dùng tự hỏi lại khi lần kiểm tra trước đã quá 15 phút.
+- **Mỗi lượt chat tốn ít token hơn nữa:** mỗi request giảm khoảng một nửa so với 0.9.13 (Claude chỉ nhận đủ các lệnh hay dùng, lệnh ít dùng tự nạp khi cần); kết quả đọc / sửa bản vẽ gọn hơn.
+- **Nút "Nén ngay"** cho đoạn chat dài trên 600 nghìn token.
+- **⟳ Kiểm tra cập nhật** trong ⚙ ▸ Trợ giúp; hỏi Claude "có bản mới chưa?" cũng được.
+- **Skill mẫu mới "Kiểm tra cấu trúc bản vẽ":** rà soát layout, xref, layer, block, style, đối tượng lạc rồi báo cáo; chỉ đọc.
+- **Chữ đúng cỡ theo tỷ lệ in** cho skill MEP và hạ tầng.
 
-Nâng cấp từ 0.9.12 không phải kích hoạt lại.
+Nâng cấp từ 0.9.13 không phải kích hoạt lại. Phần mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
 ```
 
 ---
 
-## Thử trên máy được chọn (trước khi mở cho mọi máy)
+## Chưa thử trên AutoCAD thật
 
-- Giảm token: phần L của [`checklist-thu-that.md`](checklist-thu-that.md) (L1–L5).
-- Sửa Disabled: đổi máy thử sang `Disabled` trong Sheet khi đang chat → trong vài phút khung chat khóa; đổi lại `Active`
-  → bấm **Kiểm tra lại** là dùng tiếp ([`chay-thu-bao-mat-0.9.12.md`](chay-thu-bao-mat-0.9.12.md)).
-- Kênh thử: máy khác không được báo 0.9.13; `CLAUDECHATUPDATE` trên máy khác vẫn báo 0.9.12 là mới nhất.
+- 8 phần của gói: checklist phần M, N, O, P, Q, I14 / I15, K-34, và gọi skill `kiem-tra-cau-truc-ban-ve` trên một file
+  DWG nhiều layer ([`deploy-product.md`](deploy-product.md)).
+- Lỗi thì bản sửa lấy số 0.9.15 (không đăng lại số đã dùng).
 
 ## Bước phát hành (thread gộp nhánh & phát hành)
 
-1. Gộp `6bd47ec`, nâng 0.9.13; CI `release: "false"` xanh.
-2. Máy chủ thật đã lên `Code.gs` có kênh thử (thread Bảo mật kiểm); chủ dự án đồng ý → PR + merge `main` → CI đăng
-   Pre-release v0.9.13. Kiểm: nhãn Pre-release, `releases/latest/download/latest.json` vẫn 0.9.12, bộ cài tải được.
-3. Chủ dự án chọn 0.9.13 cho máy thử, thử các mục trên.
-4. Đạt và chủ dự án đồng ý → CI `promote: "0.9.13"`. Lỗi → bản sửa lấy số 0.9.14.
+1. Nâng 0.9.14 trên `claude/release` (từ `claude/deploy-product-build1` @ `4b323d0`); CI `release: "false"` xanh.
+2. Chủ dự án đồng ý → PR + merge `main` → CI đăng v0.9.14 dạng bản thử (kênh thử) → ngay sau đó CI `promote: "0.9.14"`
+   mở cho mọi máy (cùng bộ cài), theo yêu cầu đích danh của chủ dự án.
+3. Gửi thread lưu trữ bộ cài link tải + kích thước + SHA-256; báo luồng chính và thread Deploy Product.
