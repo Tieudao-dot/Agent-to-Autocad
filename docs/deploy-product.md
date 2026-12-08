@@ -26,6 +26,24 @@ phát hành.
 | 08/12/2026 | **Kết quả lệnh sửa gọn hơn (giảm token đợt 4b).** Khi Claude đã tự gửi danh sách đối tượng cần sửa, kết quả trả về không lặp lại danh sách handle đó nữa; khung chat, Tự kiểm và macro vẫn nhận kết quả đủ như cũ. Đo bằng API giả: sửa 180 chữ 73,2k → 71,0k token (−3,1 %). Thêm dòng log `turn:` mỗi lượt và `npm run read-usage` để tự xem lượt nào tốn bao nhiêu. | `claude/tu-kiem-tra` @587328c (phần chính @66d0b13; @8df4e63 + @587328c là script đo + tài liệu) | Xanh, run 47973294081 (nhánh nguồn, trên @66d0b13) và 47977855624 (trên kho); test trợ lý 303 đạt + 3 bỏ qua trên kho | **Chưa** | **Thấp–trung bình.** Chỉ đổi phần trợ lý (không đụng C#): cần xem Claude vẫn biết đúng đối tượng nào đã sửa, Tự kiểm và macro không hụt dữ liệu. Script `npm run measure-real` (đo bằng API thật) nằm đó nhưng **chưa chạy** — chủ dự án đã hủy việc đo đó, không cần key. | Phần Q (TOK-1…TOK-6) của [`checklist-thu-that.md`](checklist-thu-that.md) |
 CI Windows của cả nhánh sau khi gộp: xanh, run 47977855624 (@4aea883). Lần trước: 47842408628, 47824221985, 47805883454, 47743225518, 47278565024, 47030056403.
 
+## Nhánh gói bản mới `claude/deploy-product-build1` (08/12/2026)
+
+Chủ dự án chọn build bản mới với các phần 1, 2, 3, 7, 8, 9, 10, 11 của bảng dưới (đánh số theo thứ tự vào kho);
+**phần 5 (bộ cài không chặn khi AutoCAD vừa đóng) để lại kho, chưa build**.
+
+- Nhánh: `claude/deploy-product-build1`, tách từ `claude/deploy-product` @0ac3199, rồi revert đúng phần bộ cài
+  (`installer/ClaudeCAD.iss` về bản 0.9.13, bỏ `installer/acad-check.ps1`, `agent/test/installer-acad.test.ts`,
+  `docs/ke-hoach-bo-cai-acad-dang-mo.md`, bỏ đoạn bộ cài trong `bo-cai/README.md` và `docs/progress.md`).
+- Phần 2 (tách file khung chat) **buộc phải có**: phần 9 (nút Nén ngay) viết trên bản đã tách, bỏ phần 2 là phải viết
+  lại phần 9. Người dùng không thấy gì khác vì phần 2 chỉ di chuyển code.
+- Phần 3 giữ trong gói theo quyết định của chủ dự án 08/12: gỡ ra không sạch vì test của phần 3 và phần 8 nằm chung
+  `plugin/ClaudeCAD.Core.Tests/DrawingStandardTests.cs`.
+- Phần 4 và 6 là tài liệu + `Code.gs` của máy chủ Google (máy chủ thật đã chạy từ 04/12, bộ cài không chép file này),
+  nên để lại trong gói cho gọn.
+- Bộ cài giữ nguyên hành vi 0.9.13, nên **không cần chạy AC-1…AC-5** cho bản này. Việc thử thật cần làm:
+  phần M, N, O, P, Q, I14 / I15, K-34 và gọi skill `kiem-tra-cau-truc-ban-ve` trên một file DWG nhiều layer.
+- Số phiên bản vẫn chưa đổi trên nhánh này; thread Gộp nhánh & phát hành nâng số và đăng **bản thử**.
+
 ## Đã xuất bản
 
 | Ngày phát hành | Phiên bản | Tính năng | Nhánh @ commit gốc |
