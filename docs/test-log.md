@@ -214,6 +214,11 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | I-4 | Chưa đăng nhập mà gửi tin → thẻ lỗi có nút **Đăng nhập Claude** (không còn hướng dẫn terminal) | ⬜ chưa chạy | |
 | I-5 | Mở AutoCAD lần sau → thẻ Bắt đầu không tự hiện lại; ⚙ ▸ Hướng dẫn bắt đầu mở lại được | ⬜ chưa chạy | |
 | I-6 | Máy đã cài ClaudeCAD, **AutoCAD đang mở**: chạy `ClaudeCAD-Setup.exe` bản mới → hộp tiếng Việt "AutoCAD đang mở… bấm Retry"; chưa đóng mà bấm Retry → hộp hiện lại; đóng AutoCAD rồi Retry → cài xong, không có hộp tiếng Anh "unable to automatically close all applications". Bấm Cancel → bộ cài dừng với dòng "Hãy đóng AutoCAD rồi chạy lại". Node.js khác đang chạy trên máy không bị tắt | ⬜ chưa chạy | |
+| AC-1 | (bộ cài sau 0.9.13) Đóng AutoCAD rồi chạy bộ cài **ngay** → trang "Đang chờ AutoCAD đóng… (x / 30 giây)" hiện vài giây rồi tự cài tiếp, không có hộp lỗi | ⬜ chưa chạy | |
+| AC-2 | AutoCAD mở, có bản vẽ chưa lưu → chạy bộ cài → chờ 30 giây → hộp có 3 nút, ghi `acad.exe (PID …, tài khoản …): …\acad.exe` → **Đóng AutoCAD giúp tôi** → OK → AutoCAD hỏi lưu bản vẽ, lưu xong AutoCAD đóng, bộ cài cài tiếp | ⬜ chưa chạy | |
+| AC-3 | AutoCAD "treo": mở một hộp thoại trong AutoCAD (vd. `OPTIONS`) rồi **Đóng AutoCAD giúp tôi**, không trả lời hộp → sau 60 giây hỏi **Buộc dừng AutoCAD** → chọn Không: quay lại hộp 3 nút; chọn Buộc dừng: AutoCAD tắt, cài tiếp | ⬜ chưa chạy | |
+| AC-4 | Tài khoản Windows khác (chuyển người dùng nhanh) đang mở AutoCAD, tài khoản này không mở → bộ cài **không** chặn; log (`%TEMP%\Setup Log *.txt`) có dòng `other user (does not block)` | ⬜ chưa chạy | |
+| AC-5 | Cài ngầm `ClaudeCAD-Setup.exe /VERYSILENT` khi AutoCAD đang mở → không hiện hộp nào, khoảng 30 giây sau bộ cài dừng, AutoCAD vẫn mở; log có `silent install stopped` | ⬜ chưa chạy | |
 | T-1 | Lưu macro / ghi chú / mẫu lệnh, đăng nhập, mất kết nối (kill node.exe) → toast hiện trên vùng chat rồi tự ẩn | ⬜ chưa chạy | |
 | T-2 | Dùng gần hết hạn mức → toast "Sắp hết hạn mức"; hết hạn mức → thẻ trong chat có giờ làm mới, **Tự gửi lại** gửi lại đúng yêu cầu sau khi làm mới | ⬜ chưa chạy | |
 | R-1 | ⚙ ▸ **Gửi báo cáo lỗi** → zip trên Desktop, Explorer mở; trong zip có thong-tin.txt, log, tự kiểm tra, log cài đặt; không có API key / chat | ⬜ chưa chạy | |
