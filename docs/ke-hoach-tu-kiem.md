@@ -295,7 +295,8 @@ Chi phí cho người dùng: bắt điểm không thêm lần gọi nào; `get_s
   - Trợ lý 172/172: thêm `snap.test.ts`; `skills.test.ts` kiểm thêm bắt điểm, mục kiểm tra, định dạng bảng layer.
   - Build net48 / net8 / net10 đạt trên Linux. CI Windows run 45009114005 (`release: false`) xanh.
 - **Còn lại:**
-  - Bảng chữ chỉ có ở skill kiến trúc, nên `TEXT_HEIGHT` / `DIM_STYLE` chưa chạy với MEP / hạ tầng.
+  - ~~Bảng chữ chỉ có ở skill kiến trúc~~: từ 03/12 (thread Nghiên cứu Skill) `ve-mep` và `ve-ha-tang` cũng có mục
+    "Chữ và kích thước theo tỷ lệ in", nên `TEXT_HEIGHT` / `DIM_STYLE` và chiều cao chữ mặc định chạy với cả 3 skill mẫu.
   - Số liệu chuẩn công ty: chờ chủ dự án gửi.
 
 ## 11. Thông số người dùng xác nhận trong đoạn chat thắng bảng skill (01/12/2026)
@@ -324,7 +325,7 @@ thì bị báo `TEXT_HEIGHT`, `DIM_STYLE` hoặc `LAYER_UNKNOWN` thừa. Chủ d
     → "Diện tích, ghi chú").
   - Khớp thì thay chiều cao của dòng đó; các dòng khác giữ nguyên.
   - Không khớp dòng nào thì thêm dòng mới.
-- **Chỉ đè bảng skill đã có.** Skill không có bảng chữ (MEP, hạ tầng) hoặc không có dòng "Chữ kích thước" thì giá trị chữ
+- **Chỉ đè bảng skill đã có.** Skill không có bảng chữ (từ 03/12 cả 3 skill mẫu đều có; vẫn áp cho skill người dùng tự thêm) hoặc không có dòng "Chữ kích thước" thì giá trị chữ
   / dim không được áp. Kết quả tool ghi rõ phần không áp (`not_applied`). Vì thế không có luật kiểm mới nào xuất hiện
   ngoài ý skill, và không có lỗi thừa mới. Riêng khe hở thì luôn áp.
 - **Layer ngoài bảng.** Vẫn theo quyết định cũ của chủ dự án: chỉ ghi được khi người dùng đã gõ tên layer đó trong đoạn

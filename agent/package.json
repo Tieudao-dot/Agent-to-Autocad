@@ -1,6 +1,6 @@
 {
   "name": "claudecad-agent",
-  "version": "0.9.13",
+  "version": "0.9.14",
   "private": true,
   "description": "ClaudeCAD sidecar: runs Claude (Agent SDK) and forwards CAD tool calls to the AutoCAD plugin over a named pipe.",
   "type": "module",
@@ -15,7 +15,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/index.js",
     "dry-run": "node dist/dev/dryRun.js",
-    "measure-prompt": "node dist/dev/measurePrompt.js"
+    "measure-prompt": "node dist/dev/measurePrompt.js",
+    "measure-turns": "node dist/dev/measureTurns.js",
+    "measure-real": "node dist/dev/measureReal.js",
+    "read-usage": "node dist/dev/readUsage.js"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.318",

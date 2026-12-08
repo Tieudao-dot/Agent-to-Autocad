@@ -107,7 +107,7 @@ Plugin trả lời:
 {"id": "req-18", "ok": false, "error": {"code": "LAYER_NOT_FOUND", "message": "Layer 'A-WALL' does not exist. Call create_layer first or list_layers to see existing layers."}}
 ```
 
-Chiều plugin → sidecar: `{"type": "user_message", "text": "..."}` khi người dùng gửi chat, `{"type": "cancel"}` khi bấm Stop, `{"type": "new_session"}`. Chiều sidecar → plugin ngoài tool call còn có event hiển thị: `{"type": "agent_text", "delta": "..."}`, `{"type": "tool_status", "tool": "draw_line", "state": "running|done|error"}`, `{"type": "turn_end"}`.
+Chiều plugin → sidecar: `{"type": "user_message", "text": "..."}` khi người dùng gửi chat, `{"type": "cancel"}` khi bấm Stop, `{"type": "new_session"}`, `{"type": "compact"}` khi bấm **Nén ngay** (sidecar gửi `/compact` vào SDK như tin ẩn, trả `{"type": "compact_end", "ok", "pre_tokens", "post_tokens", "error"?}`; `turn_end` mang `context_tokens` = kích thước hội thoại sau lượt, xem `docs/ke-hoach-giam-token-dot-4.md` mục 8). Chiều sidecar → plugin ngoài tool call còn có event hiển thị: `{"type": "agent_text", "delta": "..."}`, `{"type": "tool_status", "tool": "draw_line", "state": "running|done|error"}`, `{"type": "turn_end"}`.
 
 Quy ước dữ liệu:
 
@@ -120,7 +120,7 @@ Quy ước dữ liệu:
 
 ## 7. Danh mục tool
 
-Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn chung: `layer` (string), `color` (ACI/bylayer), `linetype`, `lineweight`, `layout`. Mọi tool tạo/sửa trả về `handles` của entity liên quan. Để giảm token, schema gửi Claude không kèm mô tả của các tham số chung, của điểm, handle và góc; system prompt giải thích một lần (mục "Parameter conventions", `docs/ke-hoach-giam-token-tool.md` P1). Đo lại kích thước gửi mỗi request: `cd agent && npm run build && npm run measure-prompt`.
+Bộ tool chia 8 nhóm, 60+ tool. Mọi tool vẽ nhận tham số tùy chọn chung: `layer` (string), `color` (ACI/bylayer), `linetype`, `lineweight`, `layout`. Mọi tool tạo/sửa trả về `handles` của entity liên quan; riêng bản gửi Claude, lệnh nhận `handles[]` mà trả lại đúng các handle đó thì chỉ còn số đếm (handle mới vẫn trả đủ; khung chat, tự kiểm và macro dùng kết quả gốc; `docs/ke-hoach-giam-token-dot-4.md` mục 10). Để giảm token, schema gửi Claude không kèm mô tả của các tham số chung, của điểm, handle và góc; system prompt giải thích một lần (mục "Parameter conventions", `docs/ke-hoach-giam-token-tool.md` P1). Từ P3, chỉ 31 tool lõi (`agent/src/tools/core.ts`) được gửi đủ schema mỗi request; các tool khác hoãn nạp, Claude nạp bằng `ToolSearch` khi cần (biến `ENABLE_TOOL_SEARCH` của SDK; `CLAUDECAD_TOOL_SEARCH=0` để gửi đủ như cũ khi chẩn đoán). Log trợ lý ghi mỗi lượt `usage: input …, cache read …, cache write …, output …, tool searches …`. Ngay sau là dòng `turn: …` (kiểu bắt đầu, khoảng cách với lượt trước, model / effort, số request, cache của request đầu, số ký tự Claude viết; không có nội dung chat). Đọc bằng `npm run read-usage -- <log>` (mục 11 của kế hoạch đợt 4). Đo lại kích thước gửi mỗi request: `cd agent && npm run build && npm run measure-prompt`.
 
 **Bắt điểm** (`docs/ke-hoach-tu-kiem.md` §9): mọi tham số điểm (kể cả trong `batch_execute`, kể cả từng đỉnh của danh sách) nhận `[x, y]` hoặc tham chiếu `{"snap": "end"|"mid"|"cen"|"int"|"per"|"nea"|"ins", "of": handle, "near"?, "offset"?, "from"?}`. Plugin tính điểm như object snap của AutoCAD; trong batch `"of": "@n"` là đối tượng lệnh thứ n (đếm từ 0) vừa tạo. Macro lưu điểm đã tính thành `[x, y]`.
 
@@ -283,7 +283,7 @@ System prompt của sidecar phải quy định:
 Hiệu năng:
 
 - Một `batch_execute` = một lần marshal vào main thread + một transaction. Mục tiêu: batch 200 line hoàn thành dưới 2 giây tính từ lúc plugin nhận request.
-- `list_entities` có `limit` mặc định 200 và trả tóm tắt gọn (handle, type, layer, vài thông số chính) để không tràn context của Claude; chi tiết đầy đủ chỉ qua `get_entity`.
+- `list_entities` có `limit` mặc định 50 (tối đa 2000, có `offset`) và trả tóm tắt gọn (handle, type, layer, vài thông số chính, số làm tròn 0,1) để không tràn context của Claude; khi còn đối tượng chưa trả, `note` ghi "N trên tổng M, còn K" và cách lấy tiếp. Chi tiết và số đủ chỉ qua `get_entity` / `get_snap_points`. `list_layers` bỏ các trường đang ở giá trị mặc định; `get_drawing_info` / `count_entities` chỉ liệt kê 30 layer nhiều đối tượng nhất (`by_layer_more` gộp phần còn lại; `count_entities` `all_layers: true` để lấy đủ); `list_block_defs` cắt tag thuộc tính quá 8 và mô tả quá 80 ký tự (`docs/ke-hoach-giam-token-dot-4.md` mục 9).
 - Không regen sau từng call; regen một lần cuối batch nếu cần.
 
 An toàn dữ liệu bản vẽ:

@@ -28,14 +28,22 @@ export function queryTools(b: ToolBridge): AnyTool[] {
   return [
     cadTool(b, 'get_drawing_info',
       'Read the state of the open drawing: file name, units (should be millimeters), entity count by type and by layer, extents (min/max), ' +
-        'current layer / text style / dim style, layer and block counts, LTSCALE, DIMSCALE. Call this FIRST at the start of every task.',
+        'current layer / text style / dim style, layer and block counts, LTSCALE, DIMSCALE. by_layer lists the 30 largest layers (by_layer_more sums the rest). ' +
+        'Call this FIRST at the start of every task.',
+      {},
+      { readOnly: true }),
+
+    cadTool(b, 'check_updates',
+      'Check now for a ClaudeCAD update for this machine (owner server + newest release) and show the update card. ' +
+        'Use when the user asks about updates or the plugin version; reply with its "say" text, add no link.',
       {},
       { readOnly: true }),
 
     cadTool(b, 'list_entities',
       'List model-space entities matching all given filters (types AND layers AND color AND window). Returns a compact summary per entity: ' +
         'handle, type, layer, non-ByLayer color and key numbers (line start/end/length, polyline vertices/closed/length/area, circle center/radius, ' +
-        'text content/height/position, block name/position...). Default limit 200 (max 2000); use offset to page. ' +
+        'text content/height/position, block name/position...), numbers rounded to 0.1 (get_entity / get_snap_points for exact ones). ' +
+        'Default limit 50 (max 2000); when "note" says more are left, use offset to page or a larger limit. ' +
         'Use get_entity for full geometry. Always use this (or find_text) to get real handles before modifying anything.',
       {
         ...entityFilter,
@@ -45,9 +53,9 @@ export function queryTools(b: ToolBridge): AnyTool[] {
       { readOnly: true }),
 
     cadTool(b, 'count_entities',
-      'Count entities matching the same filters as list_entities, without details: {"total", "by_type", "by_layer"}. ' +
-        'Use it to report how many objects a destructive request would affect before asking the user to confirm.',
-      entityFilter,
+      'Count entities matching the same filters as list_entities, without details: {"total", "by_type", "by_layer"} (the 30 largest layers, ' +
+        'by_layer_more sums the rest). Use it to report how many objects a destructive request would affect before asking the user to confirm.',
+      { ...entityFilter, all_layers: z.boolean().optional().describe('by_layer with every layer (e.g. to find empty ones)') },
       { readOnly: true }),
 
     cadTool(b, 'get_entity',

@@ -80,7 +80,7 @@ Mỗi đoạn chat (mỗi bản vẽ) dùng **bộ skill riêng**, lấy từ **
       - Mở rồi đóng mà không sửa gì: không có gì xảy ra.
       - Bản sao nằm ở `%LocalAppData%\ClaudeCAD\skill-edit` và tự dọn sau 7 ngày.
 
-**Đoạn chat mới** (bấm Chat mới, hoặc mở bản vẽ chưa có chat) dùng **đúng các skill của đoạn chat gần nhất**. 3 skill mẫu đi kèm plugin có sẵn trong thư viện nhưng **không tự dùng**: bấm **+** khi cần.
+**Đoạn chat mới** (bấm Chat mới, hoặc mở bản vẽ chưa có chat) dùng **đúng các skill của đoạn chat gần nhất**. 4 skill mẫu đi kèm plugin có sẵn trong thư viện nhưng **không tự dùng**: bấm **+** khi cần.
 
 Muốn bỏ hẳn một skill khỏi thư viện: xóa thư mục `<tên skill>` trong thư mục skill (đường dẫn ở bảng dưới).
 
@@ -91,7 +91,7 @@ Cạnh tên mỗi skill trong danh sách có một nhãn:
 | Nhãn | Nghĩa |
 | --- | --- |
 | **Admin** | Chủ plugin gửi tới riêng máy này (qua Google Sheet, xem [`activation/README.md`](../activation/README.md#đẩy-skill-tới-từng-máy-chủ-plugin-từ-plugin-096)). Máy tự nhận ở lần kiểm tra trạng thái kế tiếp, có toast báo. Skill **không tự dùng**: bấm **+** khi cần. |
-| **Default** | 3 skill mẫu đi kèm plugin. |
+| **Default** | 4 skill mẫu đi kèm plugin: 3 skill vẽ (`ve-kien-truc`, `ve-mep`, `ve-ha-tang`) và `kiem-tra-cau-truc-ban-ve` (chỉ đọc). |
 | **You** | Skill cậu tự thêm bằng **+ Add skill**. |
 
 - **Sửa một skill Default hoặc Admin:** bản gốc giữ nguyên. Từ 0.9.8, lưu bản sao xong thì plugin hỏi Tên + Mô tả để
@@ -129,8 +129,11 @@ Chọn một file tên `SKILL.md` thì plugin chép cả các file `.md/.txt/.cs
 | `ve-kien-truc` | mặt bằng kiến trúc: trục, cột, tường 220/110, cửa, kích thước, tên phòng |
 | `ve-mep` | điện (chiếu sáng, ổ cắm, máng cáp) và cấp thoát nước |
 | `ve-ha-tang` | đường, lý trình, cao độ, cống, ranh giới, bảng tọa độ |
+| `kiem-tra-cau-truc-ban-ve` | rà soát / audit cấu trúc file DWG-DXF rồi báo cáo: tổng quan, layout và bộ tờ, xref, layer (quét đủ file vài trăm layer), block, style và font, đối tượng lạc, layer 0, chính tả tên tờ. **Chỉ đọc**, không sửa / purge / lưu file (từ 07/12) |
 
 Skill mẫu là **khung**: số liệu (màu, nét, chiều cao chữ…) chưa được duyệt theo chuẩn công ty, cậu thay bằng chuẩn của mình.
+
+`kiem-tra-cau-truc-ban-ve` là quy trình đọc, không phải chuẩn vẽ: không có bảng layer / bảng chữ, không hỏi thông số, không có bước tự kiểm (lượt chỉ đọc thì plugin không kiểm). Dùng chung với một skill vẽ thì bảng của skill vẽ vẫn áp như thường. Nội dung giữ nguyên văn bản chủ dự án gửi (07/12).
 
 ## Viết skill để Claude vẽ đúng và tự kiểm lại
 
@@ -140,7 +143,7 @@ Mỗi skill nên có đủ các mục sau (xem `ve-kien-truc/SKILL.md` làm mẫ
    Skill có số liệu chưa chắc chắn (như 3 skill mẫu) nên thêm bước **hỏi thông số trước lần vẽ đầu tiên trong đoạn chat**: Claude liệt kê các thông số chính kèm giá trị mẫu, chờ người dùng trả lời "ok" hoặc sửa, rồi mới vẽ; không hỏi lại thông số đã nêu hoặc đã xác nhận. Khi skill đã ghi đúng chuẩn công ty thì có thể bỏ bước này để Claude vẽ luôn. Xem mục 1 bước 2 của `ve-kien-truc/SKILL.md`. Người dùng đổi giá trị trong bảng chuẩn (cỡ chữ, chữ dim, layer) thì skill dặn Claude gọi `set_chat_standard` trước khi vẽ: công cụ vẽ và `verify_drawing` dùng giá trị đó thay bảng tới hết đoạn chat.
 2. **Danh mục trước khi vẽ:** Claude nêu số đối tượng dự kiến theo layer; lúc kiểm tra truyền làm `expect` của `verify_drawing` để bắt thiếu / thừa.
 3. **Bảng layer chuẩn** (tiêu đề mục chứa "Bảng layer chuẩn") với đúng các cột `Layer | Nội dung | Màu | Linetype | Lineweight`, tên layer trong dấu `` ` ``, màu là số ACI, lineweight là số mm. Plugin đọc thẳng bảng này: công cụ vẽ từ chối layer `0` và layer ngoài bảng (trừ khi người dùng tự nêu tên layer), tự tạo layer chuẩn còn thiếu đúng màu / nét / lineweight, và `verify_drawing` báo `LAYER_UNKNOWN` / `PROP_OVERRIDE`. Bảng sai định dạng thì plugin báo ngay khi thêm skill.
-4. **Bảng chữ theo tỷ lệ in** (tiêu đề mục chứa "Chữ và kích thước theo tỷ lệ in"): cột `Trên giấy` tính bằng mm, dòng `Chữ kích thước` cho chữ dim. Plugin lấy chiều cao chữ mặc định (dòng "ghi chú") × tỷ lệ in trên thanh ngữ cảnh, và `verify_drawing` báo `TEXT_HEIGHT` / `DIM_STYLE`.
+4. **Bảng chữ theo tỷ lệ in** (tiêu đề mục chứa "Chữ và kích thước theo tỷ lệ in"; cả 3 skill mẫu đều có, ví dụ mục 4 của `ve-kien-truc`, mục con của mục 2 ở `ve-mep` / `ve-ha-tang`): cột `Trên giấy` tính bằng mm, dòng `Chữ kích thước` cho chữ dim. Plugin lấy chiều cao chữ mặc định (dòng "ghi chú") × tỷ lệ in trên thanh ngữ cảnh, và `verify_drawing` báo `TEXT_HEIGHT` / `DIM_STYLE`.
 5. **Cách dựng hình không phải tự tính tọa độ:** nét thứ hai bằng `offset_entity`, lỗ / giao nhau bằng `trim_entities` / `extend_entities`, đầu nét **bắt điểm** vào đối tượng có sẵn (`{"snap": "end", "of": handle, "near": [x, y]}`; các kiểu `end`, `mid`, `cen`, `int`, `per`, `nea`, `ins`; trong batch `"of": "@n"` là đối tượng lệnh n vừa tạo). Đây là cách giảm lỗi "điểm không khớp".
 6. **Ví dụ hoàn chỉnh** từng bước (JSON hợp lệ).
 7. **Kiểm tra trước khi báo xong:** dòng `Ngưỡng khe hở: <số> mm` (plugin đọc, mặc định 10), một lệnh `verify_drawing` với `expect`, cách sửa từng mã lỗi trong nghề của skill, phần máy không đo được (bề rộng cửa, khoảng cách tuyến, tọa độ…), cuối cùng `capture_view`. Plugin bắt buộc kiểm trước khi báo xong, sửa tối đa 2 vòng, còn lỗi thì liệt kê.

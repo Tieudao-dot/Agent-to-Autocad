@@ -2,6 +2,7 @@ import { tool, type SdkMcpToolDefinition } from '@anthropic-ai/claude-agent-sdk'
 import { z } from 'zod';
 import { summarizeResult } from '../agent/content.js';
 import type { ToolResponse } from '../ipc/protocol.js';
+import { ALWAYS_LOADED } from './core.js';
 
 /** What a tool body needs: forward the call to the plugin and report status to the palette. */
 export interface ToolStatusExtra {
@@ -18,10 +19,60 @@ export interface ToolBridge {
 
 export type AnyTool = SdkMcpToolDefinition<any>;
 
-/** MCP result for Claude. Successful results are compact JSON; errors carry the code. */
-export function toCallToolResult(resp: ToolResponse) {
+/** Handle lists (upper case) of a value, or undefined when it is not an array of strings. */
+function handleSet(v: unknown): Set<string> | undefined {
+  if (!Array.isArray(v) || v.length === 0 || !v.every((h) => typeof h === 'string')) return undefined;
+  return new Set((v as string[]).map((h) => h.toUpperCase()));
+}
+
+/**
+ * Claude's copy of a tool result (docs/ke-hoach-giam-token-dot-4.md §10, việc A): a call given `handles[]` that
+ * returns exactly those handles again (move / erase / set_entity_props / edit_text on 180 texts...) gets a count
+ * instead of the list Claude just sent. Handles of new objects, a different subset (join → the polyline, union →
+ * the base) and every other field stay. The palette, the self-check and the turn's records read the plugin's own
+ * result, untouched. batch_execute does the same per call and rebuilds its top-level list from what is left.
+ */
+export function resultForClaude(tool: string, params: Record<string, unknown> | undefined, result: unknown): unknown {
+  if (!result || typeof result !== 'object' || Array.isArray(result) || !params) return result;
+  const r = result as Record<string, unknown>;
+  if (tool === 'batch_execute' && Array.isArray(params.calls) && Array.isArray(r.results)) {
+    const calls = params.calls as Array<{ tool?: unknown; params?: unknown } | undefined>;
+    let changed = false;
+    const all: unknown[] = [];
+    const results = (r.results as unknown[]).map((x, i) => {
+      const e = x as Record<string, unknown> | undefined;
+      const c = calls[typeof e?.index === 'number' ? e.index : i];
+      if (!e || e.ok !== true || !c || typeof c.tool !== 'string') return x;
+      const res = resultForClaude(c.tool, c.params as Record<string, unknown> | undefined, e.result);
+      if (res !== e.result) changed = true;
+      const hs = (res as Record<string, unknown> | undefined)?.handles;
+      if (Array.isArray(hs)) all.push(...hs);
+      return res === e.result ? x : { ...e, result: res };
+    });
+    if (!changed) return result;
+    const out: Record<string, unknown> = { ...r, results };
+    if (all.length > 0) out.handles = all;
+    else delete out.handles;
+    return out;
+  }
+  const given = handleSet(params.handles);
+  const returned = handleSet(r.handles);
+  if (!given || !returned || given.size !== returned.size || [...returned].some((h) => !given.has(h))) return result;
+  const n = (r.handles as unknown[]).length;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(r)) if (k !== 'handles') out[k] = v;
+  if (typeof out.count !== 'number' && typeof out.erased !== 'number' && typeof out.modified !== 'number') out.count = n;
+  return out;
+}
+
+/**
+ * MCP result for Claude. Successful results are compact JSON (handle lists Claude itself sent are not repeated,
+ * see resultForClaude); errors carry the code.
+ */
+export function toCallToolResult(resp: ToolResponse, tool?: string, params?: Record<string, unknown>) {
   if (resp.ok) {
-    return { content: [{ type: 'text' as const, text: JSON.stringify(resp.result ?? {}) }] };
+    const result = tool ? resultForClaude(tool, params, resp.result) : resp.result;
+    return { content: [{ type: 'text' as const, text: JSON.stringify(result ?? {}) }] };
   }
   return {
     content: [{ type: 'text' as const, text: `ERROR ${resp.error.code}: ${resp.error.message}` }],
@@ -54,11 +105,12 @@ export function cadTool<Shape extends z.ZodRawShape>(
     async (args) => {
       bridge.status(name, 'running');
       const t0 = Date.now();
-      const resp = await bridge.call(name, clean(args as Record<string, unknown>));
+      const params = clean(args as Record<string, unknown>);
+      const resp = await bridge.call(name, params);
       const ms = Date.now() - t0;
       if (resp.ok) bridge.status(name, 'done', { ms, ...summarizeResult(name, resp.result) });
       else bridge.status(name, 'error', { ms, error: `${resp.error.code}: ${resp.error.message}`.slice(0, 300) });
-      return toCallToolResult(resp);
+      return toCallToolResult(resp, name, params);
     },
     {
       annotations: {
@@ -66,6 +118,8 @@ export function cadTool<Shape extends z.ZodRawShape>(
         destructiveHint: opts.destructive ?? false,
         openWorldHint: false,
       },
+      // the rest is deferred behind ToolSearch (core.ts)
+      alwaysLoad: ALWAYS_LOADED.has(name),
     },
   ) as unknown as AnyTool;
 }

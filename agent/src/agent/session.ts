@@ -15,6 +15,8 @@ import { InputQueue } from './inputQueue.js';
 import { SKILLS_PLUGIN_NAME, enabledSkills, librarySkills, prepareSkillsPlugin } from './skills.js';
 import { SelfCheckTracker } from './selfCheck.js';
 import { SYSTEM_PROMPT } from './systemPrompt.js';
+import { TOOL_SEARCH } from '../tools/core.js';
+import { type AssistantPayload, type TurnStats, newTurnStats, noteAssistant, turnStatsLine } from './turnStats.js';
 
 export type QueryFn = typeof sdkQuery;
 
@@ -36,6 +38,17 @@ export interface SessionConfig {
 }
 
 /** Built-in Claude Code tools we never want in a CAD session (spec §5). */
+/** ENABLE_TOOL_SEARCH for the CLI: on, unless CLAUDECAD_TOOL_SEARCH=0 (diagnosis: every tool sent, as up to 0.9.13). */
+export function toolSearchEnv(env: NodeJS.ProcessEnv = process.env): string {
+  return env.CLAUDECAD_TOOL_SEARCH === '0' ? 'false' : 'true';
+}
+
+/** What the summary of "Nén ngay" must keep: the work goes on in the same drawing after it. */
+export const COMPACT_INSTRUCTIONS =
+  'Keep: what the user asked and any task still in progress; values the user confirmed (scale, text heights, layers, styles); ' +
+  'names of layers / styles / blocks created; handles of the main objects drawn; what the user refused or corrected. ' +
+  'Drop: long tool results, object lists, pictures.';
+
 export const DISALLOWED_BUILTINS = [
   'Bash', 'BashOutput', 'KillShell', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit',
   'WebSearch', 'WebFetch', 'Glob', 'Grep', 'Task', 'Agent', 'TodoWrite',
@@ -98,6 +111,25 @@ export class AgentSession {
   private turnErrorCode?: string;
   // next-step buttons: Claude called suggest_next_steps this turn → the SDK's predicted prompt is not shown too
   private toolSuggested = false;
+  /** "Nén ngay" is running: its /compact message must not show as a turn, its text is not streamed. */
+  private compacting = false;
+  private compactPre?: number;
+  private compactPost?: number;
+  /** Conversation size after the last request (input incl. cache + output), sent with turn_end. */
+  private contextTokens = 0;
+  /** Title of the SDK session (never shown: the palette names chats by drawing); set so the SDK does not generate one. */
+  private sessionTitle = 'ClaudeCAD';
+  /** ToolSearch calls of the turn: loads of deferred tools (logged with the turn's usage). */
+  private toolSearches = 0;
+  /**
+   * Sizes of the turn for telling thinking apart from what Claude wrote (docs/ke-hoach-giam-token-dot-4.md §11,
+   * việc B): the API's output counts both. Only numbers are logged, never the chat's text.
+   */
+  private turnStats = newTurnStats();
+  /** Model the init message named (the one the CLI started with). */
+  private initModel = '';
+  /** When the last turn ended (gap to the next one: the prompt cache lives 5 min / 1 h). */
+  private lastTurnEndAt = 0;
   private suggestionsOn = true;
   // skills per chat: the list the palette sent (undefined = an older plugin → skills.json), the list the
   // running Claude process was started with, and the list of the previous message of this conversation
@@ -186,13 +218,14 @@ export class AgentSession {
       ...(this.cfg.effort ? { effort: this.cfg.effort as Options['effort'] } : {}),
       mcpServers: { [MCP_SERVER_NAME]: server },
       strictMcpConfig: true,
-      // Base tool set: only Read (to read skill files) and Skill. Everything CAD comes from our MCP server.
-      tools: ['Read', 'Skill'],
+      // Base tool set: only Read (to read skill files), Skill and ToolSearch. Everything CAD comes from our MCP server;
+      // only the core tools are sent every request, the others load through ToolSearch (tools/core.ts).
+      tools: ['Read', 'Skill', TOOL_SEARCH],
       disallowedTools: DISALLOWED_BUILTINS,
       // Auto-allow our tools; Read ONLY inside the generated skills plugin (relative to cwd = workDir).
       // Anything else is denied without prompting (dontAsk): text inside a received drawing cannot make
       // Claude read credentials or other files of this PC.
-      allowedTools: [`mcp__${MCP_SERVER_NAME}`, `mcp__${MCP_SERVER_NAME}__*`, `Read(./${SKILLS_PLUGIN_NAME}/**)`, 'Skill'],
+      allowedTools: [`mcp__${MCP_SERVER_NAME}`, `mcp__${MCP_SERVER_NAME}__*`, `Read(./${SKILLS_PLUGIN_NAME}/**)`, 'Skill', TOOL_SEARCH],
       permissionMode: 'dontAsk',
       permissionPrompts: 'none',
       // Isolation: ignore ~/.claude settings, CLAUDE.md, project MCP configs.
@@ -203,11 +236,15 @@ export class AgentSession {
       includePartialMessages: true,
       // self-check before reporting done (docs/ke-hoach-tu-kiem.md)
       hooks: { Stop: [{ hooks: [async () => this.onStop()] }] },
-      // predicted next prompt after each turn → a next-step button (nearly free: rides the prompt cache)
-      promptSuggestions: true,
+      // No SDK next-prompt prediction: Claude's own suggest_next_steps gives the buttons. The SDK version re-sent
+      // the whole chat after every turn, ~1/5 of a small turn (docs/ke-hoach-giam-token-dot-4.md, T2).
+      promptSuggestions: false,
+      // A fixed title: without it the SDK sends a title request with every message (T1). The palette names chats itself.
+      title: this.sessionTitle,
       persistSession: true,
       stderr: (data) => this.cfg.log(`[claude] ${data.trimEnd()}`),
-      env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: `claudecad/${this.cfg.version}` },
+      // deferred tools (docs/ke-hoach-giam-token-tool.md, P3); CLAUDECAD_TOOL_SEARCH=0 sends every tool (diagnosis only)
+      env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: `claudecad/${this.cfg.version}`, ENABLE_TOOL_SEARCH: toolSearchEnv() },
     };
     if (resume) options.resume = resume;
     return options;
@@ -263,6 +300,9 @@ export class AgentSession {
         added = msg.skills.filter((x) => !prev.includes(x));
       }
     }
+    if (msg.drawing && !this.q) this.sessionTitle = `ClaudeCAD · ${msg.drawing}`.slice(0, 120);
+    // a new conversation, a saved one continued by a new Claude process (other drawing, restart), or the same process
+    const start: TurnStats['start'] = this.q ? 'same process' : this.sessionId ? 'resume' : 'new chat';
     try {
       this.ensureStarted();
     } catch (err) {
@@ -286,6 +326,8 @@ export class AgentSession {
     this.lastPlan = msg.plan;
     this.turnErrorCode = undefined;
     this.toolSuggested = false;
+    this.toolSearches = 0;
+    this.turnStats = { ...newTurnStats(), start, gapS: this.lastTurnEndAt ? Math.round((Date.now() - this.lastTurnEndAt) / 1000) : undefined };
     this.suggestionsOn = msg.context?.suggestions !== false;
     this.lastUser = msg.text;
     this.lastConfirm = msg.confirm;
@@ -330,8 +372,35 @@ export class AgentSession {
     this.cfg.emit({ type: 'skills_reloaded', skills: loaded });
   }
 
+  /**
+   * "Nén ngay" (palette, above CompactAdvice.Threshold): sends the SDK's /compact command as a hidden message.
+   * The CLI replaces the history by a summary; answers compact_end with the sizes before / after.
+   */
+  compact(): void {
+    const fail = (error: string) => this.cfg.emit({ type: 'compact_end', ok: false, error });
+    if (this.turnActive || this.compacting) return fail('Claude đang làm, chờ lượt xong rồi nén.');
+    if (!this.q && !this.sessionId) return fail('Chưa có hội thoại để nén.');
+    try {
+      this.ensureStarted();
+    } catch (err) {
+      return fail(`Không khởi tạo được phiên Claude: ${(err as Error).message}`);
+    }
+    this.compacting = true;
+    this.compactPre = this.compactPost = undefined;
+    this.input!.push({ type: 'user', message: { role: 'user', content: `/compact ${COMPACT_INSTRUCTIONS}` }, parent_tool_use_id: null });
+  }
+
+  /** A compaction that cannot finish (chat switched, Claude process ended) still releases the palette. */
+  private abortCompact(error: string): void {
+    if (!this.compacting) return;
+    this.compacting = false;
+    this.cfg.emit({ type: 'compact_end', ok: false, error });
+  }
+
   /** Per-drawing conversations: continue the given session (or a fresh one) on the next message. */
   switchTo(sessionId: string | undefined): void {
+    this.abortCompact('Đã chuyển sang hội thoại khác trước khi nén xong.');
+    this.contextTokens = 0;
     if (this.turnActive) {
       this.cfg.onCancel?.();
       this.finishTurn({ cancelled: true });
@@ -369,6 +438,8 @@ export class AgentSession {
 
   /** New chat: drop the conversation and start a fresh one on the next message. */
   reset(): void {
+    this.abortCompact('Đã mở đoạn chat mới trước khi nén xong.');
+    this.contextTokens = 0;
     if (this.turnActive) {
       this.cfg.onCancel?.();
       this.finishTurn({ cancelled: true });
@@ -430,6 +501,7 @@ export class AgentSession {
         this.input?.close();
         this.input = undefined;
         if (this.turnActive) this.finishTurn({ error: 'Tiến trình Claude kết thúc bất thường. Gửi lại yêu cầu để tiếp tục.' });
+        this.abortCompact('Tiến trình Claude kết thúc trước khi nén xong; lịch sử giữ nguyên.');
       }
     }
   }
@@ -441,7 +513,8 @@ export class AgentSession {
     }
     this.turnActive = false;
     this.cancelRequested = false;
-    this.cfg.emit({ type: 'turn_end', ...(this.turnId ? { turn_id: this.turnId } : {}), ...end });
+    this.lastTurnEndAt = Date.now();
+    this.cfg.emit({ type: 'turn_end', ...(this.turnId ? { turn_id: this.turnId } : {}), ...end, ...(this.contextTokens > 0 ? { context_tokens: this.contextTokens } : {}) });
     if (this.reloadPending) {
       this.reloadPending = false;
       this.closeQuery();
@@ -450,6 +523,18 @@ export class AgentSession {
 
   /** Translates SDK events into palette events (spec §5 "Streaming ra UI"). */
   onMessage(msg: SDKMessage): void {
+    // the summary written by /compact is not Claude's answer to the user
+    if (this.compacting && (msg.type === 'stream_event' || msg.type === 'assistant')) return;
+    if (msg.type === 'assistant' && msg.parent_tool_use_id === null) {
+      const u = (msg.message as unknown as { usage?: Record<string, number> } | undefined)?.usage;
+      if (u) this.contextTokens = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.output_tokens ?? 0);
+    }
+    if (msg.type === 'system' && (msg as { subtype?: string }).subtype === 'compact_boundary') {
+      const meta = (msg as { compact_metadata?: { pre_tokens?: number; post_tokens?: number } }).compact_metadata ?? {};
+      if (typeof meta.pre_tokens === 'number') this.compactPre = meta.pre_tokens;
+      if (typeof meta.post_tokens === 'number') this.compactPost = meta.post_tokens;
+      return;
+    }
     switch (msg.type) {
       case 'system':
         if (msg.subtype === 'init') {
@@ -458,6 +543,7 @@ export class AgentSession {
           if (this.lastSentSkills && !this.skillsBySession.has(msg.session_id)) this.skillsBySession.set(msg.session_id, this.lastSentSkills);
           this.sessionId = msg.session_id;
           this.gotInit = true;
+          this.initModel = msg.model;
           this.cfg.emit({ type: 'session_info', session_id: msg.session_id, model: msg.model });
           const auth = !msg.apiKeySource || msg.apiKeySource === 'none' || msg.apiKeySource === 'oauth' ? 'Claude login' : 'API key';
           this.initInfo = `${msg.model} · ${auth}`;
@@ -484,6 +570,10 @@ export class AgentSession {
       }
 
       case 'assistant':
+        if (msg.parent_tool_use_id === null && Array.isArray(msg.message?.content)) {
+          for (const b of msg.message.content as Array<{ type?: string; name?: string }>) if (b.type === 'tool_use' && b.name === TOOL_SEARCH) this.toolSearches++;
+          if (this.turnActive && !this.compacting) noteAssistant(this.turnStats, msg.message as unknown as AssistantPayload);
+        }
         if (msg.error && msg.parent_tool_use_id === null) {
           this.turnErrorCode = msg.error;
           this.cfg.emit({ type: 'agent_error', message: ERROR_TEXT[msg.error] ?? `Lỗi từ Claude: ${msg.error}`, code: msg.error });
@@ -514,6 +604,19 @@ export class AgentSession {
           this.staleResults--; // result of an abandoned turn
           return;
         }
+        if (this.compacting) {
+          this.compacting = false;
+          const ok = msg.subtype === 'success' && !msg.is_error && this.compactPost !== undefined;
+          if (ok) this.contextTokens = this.compactPost!;
+          this.cfg.log(`compact: ${ok ? `${this.compactPre ?? '?'} → ${this.compactPost} tokens` : 'failed'}`);
+          this.cfg.emit({
+            type: 'compact_end', ok,
+            ...(this.compactPre !== undefined ? { pre_tokens: this.compactPre } : {}),
+            ...(this.compactPost !== undefined ? { post_tokens: this.compactPost } : {}),
+            ...(ok ? {} : { error: typeof (msg as { result?: unknown }).result === 'string' && (msg as { result: string }).result.trim() ? (msg as { result: string }).result.trim().slice(0, 300) : 'Claude không nén được hội thoại; lịch sử giữ nguyên.' }),
+          });
+          return;
+        }
         if (!this.turnActive) return;
         const u = ((msg as unknown as { usage?: Record<string, number> }).usage ?? {}) as Record<string, number>;
         const usage = {
@@ -521,6 +624,13 @@ export class AgentSession {
           output_tokens: u.output_tokens ?? 0,
           ...(typeof msg.total_cost_usd === 'number' ? { session_cost_usd: msg.total_cost_usd } : {}),
         };
+        // the prompt cache and the deferred-tool loads of the turn, for checking docs/ke-hoach-giam-token-tool.md on real machines
+        this.cfg.log(
+          `usage: input ${u.input_tokens ?? 0}, cache read ${u.cache_read_input_tokens ?? 0}, cache write ${u.cache_creation_input_tokens ?? 0}, ` +
+            `output ${u.output_tokens ?? 0}, tool searches ${this.toolSearches}`,
+        );
+        // the same turn in detail, for docs/ke-hoach-giam-token-dot-4.md §11 (npm run read-usage reads both lines)
+        this.cfg.log(turnStatsLine(this.turnStats, this.initModel, this.cfg.effort, (msg as { num_turns?: number }).num_turns));
         this.pending = undefined;
         if (this.cancelRequested) {
           this.finishTurn({ cancelled: true, usage });

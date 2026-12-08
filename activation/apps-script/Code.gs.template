@@ -172,6 +172,7 @@ function caiDat() {
   var ss = SpreadsheetApp.getActive();
   if (!ss) throw new Error('Script chưa gắn với Google Sheet — mở Google Sheet rồi vào Tiện ích mở rộng → Apps Script và dán file này ở đó.');
   _cols = null;
+  formulaSep(true); // the locale may have changed: the formulas below are written for the current one
   var sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);
@@ -325,6 +326,52 @@ function cmpVersion(a, b) {
   return 0;
 }
 
+// ---- formulas in the spreadsheet's locale
+
+/**
+ * Formulas written by a script are read like typed ones, in the spreadsheet's locale (Tệp → Cài đặt → Ngôn ngữ):
+ * "," between arguments in en_US, ";" between arguments and "\" between array columns where the decimal mark is a
+ * comma (Việt Nam, most of Europe). Written the en_US way they give #ERROR! there (04/12/2026: Tổng quan B7…).
+ * Found by writing a test formula into Tổng quan Z1 (cleared right after); cached 6 hours, caiDat looks again.
+ */
+function formulaSep(force) {
+  var cache = CacheService.getScriptCache();
+  var hit = force ? null : cache.get('fxsep');
+  if (hit) return hit;
+  var sep = ',';
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var cell = (ss.getSheetByName(OVERVIEW_SHEET) || ss.insertSheet(OVERVIEW_SHEET)).getRange(1, 26);
+    var works = function (f) { cell.setFormula(f); SpreadsheetApp.flush(); return cell.getValue() === 'a'; };
+    if (!works('=IF(1,"a","b")') && works('=IF(1;"a";"b")')) sep = ';';
+    cell.setValue('');
+  } catch (err) {
+    console.log('formulaSep: ' + err);
+  }
+  cache.put('fxsep', sep, VERSIONS_RECHECK_SECONDS);
+  return sep;
+}
+
+/**
+ * An en_US formula (as written in this file) for this spreadsheet: outside "text" and 'sheet names', "," becomes ";"
+ * (or "\" between the columns of a {…} array) and the decimal point a comma. Unchanged in comma locales.
+ */
+function fx(f) {
+  if (formulaSep() === ',') return f;
+  var out = '', open = [], quote = '';
+  for (var i = 0; i < f.length; i++) {
+    var ch = f.charAt(i);
+    if (quote) { if (ch === quote) quote = ''; out += ch; continue; } // "" inside text closes and reopens: same text
+    if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '(' || ch === '{') open.push(ch);
+    else if (ch === ')' || ch === '}') open.pop();
+    else if (ch === ',') ch = open[open.length - 1] === '{' ? '\\' : ';';
+    else if (ch === '.' && /\d/.test(f.charAt(i - 1)) && /\d/.test(f.charAt(i + 1))) ch = ',';
+    out += ch;
+  }
+  return out;
+}
+
 // ---- the other sheets
 
 /** Yellow rows: not used for 7 days or more; red: 30 days or more (column "Lần cuối dùng"). */
@@ -333,7 +380,7 @@ function caiDatColors(sh, c) {
   var range = sh.getRange(2, 1, 998, maxCol(c));
   var rule = function (days, color) {
     return SpreadsheetApp.newConditionalFormatRule()
-      .whenFormulaSatisfied('=AND(N("claudecad")=0,$' + L + '2<>"",$' + L + '2<TODAY()-' + days + ')')
+      .whenFormulaSatisfied(fx('=AND(N("claudecad")=0,$' + L + '2<>"",$' + L + '2<TODAY()-' + days + ')'))
       .setBackground(color).setRanges([range]).build();
   };
   var keep = sh.getConditionalFormatRules().filter(function (r) {
@@ -342,7 +389,7 @@ function caiDatColors(sh, c) {
   // "Còn lại (ngày)": red once expired, orange for the last days (that cell only: the row colour is for idle machines)
   var T = colLetter(c.termLeft), left = sh.getRange(2, c.termLeft, 998, 1);
   var termRule = function (formula, color) {
-    return SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(formula).setBackground(color).setRanges([left]).build();
+    return SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(fx(formula)).setBackground(color).setRanges([left]).build();
   };
   sh.setConditionalFormatRules(keep.concat([rule(IDLE_ALERT_DAYS, '#f4c7c3'), rule(IDLE_WARN_DAYS, '#fce8b2'),
     termRule('=AND(N("claudecad")=0,$' + T + '2="Hết hạn")', '#ea9999'),
@@ -378,14 +425,18 @@ function refreshVersions(force) {
   } catch (err) {
     console.log('versions: ' + err);
   }
-  var latest = '';
+  var latest = '', why = '';
   try {
     var mr = UrlFetchApp.fetch(LATEST_MANIFEST, { muteHttpExceptions: true });
     if (mr.getResponseCode() === 200) latest = normVersion(JSON.parse(mr.getContentText()).version);
-    else console.log('latest.json: HTTP ' + mr.getResponseCode());
+    else why = 'HTTP ' + mr.getResponseCode();
   } catch (err) {
-    console.log('latest.json: ' + err);
+    why = String(err);
   }
+  if (!latest && !why) why = 'không có số phiên bản';
+  if (why) console.log('latest.json: ' + why);
+  // for kiemTra: how the last read of the newest release went
+  PropertiesService.getScriptProperties().setProperty('latestRead', nowText() + ': ' + (latest ? 'đọc được ' + latest : 'lỗi ' + clip(why, 120)));
   var ss = SpreadsheetApp.getActive();
   var vs = ss.getSheetByName(VERSIONS_SHEET) || caiDatVersions(ss);
   var ov = ss.getSheetByName(OVERVIEW_SHEET);
@@ -430,7 +481,7 @@ function caiDatOverview(ss, c) {
   var q = "'" + SHEET_NAME + "'!";
   var col = function (key) { var L = colLetter(c[key]); return q + L + '2:' + L; };
   var cell = function (r, k, v, bold) { var g = ov.getRange(r, k); g.setValue(v); if (bold) g.setFontWeight('bold'); };
-  var formula = function (r, k, f) { ov.getRange(r, k).setFormula(f); };
+  var formula = function (r, k, f) { ov.getRange(r, k).setFormula(fx(f)); };
   cell(1, 1, 'Tổng quan ClaudeCAD', true);
   cell(3, 1, 'Phiên bản tối thiểu', true);
   ov.getRange(3, 3).setValue('← chủ plugin gõ (vd. 0.9.8): máy chạy bản thấp hơn sẽ được nhắc cập nhật. Để trống = tắt.');
@@ -824,9 +875,10 @@ function syncTerm(sh, c, row, rv, restart) {
   if (!start) { start = new Date(); put('termStart', termText(start)); }
   else if (isDate(raw) || cellOf('termStart') !== termText(start)) put('termStart', termText(start)); // typed as a date / short form
   var end = new Date(start.getTime() + days * 86400000);
-  if (cellOf('termEnd') !== termText(end) || !cellOf('termLeft')) {
+  // an error in "Còn lại" = a formula written for another locale (before 04/12/2026): written again
+  if (cellOf('termEnd') !== termText(end) || !cellOf('termLeft') || /^#/.test(cellOf('termLeft'))) {
     put('termEnd', termText(end));
-    sh.getRange(row, c.termLeft).setFormula(termLeftFormula(c, row));
+    sh.getRange(row, c.termLeft).setFormula(fx(termLeftFormula(c, row)));
   }
   return { days: days, end: end };
 }
@@ -1367,6 +1419,16 @@ function kiemTra() {
   ['target', 'mode', 'message', 'messageSent', 'uninstalled', 'term', 'termStart', 'termEnd', 'termLeft'].forEach(function (k) {
     if (!c[k]) throw new Error('Tự kiểm tra thất bại: thiếu cột "' + COLS[k] + '".');
   });
+  // the formulas of "Tổng quan" must work in this spreadsheet's locale (04/12/2026: #ERROR! with "," in vi_VN)
+  var ov = SpreadsheetApp.getActive().getSheetByName(OVERVIEW_SHEET);
+  SpreadsheetApp.flush();
+  [[7, 2], [8, 2], [9, 2], [10, 2], [13, 1], [7, 4], [7, 8], [7, 12]].forEach(function (rc) {
+    var v = String(ov.getRange(rc[0], rc[1]).getValue());
+    if (/^#/.test(v)) throw new Error('Tự kiểm tra thất bại: ô ' + colLetter(rc[1]) + rc[0] + ' trang "' + OVERVIEW_SHEET + '" báo ' + v +
+      ' (dấu ngăn công thức: "' + formulaSep() + '"). Gửi ảnh ô đó + Tệp → Cài đặt → Ngôn ngữ cho người hỗ trợ.');
+  });
+  Logger.log('Bản mới nhất (' + OVERVIEW_SHEET + ' B4): ' + ov.getRange(4, 2).getValue() + ' — lần đọc GitHub gần nhất: ' +
+    PropertiesService.getScriptProperties().getProperty('latestRead') + ' — dấu ngăn công thức: "' + formulaSep() + '"');
   MailApp.sendEmail(EMAIL, '[ClaudeCAD] Máy chủ kích hoạt hoạt động',
     'Đã cài xong máy chủ kích hoạt + quản lý thiết bị ClaudeCAD.\n' +
     'Trang "' + SHEET_NAME + '" trong Google Sheet là nơi duyệt (Active) / khóa (Disabled) từng máy.\n' +

@@ -39,6 +39,7 @@ namespace ClaudeCAD.Plugin.Core
         public bool Download;   // show "Tải về" (opens NoticeLogic.DownloadUrl(Version))
         public bool BelowMin;   // below the owner's minimum version: warning colours
         public bool Chosen;     // the owner chose this version for this machine
+        public bool NoInstaller; // "Tải về" removed: no installer of Version on the release page (ApplyInstallerCheck)
         public string Title = "";
         public string Detail = "";
         /// <summary>Same key = same card: shown once per AutoCAD session ("Để sau" hides it until the next start).</summary>
@@ -232,8 +233,62 @@ namespace ClaudeCAD.Plugin.Core
                 Download = false,
                 BelowMin = p.BelowMin,
                 Chosen = p.Chosen,
+                NoInstaller = true,
                 Title = p.Title,
                 Detail = $"Bộ cài bản {p.Version} chưa có trên trang phát hành ClaudeCAD, nên chưa tải được. Liên hệ chủ plugin.",
+            };
+        }
+
+        // ============================================================= v0.9.14: check_updates / ⟳ Kiểm tra cập nhật
+
+        /// <summary>At most one check now per minute and machine (tool and ⚙ button together): the owner's Google server.</summary>
+        public static readonly TimeSpan CheckNowGap = TimeSpan.FromMinutes(1);
+
+        /// <summary>null = a check now may start; else how long to wait (the last one started at lastUtc).</summary>
+        public static TimeSpan? CheckNowWait(DateTime? lastUtc, DateTime nowUtc)
+        {
+            if (lastUtc == null) return null;
+            var left = lastUtc.Value + CheckNowGap - nowUtc;
+            return left > TimeSpan.Zero && left <= CheckNowGap ? left : (TimeSpan?)null; // clock set back: not stuck
+        }
+
+        /// <summary>
+        /// What Claude (tool check_updates) and the ⚙ button say about updates: exactly the card of Decide (after the
+        /// installer check), never more. "Không báo" → no version number; never a link (the card's button is the only
+        /// way to download). current: this plugin's version; latestRead: latest.json was read just now; pinned: the
+        /// owner chose this machine's version; error: why the check now failed (null = it worked).
+        /// </summary>
+        public static Dictionary<string, object> Describe(UpdatePrompt p, Version current, bool latestRead, bool pinned, string checkedAt, string error)
+        {
+            p = p ?? new UpdatePrompt();
+            var cur = V3(current) ?? "?";
+            string say;
+            bool card = p.Kind == UpdatePromptKind.Card;
+            if (card)
+            {
+                say = p.BelowMin
+                    ? $"Máy này cần cập nhật lên bản {p.Version} theo yêu cầu của chủ plugin (đang dùng bản {cur})."
+                    : $"Có phiên bản {p.Version}{(p.Chosen ? " cho máy này" : "")} (đang dùng bản {cur}).";
+                say += p.Download ? " Bấm \"Tải về\" ở thẻ cập nhật trong khung chat; bộ cài sẽ hỏi đóng AutoCAD."
+                    : p.NoInstaller ? " Bộ cài bản này chưa có trên trang phát hành, liên hệ chủ plugin."
+                    : " Liên hệ chủ plugin để được cập nhật.";
+            }
+            else if (p.Kind == UpdatePromptKind.LegacyNote)
+                say = $"Có bản cập nhật ClaudeCAD {p.Version} (đang dùng bản {cur}). Gõ lệnh CLAUDECHATUPDATE trong AutoCAD để tải; bản mới được cài khi đóng AutoCAD.";
+            else if (p.Version.Length == 0 && !pinned && latestRead)
+                say = $"Máy đang dùng bản mới nhất ({cur}).";
+            else
+                say = $"Máy này chưa có thông báo cập nhật (đang dùng bản {cur}).";
+            if (!string.IsNullOrEmpty(error))
+                say = $"Chưa kiểm tra được ngay ({error}). Theo lần kiểm tra trước: " + say;
+            bool shown = card || p.Kind == UpdatePromptKind.LegacyNote;
+            return new Dictionary<string, object>
+            {
+                ["current"] = cur,
+                ["update"] = shown ? p.Version : null,
+                ["download_button"] = card && p.Download,
+                ["checked_at"] = checkedAt ?? "",
+                ["say"] = say,
             };
         }
 

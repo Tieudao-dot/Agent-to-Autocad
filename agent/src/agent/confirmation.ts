@@ -23,7 +23,7 @@ const DESTRUCTIVE: Record<string, (p: Record<string, unknown>) => number> = {
   explode_entities: (p) => len(p.handles),
   set_entity_props: (p) => len(p.handles),
   join_entities: (p) => len(p.handles),
-  edit_text: () => 1,
+  edit_text: (p) => Math.max(1, len(p.handles)),
   edit_polyline: () => 1,
   set_block_attributes: () => 1,
   set_dynamic_props: () => 1,

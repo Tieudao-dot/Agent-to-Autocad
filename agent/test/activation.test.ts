@@ -29,12 +29,34 @@ const toBuf = (a: number[]): Buffer => Buffer.from(a.map(x => x & 0xff));
 
 interface Mail { to: string; subject: string; body: string }
 
+/** The spreadsheet's locale for formulas: 'en' (en_US: "," between arguments) or 'vi' (vi_VN: ";" and "\\"). */
+interface FakeEnv { locale: 'en' | 'vi'; probeBroken?: boolean }
+
+/**
+ * What Google Sheets shows for a formula a script wrote: #ERROR! when its separators are not the locale's (a parse
+ * error, 04/12/2026), "a" for the separator probe of formulaSep, else the formula text (enough for these tests).
+ */
+function formulaValue(f: string, env: FakeEnv): unknown {
+  let quote = '', depth = 0, bad = false;
+  for (const ch of f) {
+    if (quote) { if (ch === quote) quote = ''; continue; }
+    if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '{') depth++;
+    else if (ch === '}') depth--;
+    else if (env.locale === 'vi' && ch === ',') bad = true;
+    else if (env.locale === 'en' && (ch === '\\' || (ch === ';' && depth === 0))) bad = true;
+  }
+  if (bad) return '#ERROR!';
+  if (/^=IF\(1[,;]"a"[,;]"b"\)$/.test(f)) return env.probeBroken ? 'b' : 'a';
+  return f;
+}
+
 /** One sheet of a fake spreadsheet: a 2D array with the few Range methods the script uses. */
 class FakeSheet {
   rows: unknown[][] = [];
   formulas = new Map<string, string>();
   cfRules: unknown[] = [];
-  constructor(public name = '') {}
+  constructor(public name = '', public env: FakeEnv = { locale: 'en' }) {}
   getName() { return this.name; }
   getLastRow() { return this.rows.length; }
   getLastColumn() { return this.rows.reduce((n, r) => Math.max(n, r.length), 0); }
@@ -66,7 +88,7 @@ class FakeSheet {
       setNumberFormat() { return range; },
       setWrap() { return range; },
       setDataValidation() { return range; }, // the dropdown is cosmetic; rowStatus() tolerates any text
-      setFormula(f: string) { sheet.formulas.set(`${row},${col}`, f); sheet.cell(row, col)[col - 1] = f; return range; },
+      setFormula(f: string) { sheet.formulas.set(`${row},${col}`, f); sheet.cell(row, col)[col - 1] = formulaValue(f, sheet.env); return range; },
       setBackground() { return range; },
     };
     return range;
@@ -80,7 +102,7 @@ function releasesFeed(versions: string[]): string {
   return '<feed>' + versions.map(v => `<entry><link rel="alternate" type="text/html" href="https://github.com/Tieudao-dot/Agent-to-Autocad/releases/tag/v${v}"/><title>v${v}</title></entry>`).join('') + '</feed>';
 }
 
-function loadService(opts: { noSecrets?: boolean } = {}) {
+function loadService(opts: { noSecrets?: boolean; locale?: 'en' | 'vi' } = {}) {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const pem = (privateKey.export({ format: 'pem', type: 'pkcs8' }) as string).trim() + '\n';
   const js = (s: string) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n');
@@ -101,9 +123,11 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
   const triggers: string[] = [];
   const feed = { code: 200, text: releasesFeed(['0.9.8', '0.9.7', '0.9.6']), reads: 0, latest: '0.9.8', latestCode: 200 };
   const sheets = new Map<string, FakeSheet>();
+  const env: FakeEnv = { locale: opts.locale ?? 'en' };
+  const logs: string[] = [];
   const spreadsheet = {
     getSheetByName: (n: string) => sheets.get(n) ?? null,
-    insertSheet: (n: string) => { const s = new FakeSheet(n); sheets.set(n, s); return s; },
+    insertSheet: (n: string) => { const s = new FakeSheet(n, env); sheets.set(n, s); return s; },
   };
   const sandbox: Record<string, unknown> = {
     Utilities: {
@@ -145,6 +169,7 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
     SpreadsheetApp: {
       getActive: () => spreadsheet,
       getActiveSpreadsheet: () => spreadsheet,
+      flush: () => {},
       newDataValidation: () => {
         const b = { requireValueInList: () => b, requireValueInRange: () => b, setAllowInvalid: () => b, build: () => ({}) };
         return b;
@@ -162,7 +187,7 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
       MimeType: { JSON: 'json' },
       createTextOutput: (s: string) => ({ content: s, setMimeType() { return this; } }),
     },
-    Logger: { log: () => {} },
+    Logger: { log: (m: unknown) => { logs.push(String(m)); } },
     // v0.9.8: skills written in Google Docs (Drive export to Markdown, read as the owner)
     MimeType: { GOOGLE_DOCS: 'application/vnd.google-apps.document' },
     DriveApp: {
@@ -202,7 +227,7 @@ function loadService(opts: { noSecrets?: boolean } = {}) {
     JSON.parse(((sandbox.doGet as (e: unknown) => { content: string })({ parameter: params })).content);
   const sheet = () => sheets.get('Thiết bị');
   const row = (machine: string) => sheet()?.rows.find(r => r[0] === machine);
-  return { get, mails, cache, props, hooks, publicKey, sandbox, quota, sheet, row, sheets, docs, fetches, ttls, triggers, feed };
+  return { get, mails, cache, props, hooks, publicKey, sandbox, quota, sheet, row, sheets, docs, fetches, ttls, triggers, feed, env, logs };
 }
 
 const verify = (license: string, key: crypto.KeyObject) => {
@@ -1239,5 +1264,91 @@ describe('test releases (Pre-release) and "Bản mới nhất" (Apps Script, doc
     assert.equal(s.sheets.get('Tổng quan')!.rows[3][1], '0.9.14');
     assert.deepEqual(vs.rows.slice(1, 5).map(r => [r[0], r[1]]),
       [['0.9.15', 'bản thử (chưa phát hành rộng)'], ['0.9.14', ''], ['0.9.13', ''], ['0.9.12', 'bản ổn định cho khách A']]);
+  });
+});
+
+describe('formulas in the spreadsheet locale (Apps Script, 04/12/2026: #ERROR! in a vi_VN sheet)', () => {
+  const machine = 'CC-1A2B-3C4D-5E6F';
+  const col = (s: ReturnType<typeof loadService>, header: string) => (s.sheet()!.rows[0] as string[]).indexOf(header);
+  const caiDat = (s: ReturnType<typeof loadService>) => (s.sandbox.caiDat as () => void)();
+  const fx = (s: ReturnType<typeof loadService>, f: string) => (s.sandbox.fx as (f: string) => string)(f);
+  const cfFormulas = (s: ReturnType<typeof loadService>) =>
+    s.sheet()!.cfRules.map(r => String((r as { getBooleanCondition(): { getCriteriaValues(): unknown[] } }).getBooleanCondition().getCriteriaValues()[0]));
+  const pickTerm = (s: ReturnType<typeof loadService>, value: string) => {
+    const sh = s.sheet()!;
+    const row = sh.rows.indexOf(s.row(machine)!) + 1;
+    const c = col(s, 'Thời hạn') + 1;
+    s.row(machine)![c - 1] = value;
+    (s.sandbox.onEdit as (e: unknown) => void)({
+      value, range: { getSheet: () => sh, getRow: () => row, getColumn: () => c, getNumRows: () => 1, getNumColumns: () => 1, getA1Notation: () => 'X' },
+    });
+  };
+
+  it('vi_VN: Tổng quan, Còn lại and the colours are written with ";" and "\\", text kept, nothing shows #ERROR!', () => {
+    const s = loadService({ locale: 'vi' });
+    caiDat(s);
+    s.get({ action: 'request', machine, device: 'PC', user: 'u' });
+    s.row(machine)![col(s, 'Trạng thái')] = 'Active';
+    pickTerm(s, '7 ngày');
+    const ov = s.sheets.get('Tổng quan')!;
+    assert.equal(ov.rows[6][1], `=COUNTIF('Thiết bị'!F2:F;"Chờ duyệt")`);
+    assert.equal(ov.rows[9][1], `=COUNTA('Thiết bị'!A2:A)`);
+    const all = [...ov.formulas.entries()].filter(([k]) => k !== '1,26').map(([, f]) => f);
+    assert.ok(all.length >= 8);
+    for (const f of all) assert.equal(formulaValue(f, s.env), f, 'parses in vi_VN: ' + f);
+    const query = all.find(f => f.includes('QUERY('))!;
+    assert.ok(query.includes("\"select Col1, count(Col1) where Col1 <> '' group by Col1 label Col1 'Phiên bản', count(Col1) 'Số máy'\";0)"), query);
+    assert.ok(all.some(f => f.includes("FILTER({'Thiết bị'!A2:A\\'Thiết bị'!B2:B\\'Thiết bị'!H2:H};")), 'array columns with \\');
+    const left = String(s.row(machine)![col(s, 'Còn lại (ngày)')]);
+    assert.match(left, /^=IF\(\w+\d+="";"";IFERROR\(IF\(DATE\(VALUE\(MID\(/);
+    assert.notEqual(left, '#ERROR!');
+    for (const f of cfFormulas(s)) assert.equal(formulaValue(f, s.env), f, 'colour rule parses: ' + f);
+    assert.equal(ov.rows[0][25], '', 'the probe cell Z1 is cleared');
+  });
+
+  it('en_US: formulas stay exactly as before (",")', () => {
+    const s = loadService();
+    caiDat(s);
+    const ov = s.sheets.get('Tổng quan')!;
+    assert.equal(ov.rows[6][1], `=COUNTIF('Thiết bị'!F2:F,"Chờ duyệt")`);
+    assert.ok(cfFormulas(s).every(f => f.includes(',') && !f.includes(';')));
+    assert.equal(fx(s, '=IF(A1,1.5,{1,2})'), '=IF(A1,1.5,{1,2})');
+  });
+
+  it('fx: only separators outside text and sheet names change; nested calls inside arrays; decimals', () => {
+    const s = loadService({ locale: 'vi' });
+    caiDat(s);
+    assert.equal(fx(s, '=IF(A1,1.5,{1,2})'), '=IF(A1;1,5;{1\\2})');
+    assert.equal(fx(s, `=FILTER({IF(A2:A,1,2),'a, b'!B2:B},"x, ""y""",C2:C<>"")`), `=FILTER({IF(A2:A;1;2)\\'a, b'!B2:B};"x, ""y""";C2:C<>"")`);
+    assert.equal(fx(s, '=COUNTA(A2:A)'), '=COUNTA(A2:A)');
+  });
+
+  it('a "Còn lại" written the en_US way (#ERROR!) is written again by caiDat; a locale change is followed', () => {
+    const s = loadService({ locale: 'vi' });
+    caiDat(s);
+    s.get({ action: 'request', machine, device: 'PC', user: 'u' });
+    s.row(machine)![col(s, 'Trạng thái')] = 'Active';
+    pickTerm(s, '30 ngày');
+    s.row(machine)![col(s, 'Còn lại (ngày)')] = '#ERROR!'; // what the older server left in a vi_VN sheet
+    caiDat(s);
+    assert.match(String(s.row(machine)![col(s, 'Còn lại (ngày)')]), /^=IF\(\w+\d+="";""/);
+    s.env.locale = 'en'; // the owner switched the sheet to Hoa Kỳ: caiDat looks again
+    caiDat(s);
+    assert.equal(s.sheets.get('Tổng quan')!.rows[6][1], `=COUNTIF('Thiết bị'!F2:F,"Chờ duyệt")`);
+  });
+
+  it('kiemTra stops on a formula error in Tổng quan and logs B4 + the last GitHub read', () => {
+    const ok = loadService({ locale: 'vi' });
+    ok.feed.latest = '0.9.8';
+    (ok.sandbox.kiemTra as () => void)();
+    const line = ok.logs.find(l => l.startsWith('Bản mới nhất'))!;
+    assert.match(line, /^Bản mới nhất \(Tổng quan B4\): 0\.9\.8 — lần đọc GitHub gần nhất: .+: đọc được 0\.9\.8 — dấu ngăn công thức: ";"$/);
+    const broken = loadService({ locale: 'vi' });
+    broken.env.probeBroken = true; // the probe cannot tell: formulas written with "," in a vi_VN sheet
+    assert.throws(() => (broken.sandbox.kiemTra as () => void)(), /ô B7 trang "Tổng quan" báo #ERROR!/);
+    const down = loadService();
+    down.feed.latestCode = 404;
+    caiDat(down);
+    assert.match(down.props.get('latestRead')!, /: lỗi HTTP 404$/);
   });
 });

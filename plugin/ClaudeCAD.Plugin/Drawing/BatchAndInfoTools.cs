@@ -111,7 +111,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 ["measurement"] = db.Measurement == MeasurementValue.Metric ? "metric" : "imperial",
                 ["entity_count"] = count,
                 ["by_type"] = byType.OrderByDescending(kv => kv.Value).ToDictionary(kv => kv.Key, kv => (object)kv.Value),
-                ["by_layer"] = byLayer.OrderByDescending(kv => kv.Value).Take(50).ToDictionary(kv => kv.Key, kv => (object)kv.Value),
+                ["by_layer"] = ResultCompaction.Top(byLayer, out var moreLayers, "Call count_entities with all_layers: true for every layer."),
                 ["extents"] = ext.HasValue
                     ? new Dictionary<string, object> { ["min"] = Acad.J(ext.Value.MinPoint), ["max"] = Acad.J(ext.Value.MaxPoint) }
                     : null,
@@ -125,6 +125,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 ["textsize"] = Acad.R(db.Textsize),
                 ["modified"] = SafeBool(() => System.Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("DBMOD")) != 0),
             };
+            if (moreLayers != null) info["by_layer_more"] = moreLayers;
             if (insunits != 4)
                 info["warning"] = "Drawing units are not millimeters (INSUNITS != 4). Coordinates are still interpreted as drawing units = mm.";
             return info;

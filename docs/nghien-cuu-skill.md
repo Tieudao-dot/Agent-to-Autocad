@@ -247,3 +247,54 @@ tự lấy số mẫu vẽ luôn.
 - Máy đã cài: skill mẫu được thay bằng bản mới ở lần mở AutoCAD đầu tiên sau khi cập nhật. Ai từng sửa skill mẫu thì
   phần sửa nằm ở `<tên>-sua` (nhãn You), bản đó **không** có bước hỏi; đoạn chat đang dùng `<tên>-sua` vẫn vẽ luôn
   như trước.
+
+## 10. Bảng chữ theo tỷ lệ in cho MEP và hạ tầng (03/12/2026)
+
+Chủ dự án yêu cầu (qua luồng chính): `ve-mep` và `ve-ha-tang` chưa có bảng chữ, nên chữ không ghi chiều cao không tự tính
+theo tỷ lệ, và `verify_drawing` không chạy `TEXT_HEIGHT` / `DIM_STYLE` với hai skill này.
+
+- Thêm mục con **"Chữ và kích thước theo tỷ lệ in"** ngay dưới bảng layer (mục 2) của mỗi skill, để không phải đánh số lại
+  các mục khác. Định dạng giống `ve-kien-truc` mục 4: cột `Trên giấy` (mm), dòng `Chữ kích thước`. Ghi rõ là **khung mặc
+  định, chưa phải chuẩn công ty**. Tên dòng tránh chữ "kích thước" (plugin coi dòng có chữ đó là chữ dim); dòng có chữ "ghi
+  chú" là chiều cao mặc định.
+
+| `ve-mep` | Trên giấy | 1:50 | 1:100 | 1:200 |
+| --- | --- | --- | --- | --- |
+| Tiêu đề (tên bản vẽ, tên hệ thống) | 5.0 mm | 250 | 500 | 1000 |
+| Ghi chú tuyến (đường kính ống, loại dây, độ dốc) — mặc định | 2.5 mm | 125 | 250 | 500 |
+| Tên mạch, nhãn thiết bị (attribute `KY_HIEU`) | 2.0 mm | 100 | 200 | 400 |
+| Bảng thiết bị | 2.5 mm | 125 | 250 | 500 |
+| Chữ kích thước (dim style `ME-<tỷ lệ>`) | 2.5 mm | scale 50 | scale 100 | scale 200 |
+
+| `ve-ha-tang` | Trên giấy | 1:200 | 1:500 | 1:1000 |
+| --- | --- | --- | --- | --- |
+| Tiêu đề (tên bản vẽ, tên bảng) | 5.0 mm | 1000 | 2500 | 5000 |
+| Tên tuyến, tên đường | 3.5 mm | 700 | 1750 | 3500 |
+| Lý trình, tên cọc | 2.5 mm | 500 | 1250 | 2500 |
+| Cao độ | 2.5 mm | 500 | 1250 | 2500 |
+| Tên mốc, bảng tọa độ, ghi chú — mặc định | 2.5 mm | 500 | 1250 | 2500 |
+| Chữ kích thước (dim style `HT-<tỷ lệ>`) | 2.5 mm | scale 200 | scale 500 | scale 1000 |
+
+- Giữ đúng các chiều cao đã ghi trước đó (MEP 250 / 200 ở 1:100, hạ tầng 1250 ở 1:500); các chỗ ghi số cứng (attribute
+  `KY_HIEU`, mleader ống, tên mạch, chữ lý trình, cao độ, bảng tọa độ, tên mốc) đổi thành "theo dòng … của bảng chữ (số ở
+  tỷ lệ mặc định)". Ví dụ JSON hạ tầng giữ 1250 vì ví dụ ở 1:500.
+- Dòng 6 của câu hỏi thông số (quy tắc 01/12) đổi thành chiều cao chữ trên giấy theo bảng mới, khớp `set_chat_standard`
+  (`texts[].label` là tên dòng bảng chữ).
+- Kiểm bằng code đọc bảng thật: test lõi mới `MepTextTableGivesHeightsPerScale`, `InfrastructureTextTableGivesHeightsPerScale`;
+  test `NothingIsAddedWhereTheSkillHasNoTable` trước đây dùng `ve-mep` làm "skill không có bảng chữ", nay dùng một skill tạo
+  sẵn trong test (giữ nguyên ý kiểm). Thử thật: checklist I14, I15 (test-log TK-14, TK-15).
+
+## 11. Skill Default thứ tư: `kiem-tra-cau-truc-ban-ve` (07/12/2026)
+
+Chủ dự án yêu cầu (qua thread QnA → luồng chính): thêm skill rà soát / audit cấu trúc file DWG-DXF vào nhóm **Default**,
+**giữ nguyên văn** bản gốc (4975 byte, sha256 `0ffb9dfb…00202799`, đã so khớp).
+
+- `SkillStore.BuiltinNames` thêm tên này: nhãn Default, nút Sửa mở bản sao như 3 skill mẫu kia. Bộ cài và `skills-mau` chép
+  cả thư mục `skills/`, nên không phải sửa: máy đã cài nhận skill mới khi cài bản cập nhật (bộ cài thêm file chưa có).
+- Skill chỉ đọc, không có bảng layer / bảng chữ: `DrawingStandard` đọc ra chuẩn rỗng, không có lỗi, nên công cụ vẽ và
+  `verify_drawing` không áp gì thêm; dùng chung với skill vẽ thì bảng của skill vẽ vẫn áp.
+- Test: lõi thêm `TheDrawingCheckSkillHasNoTablesSoNothingIsEnforced`, `TheFourSampleSkillsAreDefault`; trợ lý: 3 kiểm tra
+  chỉ dành cho skill vẽ (mục "Quy trình chuẩn bị", mục tự kiểm, bảng layer) bỏ qua có ghi lý do với skill chỉ đọc, thêm test
+  "skill kiểm tra không nhắc tool sửa bản vẽ"; test tool hoãn nạp kiểm cả skill này (`list_layouts`, `list_xrefs`,
+  `list_block_defs`… đều có tên thật, Claude nạp qua tìm tool).
+- Không sửa chữ nào trong skill dù QnA nêu 5 điểm nên sửa (chủ dự án đã chọn giữ nguyên).

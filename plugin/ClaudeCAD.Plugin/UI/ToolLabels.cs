@@ -37,6 +37,7 @@ namespace ClaudeCAD.Plugin.UI
             ["measure_area"] = "Đo diện tích",
             ["get_bounding_box"] = "Lấy khung bao",
             ["get_drawing_info"] = "Đọc thông tin bản vẽ",
+            ["check_updates"] = "Kiểm tra cập nhật",
             ["count_entities"] = "Đếm đối tượng",
             ["erase_entities"] = "Xóa đối tượng",
             ["move_entities"] = "Di chuyển",

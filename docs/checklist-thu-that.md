@@ -143,6 +143,8 @@ Cần bản cài có nhánh `claude/tu-kiem-tra`. Hỏng thì ghi lại, không 
 | I11 | ★ | Cùng skill: "vẽ 1 hình tròn bán kính 500 trên layer XYZ-TAM" | Được vẽ trên `XYZ-TAM` (cậu đã nêu tên), thẻ không báo layer ngoài chuẩn. Gõ tiếp "vẽ thêm 1 hình tròn" (không nêu layer) → không lên `XYZ-TAM` / `0` | ☐ | ☐ | TK-11 |
 | I12 | ○ | Đổi tỷ lệ trên thanh ngữ cảnh sang 1:50, nhờ "ghi chữ GHI CHÚ ở giữa phòng" (không nói chiều cao) | Chữ cao 125 (2.5 mm × 50) | ☐ | ☐ | TK-12 |
 | I13 | ○ | **+ Add skill** một file `.md` có "Bảng layer chuẩn" nhưng tên layer không nằm trong dấu \` \` | Thẻ báo "plugin không đọc được bảng chuẩn" + dòng sai; danh sách Skill ghi ⚠ dưới skill đó; skill vẫn dùng được | ☐ | ☐ | TK-13 |
+| I14 | ○ | Chỉ dùng skill `ve-mep`, tỷ lệ 1:100: "ghi chữ L1 tại 0,0" (không nói chiều cao), trả lời "ok" khi Claude hỏi thông số; rồi đổi tỷ lệ sang 1:50, "ghi chữ L2 tại 0,1000" | Gõ `LIST`, chọn từng chữ: L1 cao 250 (2.5 mm × 100), L2 cao 125 (2.5 mm × 50); thẻ Tự kiểm không báo `TEXT_HEIGHT` | ☐ | ☐ | TK-14 |
+| I15 | ○ | Chỉ dùng skill `ve-ha-tang`, tỷ lệ 1:500: "ghi chữ M1 tại 0,0" (không nói chiều cao), trả lời "ok" khi Claude hỏi thông số; rồi đổi tỷ lệ sang 1:1000, "ghi chữ M2 tại 0,5000" | `LIST`: M1 cao 1250 (2.5 mm × 500), M2 cao 2500 (2.5 mm × 1000); thẻ Tự kiểm không báo `TEXT_HEIGHT` | ☐ | ☐ | TK-15 |
 
 ## J. Lệnh vẽ / sửa 2D mới (~6 phút)
 
@@ -224,6 +226,96 @@ Sau L5: bấm ⚙ ▸ **Gửi báo cáo lỗi**, rồi gửi file `.zip` (hiện
 https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS
 
 Tớ sẽ đếm số lỗi tham số trong log để so với trước.
+
+## M. Lệnh ít dùng được nạp khi cần (~6 phút)
+
+Cần bộ cài có P3 của kế hoạch giảm token: nhánh `claude/tu-kiem-tra` từ 02/12, dự kiến bản thử 0.9.14. Thiết kế:
+[`docs/ke-hoach-giam-token-tool.md`](ke-hoach-giam-token-tool.md) mục 7.
+
+Mục đích: kiểm Claude vẫn dùng đúng các lệnh ít dùng, dù danh sách mỗi lần chỉ có tên các lệnh đó.
+
+- Khung chat không hiện bước Claude nạp lệnh; bước này chỉ làm lượt dài thêm vài giây.
+- Mỗi bước, mở danh sách **Thao tác** dưới câu trả lời: không có dòng ⚠ ghi `INVALID_PARAMS` hay "chưa nạp"; nếu có,
+  tối đa 1 dòng và Claude tự sửa ngay.
+- Lỗi ở phần này thì ghi lại; chưa mở bản này cho khách khi M1–M3 chưa đạt.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 | ★ | Bản vẽ trống, bấm **Đoạn chat mới**, gõ "vẽ hình chữ nhật 3000x2000 rồi hatch ANSI31 bên trong" | Có hình chữ nhật và hatch ANSI31 lấp kín bên trong. Thẻ **Tự kiểm … ✓**. Lượt xong trong khoảng thời gian bình thường; chậm hơn thường lệ tối đa khoảng 10 giây | ☐ | ☐ | GT-6 |
+| M2 | ★ | Cùng đoạn chat: "vẽ 2 đường thẳng 0,0→2000,0 và 0,0→1500,1500 rồi ghi kích thước góc giữa chúng" | Có dim góc đúng **45°** | ☐ | ☐ | GT-7 |
+| M3 | ★ | Cùng đoạn chat: "vẽ phòng 4x3m bằng tường đôi dày 220, rồi vẽ lưới trục 2x2 bước 4000 và 3000" | Tường đôi kín, góc sạch; lưới trục có bong bóng 1, 2 / A, B. Thẻ Tự kiểm ✓ | ☐ | ☐ | GT-8 |
+| M4 | ○ | Gõ "vẽ 5 hình tròn bán kính 300 cách đều 1000 theo trục X và hatch SOLID cả 5" | 5 hình tròn, cả 5 đều được tô SOLID. Danh sách Thao tác có 1 dòng *batch* (nhiều lệnh một lần), không có ⚠ | ☐ | ☐ | GT-9 |
+| M5 | ○ | Gõ "tạo layout A3 tên BAN-VE-01" rồi "chèn khung nhìn trong layout đó, tỷ lệ 1:100" | Có layout `BAN-VE-01` và 1 khung nhìn tỷ lệ 1:100 | ☐ | ☐ | GT-10 |
+
+Sau M5: bấm ⚙ ▸ **Gửi báo cáo lỗi**, rồi gửi file `.zip` (hiện trên Desktop) cho thread "Tự kiểm trước khi báo xong":
+https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS
+
+Tớ sẽ đọc các dòng `usage: … cache read … tool searches …` trong log để kiểm cache và số lần nạp lệnh của từng lượt.
+
+## N. Giảm token đợt 4a: gợi ý, tên phiên, sửa nhiều chữ một lần (~5 phút)
+
+Cần bộ cài có đợt 4a: nhánh `claude/tu-kiem-tra` từ 07/12. Thiết kế:
+[`docs/ke-hoach-giam-token-dot-4.md`](ke-hoach-giam-token-dot-4.md) mục 7.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| N1 | ★ | Bản vẽ trống, bấm **Đoạn chat mới**, gõ "vẽ hình chữ nhật 3000x2000" | Vẽ xong, thẻ **Tự kiểm … ✓**. Dưới câu trả lời vẫn có **1–3 nút gợi ý** bước tiếp theo (do Claude tạo) | ☐ | ☐ | T4A-1 |
+| N2 | ★ | Gõ "ghi 30 chữ số 1 đến 30 thành một hàng, cao 250, cách nhau 500" rồi "đổi tất cả 30 chữ đó thành cao 350" | Hiện thẻ xác nhận (sửa hơn 20 đối tượng). Bấm **Đồng ý**: cả 30 chữ cao **350** (chọn vài chữ, `LIST` dòng `Height`). Danh sách **Thao tác** có **1 dòng "Sửa text"**, không phải một batch 30 lệnh | ☐ | ☐ | T4A-2 |
+| N3 | ★ | Gõ `U` một lần | Cả 30 chữ về lại cao 250 (một lần U hoàn tác cả lệnh sửa) | ☐ | ☐ | T4A-3 |
+| N4 | ○ | Gửi thêm 3–4 tin ngắn trong cùng đoạn chat, rồi bấm ⚙ ▸ **Gửi báo cáo lỗi** và gửi file `.zip` cho thread "Tự kiểm trước khi báo xong": https://claude.ai/code/session_01D56HmJy4Urvum4vU5EmdwS | Tớ đọc các dòng `usage: … cache read …` trong log để so số token mỗi lượt với trước đợt 4a | ☐ | ☐ | T4A-4 |
+
+## O. Nén hội thoại dài bằng nút "Nén ngay" (~10 phút)
+
+Cần bộ cài có nút nén: nhánh `claude/tu-kiem-tra` từ 07/12. Thiết kế:
+[`docs/ke-hoach-giam-token-dot-4.md`](ke-hoach-giam-token-dot-4.md) mục 8.
+
+Ngưỡng thật là 600k token, khó đạt khi thử. Cách nhanh để vượt ngưỡng:
+
+- Mở một bản vẽ lớn (nhiều layer, nhiều đối tượng).
+- Lặp lại 6–8 lần trong cùng một đoạn chat: "liệt kê 2000 đối tượng đầu tiên kèm tọa độ" và "liệt kê tất cả layer".
+- Cách đo kích thước hiện tại: sau mỗi lượt xem dòng **Lượt vừa rồi: ↑…** dưới khung chat.
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| O1 | ★ | Chat tới khi vượt ngưỡng (như trên) | Ngay sau lượt vượt ngưỡng có **một** dòng ⓘ "Cuộc trò chuyện đã dài (~…k token), mỗi tin sẽ tốn nhiều hơn. Nén lại để tiết kiệm?" kèm nút **Nén ngay**. Không có hộp thoại chặn | ☐ | ☐ | NEN-1 |
+| O2 | ★ | Gửi thêm 1 tin ngắn, chưa bấm nút | Lượt chạy bình thường. **Không** có dòng đề nghị thứ hai | ☐ | ☐ | NEN-2 |
+| O3 | ★ | Bấm **Nén ngay** | Ô nhập và nút Gửi bị khóa; dòng trạng thái ghi "● Đang nén hội thoại…". Xong (thường dưới 1 phút) có dòng "✓ Đã nén: …k → …k token", ô nhập mở lại. Lịch sử trong khung chat vẫn đủ. **Không** có tin "/compact" nào hiện như tin của cậu | ☐ | ☐ | NEN-3 |
+| O4 | ★ | Hỏi "tỷ lệ in và chiều cao chữ tên phòng đang dùng là bao nhiêu?" | Claude trả lời đúng thông số đã dùng trước khi nén | ☐ | ☐ | NEN-4 |
+| O5 | ○ | Đóng AutoCAD rồi mở lại bản vẽ của một đoạn chat đã vượt ngưỡng nhưng **chưa** nén | Dòng đề nghị kèm nút hiện lại một lần khi mở đoạn chat | ☐ | ☐ | NEN-5 |
+| O6 | ○ | Bấm **Nén ngay** rồi ngay lập tức bấm ⊞ **Chat mới** | Ô nhập mở lại; đoạn chat mới không có dòng "Đã nén"; không treo | ☐ | ☐ | NEN-6 |
+
+## P. Kết quả lệnh đọc bản vẽ gọn hơn (~8 phút)
+
+Cần bộ cài có T4 của kế hoạch giảm token đợt 4: nhánh `claude/tu-kiem-tra` từ 07/12. Thiết kế:
+[`docs/ke-hoach-giam-token-dot-4.md`](ke-hoach-giam-token-dot-4.md) mục 9. Nên thử trên một bản vẽ lớn (trên 100 layer,
+vài nghìn đối tượng).
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1 | ★ | **Đoạn chat mới**, bấm + skill `kiem-tra-cau-truc-ban-ve`, gõ "kiểm tra cấu trúc bản vẽ này" | Báo cáo đủ các mục của skill. Phần layer nêu đúng các layer **tắt / đóng băng / khóa / không in** (so với hộp thoại Layer của AutoCAD) | ☐ | ☐ | T4-1 |
+| P2 | ★ | Gõ "những layer nào không có đối tượng nào?" | Danh sách khớp thực tế (mở `LAYER`, so với số đối tượng; ví dụ thử 2–3 layer bằng `QSELECT`). Claude không trả lời chỉ dựa trên 30 layer lớn nhất | ☐ | ☐ | T4-2 |
+| P3 | ★ | Gõ "liệt kê các đối tượng trên layer 0" (layer có hơn 50 đối tượng) | Claude nói rõ có tổng bao nhiêu đối tượng; nếu chỉ liệt kê một phần thì nói "còn nữa" chứ không coi là đủ | ☐ | ☐ | T4-3 |
+| P4 | ○ | Gõ "vẽ đường thẳng từ đầu mút của đường X tới tâm hình tròn Y" (chọn 2 đối tượng có tọa độ lẻ, ví dụ 1234.567) | Bắt đúng điểm: `DIST` từ đầu đường thẳng tới đầu mút / tâm ra **0** (số làm tròn trong danh sách không làm lệch điểm) | ☐ | ☐ | T4-4 |
+| P5 | ○ | Gõ "liệt kê các block, block nào không dùng?" | Có danh sách block kèm số lần chèn; block không dùng (0 lần) được nêu đúng | ☐ | ☐ | T4-5 |
+
+## Q. Lệnh sửa gọn hơn và đo token trên máy thật (~1 giờ 15 phút, phần lớn là chờ)
+
+Cần bộ cài có việc A–B của [`docs/ke-hoach-giam-token-dot-4.md`](ke-hoach-giam-token-dot-4.md) mục 10–11 (nhánh
+`claude/tu-kiem-tra` từ 08/12). Mỗi lượt chat, log ghi thêm một dòng số: số request, cache, kích thước chữ Claude viết,
+model / effort. Log không ghi nội dung chat. Mục đích:
+- tách phần suy nghĩ khỏi output;
+- xem cache có dùng chung giữa các bản vẽ không (mục 12).
+
+Giữ nguyên ⚙ model / mức suy nghĩ trong cả phần này. **Ghi giờ** từng bước (mục "Ghi chú lỗi" ở cuối là đủ).
+
+| # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q1 | ★ | Bản vẽ có ≥ 30 chữ trên một layer. Gõ "chuyển tất cả chữ trên layer <tên> sang layer TEXT-MOI, cao 250" rồi xác nhận | Claude báo đúng số chữ đã đổi. Dòng hoạt động trong khung chat vẫn bấm được để xem các đối tượng. `QSELECT` trên TEXT-MOI ra đúng số đó | ☐ | ☐ | TOK-1 |
+| Q2 | ★ | Bản vẽ nhỏ (bản vẽ 1), **đoạn chat mới**: "vẽ hình chữ nhật 3000 x 2000 trên layer 0". Ghi giờ | Vẽ xong, tự kiểm xong như thường | ☐ | ☐ | TOK-2 |
+| Q3 | ★ | **Trong vòng 5 phút**, mở một bản vẽ lớn (bản vẽ 2, > 100 layer). **Đoạn chat mới**, bấm + skill `kiem-tra-cau-truc-ban-ve`, gõ "kiểm tra cấu trúc bản vẽ này". Ghi giờ | Có báo cáo rà soát như phần P | ☐ | ☐ | TOK-3 |
+| Q4 | ★ | Sau Q3 từ 10 tới 50 phút: mở bản vẽ thứ 3 (hoặc tạo mới), **đoạn chat mới**: "vẽ đường tròn bán kính 500 tại 0,0". Ghi giờ | Vẽ xong như thường | ☐ | ☐ | TOK-4 |
+| Q5 | ★ | **Sau hơn 1 giờ** kể từ Q2: quay lại bản vẽ 1 (đoạn chat cũ của nó hiện lại), gõ "vẽ thêm một hình vuông 1000 cạnh hình chữ nhật". Ghi giờ | Claude nhớ hình chữ nhật đã vẽ, vẽ đúng chỗ | ☐ | ☐ | TOK-5 |
+| Q6 | ★ | ⚙ ▸ **Gửi báo cáo lỗi**, gửi file `.zip` trên Desktop kèm giờ của Q2–Q5 và mức suy nghĩ đang chọn trong ⚙ | Tớ chạy `npm run read-usage` trên log trong file và ghi số vào mục 11–12 của kế hoạch | ☐ | ☐ | TOK-6 |
 
 ## Gửi lại gì khi lỗi
 

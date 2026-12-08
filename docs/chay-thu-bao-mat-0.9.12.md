@@ -4,6 +4,9 @@ Dành cho chủ dự án, chạy trên **máy Windows có AutoCAD** của cậu.
 [`docs/test-log.md`](test-log.md): K-1…K-7, K-9, K-10, K-12, K-14, K-17…K-22, K-25…K-29, kèm việc xác nhận lỗi cũ
 "đổi Disabled mà máy vẫn dùng được" (mở từ 18/11).
 
+> **Kết quả 04/12/2026:** chủ dự án báo chung phần A–F đạt, lỗi cũ không tái hiện; phần G (K-5, K-6) chưa làm. Chi tiết
+> từng mục: [`docs/test-log.md`](test-log.md).
+
 **Tổng thời gian khoảng 1 giờ 45 phút**, chia 7 phần, làm phần nào xong báo phần đó cũng được. Các phần **E, F, G** có thao
 tác rủi ro hơn (rút mạng, chỉnh đồng hồ, cài bản cũ, máy thứ hai) nên để cuối, mỗi bước đều có cách khôi phục.
 

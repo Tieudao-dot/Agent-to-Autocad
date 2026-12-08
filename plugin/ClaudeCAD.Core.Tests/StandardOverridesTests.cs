@@ -91,10 +91,12 @@ namespace ClaudeCAD.Core.Tests
         [Fact]
         public void NothingIsAddedWhereTheSkillHasNoTable()
         {
-            var mep = Skill("ve-mep"); // no text table
-            Assert.False(mep.HasTexts);
+            // a skill with a layer table but no text table (the three sample skills all have one since 03/12)
+            var noTexts = DrawingStandard.Parse("## 2. Bảng layer chuẩn\n\n| Layer | Nội dung | Màu | Linetype | Lineweight |\n| --- | --- | --- | --- | --- |\n" +
+                                                "| `E-LIGHT` | đèn | 2 | CONTINUOUS | 0.25 |\n", "khong-bang-chu");
+            Assert.False(noTexts.HasTexts);
             var ignored = new List<string>();
-            var std = StandardOverrides.Apply(mep, From("{\"texts\":[{\"label\":\"Ghi chú ống\",\"paper_mm\":2.5}],\"dim_text_mm\":2}"), ignored);
+            var std = StandardOverrides.Apply(noTexts, From("{\"texts\":[{\"label\":\"Ghi chú ống\",\"paper_mm\":2.5}],\"dim_text_mm\":2}"), ignored);
             Assert.False(std.HasTexts);
             Assert.Null(std.DimTextMm);
             Assert.Equal(2, ignored.Count);
@@ -106,7 +108,7 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal(5, none.GapMm);
             Assert.Null(none.LayerRefusal("BAT-KY", null, "draw_line"));
             Assert.Null(StandardOverrides.Apply(null, From("{\"layers\":[{\"name\":\"TUONG\"}]}")));
-            Assert.Same(mep, StandardOverrides.Apply(mep, null));
+            Assert.Same(noTexts, StandardOverrides.Apply(noTexts, null));
         }
 
         [Fact]
