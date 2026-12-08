@@ -17,6 +17,7 @@
     "dry-run": "node dist/dev/dryRun.js",
     "measure-prompt": "node dist/dev/measurePrompt.js",
     "measure-turns": "node dist/dev/measureTurns.js",
+    "measure-real": "node dist/dev/measureReal.js",
     "read-usage": "node dist/dev/readUsage.js"
   },
   "dependencies": {

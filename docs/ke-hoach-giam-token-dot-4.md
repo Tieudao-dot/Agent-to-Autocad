@@ -396,3 +396,43 @@ Không thấy ngày giờ, tên bản vẽ hay thứ tự tool khác nhau ở ph
 
 Khối nhắc ~1,2k sau tin đầu khác nhau theo bộ skill. Khối này nằm sau tin đầu của người dùng, nên không có cách dùng
 chung giữa các đoạn chat; không đề xuất sửa.
+
+## 13. Việc D: đo bằng API thật trên đám mây (08/12/2026, đã viết, chờ key)
+
+Chủ dự án chọn đo số thật trên đám mây bằng API thật, với bản vẽ giả lập; không phát hành bản thử.
+
+**Script:** `agent/src/dev/measureReal.ts`, chạy bằng `cd agent && npm run build && npm run measure-real -- [thư mục]`.
+- Dùng plugin giả của `measure-turns` (kết quả bản vẽ cỡ thật) và lời nhắn của các kịch bản A–D. Claude tự quyết lệnh
+  gọi, không có kịch bản sẵn.
+- Model và effort mặc định của plugin: `claude-opus-5-5`, effort mặc định của model. Đổi bằng `CLAUDECAD_MODEL` /
+  `CLAUDECAD_EFFORT`.
+- **Một** `AgentSession` cho mọi đoạn chat, như plugin:
+  - mỗi kịch bản là đoạn chat mới của một bản vẽ khác, chạy ngay sau kịch bản trước;
+  - cuối cùng quay lại đoạn chat đầu (resume).
+  - Request đầu của mỗi đoạn chat cho biết phần cố định có được đọc từ cache hay không (mục 12).
+- **Bộ nhỏ `MEASURE_SET=cache`** (3 lượt ngắn): đoạn chat X, ngay sau đó đoạn chat Y của bản vẽ khác, rồi resume X. Chạy
+  bộ này trước để ước chi phí.
+- **Tùy chọn:**
+  - `MEASURE_ONLY=0,2`: chọn kịch bản;
+  - `MEASURE_TURNS=4`: tối đa số lượt mỗi kịch bản (mặc định 4, nên D 12 lượt chỉ chạy 4);
+  - `MEASURE_BUDGET_USD=5`: trần chi phí, mặc định 5.
+- **Trần chi phí:** cộng `total_cost_usd` của CLI theo từng lượt (tính riêng từng đoạn chat, kể cả khi resume). Script
+  dừng trước lượt có thể làm vượt trần (đã tiêu + 1,5 × lượt đắt nhất). CLI không báo chi phí thì dừng ngay sau lượt đầu.
+- **Ghi theo lượt** (`real.md`, `real.json`, `usage.log` trong thư mục kết quả):
+  - input, cache read, cache write, output, số request;
+  - cache read / write của request đầu;
+  - ước phần nhìn thấy và phần suy nghĩ (cách ước như mục 11);
+  - chi phí USD.
+- **Bí mật:**
+  - key đọc từ `CLAUDECAD_MEASURE_API_KEY`, chỉ gán sang `ANTHROPIC_API_KEY` cho tiến trình Claude của trợ lý;
+  - mọi biến `CLAUDE*` / `ANTHROPIC_*` khác bị xóa khỏi môi trường của lần chạy, `HOME` là thư mục tạm;
+  - script không in key, không ghi request / response;
+  - chỉ giữ các dòng log `usage:` / `turn:` (chỉ có số), vẫn lọc key thêm một lần.
+- **Chạy thử khô** (`MEASURE_BASE_URL=http://127.0.0.1:<cổng>` với API giả cục bộ, key giả): đủ 3 lượt.
+  - Chi phí cộng đúng, kể cả lượt resume.
+  - Kiểm lại: không file kết quả nào chứa key.
+
+**Kết quả:** chưa có. Luồng chính báo "key đã có" thì tớ:
+1. chạy `MEASURE_SET=cache` để ước chi phí;
+2. chạy A–D (mỗi kịch bản tối đa 4 lượt) trong trần 5 USD;
+3. ghi bảng số thật vào đây, kèm so với số API giả, tỷ trọng suy nghĩ, kết luận cache giữa các bản vẽ và tổng chi phí.

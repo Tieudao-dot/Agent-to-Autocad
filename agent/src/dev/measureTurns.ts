@@ -58,7 +58,7 @@ const byLayer = (layers: string[], total: number, cut: number) => {
   return { by_layer: Object.fromEntries(all.slice(0, 30)), ...(rest.length ? { by_layer_more: { layers: rest.length, entities: rest.reduce((n, [, c]) => n + c, 0), note: `30 of ${all.length} layers listed (the largest); ${rest.length} more. Call count_entities with all_layers: true for every layer.` } } : {}) };
 };
 
-interface Drawing {
+export interface Drawing {
   layers: string[];
   entities: number;
   blocks: number;
@@ -71,7 +71,7 @@ function layerNames(n: number): string[] {
   return out;
 }
 
-function fakeResult(tool: string, params: Record<string, unknown>, d: Drawing): unknown {
+export function fakeResult(tool: string, params: Record<string, unknown>, d: Drawing): unknown {
   switch (tool) {
     case 'get_drawing_info':
       return {
@@ -180,16 +180,16 @@ const PNG_1024 = png(1024, 640);
 
 // ------------------------------------------------------------------ scenarios
 
-interface Call {
+export interface Call {
   tool: string;
   input: Record<string, unknown>;
 }
-type Step = Call[] | { text: string };
-interface Turn {
+export type Step = Call[] | { text: string };
+export interface Turn {
   message: Omit<UserMessage, 'type'>;
   steps: Step[];
 }
-interface Scenario {
+export interface Scenario {
   name: string;
   drawing: Drawing;
   turns: Turn[];
@@ -202,7 +202,7 @@ const LONG = (n: number, s: string) => s.repeat(Math.ceil(n / s.length)).slice(0
 const VI_REPORT = 'Tớ đã vẽ xong. Tự kiểm: ✓. Phòng ngủ 3.6x4.2 m, WC 1.8x2.4 m, tường 220 trên A-WALL, cửa đi 900 mở vào phòng, kích thước theo trục trên A-DIM, tên phòng cao 350 trên A-TEXT. ';
 const designLayers = ['A-AXIS', 'A-WALL', 'A-DOOR', 'A-WIND', 'A-DIM', 'A-TEXT', 'A-FURN', 'A-HATCH'];
 
-const SCENARIOS: Scenario[] = [
+export const SCENARIOS: Scenario[] = [
   {
     name: 'A. Vẽ mặt bằng (skill kiến trúc, hỏi thông số, tự kiểm, ảnh)',
     drawing: { layers: layerNames(12), entities: 40, blocks: 3 },
