@@ -2,6 +2,7 @@ import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import type { ToolResponse } from '../ipc/protocol.js';
 import { clean, handles, point, toCallToolResult, type AnyTool, type ToolBridge } from './common.js';
+import { ALWAYS_LOADED } from './core.js';
 
 /**
  * MCP result of capture_view: the PNG as an image block Claude can look at, plus the
@@ -58,7 +59,7 @@ export function captureTools(b: ToolBridge): AnyTool[] {
         }
         return toCaptureResult(resp) as never;
       },
-      { annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } },
+      { annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, alwaysLoad: ALWAYS_LOADED.has('capture_view') },
     ) as unknown as AnyTool,
   ];
 }

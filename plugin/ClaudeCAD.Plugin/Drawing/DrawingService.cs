@@ -75,6 +75,11 @@ namespace ClaudeCAD.Plugin.Drawing
 
         private static void RegisterSystem(ToolDispatcher d, ITurnHost host)
         {
+            // v0.9.14: answered by ChatController.HandleToolCall off the main thread (it waits for the network); here
+            // only so the name is known (catalogue, "Available tools") and refused inside batch_execute / macros
+            d.Register(new ToolDef("check_updates", false, (ctx, p) =>
+                throw ToolException.Invalid("check_updates is answered by the chat, not inside batch_execute or a macro."), noDocument: true));
+
             // Phase 1a: two-way IPC check. Read-only, no document required.
             d.Register(new ToolDef("ping", false, (ctx, p) =>
             {

@@ -128,6 +128,15 @@ Chuyển bản vẽ là chuyển cuộc chat. Mở lại AutoCAD, cuộc chat v�
 không giữ lịch sử chat cho lần mở sau, nên lưu file DWG trước khi chat. ⊞ **Chat mới** mở đoạn chat mới cho bản vẽ; đoạn cũ
 vẫn xem lại được.
 
+**Nén hội thoại.** Cuộc chat càng dài thì mỗi tin càng tốn token, vì Claude đọc lại cả cuộc chat. Khi cuộc chat vượt
+khoảng 600k token, sau lượt đó khung chat hiện dòng *"Cuộc trò chuyện đã dài (~…k token)… Nén lại để tiết kiệm?"* kèm
+nút **Nén ngay**.
+
+- Bấm nút thì Claude tóm tắt phần cũ, thường dưới một phút. Trong lúc nén, ô nhập bị khóa.
+- Xong, khung chat báo *"Đã nén: …k → …k token"*.
+- Khung chat vẫn hiện đủ lịch sử. Claude chỉ còn nhớ bản tóm tắt: việc đang làm, thông số đã chọn, layer / style đã tạo.
+- Không muốn nén thì bỏ qua; thông báo không lặp lại ở mỗi lượt.
+
 ## 4. Cách ra yêu cầu hiệu quả
 
 Claude làm tốt nhất khi yêu cầu nói rõ: **vẽ gì, kích thước bao nhiêu, ở đâu, layer nào**.
@@ -231,8 +240,10 @@ layer cần sửa → **Dùng layer đã chọn** → chip *"Layer: …"* đư�
 
 Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy cách, quy trình. Claude vẽ theo skill đang dùng.
 
-- Có sẵn 3 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
-  cao độ, cống, bảng tọa độ). Skill mẫu nằm trong thư viện nhưng **không tự dùng**: bấm + khi cần.
+- Có sẵn 4 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
+  cao độ, cống, bảng tọa độ), và `kiem-tra-cau-truc-ban-ve` (rà soát / audit cấu trúc file rồi báo cáo: layout, xref,
+  layer, block, style, đối tượng lạc, layer 0, chính tả tên tờ; chỉ đọc, không sửa). Skill mẫu nằm trong thư viện nhưng
+  **không tự dùng**: bấm + khi cần.
   Số liệu trong skill mẫu là số mẫu: trước lần vẽ đầu tiên trong đoạn chat, Claude hỏi lại các thông số chính (tỷ lệ in,
   tường, layer, chữ, dim…) kèm giá trị mẫu. Trả lời "ok" để dùng hết giá trị mẫu, hoặc chỉ ghi dòng cần đổi (vd. "2: 200/100").
   Đã trả lời rồi thì Claude dùng tiếp cho cả đoạn chat, không hỏi lại. Giá trị cậu đổi so với bảng của skill (cỡ chữ,
@@ -388,10 +399,13 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
     file vừa tải; bộ cài sẽ nhắc đóng AutoCAD.
   - **Để sau**: ẩn thẻ tới lần mở AutoCAD sau. Thẻ hiện lại mỗi lần mở AutoCAD tới khi máy chạy đúng bản.
   - Có máy chỉ thấy thẻ không có nút, hoặc không thấy gì: đó là lựa chọn của chủ plugin.
+- **Hỏi ngay** (từ bản kế tiếp): hỏi Claude *"có bản cập nhật mới không?"*, hoặc bấm ⚙ ▸ **Trợ giúp** ▸ **⟳ Kiểm tra cập
+  nhật**. Plugin hỏi chủ plugin và trang phát hành ngay lúc đó, hiện lại thẻ cập nhật (kể cả thẻ đã bấm *Để sau*) và trả lời
+  đúng như thẻ. Máy cũng nhận ngay thay đổi chủ plugin vừa làm (khóa, thời hạn, tin nhắn). Tối đa 1 lần mỗi phút.
 - **Tin nhắn từ chủ plugin** (thẻ ✉): chủ plugin gửi riêng cho máy bạn, hiện một lần. Bấm **Đã đọc** để ẩn.
 - Gõ `CLAUDECHATUPDATE` để tải. Bản mới được cài khi bạn đóng AutoCAD. Hoặc tải lại `ClaudeCAD-Setup.exe` và chạy đè.
 - Skill bạn đã thêm / sửa, macro, mẫu lệnh, lịch sử chat đều được giữ nguyên. Không phải nhập lại key.
-- Ba skill mẫu đi kèm plugin: nếu bạn chưa sửa thì được thay bằng bản mẫu mới ở lần mở AutoCAD đầu tiên sau khi cập nhật; nếu bạn đã sửa thẳng skill mẫu thì phần sửa được giữ lại thành skill riêng `<tên>-sua` (nhãn You), còn skill mẫu trở về bản mới.
+- Các skill mẫu đi kèm plugin: nếu bạn chưa sửa thì được thay bằng bản mẫu mới ở lần mở AutoCAD đầu tiên sau khi cập nhật; nếu bạn đã sửa thẳng skill mẫu thì phần sửa được giữ lại thành skill riêng `<tên>-sua` (nhãn You), còn skill mẫu trở về bản mới.
 
 **Gỡ cài đặt:** đóng AutoCAD, vào Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall**.
 

@@ -58,7 +58,7 @@ Nhánh `claude/tu-kiem-tra` @1eacfe3. CI Windows xanh (run 45009114005). Lõi 23
 | Mục | Tình trạng |
 | --- | --- |
 | Ghi "Đã gỡ lúc" khi gỡ plugin | Vẫn để sau, nằm ở `claude/device-management` |
-| Máy đã đổi Disabled vẫn dùng được | Chưa rõ nguyên nhân. Chờ cậu đóng hẳn rồi mở lại AutoCAD; nếu vẫn dùng được thì gửi mã máy `CC-…` cho thread bảo mật |
+| Máy đã đổi Disabled vẫn dùng được | Chưa rõ nguyên nhân. Chờ cậu đóng hẳn rồi mở lại AutoCAD; nếu vẫn dùng được thì gửi mã máy `CC-…` cho thread bảo mật. **Cập nhật 04/12:** đã rà và sửa ở 0.9.13, thử thật không tái hiện (`docs/test-log.md` K-9) |
 | Số liệu chuẩn công ty trong skill mẫu | Chờ cậu gửi tài liệu chuẩn |
 | Thử key K-5 … K-16, thử AutoCAD 2027 trên máy thật | Chưa làm |
 | Tách `ChatControl.cs` | Để sau |

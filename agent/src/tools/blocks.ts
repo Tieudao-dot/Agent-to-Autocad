@@ -48,7 +48,7 @@ export function blockTools(b: ToolBridge): AnyTool[] {
       }),
 
     cadTool(b, 'list_block_defs',
-      'List block definitions: name, entity count, number of references, attribute tags, dynamic/xref flags.',
+      'List block definitions: name, entity count, number of references (0 = unused), attribute tags (the first 8; attribute_count when there are more), dynamic/xref flags.',
       { filter: z.string().optional().describe('Substring or wildcard.') },
       { readOnly: true }),
 

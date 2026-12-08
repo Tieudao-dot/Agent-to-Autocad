@@ -69,7 +69,7 @@ const blockStop = { type: 'stream_event', parent_tool_use_id: null, uuid: 'u', s
 const init = { type: 'system', subtype: 'init', session_id: 's1', model: 'claude-opus-5-5', apiKeySource: 'oauth', tools: [], skills: ['ve-kien-truc'] } as unknown as SDKMessage;
 const result = (subtype = 'success') => ({ type: 'result', subtype, is_error: subtype !== 'success', session_id: 's1' }) as unknown as SDKMessage;
 
-function makeSession(fn: QueryFn, skillsDir?: string) {
+function makeSession(fn: QueryFn, skillsDir?: string, log: (m: string) => void = () => {}) {
   const events: SidecarToPlugin[] = [];
   let cancelled = 0;
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'claudecad-test-'));
@@ -79,7 +79,7 @@ function makeSession(fn: QueryFn, skillsDir?: string) {
     version: 'test',
     workDir,
     skillsDir,
-    log: () => {},
+    log,
     onCancel: () => cancelled++,
     queryFn: fn,
   });
@@ -101,6 +101,62 @@ describe('AgentSession', () => {
     await tick();
     const end = events.find((e) => e.type === 'turn_end') as { turn_id?: string };
     assert.equal(end.turn_id, 't-7');
+  });
+
+  it('logs the prompt-cache use and the ToolSearch loads of the turn (P3 check on real machines)', async () => {
+    const lines: string[] = [];
+    const { fn } = fakeQuery(async (input, push) => {
+      for await (const _m of input) {
+        push(init);
+        push({
+          type: 'assistant', parent_tool_use_id: null, session_id: 's1',
+          message: { content: [{ type: 'tool_use', id: 't1', name: 'ToolSearch', input: { query: 'select:mcp__claudecad__draw_hatch' } }] },
+        } as unknown as SDKMessage);
+        push({ ...result(), usage: { input_tokens: 12, cache_read_input_tokens: 9000, cache_creation_input_tokens: 300, output_tokens: 50 } } as unknown as SDKMessage);
+      }
+    });
+    const { s } = makeSession(fn, undefined, (m) => lines.push(m));
+    s.send('vẽ hatch', 'a.dwg');
+    await tick();
+    assert.ok(lines.includes('usage: input 12, cache read 9000, cache write 300, output 50, tool searches 1'), lines.join('\n'));
+  });
+
+  it('logs the turn in numbers only: requests, visible sizes, model / effort, new chat / same process / resume (việc B)', async () => {
+    const lines: string[] = [];
+    const secret = 'Phòng khách của nhà ông Ba';
+    const { fn } = fakeQuery(async (input, push) => {
+      for await (const _m of input) {
+        push(init);
+        const usage = { input_tokens: 3, cache_read_input_tokens: 0, cache_creation_input_tokens: 24780, output_tokens: 1 };
+        push({ type: 'assistant', parent_tool_use_id: null, session_id: 's1', message: { id: 'm1', model: 'claude-opus-5-5', usage, content: [{ type: 'thinking', thinking: '' }] } } as unknown as SDKMessage);
+        push({ type: 'assistant', parent_tool_use_id: null, session_id: 's1', message: { id: 'm1', model: 'claude-opus-5-5', usage, content: [{ type: 'tool_use', id: 't1', name: 'mcp__claudecad__draw_text', input: { text: secret } }] } } as unknown as SDKMessage);
+        push({ type: 'assistant', parent_tool_use_id: null, session_id: 's1', message: { id: 'm2', model: 'claude-opus-5-5', usage: { ...usage, cache_read_input_tokens: 24780, cache_creation_input_tokens: 90 }, content: [{ type: 'text', text: secret }] } } as unknown as SDKMessage);
+        // a subagent's message is not the main thread's
+        push({ type: 'assistant', parent_tool_use_id: 'x', session_id: 's1', message: { id: 'm3', content: [{ type: 'text', text: 'abc' }] } } as unknown as SDKMessage);
+        push({ ...result(), num_turns: 2, usage: { input_tokens: 6, cache_read_input_tokens: 24780, cache_creation_input_tokens: 24870, output_tokens: 400 } } as unknown as SDKMessage);
+      }
+    });
+    const { s } = makeSession(fn, undefined, (m) => lines.push(m));
+    s.send('vẽ', 'a.dwg');
+    await tick();
+    const toolChars = JSON.stringify({ text: secret }).length;
+    const turn = lines.filter((l) => l.startsWith('turn: '));
+    assert.equal(turn.length, 1, lines.join('\n'));
+    assert.equal(
+      turn[0],
+      `turn: start new chat, gap -, model claude-opus-5-5 (served claude-opus-5-5), effort default, requests 2 (sdk turns 2), ` +
+        `first request: input 3, cache read 0, cache write 24780, written: text ${secret.length} chars, tool input ${toolChars} chars, thinking 1 blocks 0 chars`,
+    );
+    assert.ok(!lines.some((l) => l.includes(secret)), 'no chat text in the log');
+    s.send('tiếp', 'a.dwg');
+    await tick();
+    assert.match(lines.filter((l) => l.startsWith('turn: '))[1]!, /^turn: start same process, gap \d+ s,/);
+    // another drawing's chat comes back later: a new Claude process resumes it
+    s.switchTo('s1');
+    await s.setOptions({ effort: 'low' });
+    s.send('tiếp nữa', 'a.dwg');
+    await tick();
+    assert.match(lines.filter((l) => l.startsWith('turn: '))[2]!, /^turn: start resume, gap \d+ s, model claude-opus-5-5 \(served claude-opus-5-5\), effort low,/);
   });
 
   it('streams text deltas and ends the turn on result', async () => {
@@ -129,7 +185,10 @@ describe('AgentSession', () => {
     assert.equal(s.busy, false);
     // permission / isolation configuration (spec §5)
     assert.equal(calls.options.permissionMode, 'dontAsk');
-    assert.deepEqual(calls.options.tools, ['Read', 'Skill']);
+    // ToolSearch loads the deferred ClaudeCAD tools (docs/ke-hoach-giam-token-tool.md, P3)
+    assert.deepEqual(calls.options.tools, ['Read', 'Skill', 'ToolSearch']);
+    assert.ok(calls.options.allowedTools.includes('ToolSearch'));
+    assert.equal(calls.options.env.ENABLE_TOOL_SEARCH, 'true');
     assert.ok(calls.options.disallowedTools.includes('Bash'));
     assert.ok(calls.options.disallowedTools.includes('WebSearch'));
     assert.ok(calls.options.allowedTools.includes('mcp__claudecad'));

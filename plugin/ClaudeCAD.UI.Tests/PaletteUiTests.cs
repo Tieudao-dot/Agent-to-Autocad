@@ -364,6 +364,46 @@ namespace ClaudeCAD.UI.Tests
             Assert.False(openDone, "the step list folds again when the turn ends");
         }
 
+        /// <summary>"Nén ngay" (docs/ke-hoach-giam-token-dot-4.md §8): one notice card, the button asks once, input locked while compacting.</summary>
+        [Fact]
+        public void CompactCardOffersOnceAndLocksInputWhileCompacting()
+        {
+            int cards = 0, asked = 0;
+            bool lockedInput = true, lockedButton = false, unlocked = false;
+            string line = null;
+            Sta(() =>
+            {
+                var c = new ChatControl { Width = 400, Height = 700 };
+                c.CompactRequested += () => asked++;
+                c.AddUserMessage(new ChatEntry { Role = "user", Text = "Vẽ thêm" });
+                c.AddCompactCard(CompactAdvice.OfferText(650_000));
+                c.AddCompactCard(CompactAdvice.OfferText(660_000)); // a second offer replaces the first
+                Pump();
+                Shot(c, "the-nen-hoi-thoai");
+                var card = FindAll<Border>(c).Where(x => x.Tag as string == "compact").ToList();
+                cards = card.Count;
+                line = FindAll<TextBlock>(card.Last()).Select(t => t.Text).FirstOrDefault(t => t != null && t.StartsWith("Cuộc trò chuyện"));
+                var b = FindAll<Button>(card.Last()).First(x => (x.Content as string) == "Nén ngay");
+                b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                c.SetCompacting(true);
+                Pump();
+                // the chat input itself (other text boxes, e.g. in closed panels, are not concerned)
+                var input = (TextBox)typeof(ChatControl).GetField("_input", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(c);
+                lockedInput = input.IsEnabled;
+                lockedButton = !b.IsEnabled;
+                c.SetCompacting(false);
+                c.RemoveCompactCard();
+                Pump();
+                unlocked = input.IsEnabled && !FindAll<Border>(c).Any(x => x.Tag as string == "compact");
+            });
+            Assert.Equal(1, cards);
+            Assert.Equal("Cuộc trò chuyện đã dài (~660k token), mỗi tin sẽ tốn nhiều hơn. Nén lại để tiết kiệm?", line);
+            Assert.Equal(1, asked);
+            Assert.False(lockedInput, "the input stays enabled while compacting");
+            Assert.True(lockedButton);
+            Assert.True(unlocked);
+        }
+
         /// <summary>"Tự kiểm" card under a reply: ✓ when clean, ✗ with clickable issues and "Chọn đối tượng lỗi".</summary>
         [Fact]
         public void SelfCheckCardShowsCleanAndOpenIssues()
