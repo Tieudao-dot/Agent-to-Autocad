@@ -214,7 +214,7 @@ export class AgentSession {
       cwd: this.cfg.workDir,
       systemPrompt: SYSTEM_PROMPT,
       model: this.cfg.model,
-      fallbackModel: this.cfg.fallbackModel,
+      ...this.fallbackOption(),
       ...(this.cfg.effort ? { effort: this.cfg.effort as Options['effort'] } : {}),
       mcpServers: { [MCP_SERVER_NAME]: server },
       strictMcpConfig: true,
@@ -340,6 +340,18 @@ export class AgentSession {
     }));
   }
 
+  /**
+   * The fallback model for the next query. The SDK refuses to start a session whose fallback is the main model
+   * ("Fallback model cannot be the same as the main model"), which happened when the user picked in ⚙ the model
+   * configured as fallback, or when both environment variables name the same model. Then the configured main
+   * model becomes the fallback; when that is the same model too, the session starts without a fallback.
+   */
+  private fallbackOption(): { fallbackModel?: string } {
+    const fallback = pickFallbackModel(this.cfg.model, this.cfg.fallbackModel, this.defaultModel);
+    if (fallback !== this.cfg.fallbackModel) this.cfg.log(`fallback model ${fallback ?? 'none'} (main model ${this.cfg.model} = configured fallback)`);
+    return fallback ? { fallbackModel: fallback } : {};
+  }
+
   /** Model / effort from the palette's settings; applied live when a query is running. */
   async setOptions(opts: { model?: string; effort?: string }): Promise<void> {
     // "default" = back to the configured model / the model's own default effort
@@ -348,7 +360,11 @@ export class AgentSession {
     if (opts.model) this.cfg.model = model;
     if (opts.effort) this.cfg.effort = resetEffort ? undefined : opts.effort;
     const q = this.q;
-    if (q) {
+    // the running process was started with the configured fallback: switching it to that same model live would
+    // pair a main model with itself, so start the next message in a new process (resumed) with another fallback
+    if (q && opts.model && sameModel(model, this.cfg.fallbackModel) && !this.turnActive) {
+      this.closeQuery();
+    } else if (q) {
       try {
         if (opts.model) await q.setModel(model);
         if (opts.effort) await q.applyFlagSettings({ effortLevel: (resetEffort ? null : opts.effort) as never });
@@ -662,4 +678,22 @@ export class AgentSession {
 /** Same skills in any order → same key; undefined (skills.json) has its own key. */
 function skillsKey(list: string[] | undefined): string {
   return list ? [...list].sort().join(',') : '(enabled)';
+}
+
+/** Same model id, ignoring case and spaces; an empty / missing id is never the same as another. */
+export function sameModel(a?: string, b?: string): boolean {
+  const x = (a ?? '').trim().toLowerCase();
+  const y = (b ?? '').trim().toLowerCase();
+  return x !== '' && x === y;
+}
+
+/**
+ * The fallback model to give the SDK, never the main model itself: the configured fallback when it differs from
+ * the main model, else the configured main model (the user picked the fallback model in ⚙), else none.
+ */
+export function pickFallbackModel(model: string | undefined, fallback: string | undefined, defaultModel: string | undefined): string | undefined {
+  if (!fallback || !fallback.trim()) return undefined;
+  if (!sameModel(model, fallback)) return fallback;
+  if (defaultModel && defaultModel.trim() && !sameModel(model, defaultModel)) return defaultModel;
+  return undefined;
 }

@@ -310,3 +310,9 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
   chính AutoCAD), `CheckUpdatesNowAsync` (máy chủ + `UpdateService.CheckNowAsync` đọc `latest.json` ngay, hiện lại thẻ),
   ⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật, tối đa 1 lần / phút (`NoticeLogic.CheckNowWait`), câu trả lời `NoticeLogic.Describe`.
 - Test lõi 351 (+4), agent (+1). Thử thật: K-34 sau khi có bản mới (số phiên bản do thread phát hành quyết).
+
+### Sửa lỗi "Fallback model cannot be the same as the main model" ✅ code xong (08/12/2026, nhánh `claude/release`, chưa phát hành)
+
+- **Lỗi khách gặp trên 0.9.14 (có từ 0.9.9):** ⚙ ▸ Model chọn đúng model dự phòng mặc định của trợ lý → SDK từ chối mở phiên, mọi tin nhắn báo thẻ đỏ.
+- **Sửa (`agent/src/agent/session.ts`):** `pickFallbackModel` không bao giờ đưa cặp model trùng: trùng thì dự phòng thành model chính đã cấu hình, vẫn trùng (hai biến môi trường giống nhau) thì bỏ dự phòng. Đổi model giữa phiên sang đúng model dự phòng: đóng tiến trình hiện tại (khi không có lượt đang chạy) để tin kế tiếp mở lại (tiếp tục đoạn chat) với cặp mới.
+- Test `agent/test/fallbackModel.test.ts` (đọc danh sách model của ⚙ và mặc định của trợ lý, không ghi cứng). Thử thật: `test-log.md` D-4.
