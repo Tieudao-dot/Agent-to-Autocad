@@ -30,6 +30,10 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
 - Xong việc: ghi ngắn thời gian thực tế và phần tốn nhất. Không thấy số token chính xác thì nói rõ.
 - Chỉ 1 tác vụ chờ CI một lúc (Bash chạy nền, vòng `until … sleep 30`); không poll tay, không chạy trùng;
   không xem ảnh chụp trừ khi cần.
+- **Model và mức suy nghĩ (từ 10/12/2026):** mọi thread và tác vụ con mặc định dùng **Sonnet**, mức suy nghĩ
+  **medium**. Tạo thread mới (`create_session`) hay tác vụ con (`Agent`) thì đặt `model: "sonnet"`,
+  `effort: "medium"`. Thread đang chạy: cậu tự đổi trong từng thread (`/model sonnet`, `/effort medium`).
+  Chỉ dùng model / mức khác khi cậu yêu cầu cho việc cụ thể.
 
 ## Phạm vi và phối hợp giữa các thread
 
@@ -58,7 +62,7 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
   đồng ý rõ ràng. `release: true` đăng thẳng cho mọi máy, chỉ dùng khi cậu yêu cầu đích danh.
 - Không đăng lại bộ cài dưới số phiên bản đã dùng (kể cả bản thử). Bản thử lỗi thì bản sửa lấy số kế tiếp.
 - Không bỏ / tắt test để CI xanh. Luôn cập nhật `bo-cai/README.md` và tài liệu trong `docs/` cùng với thay đổi.
-- Không đưa tên hay ID model vào commit, PR, code.
+- Không đưa tên hay ID model vào commit, PR, code (trừ quy tắc chọn model cho thread ở mục Token và thời gian).
 
 ## Bí mật
 
