@@ -110,8 +110,9 @@ internal static class Program
 
     private static string TargetFramework(Assembly a)
     {
-        var t = a.GetCustomAttributes(false).FirstOrDefault(x => x.GetType().Name == "TargetFrameworkAttribute");
-        return t?.GetType().GetProperty("FrameworkName")?.GetValue(t) as string ?? "?";
+        // metadata only: instantiating every attribute would also build the AutoCAD ones (no AutoCAD on the CI runner)
+        var t = a.GetCustomAttributesData().FirstOrDefault(x => x.AttributeType.Name == "TargetFrameworkAttribute");
+        return t != null && t.ConstructorArguments.Count > 0 ? t.ConstructorArguments[0].Value as string ?? "?" : "?";
     }
 
     private static object Field(object o, string name) => o.GetType().GetField(name).GetValue(o);
