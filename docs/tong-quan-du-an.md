@@ -164,6 +164,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 13/12 | "Thư mục làm việc": phần plugin xong trên `claude/thu-muc-lam-viec` @761f2b8, CI Windows 49084870791 xanh (lõi 416/416, UI 32/32). PDF dùng PdfPig 0.1.16 (Apache-2.0). Đã chuyển cả hai nhánh cho thread Deploy Product gộp vào kho (xung đột duy nhất ở `docs/test-log.md`). Còn mở: `folder_read` chưa đọc ảnh (lệch plan đợt 1, chờ cậu quyết); rủi ro `System.Memory` trên AutoCAD 2022–2024 cần thử thật. |
 | 13/12 | "Thư mục làm việc": phần plugin đã đẩy lên `claude/thu-muc-lam-viec` (@b61e2ed), CI Windows lần 3 đang chạy (49084870791; hai lần đầu đỏ do lỗi chỉ lộ trên Windows, đã sửa). **Cậu quyết: CI xanh thì đưa vào kho Deploy Product, chưa ra bản thử.** |
 | 13/12 | Cậu thêm tài khoản GitHub `truongbk` vào repo, cho phép làm việc phát triển code. Cách chạy thread giữ nguyên; chủ repo vẫn là `Tieudao-dot`; merge `main` / phát hành vẫn do cậu quyết (quy tắc ở `CLAUDE.md`, mục Git và phát hành). |
 | 13/12 | "Thư mục làm việc": thread bảo mật xong E + F trên `claude/device-management` (code @1254a51, tài liệu @a9a85d0, CI Windows 49083760458 xanh). Trang Sheet riêng "Thư mục làm việc", dòng có chữ ký `CCF1`, `Core/FolderSwitch.cs` gọi `FolderGate.Set`; "bật" giữ tối đa 7 ngày khi mất mạng. Chờ cậu dán `Code.gs` sau khi có bản thử (K-35 / K-36). Phần plugin (thread "Thư mục làm việc") đang làm. |
