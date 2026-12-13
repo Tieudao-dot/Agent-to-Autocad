@@ -322,3 +322,14 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
 - **Lỗi khách gặp trên 0.9.14 (có từ 0.9.9):** ⚙ ▸ Model chọn đúng model dự phòng mặc định của trợ lý → SDK từ chối mở phiên, mọi tin nhắn báo thẻ đỏ.
 - **Sửa (`agent/src/agent/session.ts`):** `pickFallbackModel` không bao giờ đưa cặp model trùng: trùng thì dự phòng thành model chính đã cấu hình, vẫn trùng (hai biến môi trường giống nhau) thì bỏ dự phòng. Đổi model giữa phiên sang đúng model dự phòng: đóng tiến trình hiện tại (khi không có lượt đang chạy) để tin kế tiếp mở lại (tiếp tục đoạn chat) với cặp mới.
 - Test `agent/test/fallbackModel.test.ts` (đọc danh sách model của ⚙ và mặc định của trợ lý, không ghi cứng). Thử thật: `test-log.md` D-4.
+
+### Công tắc "Thư mục làm việc" (hạng mục E + F) ✅ code xong (13/12/2026, nhánh `claude/device-management`)
+
+- **Yêu cầu (13/12, luồng chính, plan `docs/ke-hoach-thu-muc-lam-viec.md` đã duyệt):** máy chủ / Sheet + cổng trong plugin
+  cho tính năng "Thư mục làm việc" (thread `claude/thu-muc-lam-viec` làm phần đọc file + giao diện).
+- **Máy chủ:** trang **Thư mục làm việc** (mỗi máy một dòng, Thiết bị / Phiên bản bằng công thức, ô Bật / Tắt mặc định `Tắt`),
+  `status&fd=1` → `CCF1|máy|yyyyMMddHHmmss|1/0|chữ ký`, máy không Active luôn `0`, Nhật ký khi đổi, `kiemTra` thử.
+- **Plugin:** `Core/FolderSwitch.cs` (kiểm chữ ký, tối đa 7 ngày), `Activation` (`fd=1`, `folder.txt`, `FolderEnabled`,
+  kiểm lại mỗi phút) → `FolderGate.Set` (file `FolderGate.cs` gộp từ nhánh thư mục @cf695f7).
+- Chờ: chủ dự án dán `Code.gs` sau khi có bản thử (K-35), thử trên máy (K-36).
+

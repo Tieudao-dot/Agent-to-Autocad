@@ -1352,3 +1352,135 @@ describe('formulas in the spreadsheet locale (Apps Script, 04/12/2026: #ERROR! i
     assert.match(down.props.get('latestRead')!, /: lỗi HTTP 404$/);
   });
 });
+
+describe('"Thư mục làm việc" switch per machine (Apps Script, CCF1)', () => {
+  const machine = 'CC-1A2B-3C4D-5E6F';
+  const col = (s: ReturnType<typeof loadService>, header: string) => (s.sheet()!.rows[0] as string[]).indexOf(header);
+  const setup = (opts: { locale?: 'en' | 'vi' } = {}, m = machine) => {
+    const s = loadService(opts);
+    (s.sandbox.caiDat as () => void)();
+    s.get({ action: 'request', machine: m, device: 'PC-AN', user: 'u' });
+    s.row(m)![col(s, 'Trạng thái')] = 'Active';
+    return s;
+  };
+  const fsheet = (s: ReturnType<typeof loadService>) => s.sheets.get('Thư mục làm việc')!;
+  const frow = (s: ReturnType<typeof loadService>, m = machine) => fsheet(s).rows.find(r => r[0] === m)!;
+  const folder = (s: ReturnType<typeof loadService>, m = machine, extra: Record<string, string> = { fd: '1' }) =>
+    s.get({ action: 'status', machine: m, ver: '0.9.16', ...extra }).folder as string | undefined;
+  const parts = (line: string) => { const p = line.split('|'); assert.equal(p.length, 5); assert.equal(p[0], 'CCF1'); return p; };
+  const setOnOff = (s: ReturnType<typeof loadService>, value: unknown, m = machine) => { frow(s, m)[3] = value; };
+
+  it('has its own sheet (Thiết bị gets no new column), one row per machine, default Tắt, Thiết bị / Phiên bản by formula', () => {
+    const s = setup();
+    const f = fsheet(s);
+    assert.deepEqual(f.rows[0], ['Mã máy', 'Thiết bị', 'Phiên bản', 'Bật / Tắt']);
+    assert.equal(f.rows.length, 2);
+    assert.equal(frow(s)[3], 'Tắt');
+    assert.match(String(f.formulas.get('2,2')), /^=IFERROR\(INDEX\('Thiết bị'!B:B,MATCH\(\$A2,'Thiết bị'!A:A,0\)\),""\)$/);
+    assert.match(String(f.formulas.get('2,3')), /^=IFERROR\(INDEX\('Thiết bị'!H:H,MATCH\(\$A2,'Thiết bị'!A:A,0\)\),""\)$/);
+    assert.ok(!(s.sheet()!.rows[0] as string[]).some(h => /thư mục/i.test(h)), 'no folder column on Thiết bị');
+    (s.sandbox.caiDat as () => void)(); // idempotent
+    assert.equal(fsheet(s).rows.length, 2);
+  });
+
+  it('every machine of Thiết bị gets a row: new requests and machines that were there before the sheet existed', () => {
+    const s = setup();
+    s.get({ action: 'request', machine: 'CC-0000-0000-0001', device: 'PC2', user: 'v' });
+    assert.ok(frow(s, 'CC-0000-0000-0001'));
+    assert.equal(frow(s, 'CC-0000-0000-0001')[3], 'Tắt');
+    s.sheet()!.rows.push(['CC-0000-0000-0002', 'PC3', 'w', '', '', 'Active']); // added by hand
+    (s.sandbox.caiDat as () => void)();
+    assert.equal(frow(s, 'CC-0000-0000-0002')[3], 'Tắt');
+    assert.equal(fsheet(s).rows.length, 4);
+  });
+
+  it('vi_VN: the lookup formulas are written with ";"', () => {
+    const s = setup({ locale: 'vi' });
+    assert.equal(fsheet(s).formulas.get('2,2'), `=IFERROR(INDEX('Thiết bị'!B:B;MATCH($A2;'Thiết bị'!A:A;0));"")`);
+    assert.notEqual(frow(s)[1], '#ERROR!');
+  });
+
+  it('default off: a signed CCF1 with 0, only when the plugin asks (fd=1), valid signature for this machine', () => {
+    const s = setup();
+    const line = folder(s)!;
+    assert.ok(line, 'answer carries folder');
+    assert.ok(verify(line, s.publicKey));
+    const p = parts(line);
+    assert.equal(p[1], machine);
+    assert.match(p[2], /^\d{14}$/);
+    assert.equal(p[3], '0');
+    // an older plugin does not ask: nothing is sent (also not with only tm / nt)
+    assert.equal(folder(s, machine, {}), undefined);
+    assert.equal(folder(s, machine, { tm: '1', nt: '1' }), undefined);
+  });
+
+  it('Bật turns it on (1); empty, typos and unknown values stay off; the switch changes the next answer', () => {
+    const s = setup();
+    setOnOff(s, 'Bật');
+    assert.equal(parts(folder(s)!)[3], '1');
+    assert.ok(verify(folder(s)!, s.publicKey));
+    setOnOff(s, '  bật ');
+    assert.equal(parts(folder(s)!)[3], '1', 'case and spaces do not matter');
+    for (const v of ['', 'Tắt', 'tat', 'on', 'true', '1', 'Bat', 'Bật?', 'Bật luôn']) {
+      setOnOff(s, v);
+      assert.equal(parts(folder(s)!)[3], '0', `"${v}" is off`);
+    }
+  });
+
+  it('a machine without a row, a locked machine and a machine that is not Active are off', () => {
+    const s = setup();
+    setOnOff(s, 'Bật');
+    // no row on the folder sheet
+    fsheet(s).rows.splice(fsheet(s).rows.indexOf(frow(s)), 1);
+    assert.equal(parts(folder(s)!)[3], '0');
+    // row back, but the machine is Disabled / Chờ duyệt: the answer is 0 whatever the cell says
+    fsheet(s).rows.push([machine, '', '', 'Bật']);
+    assert.equal(parts(folder(s)!)[3], '1');
+    s.row(machine)![col(s, 'Trạng thái')] = 'Disabled';
+    assert.equal(parts(folder(s)!)[3], '0');
+    s.row(machine)![col(s, 'Trạng thái')] = 'Chờ duyệt';
+    assert.equal(parts(folder(s)!)[3], '0');
+    // a machine the owner never saw
+    assert.equal(parts(folder(s, 'CC-9999-9999-9999')!)[3], '0');
+  });
+
+  it('two rows of one machine: every row must say Bật', () => {
+    const s = setup();
+    setOnOff(s, 'Bật');
+    fsheet(s).rows.push([machine, '', '', 'Tắt']);
+    assert.equal(parts(folder(s)!)[3], '0');
+    fsheet(s).rows[fsheet(s).rows.length - 1][3] = 'Bật';
+    assert.equal(parts(folder(s)!)[3], '1');
+  });
+
+  it('onEdit on the folder sheet logs Bật / Tắt old → new (and only column D)', () => {
+    const s = setup();
+    const f = fsheet(s);
+    const edit = (c: number, oldValue: unknown, value: unknown) => (s.sandbox.onEdit as (e: unknown) => void)({
+      oldValue, value, range: { getSheet: () => f, getRow: () => 2, getColumn: () => c, getNumRows: () => 1, getNumColumns: () => 1, getA1Notation: () => 'D2' },
+    });
+    edit(4, 'Tắt', 'Bật');
+    const log = s.sheets.get('Nhật ký')!.rows;
+    assert.ok(log.some(r => r[1] === machine && r[2] === 'Sửa Thư mục làm việc' && r[3] === 'Tắt → Bật'));
+    const n = log.length;
+    edit(2, 'x', 'y'); // the Thiết bị column is a formula: not logged
+    assert.equal(log.length, n);
+    (s.sandbox.onEdit as (e: unknown) => void)({
+      range: { getSheet: () => f, getRow: () => 2, getColumn: () => 4, getNumRows: () => 3, getNumColumns: () => 1, getA1Notation: () => 'D2:D4' },
+    });
+    assert.ok(log.some(r => r[2] === 'Sửa nhiều ô' && String(r[3]).includes('Thư mục làm việc')));
+  });
+
+  it('kiemTra builds the sheet, checks default off / on and leaves the test machine off', () => {
+    const s = loadService();
+    (s.sandbox.kiemTra as () => void)();
+    assert.equal(frow(s, 'CC-1234-5678-9ABC')[3], 'Tắt');
+    assert.equal(parts(folder(s, 'CC-1234-5678-9ABC')!)[3], '0');
+    // a broken switch is reported
+    const s2 = loadService();
+    (s2.sandbox.kiemTra as () => void)();
+    s2.sheets.delete('Thư mục làm việc');
+    (s2.sandbox.kiemTra as () => void)(); // caiDat inside kiemTra rebuilds the sheet and the test machine row
+    assert.equal(frow(s2, 'CC-1234-5678-9ABC')[3], 'Tắt');
+  });
+});
