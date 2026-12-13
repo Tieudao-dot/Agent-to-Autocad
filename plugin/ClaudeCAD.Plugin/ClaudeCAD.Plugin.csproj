@@ -105,6 +105,11 @@
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Thư mục làm việc: đọc chữ PDF (Apache-2.0; net462 / net8 / net9 build, net10 nạp bản net9) -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(AcadRefSource)' == 'NuGet'">
     <PackageReference Include="AutoCAD.NET" Version="$(AcadNuGetVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
