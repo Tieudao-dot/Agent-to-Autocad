@@ -15,8 +15,25 @@ namespace ClaudeCAD.Core.Tests
 
         public FolderReaderTests()
         {
-            _root = Path.Combine(Path.GetTempPath(), "ccad-folder-" + Guid.NewGuid().ToString("N"));
+            _root = TestRoot("ccad-folder-");
             Directory.CreateDirectory(_root);
+        }
+
+        /// <summary>
+        /// Thư mục thử cạnh file test, KHÔNG trong %TEMP%: trên Windows %TEMP% nằm trong %LOCALAPPDATA%, vùng bị chặn.
+        /// </summary>
+        public static string TestRoot(string prefix) =>
+            Path.Combine(AppContext.BaseDirectory, "folder-tests", prefix + Guid.NewGuid().ToString("N"));
+
+        [Fact]
+        public void CheckRoot_RejectsTempUnderLocalAppData()
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrEmpty(local) || !Directory.Exists(local)) return;
+            string inside = Path.Combine(local, "ccad-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(inside);
+            try { Assert.NotNull(FolderReader.CheckRoot(inside)); }
+            finally { Directory.Delete(inside); }
         }
 
         public void Dispose() { try { Directory.Delete(_root, true); } catch (IOException) { } }
@@ -101,7 +118,7 @@ namespace ClaudeCAD.Core.Tests
         [Fact]
         public void Resolve_RejectsSymlinkOutside()
         {
-            string outside = Path.Combine(Path.GetTempPath(), "ccad-out-" + Guid.NewGuid().ToString("N"));
+            string outside = TestRoot("ccad-out-");
             Directory.CreateDirectory(outside);
             File.WriteAllText(Path.Combine(outside, "secret.txt"), "bí mật");
             try
