@@ -67,7 +67,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["folder"] = Path.GetFileName(root.TrimEnd('\\', '/')),
                 ["count"] = l.Files.Count,
                 ["files"] = l.Files.Select(f => (object)new Dictionary<string, object> { ["path"] = f.Path, ["kb"] = (f.Bytes + 1023) / 1024, ["kind"] = f.Kind }).ToList(),
-                ["summary"] = $"Liệt kê {l.Files.Count} file",
+                ["summary"] = $"{l.Files.Count} file",
             };
             if (l.Truncated) r["truncated"] = $"Chỉ liệt kê tối đa {FolderReader.MaxFiles} file, sâu {FolderReader.MaxDepth} cấp; dùng sub để xem thư mục con.";
             if (l.Skipped > 0) r["skipped"] = l.Skipped;
@@ -87,7 +87,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 ["file"] = name,
                 ["kind"] = c.Kind,
-                ["summary"] = "Đọc " + Path.GetFileName(name) + (c.Parts > 1 ? $" · đoạn {c.Part}/{c.Parts}" : page.HasValue ? $" · từ trang {page}" : ""),
+                ["summary"] = Path.GetFileName(name) + (c.Parts > 1 ? $" · đoạn {c.Part}/{c.Parts}" : page.HasValue ? $" · từ trang {page}" : ""),
             };
             if (c.Unreadable)
             {
@@ -117,7 +117,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["count"] = hits.Count,
                 ["hits"] = hits.Select(h => (object)new Dictionary<string, object> { ["path"] = h.Path, ["part"] = h.Part, ["snippet"] = h.Snippet }).ToList(),
                 ["data_notice"] = DataNotice,
-                ["summary"] = $"Tìm \"{(q.Length > 30 ? q.Substring(0, 30) + "…" : q)}\": {hits.Count} chỗ",
+                ["summary"] = $"\"{(q.Length > 30 ? q.Substring(0, 30) + "…" : q)}\": {hits.Count} chỗ",
             };
         }
     }

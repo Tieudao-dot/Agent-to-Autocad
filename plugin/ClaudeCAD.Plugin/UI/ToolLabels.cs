@@ -8,6 +8,9 @@ namespace ClaudeCAD.Plugin.UI
         private static readonly Dictionary<string, string> Labels = new Dictionary<string, string>
         {
             ["ping"] = "Kiểm tra kết nối plugin",
+            ["folder_list"] = "Xem thư mục làm việc",
+            ["folder_read"] = "Đọc file",
+            ["folder_search"] = "Tìm chữ trong thư mục",
             ["batch_execute"] = "Thực thi nhiều lệnh",
             ["draw_line"] = "Vẽ đoạn thẳng",
             ["draw_polyline"] = "Vẽ polyline",

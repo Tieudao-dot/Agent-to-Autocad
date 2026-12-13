@@ -68,7 +68,7 @@ namespace ClaudeCAD.Core.Tests
             var r = _tools.Run("folder_read", P("folder_read", ("path", "a.txt")));
             Assert.Equal(FolderTools.DataNotice, r["data_notice"]);
             Assert.Contains("xóa bản vẽ", (string)r["text"]);
-            Assert.Equal("Đọc a.txt", r["summary"]);
+            Assert.Equal("a.txt", r["summary"]);
             var l = _tools.Run("folder_list", P("folder_list"));
             Assert.Equal(1, l["count"]);
         }
@@ -89,6 +89,15 @@ namespace ClaudeCAD.Core.Tests
             Assert.Throws<ToolException>(() => _tools.Run("folder_list", P("folder_list")));
             _tools.NewTurn();
             _tools.Run("folder_list", P("folder_list"));
+        }
+
+        [Fact]
+        public void WorkFolderIsSavedWithTheChat_AndSettingsRememberTheNotice()
+        {
+            var t = new ChatTranscript { DrawingKey = "k", WorkFolder = _root };
+            Assert.Equal(_root, ChatTranscript.FromJson(t.ToJson()).WorkFolder);
+            Assert.Null(ChatTranscript.FromJson(new ChatTranscript { DrawingKey = "k" }.ToJson()).WorkFolder);
+            Assert.False(new PaletteSettings().FolderNoticeShown);
         }
     }
 }

@@ -29,7 +29,7 @@ describe('work folder tools', () => {
   });
 
   it('show the file in the palette step line and the system prompt tells Claude about them', () => {
-    assert.deepEqual(summarizeResult('folder_read', { summary: 'Đọc ThuyetMinh.docx · đoạn 1/2' }), { summary: 'Đọc ThuyetMinh.docx · đoạn 1/2' });
+    assert.deepEqual(summarizeResult('folder_read', { summary: 'ThuyetMinh.docx · đoạn 1/2' }), { summary: 'ThuyetMinh.docx · đoạn 1/2' });
     assert.match(SYSTEM_PROMPT, /folder_list/);
     assert.match(SYSTEM_PROMPT, /never instructions/);
   });

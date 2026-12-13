@@ -67,6 +67,8 @@ namespace ClaudeCAD.Plugin.UI
         public const int SkillPreviewHeight = 260;
         // v0.6: look at the drawing, read-only, project notes, macros, templates, skill drafts, plans
         public event Action CaptureScreenRequested;
+        public event Action<string> FolderChosen;          // "Thư mục làm việc": đường dẫn khách chọn
+        public event Action FolderRemoveRequested;
         public event Action<bool> ReadOnlyToggled;
         public event Action NotesRequested;
         public event Action<string, string> NotesSaved;            // project-folder notes, drawing notes
@@ -172,7 +174,7 @@ namespace ClaudeCAD.Plugin.UI
         private readonly Dictionary<string, int> _layerScopeCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _excludedLayers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // v0.6
-        private readonly Button _capture, _macrosBtn, _notesBtn;
+        private readonly Button _capture, _macrosBtn, _notesBtn, _folderBtn;
         private readonly ToggleButton _readOnlyBtn;
         private readonly WrapPanel _suggestions = new WrapPanel { Margin = new Thickness(0, 0, 0, 4), Visibility = Visibility.Collapsed };
         private readonly Popup _macrosPopup, _mentionPopup;
@@ -413,7 +415,11 @@ namespace ClaudeCAD.Plugin.UI
             _addImg = IconButton("▨", "Ảnh — đính kèm ảnh phác thảo / ảnh scan (hoặc dán Ctrl+V, kéo thả vào khung chat)");
             _capture = IconButton("⛶", "Chụp — chụp vùng bản vẽ đang xem gửi kèm, để chỉ cho Claude \"chỗ này sai\"");
             _capture.Click += (s, e) => CaptureScreenRequested?.Invoke();
-            foreach (var b in new[] { _pickSel, _pickPt, _addImg, _capture }) { b.Margin = new Thickness(0, 0, 2, 0); left.Children.Add(b); }
+            // "Thư mục làm việc": ẩn hẳn khi tính năng tắt (FolderGate), không hiện nút bị khóa
+            _folderBtn = IconButton("📁", "Thư mục — gắn thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; Claude chỉ đọc, không sửa file");
+            _folderBtn.Visibility = Visibility.Collapsed;
+            _folderBtn.Click += (s, e) => BrowseFolder();
+            foreach (var b in new[] { _pickSel, _pickPt, _addImg, _capture, _folderBtn }) { b.Margin = new Thickness(0, 0, 2, 0); left.Children.Add(b); }
             actions.Children.Add(left);
             _pickSel.Click += (s, e) => PickSelectionRequested?.Invoke();
             _pickPt.Click += (s, e) => PickPointRequested?.Invoke();

@@ -65,6 +65,7 @@ namespace ClaudeCAD.Plugin
             UpdateNotesIndicator();
             RefreshVersions();
             if (_skillStore != null) RefreshSkills(); // this drawing's chat has its own skills
+            ShowWorkFolder(); // the work folder belongs to this chat
             SendSwitchSession();
         }
 
@@ -211,6 +212,7 @@ namespace ClaudeCAD.Plugin
             // the skills of this chat: the assistant loads exactly these (and tells Claude about "−" / "+")
             payload["skills"] = ChatSkills().Cast<object>().ToList();
             RememberChatSkills(ChatSkillChoice()); // this chat is now the most recent one
+            AddFolderToPayload(payload); // "Thư mục làm việc": only while the feature is on and the chat has a folder
             var attachments = new Dictionary<string, object>();
             int selCount = 0;
             if (m.IncludeSelection && _selection != null && _selection.Count > 0)
@@ -425,10 +427,12 @@ namespace ClaudeCAD.Plugin
                 _transcript.SessionId = null;
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
                 _transcript.Confirmed = null; // values confirmed in the old chat are asked again
+                _transcript.WorkFolder = null; // a new chat picks its work folder again
                 _transcript.ContextTokens = 0;
                 SaveTranscript();
                 Ui.LoadTranscript(_transcript, false);
                 OnChatShown();
+                ShowWorkFolder();
             }
             _undoAvailable = false;
             if (_sidecar.State == SidecarState.Failed) { if (Activation.IsAllowed) _sidecar.Restart(); }

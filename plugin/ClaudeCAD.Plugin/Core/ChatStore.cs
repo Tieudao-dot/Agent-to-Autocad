@@ -54,6 +54,8 @@ namespace ClaudeCAD.Plugin.Core
         public string Notes = "";
         /// <summary>Skills used in this chat ("−" removes one, "+" adds one from the library). null = not chosen yet.</summary>
         public List<string> Skills;
+        /// <summary>"Thư mục làm việc" gắn với đoạn chat này (đường dẫn đầy đủ); null = chưa gắn. Đoạn chat mới thì bỏ.</summary>
+        public string WorkFolder;
         /// <summary>Values the user confirmed in this chat over the skill's tables (set_chat_standard); null = none.</summary>
         public StandardOverrides Confirmed;
         /// <summary>Conversation size after the last turn (tokens, from the sidecar); drives the "Nén ngay" offer.</summary>
@@ -95,6 +97,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["read_only"] = ReadOnly,
                 ["notes"] = Notes ?? "",
                 ["skills"] = Skills?.Cast<object>().ToList(),
+                ["work_folder"] = string.IsNullOrEmpty(WorkFolder) ? null : WorkFolder,
                 ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
                 ["context_tokens"] = ContextTokens > 0 ? (object)(double)ContextTokens : null,
                 ["entries"] = Entries.Select(e => (object)new Dictionary<string, object>
@@ -129,6 +132,7 @@ namespace ClaudeCAD.Plugin.Core
                 SessionId = S(d, "session_id"),
                 ReadOnly = d.TryGetValue("read_only", out var ro) && ro is bool rb && rb,
                 Notes = S(d, "notes") ?? "",
+                WorkFolder = S(d, "work_folder"),
             };
             if (d.TryGetValue("skills", out var sk) && sk is List<object> skl) t.Skills = SkillSelection.Clean(skl.OfType<string>());
             if (d.TryGetValue("confirmed_standard", out var cs) && cs is Dictionary<string, object> csd) t.Confirmed = StandardOverrides.FromDict(csd);
