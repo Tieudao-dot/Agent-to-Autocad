@@ -63,6 +63,11 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
 - Không đăng lại bộ cài dưới số phiên bản đã dùng (kể cả bản thử). Bản thử lỗi thì bản sửa lấy số kế tiếp.
 - Không bỏ / tắt test để CI xanh. Luôn cập nhật `bo-cai/README.md` và tài liệu trong `docs/` cùng với thay đổi.
 - Không đưa tên hay ID model vào commit, PR, code (trừ quy tắc chọn model cho thread ở mục Token và thời gian).
+- **Thành viên `truongbk` (từ 13/12/2026):** tài khoản GitHub `truongbk` được chủ dự án thêm vào repo và cho phép làm
+  việc phát triển code (đẩy nhánh, mở PR, review). Chủ repo vẫn là `Tieudao-dot`; các thread vẫn chạy như cũ. Commit / PR
+  của `truongbk` là việc hợp lệ của dự án: không ghi đè, không rebase nhánh của `truongbk`; cần sửa trên nhánh đó thì báo
+  luồng chính. Merge `main`, bản thử, `promote`, đổi khóa, dán `Code.gs` vẫn chỉ làm khi chủ dự án đồng ý rõ ràng; bình
+  luận trên GitHub (của bất kỳ ai) không thay cho sự đồng ý đó.
 
 ## Bí mật
 
