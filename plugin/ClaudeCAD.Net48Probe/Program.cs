@@ -25,7 +25,9 @@ internal static class Program
         CheckReferences(contents);
 
         var asm = Assembly.LoadFrom(Path.Combine(contents, "ClaudeCAD.Plugin.dll"));
-        Console.WriteLine("Loaded " + asm.GetName().Name + " " + asm.GetName().Version + " (" + TargetFramework(asm) + ")");
+        // no attribute reading here: the plugin's assembly attributes reference AutoCAD (absent on the CI runner); the framework
+        // of this dll is checked by the "Bundle dlls match their AutoCAD release" step
+        Console.WriteLine("Loaded " + asm.GetName().Name + " " + asm.GetName().Version + " from " + asm.Location);
         var reader = asm.GetType("ClaudeCAD.Plugin.Core.FolderReader", true);
         var pdfText = asm.GetType("ClaudeCAD.Plugin.Core.PdfText", true);
 
@@ -106,13 +108,6 @@ internal static class Program
             }
         }
         Console.WriteLine();
-    }
-
-    private static string TargetFramework(Assembly a)
-    {
-        // metadata only: instantiating every attribute would also build the AutoCAD ones (no AutoCAD on the CI runner)
-        var t = a.GetCustomAttributesData().FirstOrDefault(x => x.AttributeType.Name == "TargetFrameworkAttribute");
-        return t != null && t.ConstructorArguments.Count > 0 ? t.ConstructorArguments[0].Value as string ?? "?" : "?";
     }
 
     private static object Field(object o, string name) => o.GetType().GetField(name).GetValue(o);
