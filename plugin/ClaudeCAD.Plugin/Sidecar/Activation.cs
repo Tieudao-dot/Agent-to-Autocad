@@ -383,6 +383,101 @@ namespace ClaudeCAD.Plugin.Sidecar
             catch (Exception ex) { Logger.Warn("skills pushed handler: " + ex.Message); }
         }
 
+        // ------------------------------------------------------------------ v0.9.16: "Thư mục làm việc" switch per machine
+
+        // The owner's Bật / Tắt reaches FolderGate (Core/FolderGate.cs, listened to by the folder feature). Default OFF:
+        // no kept line, a bad / foreign / replayed line, a locked machine or a kept "on" older than a week all mean off.
+        // The user cannot turn it on by editing folder.txt: every start checks the signature again.
+
+        private static string FolderFile => Path.Combine(Root, "folder.txt");
+        private static readonly object FolderLock = new object();
+        private static bool _folderLoaded;
+        private static FolderSwitchCheck _folder;
+        private static string _folderLine = "";
+        private static System.Threading.Timer _folderTimer;
+
+        static Activation()
+        {
+            // loads folder.txt at the first use of Activation and then re-evaluates every minute: a machine locked
+            // (Disabled, term over, 7 days without answer) or a kept "on" that grew too old turns the feature off
+            // also while the user keeps chatting
+            _folderTimer = new System.Threading.Timer(_ => RefreshFolderGate(), null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
+        }
+
+        /// <summary>The feature is on for this machine now: a verified, fresh "on" line AND the machine is allowed.</summary>
+        public static bool FolderEnabled
+        {
+            get
+            {
+                if (ServiceUrl == null) return false; // no service, no switch: off
+                FolderSwitchCheck f;
+                lock (FolderLock) { LoadFolder(); f = _folder; }
+                return FolderSwitchLogic.IsOn(f, DateTime.UtcNow) && IsAllowed;
+            }
+        }
+
+        private static void RefreshFolderGate()
+        {
+            try { FolderGate.Set(FolderEnabled); }
+            catch (Exception ex) { Logger.Warn("folder gate: " + ex.Message); FolderGate.Set(false); }
+        }
+
+        private static void LoadFolder()
+        {
+            if (_folderLoaded) return;
+            _folderLoaded = true;
+            try
+            {
+                if (!File.Exists(FolderFile)) return;
+                var line = File.ReadAllText(FolderFile, Encoding.UTF8).Trim();
+                var c = FolderSwitchLogic.Verify(line, MachineCode, "");
+                if (c.Ok) { _folder = c; _folderLine = line; }
+                else Logger.Warn("folder.txt refused: " + c.Reason);
+            }
+            catch (Exception ex) { Logger.Warn("folder.txt unreadable: " + ex.Message); }
+        }
+
+        private static void ForgetFolder()
+        {
+            _folder = null;
+            _folderLine = "";
+            try { if (File.Exists(FolderFile)) File.Delete(FolderFile); }
+            catch (Exception ex) { Logger.Warn("folder.txt not removed: " + ex.Message); }
+        }
+
+        /// <summary>
+        /// The CCF1 line of a status answer (null = the service sent none: an older service, or it did not ask for one).
+        /// Valid and not older than the kept one → kept and applied; an older one (replay) → nothing changes; none or
+        /// invalid → off, and the kept line is dropped so the next start is off too.
+        /// </summary>
+        private static void ApplyFolder(string line)
+        {
+            lock (FolderLock)
+            {
+                LoadFolder();
+                if (string.IsNullOrWhiteSpace(line)) ForgetFolder();
+                else
+                {
+                    var c = FolderSwitchLogic.Verify(line, MachineCode, _folder?.Issued ?? "");
+                    if (c.Ok)
+                    {
+                        line = line.Trim();
+                        if (line != _folderLine)
+                        {
+                            _folder = c;
+                            _folderLine = line;
+                            try { Directory.CreateDirectory(Root); File.WriteAllText(FolderFile, line, new UTF8Encoding(false)); }
+                            catch (Exception ex) { Logger.Warn("folder.txt unsaved: " + ex.Message); }
+                            Logger.Info("folder switch: " + (c.On ? "on" : "off"));
+                        }
+                    }
+                    else if (c.Reason.Contains("cũ hơn")) Logger.Warn("folder switch line refused: " + c.Reason); // replay: keep what we have
+                    else { Logger.Warn("folder switch line refused: " + c.Reason); ForgetFolder(); }
+                }
+            }
+            RefreshFolderGate();
+        }
+
         // ------------------------------------------------------------------ v0.9.12: usage term per machine
 
         /// <summary>Raised (on a worker thread) after a status check that brought a valid term line.</summary>
@@ -582,6 +677,7 @@ namespace ClaudeCAD.Plugin.Sidecar
                 new KeyValuePair<string, string>("ver", UpdateService.CurrentVersion?.ToString(3) ?? ""),
                 new KeyValuePair<string, string>("nt", "1"), // v0.9.9: the owner's notice (version to offer, message)
                 new KeyValuePair<string, string>("tm", "1"), // v0.9.12: the usage term, signed
+                new KeyValuePair<string, string>("fd", "1"), // v0.9.16: the "Thư mục làm việc" switch, signed (default off)
             }.Concat(Skills == null ? new KeyValuePair<string, string>[0]
                 : new[] { new KeyValuePair<string, string>("sk", PackState().digest) })); // v0.9.6: skills per machine
             try
@@ -618,6 +714,7 @@ namespace ClaudeCAD.Plugin.Sidecar
                         }
                     }
                     ApplyTerm(TermLogic.FromResponse(body)); // whatever the status: an expired machine needs its end date too
+                    ApplyFolder(FolderSwitchLogic.FromResponse(body)); // no line / bad line = off
                     Logger.Info("device status: " + st.Status + " (" + MachineCode + ")");
                     if (st.Status == "active")
                     {
