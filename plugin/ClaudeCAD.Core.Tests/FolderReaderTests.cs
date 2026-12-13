@@ -8,6 +8,7 @@ using Xunit;
 
 namespace ClaudeCAD.Core.Tests
 {
+    [Collection("FolderGate")]
     public class FolderReaderTests : IDisposable
     {
         private readonly string _root;

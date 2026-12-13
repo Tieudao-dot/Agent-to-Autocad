@@ -289,6 +289,8 @@ export interface UserMessage {
    * plugin) = the skills enabled in skills.json.
    */
   skills?: string[];
+  /** The chat has a work folder ("Thư mục làm việc", only while the feature is on): name and file count. Absent = no folder tools. */
+  folder?: { name: string; files?: number };
   /** Set by the sidecar (not the plugin): skills the user took out of / put into this chat since the last message. */
   skills_removed?: string[];
   skills_added?: string[];

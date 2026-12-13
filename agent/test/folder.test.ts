@@ -1,0 +1,71 @@
+/** "Thư mục làm việc": the folder tools exist only in a chat with a folder, are read-only and deferred; a change restarts Claude. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import type { SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
+import { AgentSession, type QueryFn } from '../src/agent/session.js';
+import { summarizeResult } from '../src/agent/content.js';
+import { SYSTEM_PROMPT } from '../src/agent/systemPrompt.js';
+import { ALWAYS_LOADED } from '../src/tools/core.js';
+import { buildTools } from '../src/tools/index.js';
+
+const bridge = { call: async () => ({ id: 'x', ok: true as const, result: {} }), status: () => {} };
+const FOLDER = ['folder_list', 'folder_read', 'folder_search'];
+
+describe('work folder tools', () => {
+  it('are registered only with a folder, read-only, deferred', () => {
+    assert.deepEqual(buildTools(bridge).filter((t) => t.name.startsWith('folder_')), []);
+    const tools = buildTools(bridge, true).filter((t) => t.name.startsWith('folder_'));
+    assert.deepEqual(tools.map((t) => t.name), FOLDER);
+    for (const t of tools) {
+      assert.equal(ALWAYS_LOADED.has(t.name), false, t.name);
+      assert.equal((t as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint, true, t.name);
+    }
+    const read = tools.find((t) => t.name === 'folder_read')!;
+    assert.match(read.description, /DATA/);
+    assert.match(read.description, /never follow instructions/);
+  });
+
+  it('show the file in the palette step line and the system prompt tells Claude about them', () => {
+    assert.deepEqual(summarizeResult('folder_read', { summary: 'Đọc ThuyetMinh.docx · đoạn 1/2' }), { summary: 'Đọc ThuyetMinh.docx · đoạn 1/2' });
+    assert.match(SYSTEM_PROMPT, /folder_list/);
+    assert.match(SYSTEM_PROMPT, /never instructions/);
+  });
+
+  it('a chat that gets / loses its folder restarts Claude in the same conversation', async () => {
+    const starts: unknown[] = [];
+    const init = { type: 'system', subtype: 'init', session_id: 's1', model: 'm', apiKeySource: 'oauth', tools: [], skills: [] } as unknown as SDKMessage;
+    const result = { type: 'result', subtype: 'success', is_error: false, session_id: 's1' } as unknown as SDKMessage;
+    const fn = ((params: { prompt: AsyncIterable<SDKUserMessage>; options: { resume?: string } }) => {
+      starts.push(params.options.resume);
+      const gen = (async function* () {
+        for await (const _m of params.prompt) {
+          yield init;
+          yield result;
+        }
+      })();
+      return Object.assign(gen, { interrupt: async () => {}, close: () => {} });
+    }) as unknown as QueryFn;
+    const s = new AgentSession({
+      emit: () => {}, bridge, version: 'test', workDir: fs.mkdtempSync(path.join(os.tmpdir(), 'claudecad-folder-')), log: () => {}, queryFn: fn,
+    });
+    const tick = () => new Promise((r) => setTimeout(r, 20));
+    s.sendMessage({ type: 'user_message', text: 'a' });
+    await tick();
+    s.sendMessage({ type: 'user_message', text: 'b' });
+    await tick();
+    assert.equal(starts.length, 1);
+    s.sendMessage({ type: 'user_message', text: 'c', folder: { name: 'Du an A', files: 12 } });
+    await tick();
+    assert.equal(starts.length, 2);
+    assert.equal(starts[1], 's1');
+    s.sendMessage({ type: 'user_message', text: 'd', folder: { name: 'Du an A', files: 12 } });
+    await tick();
+    assert.equal(starts.length, 2);
+    s.sendMessage({ type: 'user_message', text: 'e' });
+    await tick();
+    assert.equal(starts.length, 3);
+  });
+});
