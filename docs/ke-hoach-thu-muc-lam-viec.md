@@ -1,8 +1,9 @@
 # Kế hoạch: tính năng "Thư mục làm việc"
 
-Trạng thái (13/12/2026): **CHƯA TRIỂN KHAI.** Chờ chủ dự án xác nhận ở luồng chính. Trước đó không code,
-không tạo nhánh, không giao việc cho thread khác. Plan do thread QnA tổng hợp; mọi con số là ước thô,
-chưa có code, chưa thử trên Windows.
+Trạng thái (13/12/2026): **ĐANG TRIỂN KHAI.** Cậu duyệt và bảo làm ngày 13/12. Thread "Thư mục làm việc"
+(`session_01D56HmG2ARnb7RPMDQnyQ2X`, nhánh `claude/thu-muc-lam-viec`) làm A–D + G; thread bảo mật
+(nhánh `claude/device-management`) làm E + F. Cổng dùng chung: `Core/FolderGate.cs` do thread "Thư mục làm việc" tạo.
+Plan do thread QnA tổng hợp; mọi con số là ước thô.
 
 ## 1. Phạm vi đã chốt với chủ dự án
 - Phương án B: plugin tự làm tool đọc thư mục (C#). Không nới quyền Claude Code, không dùng `additionalDirectories`.

@@ -164,6 +164,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 13/12 | Cậu duyệt plan "Thư mục làm việc", bảo triển khai. Mở thread mới "Thư mục làm việc" (`session_01D56HmG2ARnb7RPMDQnyQ2X`, nhánh `claude/thu-muc-lam-viec` từ `main` 0.9.15) làm A–D + G; thread bảo mật làm E + F (Sheet, chữ ký, cổng `FolderGate`). Cậu cho phép thread mới mở các file khung chat cần thiết. Gộp `main` / bản thử sẽ hỏi cậu khi code xong. |
 | 13/12 | Tính năng "Thư mục làm việc" (QnA chuyển): plan lưu ở `docs/ke-hoach-thu-muc-lam-viec.md`, **chưa triển khai**, chờ cậu xác nhận ở luồng chính và chọn thread làm phần plugin. |
 | 10/12 | Đổi quy tắc: mọi thread và tác vụ con mặc định Sonnet, mức suy nghĩ medium (CLAUDE.md). Thread đang chạy cậu tự đổi bằng `/model sonnet`, `/effort medium`. |
 | 10/12 | Deploy Product nhắc tuần: không có phần mới; còn 1 phần chờ (bộ cài, phần 5). Kho gộp `main` 0.9.15: `claude/deploy-product` @127bc97, khác `main` đúng 4 file của phần bộ cài, CI 48451281035 xanh, trợ lý 312 đạt + 3 bỏ qua. Phần bộ cài không bị gỡ khi gộp. Thử thật 0.9.14 / 0.9.15 vẫn chưa ai làm. Nhắc kế tiếp: thứ Năm 17/12. |
