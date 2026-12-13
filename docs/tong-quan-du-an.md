@@ -164,6 +164,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 13/12 | "Thư mục làm việc": đọc ảnh xong trên `claude/thu-muc-lam-viec` @acfcf9e (code @6e21b33), CI Windows 49086313555 xanh (lõi 419/419). `folder_read` trả ảnh png / jpg / bmp / gif / tif, thu nhỏ cạnh dài ≤ 1568 px, tối đa 5 ảnh mỗi lượt. Kho đã gộp bản trước (@dcd09c4, CI 49086179150); đã chuyển phần đọc ảnh cho thread Deploy Product gộp tiếp. |
 | 13/12 | "Thư mục làm việc": cậu chọn làm bổ sung đọc ảnh cho `folder_read` ngay trong đợt 1. Đã giao thread "Thư mục làm việc"; xong sẽ chuyển tiếp vào kho. |
 | 13/12 | "Thư mục làm việc": phần plugin xong trên `claude/thu-muc-lam-viec` @761f2b8, CI Windows 49084870791 xanh (lõi 416/416, UI 32/32). PDF dùng PdfPig 0.1.16 (Apache-2.0). Đã chuyển cả hai nhánh cho thread Deploy Product gộp vào kho (xung đột duy nhất ở `docs/test-log.md`). Còn mở: `folder_read` chưa đọc ảnh (lệch plan đợt 1, chờ cậu quyết); rủi ro `System.Memory` trên AutoCAD 2022–2024 cần thử thật. |
 | 13/12 | "Thư mục làm việc": phần plugin đã đẩy lên `claude/thu-muc-lam-viec` (@b61e2ed), CI Windows lần 3 đang chạy (49084870791; hai lần đầu đỏ do lỗi chỉ lộ trên Windows, đã sửa). **Cậu quyết: CI xanh thì đưa vào kho Deploy Product, chưa ra bản thử.** |
