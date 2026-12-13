@@ -164,6 +164,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 13/12 | "Thư mục làm việc": cậu hỏi đã thử trên máy ảo chưa. Mới chạy trên máy Windows của CI (không có AutoCAD); test lõi chỉ chạy .NET 8 nên thư viện PDF chưa từng chạy trên .NET Framework 4.8. Cậu yêu cầu thêm test đọc PDF trên .NET Framework 4.8 vào CI, trọng tâm AutoCAD 2022. Đã giao thread "Thư mục làm việc" (nhánh `claude/thu-muc-lam-viec`); test đỏ thì báo kèm phương án, không tắt test. |
 | 13/12 | "Thư mục làm việc" kèm đọc ảnh đã vào kho `claude/deploy-product` @63562d5 (merge @7b600af, gộp sạch, không đụng `installer/` / `activation/`). CI Windows 49087419440 xanh ở @db88ce9; commit sau đó chỉ sửa sổ. Phiên bản vẫn 0.9.15, chưa ra bản. Kho có 2 phần chờ cậu quyết xuất bản: bản sửa bộ cài và "Thư mục làm việc". Chưa kiểm chứng: PdfPig / `System.Memory` trên AutoCAD 2022–2024, token khi đọc ảnh; khi xuất bản phải dán `Code.gs` mới. |
 | 13/12 | "Thư mục làm việc": đọc ảnh xong trên `claude/thu-muc-lam-viec` @acfcf9e (code @6e21b33), CI Windows 49086313555 xanh (lõi 419/419). `folder_read` trả ảnh png / jpg / bmp / gif / tif, thu nhỏ cạnh dài ≤ 1568 px, tối đa 5 ảnh mỗi lượt. Kho đã gộp bản trước (@dcd09c4, CI 49086179150); đã chuyển phần đọc ảnh cho thread Deploy Product gộp tiếp. |
 | 13/12 | "Thư mục làm việc": cậu chọn làm bổ sung đọc ảnh cho `folder_read` ngay trong đợt 1. Đã giao thread "Thư mục làm việc"; xong sẽ chuyển tiếp vào kho. |
