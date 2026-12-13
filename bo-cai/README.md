@@ -72,6 +72,24 @@ Chỉ dùng được Claude (tài khoản Pro/Max/Team hoặc API key Anthropic)
 
 Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall** (hoặc `install.ps1 -Uninstall`). Từ bộ cài 0.9.9, gỡ xong bộ cài báo về Google Sheet của chủ plugin (cột **Đã gỡ lúc**, chỉ là ghi chú; không có mạng thì bỏ qua, chờ tối đa vài giây). Dữ liệu của cậu (lịch sử chat, macro, mẫu lệnh) nằm trong `%LocalAppData%\ClaudeCAD` và `%AppData%\ClaudeCAD`, xóa tay nếu không cần nữa.
 
+## Thư mục làm việc (đang làm, chưa phát hành)
+
+Nhánh `claude/thu-muc-lam-viec` (13/12/2026), kế hoạch `docs/ke-hoach-thu-muc-lam-viec.md`. **Mặc định TẮT** trên mọi máy;
+chủ plugin bật từng máy (trang Sheet riêng, có chữ ký số — phần của thread Bảo mật). Khi bật:
+
+- Nút **📁** ở hàng nút dưới ô nhập: chọn một thư mục tài liệu cho **đoạn chat này**. Chip *"📁 tên · N file"* (✕ để bỏ,
+  bấm chip để chọn thư mục khác). Đoạn chat mới thì chọn lại; mỗi bản vẽ giữ thư mục của đoạn chat của nó.
+- Lần đầu gắn thư mục có câu báo: nội dung file Claude đọc được gửi tới Claude; Claude chỉ đọc, không sửa, không xóa file.
+- Claude đọc được: txt, md, csv, docx, xlsx (từng sheet), PDF có chữ (theo trang). PDF scan và ảnh báo *"chưa đọc được"*,
+  không đoán nội dung. Mỗi file Claude mở hiện một dòng *"✓ Đọc file — tên file"* trong phần thao tác của lượt.
+- Không chọn được: cả ổ đĩa, thư mục Windows, Program Files, ProgramData, AppData, gốc thư mục người dùng / Documents /
+  Desktop, thư mục plugin. Không đọc: file ẩn, `.env`, `*.pem`, `*.key`, `*.pfx`, `id_rsa*`, file trên 20 MB, file qua
+  liên kết (symlink / junction) ra ngoài thư mục. Tối đa ~300 file, sâu 5 cấp; tối đa 30 lần đọc mỗi lượt.
+- Tính năng tắt: nút 📁 ẩn hẳn; tắt giữa đoạn chat thì nút mất ngay và Claude bị từ chối nếu thử đọc.
+- Thư viện đọc PDF: **PdfPig 0.1.16** (giấy phép Apache-2.0). Bộ cài thêm vài DLL `UglyToad.PdfPig*.dll` (và với AutoCAD
+  2022–2024 vài DLL `System.Memory`…) cạnh `ClaudeCAD.Plugin.dll`. Thử theo phần R của
+  [`docs/checklist-thu-that.md`](../docs/checklist-thu-that.md).
+
 ## Lịch sử phiên bản
 
 | Phiên bản | Nội dung chính |

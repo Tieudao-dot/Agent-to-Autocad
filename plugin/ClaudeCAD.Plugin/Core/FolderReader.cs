@@ -1,0 +1,541 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using System.Xml.Linq;
+
+namespace ClaudeCAD.Plugin.Core
+{
+    /// <summary>Lỗi người dùng đọc được (hiện cho Claude / khách), không phải lỗi chương trình.</summary>
+    public sealed class FolderException : Exception
+    {
+        public FolderException(string message) : base(message) { }
+    }
+
+    public sealed class FolderFile
+    {
+        public string Path;   // tương đối so với thư mục gắn, dùng "/"
+        public long Bytes;
+        public string Kind;   // text | docx | xlsx | pdf | image | other
+    }
+
+    public sealed class FolderListing
+    {
+        public readonly List<FolderFile> Files = new List<FolderFile>();
+        public bool Truncated;   // còn file chưa liệt kê (quá MaxFiles hoặc quá sâu)
+        public int Skipped;      // file / thư mục bị bỏ qua (ẩn, file khóa, liên kết)
+    }
+
+    public sealed class FolderChunk
+    {
+        public string Text = "";
+        public int Part = 1;
+        public int Parts = 1;
+        public string Kind;
+        /// <summary>Lưu ý cho Claude: bảng / ảnh bị bỏ, trang trống, các sheet…</summary>
+        public readonly List<string> Notes = new List<string>();
+        public List<string> Sheets;   // xlsx
+        public int? PageCount;        // pdf
+        public bool Unreadable;       // file có thật nhưng chưa đọc được (scan, ảnh…): Text là lý do, KHÔNG phải nội dung
+    }
+
+    public sealed class FolderHit
+    {
+        public string Path;
+        public int Part;
+        public string Snippet;
+    }
+
+    /// <summary>
+    /// Đọc file trong thư mục khách gắn vào đoạn chat ("Thư mục làm việc"). CHỈ ĐỌC: không có hàm nào ghi, sửa, xóa.
+    /// Mọi đường dẫn từ Claude đi qua <see cref="Resolve"/>: chặn "..", đường dẫn tuyệt đối, symlink / junction ra ngoài.
+    /// </summary>
+    public static class FolderReader
+    {
+        public const int MaxFiles = 300;
+        public const int MaxDepth = 5;
+        public const long MaxFileBytes = 20L * 1024 * 1024;
+        public const int ChunkChars = 25000;
+        public const int MaxSearchHits = 40;
+        public const int MaxSearchFiles = 60;
+
+        /// <summary>Thư mục chặn thêm (thư mục plugin…) — đặt lúc khởi động; test thêm vào được.</summary>
+        public static readonly List<string> ExtraBlocked = new List<string>();
+
+        private static readonly string[] TextExt = { ".txt", ".md", ".csv", ".tsv", ".log", ".json" };
+        private static readonly string[] ImageExt = { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp" };
+        private static readonly string[] SecretExt = { ".pem", ".key", ".pfx", ".p12", ".ppk", ".kdbx" };
+
+        // ------------------------------------------------------------------ kiểm thư mục được chọn
+
+        /// <summary>null = chọn được; còn lại là lý do (tiếng Việt) không cho chọn.</summary>
+        public static string CheckRoot(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return "chưa chọn thư mục";
+            string full;
+            try { full = Normalize(path); }
+            catch (Exception) { return "đường dẫn không hợp lệ"; }
+            if (!Directory.Exists(full)) return "thư mục không tồn tại";
+            string rootOfDrive = System.IO.Path.GetPathRoot(full) ?? "";
+            if (rootOfDrive.Length == 0 || SamePath(full, rootOfDrive)) return "không chọn cả ổ đĩa — hãy chọn một thư mục dự án cụ thể";
+            if (IsReparse(full)) return "thư mục là liên kết (shortcut / junction), hãy chọn thư mục thật";
+            var exact = new List<string>();   // chặn đúng thư mục này
+            var inside = new List<string>();  // chặn thư mục này và mọi thư mục con
+            Add(exact, Environment.SpecialFolder.UserProfile);
+            Add(exact, Environment.SpecialFolder.MyDocuments);
+            Add(exact, Environment.SpecialFolder.Desktop);
+            Add(inside, Environment.SpecialFolder.Windows);
+            Add(inside, Environment.SpecialFolder.System);
+            Add(inside, Environment.SpecialFolder.ProgramFiles);
+            Add(inside, Environment.SpecialFolder.ProgramFilesX86);
+            Add(inside, Environment.SpecialFolder.CommonApplicationData);
+            Add(inside, Environment.SpecialFolder.ApplicationData);
+            Add(inside, Environment.SpecialFolder.LocalApplicationData);
+            foreach (var x in ExtraBlocked) if (!string.IsNullOrWhiteSpace(x)) inside.Add(Normalize(x));
+            foreach (var b in exact) if (SamePath(full, b)) return "thư mục này quá rộng (gốc thư mục người dùng / Documents / Desktop) — hãy chọn thư mục dự án bên trong";
+            foreach (var b in inside) if (IsSameOrInside(full, b)) return "thư mục hệ thống / chương trình / dữ liệu ứng dụng, không dùng làm thư mục làm việc";
+            return null;
+        }
+
+        private static void Add(List<string> l, Environment.SpecialFolder f)
+        {
+            string p;
+            try { p = Environment.GetFolderPath(f); } catch (Exception) { return; }
+            if (string.IsNullOrWhiteSpace(p)) return;
+            try { l.Add(Normalize(p)); } catch (Exception) { }
+        }
+
+        // ------------------------------------------------------------------ đường dẫn
+
+        /// <summary>Đường dẫn tương đối của Claude → đường dẫn đầy đủ trong thư mục gắn. Ném FolderException nếu ra ngoài.</summary>
+        public static string Resolve(string root, string rel)
+        {
+            string r = CheckRoot(root);
+            if (r != null) throw new FolderException("Thư mục làm việc không dùng được: " + r + ".");
+            if (string.IsNullOrWhiteSpace(rel)) throw new FolderException("Thiếu đường dẫn file.");
+            rel = rel.Trim();
+            if (rel.IndexOf('\0') >= 0) throw new FolderException("Đường dẫn không hợp lệ.");
+            if (System.IO.Path.IsPathRooted(rel) || rel.StartsWith("/") || rel.StartsWith("\\") || (rel.Length > 1 && rel[1] == ':'))
+                throw new FolderException("Chỉ nhận đường dẫn tương đối trong thư mục làm việc (lấy từ folder_list).");
+            var parts = rel.Split('/', '\\');
+            if (parts.Any(s => s == ".."))
+                throw new FolderException("Không được dùng \"..\": chỉ đọc file trong thư mục làm việc.");
+            string rootFull = Normalize(root);
+            string full = Normalize(System.IO.Path.Combine(rootFull, string.Join(System.IO.Path.DirectorySeparatorChar.ToString(), parts.Where(s => s.Length > 0 && s != "."))));
+            if (!IsSameOrInside(full, rootFull)) throw new FolderException("Đường dẫn nằm ngoài thư mục làm việc.");
+            // không đi qua symlink / junction nào trên đường từ thư mục gắn tới file
+            string cur = rootFull;
+            foreach (var seg in full.Substring(rootFull.Length).Split(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar).Where(s => s.Length > 0))
+            {
+                cur = System.IO.Path.Combine(cur, seg);
+                if (File.Exists(cur) || Directory.Exists(cur))
+                {
+                    if (IsReparse(cur)) throw new FolderException("Đường dẫn đi qua liên kết (symlink / junction), không đọc.");
+                }
+            }
+            return full;
+        }
+
+        private static bool IsReparse(string path)
+        {
+            try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; }
+            catch (Exception) { return false; }
+        }
+
+        private static string Normalize(string p)
+        {
+            string f = System.IO.Path.GetFullPath(p);
+            // gốc ổ đĩa giữ nguyên ("D:\"): cắt "\" thì "D:" là thư mục hiện hành của ổ D, không phải gốc ổ
+            string root = System.IO.Path.GetPathRoot(f);
+            if (!string.IsNullOrEmpty(root) && f.Length <= root.Length) return f;
+            string t = f.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
+            return t.Length == 0 ? f : t;
+        }
+
+        private static StringComparison Cmp => System.IO.Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        private static bool SamePath(string a, string b) => string.Equals(a.TrimEnd('\\', '/'), b.TrimEnd('\\', '/'), Cmp);
+
+        private static bool IsSameOrInside(string path, string dir)
+        {
+            string d = dir.TrimEnd('\\', '/');
+            if (string.Equals(path.TrimEnd('\\', '/'), d, Cmp)) return true;
+            return path.StartsWith(d + System.IO.Path.DirectorySeparatorChar, Cmp) || path.StartsWith(d + System.IO.Path.AltDirectorySeparatorChar, Cmp);
+        }
+
+        // ------------------------------------------------------------------ file nào được thấy
+
+        /// <summary>File / thư mục không bao giờ liệt kê hay đọc: ẩn, .env, khóa riêng, chứng chỉ.</summary>
+        public static bool IsSkippedName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return true;
+            string n = name.ToLowerInvariant();
+            if (n.StartsWith(".")) return true;                       // .env, .git, .ssh, file ẩn kiểu Unix
+            if (n.StartsWith("~$")) return true;                      // file khóa tạm của Office
+            if (n == "thumbs.db" || n == "desktop.ini") return true;
+            if (n.StartsWith("id_rsa") || n.StartsWith("id_ed25519") || n.StartsWith("id_ecdsa") || n.StartsWith("id_dsa")) return true;
+            if (n.Contains(".env.") || n.EndsWith(".env")) return true;
+            string ext = System.IO.Path.GetExtension(n);
+            return SecretExt.Contains(ext);
+        }
+
+        private static bool IsHidden(string path)
+        {
+            try { return (File.GetAttributes(path) & (FileAttributes.Hidden | FileAttributes.System)) != 0; }
+            catch (Exception) { return true; }
+        }
+
+        public static string KindOf(string name)
+        {
+            string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
+            if (TextExt.Contains(ext)) return "text";
+            if (ext == ".docx") return "docx";
+            if (ext == ".xlsx") return "xlsx";
+            if (ext == ".pdf") return "pdf";
+            if (ImageExt.Contains(ext)) return "image";
+            return "other";
+        }
+
+        // ------------------------------------------------------------------ liệt kê
+
+        /// <summary>Liệt kê file đọc được (tối đa MaxFiles, sâu MaxDepth cấp), theo thứ tự tên. sub = thư mục con (tùy chọn).</summary>
+        public static FolderListing List(string root, string sub = null)
+        {
+            string start = string.IsNullOrWhiteSpace(sub) ? Resolve(root, ".") : Resolve(root, sub);
+            if (!Directory.Exists(start)) throw new FolderException("Không có thư mục con này trong thư mục làm việc.");
+            string rootFull = Normalize(root);
+            var res = new FolderListing();
+            Walk(start, rootFull, 1, res);
+            return res;
+        }
+
+        private static void Walk(string dir, string rootFull, int depth, FolderListing res)
+        {
+            string[] subdirs, files;
+            try
+            {
+                files = Directory.GetFiles(dir);
+                subdirs = Directory.GetDirectories(dir);
+            }
+            catch (Exception) { res.Skipped++; return; }
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            Array.Sort(subdirs, StringComparer.OrdinalIgnoreCase);
+            foreach (var f in files)
+            {
+                string name = System.IO.Path.GetFileName(f);
+                if (IsSkippedName(name) || IsHidden(f) || IsReparse(f)) { res.Skipped++; continue; }
+                if (res.Files.Count >= MaxFiles) { res.Truncated = true; return; }
+                long len;
+                try { len = new FileInfo(f).Length; } catch (Exception) { res.Skipped++; continue; }
+                res.Files.Add(new FolderFile { Path = Relative(rootFull, f), Bytes = len, Kind = KindOf(name) });
+            }
+            foreach (var d in subdirs)
+            {
+                string name = System.IO.Path.GetFileName(d);
+                if (IsSkippedName(name) || IsHidden(d) || IsReparse(d)) { res.Skipped++; continue; }
+                if (depth >= MaxDepth) { res.Truncated = true; continue; }
+                Walk(d, rootFull, depth + 1, res);
+                if (res.Files.Count >= MaxFiles && res.Truncated) return;
+            }
+        }
+
+        private static string Relative(string rootFull, string full) =>
+            full.Substring(rootFull.Length).TrimStart('\\', '/').Replace('\\', '/');
+
+        // ------------------------------------------------------------------ đọc
+
+        /// <summary>
+        /// Đọc một file. part = đoạn (1…) của chữ dài; sheet = tên hoặc số thứ tự (xlsx); page = trang (pdf; mỗi lần tối đa
+        /// vài trang vừa một đoạn). Ném FolderException cho mọi lỗi người dùng đọc được.
+        /// </summary>
+        public static FolderChunk Read(string root, string rel, int part = 1, string sheet = null, int? page = null)
+        {
+            string full = Resolve(root, rel);
+            string name = System.IO.Path.GetFileName(full);
+            if (IsSkippedName(name) || IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
+            if (!File.Exists(full)) throw new FolderException("Không có file này trong thư mục làm việc (lấy tên từ folder_list).");
+            long len = new FileInfo(full).Length;
+            if (len > MaxFileBytes) throw new FolderException($"File nặng {len / 1024 / 1024} MB, quá giới hạn {MaxFileBytes / 1024 / 1024} MB nên không đọc.");
+            string kind = KindOf(name);
+            FolderChunk c;
+            switch (kind)
+            {
+                case "text": c = Chunk(ReadText(full), part); break;
+                case "docx": c = ReadDocx(full, part); break;
+                case "xlsx": c = ReadXlsxChunk(full, part, sheet); break;
+                case "pdf": c = ReadPdf(full, part, page); break;
+                case "image":
+                    c = new FolderChunk { Unreadable = true, Text = "Đây là file ảnh; folder_read chưa đọc được ảnh. Nhờ khách đính kèm ảnh vào tin nhắn (nút ảnh) nếu cần xem." };
+                    break;
+                default:
+                    throw new FolderException($"Chưa đọc được loại file \"{System.IO.Path.GetExtension(name)}\" (đọc được: txt, md, csv, docx, xlsx, pdf có chữ).");
+            }
+            c.Kind = kind;
+            return c;
+        }
+
+        /// <summary>Chia chữ dài thành các đoạn ~ChunkChars, cắt ở cuối dòng.</summary>
+        public static List<string> Split(string text)
+        {
+            var parts = new List<string>();
+            if (string.IsNullOrEmpty(text)) { parts.Add(""); return parts; }
+            int i = 0;
+            while (i < text.Length)
+            {
+                int end = Math.Min(text.Length, i + ChunkChars);
+                if (end < text.Length)
+                {
+                    int nl = text.LastIndexOf('\n', end - 1, Math.Min(end - i, 2000));
+                    if (nl > i) end = nl + 1;
+                }
+                parts.Add(text.Substring(i, end - i));
+                i = end;
+            }
+            return parts;
+        }
+
+        private static FolderChunk Chunk(string text, int part)
+        {
+            var parts = Split(text);
+            if (part < 1 || part > parts.Count) throw new FolderException($"Không có đoạn {part}: file này có {parts.Count} đoạn.");
+            return new FolderChunk { Text = parts[part - 1], Part = part, Parts = parts.Count };
+        }
+
+        // ------------------------------------------------------------------ text
+
+        public static string ReadText(string path)
+        {
+            byte[] b = File.ReadAllBytes(path);
+            return DecodeText(b);
+        }
+
+        /// <summary>BOM → UTF-8 chặt → Windows-1258 (tiếng Việt cũ) → Latin-1.</summary>
+        public static string DecodeText(byte[] b)
+        {
+            if (b.Length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) return Encoding.UTF8.GetString(b, 3, b.Length - 3);
+            if (b.Length >= 2 && b[0] == 0xFF && b[1] == 0xFE) return Encoding.Unicode.GetString(b, 2, b.Length - 2);
+            if (b.Length >= 2 && b[0] == 0xFE && b[1] == 0xFF) return Encoding.BigEndianUnicode.GetString(b, 2, b.Length - 2);
+            try { return new UTF8Encoding(false, true).GetString(b); }
+            catch (DecoderFallbackException) { }
+            catch (ArgumentException) { }
+            try
+            {
+#if !NETFRAMEWORK
+                Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+#endif
+                return Encoding.GetEncoding(1258).GetString(b);
+            }
+            catch (Exception) { return Encoding.GetEncoding(28591).GetString(b); }
+        }
+
+        // ------------------------------------------------------------------ docx
+
+        private static FolderChunk ReadDocx(string path, int part)
+        {
+            var r = DocxToMarkdown.Convert(path);
+            // "nội dung dài hơn giới hạn skill" không áp dụng cho đọc tài liệu: vẫn dùng chữ đã chuyển
+            bool tooLongForSkill = r.Error != null && r.Error.StartsWith("nội dung dài", StringComparison.Ordinal) && !string.IsNullOrEmpty(r.Markdown);
+            if (r.Error != null && !tooLongForSkill) throw new FolderException("Không đọc được file Word: " + r.Error + ".");
+            var c = Chunk(r.Markdown, part);
+            foreach (var d in r.Dropped) c.Notes.Add("Bỏ qua: " + d);
+            return c;
+        }
+
+        // ------------------------------------------------------------------ xlsx
+
+        private static readonly XNamespace Sml = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        private static readonly XNamespace RelNs = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        private static readonly XNamespace PkgRel = "http://schemas.openxmlformats.org/package/2006/relationships";
+        private const long MaxEntryBytes = 120L * 1024 * 1024;
+
+        public sealed class SheetInfo { public string Name; public string Entry; }
+
+        public static List<SheetInfo> XlsxSheets(ZipArchive zip)
+        {
+            var list = new List<SheetInfo>();
+            var wb = zip.GetEntry("xl/workbook.xml");
+            if (wb == null) throw new FolderException("Không phải file Excel .xlsx (thiếu xl/workbook.xml).");
+            var rels = new Dictionary<string, string>();
+            var re = zip.GetEntry("xl/_rels/workbook.xml.rels");
+            if (re != null)
+                using (var s = re.Open())
+                    foreach (var rel in XDocument.Load(s).Root.Elements(PkgRel + "Relationship"))
+                    {
+                        string target = (string)rel.Attribute("Target") ?? "";
+                        target = target.TrimStart('/');
+                        rels[(string)rel.Attribute("Id") ?? ""] = target.StartsWith("xl/", StringComparison.Ordinal) ? target : "xl/" + target;
+                    }
+            using (var s = wb.Open())
+                foreach (var sh in XDocument.Load(s).Root.Descendants(Sml + "sheet"))
+                {
+                    string id = (string)sh.Attribute(RelNs + "id") ?? "";
+                    string entry;
+                    if (!rels.TryGetValue(id, out entry)) entry = "xl/worksheets/sheet" + (list.Count + 1) + ".xml";
+                    list.Add(new SheetInfo { Name = (string)sh.Attribute("name") ?? ("Sheet" + (list.Count + 1)), Entry = entry });
+                }
+            return list;
+        }
+
+        private static FolderChunk ReadXlsxChunk(string path, int part, string sheet)
+        {
+            try
+            {
+                using (var zip = ZipFile.OpenRead(path))
+                {
+                    var sheets = XlsxSheets(zip);
+                    if (sheets.Count == 0) throw new FolderException("File Excel không có sheet nào.");
+                    SheetInfo pick = null;
+                    if (string.IsNullOrWhiteSpace(sheet)) pick = sheets[0];
+                    else
+                    {
+                        pick = sheets.FirstOrDefault(x => string.Equals(x.Name, sheet.Trim(), StringComparison.OrdinalIgnoreCase));
+                        int n;
+                        if (pick == null && int.TryParse(sheet.Trim(), out n) && n >= 1 && n <= sheets.Count) pick = sheets[n - 1];
+                        if (pick == null) throw new FolderException("Không có sheet \"" + sheet + "\". Các sheet: " + string.Join(", ", sheets.Select(x => x.Name)) + ".");
+                    }
+                    var entry = zip.GetEntry(pick.Entry);
+                    if (entry == null) throw new FolderException("Sheet \"" + pick.Name + "\" bị hỏng (thiếu dữ liệu).");
+                    if (entry.Length > MaxEntryBytes) throw new FolderException("Sheet quá lớn để đọc.");
+                    var shared = new List<string>();
+                    var ss = zip.GetEntry("xl/sharedStrings.xml");
+                    if (ss != null)
+                    {
+                        if (ss.Length > MaxEntryBytes) throw new FolderException("File Excel quá lớn để đọc.");
+                        using (var s = ss.Open())
+                            shared = XDocument.Load(s).Root.Elements(Sml + "si").Select(si => string.Concat(si.Descendants(Sml + "t").Select(t => t.Value))).ToList();
+                    }
+                    var sb = new StringBuilder();
+                    int rows = 0;
+                    using (var s = entry.Open())
+                        foreach (var row in XDocument.Load(s).Root.Descendants(Sml + "row"))
+                        {
+                            var cells = new List<string>();
+                            foreach (var c in row.Elements(Sml + "c"))
+                            {
+                                int col = ColumnIndex((string)c.Attribute("r"), cells.Count);
+                                while (cells.Count < col) cells.Add("");
+                                string v = (string)c.Element(Sml + "v") ?? string.Concat(c.Descendants(Sml + "t").Select(t => t.Value));
+                                int si;
+                                if ((string)c.Attribute("t") == "s" && int.TryParse(v, out si) && si >= 0 && si < shared.Count) v = shared[si];
+                                cells.Add((v ?? "").Replace('\n', ' ').Replace('\r', ' ').Trim());
+                            }
+                            if (cells.All(x => x.Length == 0)) continue;
+                            sb.Append(string.Join(" | ", cells)).Append('\n');
+                            rows++;
+                        }
+                    var chunk = Chunk(sb.ToString(), part);
+                    chunk.Sheets = sheets.Select(x => x.Name).ToList();
+                    chunk.Notes.Add("Sheet \"" + pick.Name + "\", " + rows + " dòng, các ô cách nhau bằng \" | \"; công thức hiện giá trị đã lưu.");
+                    if (sheets.Count > 1) chunk.Notes.Add("File có " + sheets.Count + " sheet; đọc sheet khác bằng tham số sheet.");
+                    return chunk;
+                }
+            }
+            catch (InvalidDataException) { throw new FolderException("Không đọc được file Excel (file hỏng hoặc không phải .xlsx)."); }
+            catch (System.Xml.XmlException) { throw new FolderException("Nội dung file Excel bị hỏng."); }
+        }
+
+        private static int ColumnIndex(string r, int fallback)
+        {
+            if (string.IsNullOrEmpty(r)) return fallback;
+            int n = 0;
+            foreach (char ch in r)
+            {
+                if (!char.IsLetter(ch)) break;
+                n = n * 26 + (char.ToUpperInvariant(ch) - 'A' + 1);
+            }
+            return Math.Max(0, n - 1);
+        }
+
+        // ------------------------------------------------------------------ pdf
+
+        /// <summary>PDF có chữ: mỗi đoạn là một cụm trang liên tiếp vừa ~ChunkChars; page = trang bắt đầu (bỏ qua part).</summary>
+        private static FolderChunk ReadPdf(string path, int part, int? page)
+        {
+            var probe = PdfText.Read(path, 1, 1);
+            if (probe.Error != null) throw new FolderException(probe.Error + ".");
+            int total = probe.PageCount;
+            if (total == 0) throw new FolderException("File PDF không có trang nào.");
+            // xét 3 trang đầu: cả 3 trống thì coi là bản scan
+            var head = PdfText.Read(path, 1, Math.Min(3, total));
+            if (head.Scanned)
+                return new FolderChunk { Unreadable = true, Kind = "pdf", PageCount = total, Text = "File scan (ảnh chụp từng trang, không có chữ): chưa đọc được. Không suy đoán nội dung; báo khách cần bản PDF có chữ hoặc file Word / Excel." };
+            int startPage = page ?? 1;
+            if (startPage < 1 || startPage > total) throw new FolderException($"File PDF có {total} trang; trang {startPage} không có.");
+            if (page == null && part > 1) startPage = StartPageOfPart(path, total, part);
+            var c = new FolderChunk { PageCount = total, Part = part };
+            var sb = new StringBuilder();
+            int p = startPage;
+            for (; p <= total; p++)
+            {
+                var pg = PdfText.Read(path, p, p);
+                string t = pg.Pages.Count > 0 ? pg.Pages[0] : "";
+                if (sb.Length > 0 && sb.Length + t.Length > ChunkChars) break;
+                sb.Append("--- Trang ").Append(p).Append(" ---\n");
+                if (t.Length == 0) sb.Append("(trang không có chữ — có thể là ảnh)\n");
+                else sb.Append(t.Length > ChunkChars ? t.Substring(0, ChunkChars) + "\n[trang dài, đã cắt]" : t).Append('\n');
+            }
+            c.Text = sb.ToString();
+            c.Notes.Add($"PDF {total} trang; đoạn này từ trang {startPage} đến {p - 1}." + (p <= total ? $" Đọc tiếp bằng page={p}." : " Hết file."));
+            return c;
+        }
+
+        private static int StartPageOfPart(string path, int total, int part)
+        {
+            int p = 1, cur = 1;
+            while (cur < part && p <= total)
+            {
+                int used = 0;
+                for (; p <= total; p++)
+                {
+                    int l = (PdfText.Read(path, p, p).Pages.FirstOrDefault() ?? "").Length + 20;
+                    if (used > 0 && used + l > ChunkChars) break;
+                    used += l;
+                }
+                cur++;
+            }
+            if (p > total) throw new FolderException($"File PDF {total} trang không có đoạn {part}.");
+            return p;
+        }
+
+        // ------------------------------------------------------------------ tìm chữ
+
+        /// <summary>Tìm chữ (không phân biệt hoa thường) trong các file chữ / docx / xlsx / pdf có chữ; bỏ qua file không đọc được.</summary>
+        public static List<FolderHit> Search(string root, string query, out int filesSearched)
+        {
+            filesSearched = 0;
+            if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 2) throw new FolderException("Từ cần tìm quá ngắn.");
+            query = query.Trim();
+            var hits = new List<FolderHit>();
+            foreach (var f in List(root).Files)
+            {
+                if (hits.Count >= MaxSearchHits || filesSearched >= MaxSearchFiles) break;
+                if (f.Kind == "other" || f.Kind == "image" || f.Bytes > MaxFileBytes) continue;
+                filesSearched++;
+                try
+                {
+                    int part = 1, parts = 1;
+                    do
+                    {
+                        var c = Read(root, f.Path, part);
+                        if (c.Unreadable) break;
+                        parts = c.Parts;
+                        int idx = 0;
+                        while (hits.Count < MaxSearchHits && (idx = c.Text.IndexOf(query, idx, StringComparison.OrdinalIgnoreCase)) >= 0)
+                        {
+                            int a = Math.Max(0, idx - 60), z = Math.Min(c.Text.Length, idx + query.Length + 60);
+                            hits.Add(new FolderHit { Path = f.Path, Part = part, Snippet = c.Text.Substring(a, z - a).Replace('\n', ' ').Replace('\r', ' ') });
+                            idx += query.Length;
+                            if (hits.Count(h => h.Path == f.Path && h.Part == part) >= 3) break;
+                        }
+                        part++;
+                    } while (part <= parts && part <= 8 && f.Kind != "pdf" && hits.Count < MaxSearchHits);
+                }
+                catch (FolderException) { }
+                catch (IOException) { }
+            }
+            return hits;
+        }
+    }
+}

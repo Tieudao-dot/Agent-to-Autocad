@@ -255,6 +255,14 @@ export interface ManualChanges {
 
 const HANDLE_RX = /^[0-9A-Fa-f]{1,16}$/;
 
+/** "Thư mục làm việc" of the chat: a name (and file count); anything else = no folder. */
+function parseFolder(v: unknown): { name: string; files?: number } | undefined {
+  if (typeof v !== 'object' || v === null) return undefined;
+  const f = v as Record<string, unknown>;
+  if (typeof f.name !== 'string' || !f.name.trim()) return undefined;
+  return { name: f.name.trim().slice(0, 120), ...(typeof f.files === 'number' && f.files >= 0 ? { files: Math.floor(f.files) } : {}) };
+}
+
 function parseManualChanges(v: unknown): ManualChanges | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
   const m = v as Record<string, unknown>;
@@ -289,6 +297,8 @@ export interface UserMessage {
    * plugin) = the skills enabled in skills.json.
    */
   skills?: string[];
+  /** The chat has a work folder ("Thư mục làm việc", only while the feature is on): name and file count. Absent = no folder tools. */
+  folder?: { name: string; files?: number };
   /** Set by the sidecar (not the plugin): skills the user took out of / put into this chat since the last message. */
   skills_removed?: string[];
   skills_added?: string[];
@@ -456,6 +466,7 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
         ...(Array.isArray(m.skills)
           ? { skills: [...new Set(m.skills.filter((x: unknown): x is string => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(x)))] }
           : {}),
+        ...(parseFolder(m.folder) ? { folder: parseFolder(m.folder) } : {}),
       };
     }
     case 'set_options':

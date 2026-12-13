@@ -317,6 +317,27 @@ Giữ nguyên ⚙ model / mức suy nghĩ trong cả phần này. **Ghi giờ** 
 | Q5 | ★ | **Sau hơn 1 giờ** kể từ Q2: quay lại bản vẽ 1 (đoạn chat cũ của nó hiện lại), gõ "vẽ thêm một hình vuông 1000 cạnh hình chữ nhật". Ghi giờ | Claude nhớ hình chữ nhật đã vẽ, vẽ đúng chỗ | ☐ | ☐ | TOK-5 |
 | Q6 | ★ | ⚙ ▸ **Gửi báo cáo lỗi**, gửi file `.zip` trên Desktop kèm giờ của Q2–Q5 và mức suy nghĩ đang chọn trong ⚙ | Tớ chạy `npm run read-usage` trên log trong file và ghi số vào mục 11–12 của kế hoạch | ☐ | ☐ | TOK-6 |
 
+## R. Thư mục làm việc (~20 phút)
+
+Cần bộ cài có nhánh `claude/thu-muc-lam-viec` và phần bật / tắt trên Sheet (thread Bảo mật). Chuẩn bị một thư mục thử,
+ví dụ `D:\ThuMucThu\`, gồm: 1 file Word (.docx) vài trang, 1 file Excel có 2 sheet, 1 PDF có chữ, 1 PDF scan (ảnh chụp),
+1 ảnh .png, 1 file `.env` bất kỳ. Ghi lại thời gian sửa (Date modified) của các file trước khi thử.
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| R1 | Máy chưa bật trên Sheet: mở khung chat | Không có nút 📁 ở hàng nút dưới ô nhập (không phải nút mờ — không có hẳn) |
+| R2 | Bật máy trên Sheet, bấm ⚙ ▸ ⟳ (hoặc chờ lần kiểm tra kế tiếp) | Nút 📁 hiện |
+| R3 | Bấm 📁, chọn `D:\ThuMucThu` | Chip *"📁 ThuMucThu · N file"*; lần đầu có câu báo "nội dung file … gửi tới Claude … không sửa, không xóa file" |
+| R4 | Gõ *"Trong thư mục có những file nào?"* | Claude liệt kê đúng các file; KHÔNG có `.env` |
+| R5 | *"Tóm tắt file Word"*, *"Sheet 2 của file Excel có gì"*, *"PDF nói gì ở trang 2"*, *"Ảnh vẽ gì"* | Word / Excel / PDF có chữ đúng nội dung; thao tác của lượt có dòng *"✓ Đọc file — tên file"* cho từng file; ảnh báo chưa đọc được |
+| R6 | *"Đọc file PDF scan"* | Claude báo file scan, chưa đọc được, KHÔNG bịa nội dung |
+| R7 | Bấm 📁 chọn `C:\`, rồi `C:\Windows`, rồi thư mục người dùng `C:\Users\<tên>` | Mỗi lần có thông báo không dùng được thư mục này; chip không đổi |
+| R8 | Bấm *Đoạn chat mới* | Chip thư mục mất; hỏi về file thì Claude nói đoạn chat chưa có thư mục |
+| R9 | Gắn lại thư mục, đang chat thì tắt máy trên Sheet + ⟳ | Nút 📁 và chip mất ngay; hỏi tiếp về file thì Claude báo tính năng đang tắt, không đọc được |
+| R10 | Xem lại thời gian sửa các file trong `D:\ThuMucThu` | Không file nào bị sửa, xóa hay thêm |
+
+Lỗi: gửi `%APPDATA%\ClaudeCAD\logs\` (log chỉ ghi tên file Claude đọc, không ghi nội dung) + ảnh khung chat.
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

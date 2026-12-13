@@ -964,5 +964,32 @@ namespace ClaudeCAD.UI.Tests
             Assert.NotNull(dir);
             return Path.Combine(dir.FullName, "templates", "templates.json");
         }
+
+        /// <summary>"Thư mục làm việc": nút 📁 ẩn hẳn khi tính năng tắt, chip "📁 tên · N file" khi đoạn chat có thư mục.</summary>
+        [Fact]
+        public void WorkFolderButtonHiddenWhileOff_ChipWhenAttached()
+        {
+            Sta(() =>
+            {
+                var c = new ChatControl { Width = 400, Height = 700 };
+                c.ApplySettings(new PaletteSettings());
+                c.SetDark(true);
+                c.LoadTranscript(new ChatTranscript { DrawingName = "Nha-pho.dwg" }, false);
+                Assert.False(c.FolderButtonVisible);           // mặc định tắt: không có nút
+                c.SetWorkFolder("Du an A", 12);
+                Assert.False(c.FolderChipShown);               // tắt thì cũng không có chip
+                c.SetFolderFeature(true);
+                Assert.True(c.FolderButtonVisible);
+                Assert.True(c.FolderChipShown);
+                Assert.Equal("Du an A", c.WorkFolderName);
+                Shot(c, "palette-folder");
+                c.SetFolderFeature(false);                    // tắt giữa đoạn chat: nút và chip mất
+                Assert.False(c.FolderButtonVisible);
+                Assert.False(c.FolderChipShown);
+                c.SetFolderFeature(true);
+                c.SetWorkFolder(null, 0);
+                Assert.False(c.FolderChipShown);
+            });
+        }
     }
 }

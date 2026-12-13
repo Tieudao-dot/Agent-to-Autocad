@@ -166,6 +166,7 @@ namespace ClaudeCAD.Plugin
             ui.SkillToggled += (n, on) => Guard("toggle skill", () => ToggleSkill(n, on));
             ui.SkillEditRequested += (n, mode) => Guard("edit skill", () => EditSkill(n, mode));
             ui.CaptureScreenRequested += () => Guard("capture", () => MainThread.Post(CaptureScreen));
+            InitFolder(ui); // "Thư mục làm việc" (ChatController.Folder.cs)
             ui.ReadOnlyToggled += on => Guard("read-only", () => SetReadOnly(on));
             ui.NotesRequested += () => Guard("notes", OpenNotes);
             ui.NotesSaved += (f, d) => Guard("notes", () => SaveNotes(f, d));
@@ -361,6 +362,7 @@ namespace ClaudeCAD.Plugin
             {
                 SaveTranscript();
                 _settings.Save();
+                DisposeFolder();
                 var dm = AcApp.DocumentManager;
                 dm.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
                 dm.DocumentActivated -= OnDocumentActivated;

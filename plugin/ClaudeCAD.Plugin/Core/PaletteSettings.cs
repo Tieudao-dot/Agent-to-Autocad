@@ -29,6 +29,7 @@ namespace ClaudeCAD.Plugin.Core
         public List<string> LastSkills;
         /// <summary>"Sửa" on a skill opens it this way: app (default .md app) | openwith (Windows "Open with") | word (v0.9.8).</summary>
         public string SkillEditMode = "app";
+        public bool FolderNoticeShown;      // "Thư mục làm việc": câu báo lần đầu đã hiện
         public bool SnapshotNextToDrawing;  // also write the "biên bản" next to the DWG (shared project folders)
         public List<string> History = new List<string>(); // feature 10, newest last
 
@@ -78,7 +79,7 @@ namespace ClaudeCAD.Plugin.Core
             ["standard"] = Standard, ["scale"] = Scale, ["model"] = Model, ["effort"] = Effort,
             ["font_size"] = FontSize, ["font_auto"] = FontAuto, ["theme"] = Theme, ["notify"] = Notify,
             ["visual_check"] = VisualCheck, ["plan_first"] = PlanFirst, ["suggestions"] = Suggestions, ["hotkey"] = Hotkey,
-            ["versions"] = Versions, ["snapshot_next_to_drawing"] = SnapshotNextToDrawing,
+            ["versions"] = Versions, ["snapshot_next_to_drawing"] = SnapshotNextToDrawing, ["folder_notice_shown"] = FolderNoticeShown,
             ["history"] = History.Cast<object>().ToList(),
             ["last_skills"] = LastSkills?.Cast<object>().ToList(),
             ["skill_edit_mode"] = SkillEditMode,
@@ -106,6 +107,7 @@ namespace ClaudeCAD.Plugin.Core
             s.Hotkey = Bool("hotkey", true);
             s.Versions = Bool("versions", true);
             s.SnapshotNextToDrawing = Bool("snapshot_next_to_drawing", false);
+            s.FolderNoticeShown = Bool("folder_notice_shown", false);
             if (d.TryGetValue("history", out var h) && h is List<object> hl) s.History = hl.OfType<string>().Take(MaxHistory).ToList();
             if (d.TryGetValue("last_skills", out var ls) && ls is List<object> lsl) s.LastSkills = SkillSelection.Clean(lsl.OfType<string>());
             if (d.TryGetValue("skill_edit_mode", out var em) && em is string ems && (ems == "app" || ems == "openwith" || ems == "word")) s.SkillEditMode = ems;

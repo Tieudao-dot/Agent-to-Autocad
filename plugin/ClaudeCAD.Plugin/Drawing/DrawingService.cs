@@ -80,6 +80,12 @@ namespace ClaudeCAD.Plugin.Drawing
             d.Register(new ToolDef("check_updates", false, (ctx, p) =>
                 throw ToolException.Invalid("check_updates is answered by the chat, not inside batch_execute or a macro."), noDocument: true));
 
+            // "Thư mục làm việc": answered by ChatController.HandleFolderToolAsync off the main thread; here only so the names
+            // are known and refused inside batch_execute / macros
+            foreach (var name in FolderTools.Names)
+                d.Register(new ToolDef(name, false, (ctx, p) =>
+                    throw ToolException.Invalid(p.Tool + " is answered by the chat, not inside batch_execute or a macro."), noDocument: true));
+
             // Phase 1a: two-way IPC check. Read-only, no document required.
             d.Register(new ToolDef("ping", false, (ctx, p) =>
             {

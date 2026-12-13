@@ -135,6 +135,8 @@ export class AgentSession {
   // running Claude process was started with, and the list of the previous message of this conversation
   private chatSkills?: string[];
   private loadedSkillsKey?: string;
+  /** The chat has a work folder: the folder_* tools are in the server (buildOptions). */
+  private folderOn = false;
   private lastSentSkills?: string[];
   /** Skills last sent per conversation: the "−" / "+" note survives a switch to another drawing and back. */
   private readonly skillsBySession = new Map<string, string[]>();
@@ -205,7 +207,7 @@ export class AgentSession {
       if (req.type === 'suggestions') this.toolSuggested = true;
       if (req.type === 'confirm_request' || req.type === 'plan_request') this.turnAsked = true; // a card asks too
       this.cfg.emit(req);
-    });
+    }, this.folderOn);
     const plugin = prepareSkillsPlugin(this.cfg.skillsDir, this.cfg.workDir, this.chatSkills);
     this.loadedSkillsKey = skillsKey(this.chatSkills);
     if (plugin) this.cfg.log(`skills loaded: ${plugin.skills.join(', ') || '(none)'}`);
@@ -300,6 +302,10 @@ export class AgentSession {
         added = msg.skills.filter((x) => !prev.includes(x));
       }
     }
+    // Work folder per chat: the folder tools exist only while the chat has one, so a change restarts Claude (same conversation).
+    const folderOn = !!msg.folder;
+    if (this.q && this.folderOn !== folderOn) this.closeQuery();
+    this.folderOn = folderOn;
     if (msg.drawing && !this.q) this.sessionTitle = `ClaudeCAD · ${msg.drawing}`.slice(0, 120);
     // a new conversation, a saved one continued by a new Claude process (other drawing, restart), or the same process
     const start: TurnStats['start'] = this.q ? 'same process' : this.sessionId ? 'resume' : 'new chat';

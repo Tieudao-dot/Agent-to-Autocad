@@ -84,6 +84,7 @@ namespace ClaudeCAD.Plugin.UI
                 var label = $"Layer: {LayerSelection.Label(_layerScope)} · {total} đối tượng";
                 _chips.Children.Add(Chip(label, () => { ClearLayerScope(); RefreshChips(); }, "✕", () => OpenLayerPanel()));
             }
+            AddFolderChip();
             foreach (var img in _images.ToList())
             {
                 var chip = Chip($"Ảnh {img.Width}×{img.Height}", () => { _images.Remove(img); RefreshChips(); }, "✕", null, img.Thumbnail);
