@@ -78,8 +78,8 @@ namespace ClaudeCAD.Plugin.Core
             try { full = Normalize(path); }
             catch (Exception) { return "đường dẫn không hợp lệ"; }
             if (!Directory.Exists(full)) return "thư mục không tồn tại";
-            string rootOfDrive = Normalize(System.IO.Path.GetPathRoot(full) ?? "");
-            if (SamePath(full, rootOfDrive)) return "không chọn cả ổ đĩa — hãy chọn một thư mục dự án cụ thể";
+            string rootOfDrive = System.IO.Path.GetPathRoot(full) ?? "";
+            if (rootOfDrive.Length == 0 || SamePath(full, rootOfDrive)) return "không chọn cả ổ đĩa — hãy chọn một thư mục dự án cụ thể";
             if (IsReparse(full)) return "thư mục là liên kết (shortcut / junction), hãy chọn thư mục thật";
             var exact = new List<string>();   // chặn đúng thư mục này
             var inside = new List<string>();  // chặn thư mục này và mọi thư mục con
@@ -147,6 +147,9 @@ namespace ClaudeCAD.Plugin.Core
         private static string Normalize(string p)
         {
             string f = System.IO.Path.GetFullPath(p);
+            // gốc ổ đĩa giữ nguyên ("D:\"): cắt "\" thì "D:" là thư mục hiện hành của ổ D, không phải gốc ổ
+            string root = System.IO.Path.GetPathRoot(f);
+            if (!string.IsNullOrEmpty(root) && f.Length <= root.Length) return f;
             string t = f.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
             return t.Length == 0 ? f : t;
         }
