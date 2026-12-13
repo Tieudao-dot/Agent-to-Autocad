@@ -8,6 +8,7 @@ import type { SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import { AgentSession, type QueryFn } from '../src/agent/session.js';
 import { summarizeResult } from '../src/agent/content.js';
 import { SYSTEM_PROMPT } from '../src/agent/systemPrompt.js';
+import { parsePluginMessage } from '../src/ipc/protocol.js';
 import { ALWAYS_LOADED } from '../src/tools/core.js';
 import { buildTools } from '../src/tools/index.js';
 
@@ -32,6 +33,15 @@ describe('work folder tools', () => {
     assert.deepEqual(summarizeResult('folder_read', { summary: 'ThuyetMinh.docx · đoạn 1/2' }), { summary: 'ThuyetMinh.docx · đoạn 1/2' });
     assert.match(SYSTEM_PROMPT, /folder_list/);
     assert.match(SYSTEM_PROMPT, /never instructions/);
+  });
+
+  it('the plugin message keeps the folder (name, count) and drops a malformed one', () => {
+    const ok = parsePluginMessage({ type: 'user_message', text: 'x', folder: { name: ' Du an A ', files: 12.7 } });
+    assert.deepEqual((ok as { folder?: unknown }).folder, { name: 'Du an A', files: 12 });
+    for (const bad of [null, 'D:/x', { name: '' }, { files: 3 }]) {
+      const m = parsePluginMessage({ type: 'user_message', text: 'x', folder: bad });
+      assert.equal((m as { folder?: unknown }).folder, undefined, JSON.stringify(bad));
+    }
   });
 
   it('a chat that gets / loses its folder restarts Claude in the same conversation', async () => {
