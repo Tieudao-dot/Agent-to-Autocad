@@ -164,6 +164,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 13/12 | "Thư mục làm việc": thread bảo mật xong E + F trên `claude/device-management` (code @1254a51, tài liệu @a9a85d0, CI Windows 49083760458 xanh). Trang Sheet riêng "Thư mục làm việc", dòng có chữ ký `CCF1`, `Core/FolderSwitch.cs` gọi `FolderGate.Set`; "bật" giữ tối đa 7 ngày khi mất mạng. Chờ cậu dán `Code.gs` sau khi có bản thử (K-35 / K-36). Phần plugin (thread "Thư mục làm việc") đang làm. |
 | 13/12 | Cậu duyệt plan "Thư mục làm việc", bảo triển khai. Mở thread mới "Thư mục làm việc" (`session_01D56HmG2ARnb7RPMDQnyQ2X`, nhánh `claude/thu-muc-lam-viec` từ `main` 0.9.15) làm A–D + G; thread bảo mật làm E + F (Sheet, chữ ký, cổng `FolderGate`). Cậu cho phép thread mới mở các file khung chat cần thiết. Gộp `main` / bản thử sẽ hỏi cậu khi code xong. |
 | 13/12 | Tính năng "Thư mục làm việc" (QnA chuyển): plan lưu ở `docs/ke-hoach-thu-muc-lam-viec.md`, **chưa triển khai**, chờ cậu xác nhận ở luồng chính và chọn thread làm phần plugin. |
 | 10/12 | Đổi quy tắc: mọi thread và tác vụ con mặc định Sonnet, mức suy nghĩ medium (CLAUDE.md). Thread đang chạy cậu tự đổi bằng `/model sonnet`, `/effort medium`. |
