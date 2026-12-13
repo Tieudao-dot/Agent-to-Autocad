@@ -147,6 +147,15 @@ jobs:
           }
           if ($bad) { exit 1 }
 
+      # "Thư mục làm việc": PdfPig on .NET Framework 4.8 the way AutoCAD 2022-2024 loads the plugin (Assembly.LoadFrom from
+      # Contents, no binding redirects of ours), through FolderReader / PdfText; lists the shipped dlls and their versions
+      - name: PDF reading on .NET Framework 4.8 (AutoCAD 2022-2024 build of the bundle)
+        run: |
+          dotnet build plugin/ClaudeCAD.Net48Probe -c Release
+          if ($LASTEXITCODE) { exit 1 }
+          & plugin/ClaudeCAD.Net48Probe/bin/Release/net48/ClaudeCAD.Net48Probe.exe bundle/out/ClaudeCAD.bundle/Contents
+          exit $LASTEXITCODE
+
       - name: install.ps1 parses
         run: |
           $errs = $null
