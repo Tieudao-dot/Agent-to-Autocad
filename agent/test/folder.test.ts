@@ -11,6 +11,7 @@ import { SYSTEM_PROMPT } from '../src/agent/systemPrompt.js';
 import { parsePluginMessage } from '../src/ipc/protocol.js';
 import { ALWAYS_LOADED } from '../src/tools/core.js';
 import { buildTools } from '../src/tools/index.js';
+import { toFolderReadResult } from '../src/tools/folder.js';
 
 const bridge = { call: async () => ({ id: 'x', ok: true as const, result: {} }), status: () => {} };
 const FOLDER = ['folder_list', 'folder_read', 'folder_search'];
@@ -33,6 +34,20 @@ describe('work folder tools', () => {
     assert.deepEqual(summarizeResult('folder_read', { summary: 'ThuyetMinh.docx · đoạn 1/2' }), { summary: 'ThuyetMinh.docx · đoạn 1/2' });
     assert.match(SYSTEM_PROMPT, /folder_list/);
     assert.match(SYSTEM_PROMPT, /never instructions/);
+  });
+
+  it('folder_read turns an image file into a picture block, the base64 never goes into the text', () => {
+    const r = toFolderReadResult({ id: 'x', ok: true, result: { file: 'a.png', kind: 'image', width: 800, height: 600, image_media_type: 'image/jpeg', image_base64: 'QUJD', summary: 'a.png · ảnh 800×600' } });
+    assert.deepEqual(r.content[0], { type: 'image', data: 'QUJD', mimeType: 'image/jpeg' });
+    const text = (r.content[1] as { text: string }).text;
+    assert.doesNotMatch(text, /QUJD/);
+    assert.equal(JSON.parse(text).width, 800);
+    const plain = toFolderReadResult({ id: 'x', ok: true, result: { file: 'a.txt', text: 'abc' } });
+    assert.equal(plain.content.length, 1);
+    assert.equal(plain.content[0].type, 'text');
+    const odd = toFolderReadResult({ id: 'x', ok: true, result: { image_base64: 'QUJD', image_media_type: 'text/html' } });
+    assert.deepEqual(odd.content[0], { type: 'image', data: 'QUJD', mimeType: 'image/png' });
+    assert.equal(toFolderReadResult({ id: 'x', ok: false, error: { code: 'FOLDER_OFF', message: 'tắt' } }).isError, true);
   });
 
   it('the plugin message keeps the folder (name, count) and drops a malformed one', () => {
