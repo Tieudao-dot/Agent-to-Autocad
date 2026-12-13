@@ -80,8 +80,9 @@ chủ plugin bật từng máy (trang Sheet riêng, có chữ ký số — phầ
 - Nút **📁** ở hàng nút dưới ô nhập: chọn một thư mục tài liệu cho **đoạn chat này**. Chip *"📁 tên · N file"* (✕ để bỏ,
   bấm chip để chọn thư mục khác). Đoạn chat mới thì chọn lại; mỗi bản vẽ giữ thư mục của đoạn chat của nó.
 - Lần đầu gắn thư mục có câu báo: nội dung file Claude đọc được gửi tới Claude; Claude chỉ đọc, không sửa, không xóa file.
-- Claude đọc được: txt, md, csv, docx, xlsx (từng sheet), PDF có chữ (theo trang). PDF scan và ảnh báo *"chưa đọc được"*,
-  không đoán nội dung. Mỗi file Claude mở hiện một dòng *"✓ Đọc file — tên file"* trong phần thao tác của lượt.
+- Claude đọc được: txt, md, csv, docx, xlsx (từng sheet), PDF có chữ (theo trang) và ảnh (png, jpg, bmp, gif, tif). Ảnh
+  được thu nhỏ / nén như ảnh đính kèm trong chat (cạnh dài ≤ 1568 px, ~1,3–1,6k token mỗi ảnh), tối đa 5 ảnh mỗi lượt.
+  PDF scan báo *"chưa đọc được"*, không đoán nội dung. Mỗi file Claude mở hiện một dòng *"✓ Đọc file — tên file"* trong phần thao tác của lượt.
 - Không chọn được: cả ổ đĩa, thư mục Windows, Program Files, ProgramData, AppData, gốc thư mục người dùng / Documents /
   Desktop, thư mục plugin. Không đọc: file ẩn, `.env`, `*.pem`, `*.key`, `*.pfx`, `id_rsa*`, file trên 20 MB, file qua
   liên kết (symlink / junction) ra ngoài thư mục. Tối đa ~300 file, sâu 5 cấp; tối đa 30 lần đọc mỗi lượt.

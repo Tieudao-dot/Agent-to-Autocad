@@ -22,7 +22,7 @@ namespace ClaudeCAD.Plugin
         /// <summary>Gọi một lần trong constructor.</summary>
         private void InitFolder(ChatControl ui)
         {
-            _folderTools = new FolderTools(() => FolderGate.Enabled ? _transcript?.WorkFolder : null);
+            _folderTools = new FolderTools(() => FolderGate.Enabled ? _transcript?.WorkFolder : null, EncodeFolderImage);
             try
             {
                 // thư mục plugin (và thư mục bundle chứa nó) không được chọn làm thư mục làm việc
@@ -40,6 +40,13 @@ namespace ClaudeCAD.Plugin
             ui.FolderChosen += path => Guard("folder", () => OnFolderChosen(path));
             ui.FolderRemoveRequested += () => Guard("folder", RemoveWorkFolder);
             FolderGate.Changed += OnFolderGateChanged;
+        }
+
+        /// <summary>Ảnh trong thư mục → cùng cách thu nhỏ / nén như ảnh đính kèm (cạnh dài ≤ 1568 px, PNG hoặc JPEG ≤ 3,5 MB).</summary>
+        private static FolderImage EncodeFolderImage(string path)
+        {
+            var a = ImageAttachment.FromFile(path);
+            return new FolderImage { MediaType = a.MediaType, Base64 = a.Base64, Width = a.Width, Height = a.Height };
         }
 
         private void DisposeFolder() => FolderGate.Changed -= OnFolderGateChanged;

@@ -38,7 +38,8 @@ namespace ClaudeCAD.Plugin.Core
         public readonly List<string> Notes = new List<string>();
         public List<string> Sheets;   // xlsx
         public int? PageCount;        // pdf
-        public bool Unreadable;       // file có thật nhưng chưa đọc được (scan, ảnh…): Text là lý do, KHÔNG phải nội dung
+        public bool Unreadable;       // file có thật nhưng chưa đọc được (scan…): Text là lý do, KHÔNG phải nội dung
+        public string ImagePath;      // file ảnh: đường dẫn đầy đủ đã kiểm (FolderTools thu nhỏ / nén rồi gửi Claude xem)
     }
 
     public sealed class FolderHit
@@ -65,7 +66,7 @@ namespace ClaudeCAD.Plugin.Core
         public static readonly List<string> ExtraBlocked = new List<string>();
 
         private static readonly string[] TextExt = { ".txt", ".md", ".csv", ".tsv", ".log", ".json" };
-        private static readonly string[] ImageExt = { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp" };
+        private static readonly string[] ImageExt = { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff" };
         private static readonly string[] SecretExt = { ".pem", ".key", ".pfx", ".p12", ".ppk", ".kdbx" };
 
         // ------------------------------------------------------------------ kiểm thư mục được chọn
@@ -267,7 +268,7 @@ namespace ClaudeCAD.Plugin.Core
                 case "xlsx": c = ReadXlsxChunk(full, part, sheet); break;
                 case "pdf": c = ReadPdf(full, part, page); break;
                 case "image":
-                    c = new FolderChunk { Unreadable = true, Text = "Đây là file ảnh; folder_read chưa đọc được ảnh. Nhờ khách đính kèm ảnh vào tin nhắn (nút ảnh) nếu cần xem." };
+                    c = new FolderChunk { ImagePath = full };
                     break;
                 default:
                     throw new FolderException($"Chưa đọc được loại file \"{System.IO.Path.GetExtension(name)}\" (đọc được: txt, md, csv, docx, xlsx, pdf có chữ).");
@@ -519,7 +520,7 @@ namespace ClaudeCAD.Plugin.Core
                     do
                     {
                         var c = Read(root, f.Path, part);
-                        if (c.Unreadable) break;
+                        if (c.Unreadable || c.ImagePath != null) break;
                         parts = c.Parts;
                         int idx = 0;
                         while (hits.Count < MaxSearchHits && (idx = c.Text.IndexOf(query, idx, StringComparison.OrdinalIgnoreCase)) >= 0)

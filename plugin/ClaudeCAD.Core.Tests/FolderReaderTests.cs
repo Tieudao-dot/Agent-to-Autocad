@@ -231,12 +231,16 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
-        public void Read_ImageIsReportedNotInvented()
+        public void Read_ImageGivesCheckedPathForTheEncoder()
         {
             File.WriteAllBytes(Path.Combine(_root, "p.png"), new byte[] { 1, 2, 3 });
             var c = FolderReader.Read(_root, "p.png");
-            Assert.True(c.Unreadable);
+            Assert.False(c.Unreadable);
             Assert.Equal("image", c.Kind);
+            Assert.Equal(Path.Combine(_root, "p.png"), c.ImagePath);
+            Assert.Equal("", c.Text);
+            using (var f = File.Create(Path.Combine(_root, "big.jpg"))) f.SetLength(FolderReader.MaxFileBytes + 1);
+            Assert.Throws<FolderException>(() => FolderReader.Read(_root, "big.jpg"));   // ảnh cũng giới hạn 20 MB
         }
 
         // ------------------------------------------------------------ docx / xlsx

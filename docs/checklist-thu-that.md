@@ -329,7 +329,7 @@ ví dụ `D:\ThuMucThu\`, gồm: 1 file Word (.docx) vài trang, 1 file Excel c�
 | R2 | Bật máy trên Sheet, bấm ⚙ ▸ ⟳ (hoặc chờ lần kiểm tra kế tiếp) | Nút 📁 hiện |
 | R3 | Bấm 📁, chọn `D:\ThuMucThu` | Chip *"📁 ThuMucThu · N file"*; lần đầu có câu báo "nội dung file … gửi tới Claude … không sửa, không xóa file" |
 | R4 | Gõ *"Trong thư mục có những file nào?"* | Claude liệt kê đúng các file; KHÔNG có `.env` |
-| R5 | *"Tóm tắt file Word"*, *"Sheet 2 của file Excel có gì"*, *"PDF nói gì ở trang 2"*, *"Ảnh vẽ gì"* | Word / Excel / PDF có chữ đúng nội dung; thao tác của lượt có dòng *"✓ Đọc file — tên file"* cho từng file; ảnh báo chưa đọc được |
+| R5 | *"Tóm tắt file Word"*, *"Sheet 2 của file Excel có gì"*, *"PDF nói gì ở trang 2"*, *"Ảnh vẽ gì"* | Word / Excel / PDF có chữ / ảnh đúng nội dung; thao tác của lượt có dòng *"✓ Đọc file — tên file"* cho từng file (ảnh ghi thêm *"ảnh R×C"*) |
 | R6 | *"Đọc file PDF scan"* | Claude báo file scan, chưa đọc được, KHÔNG bịa nội dung |
 | R7 | Bấm 📁 chọn `C:\`, rồi `C:\Windows`, rồi thư mục người dùng `C:\Users\<tên>` | Mỗi lần có thông báo không dùng được thư mục này; chip không đổi |
 | R8 | Bấm *Đoạn chat mới* | Chip thư mục mất; hỏi về file thì Claude nói đoạn chat chưa có thư mục |
