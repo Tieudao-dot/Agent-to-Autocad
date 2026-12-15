@@ -266,6 +266,8 @@ namespace ClaudeCAD.Plugin
                     : FolderTools.IsFolderTool(toolName) ? await HandleFolderToolAsync(msg).ConfigureAwait(false)
                     : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
                 await _ipc.SendAsync(response).ConfigureAwait(false);
+                // capture_view / folder_read pictures stay in the conversation: they count towards the chat's images
+                if (ImageLimits.ResultHasImage(response)) NoteChatImages(1);
             }
             catch (Exception ex)
             {

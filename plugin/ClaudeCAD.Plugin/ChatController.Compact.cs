@@ -49,6 +49,20 @@ namespace ClaudeCAD.Plugin
             Ui.Enqueue(() => { if (gen == _chatGen) MaybeOfferCompact(); });
         }
 
+        /// <summary>Images that entered the conversation (attached, capture_view, folder_read): the chat's total for the 60 / 90 limits.</summary>
+        private void NoteChatImages(int n)
+        {
+            if (n <= 0) return;
+            int gen = _chatGen;
+            Ui.Enqueue(() =>
+            {
+                var t = _transcript;
+                if (t == null || gen != _chatGen) return;
+                t.ImageTotal += n;
+                Ui.SetChatImageCount(t.ImageTotal);
+            });
+        }
+
         /// <summary>"Nén ngay".</summary>
         private void CompactNow()
         {
@@ -95,7 +109,8 @@ namespace ClaudeCAD.Plugin
             if (ok && post.HasValue)
             {
                 note = CompactAdvice.DoneText(pre, post.Value);
-                if (_transcript != null) _transcript.ContextTokens = post.Value;
+                if (_transcript != null) { _transcript.ContextTokens = post.Value; _transcript.ImageTotal = 0; } // the summary keeps no pictures
+                Ui.SetChatImageCount(0);
                 _compactAdvice.OnSize(post.Value, false);
                 Ui.RemoveCompactCard();
                 Ui.AddNote("✓ " + note);
