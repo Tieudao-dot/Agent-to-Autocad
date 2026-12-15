@@ -79,6 +79,10 @@ chủ plugin bật từng máy (trang Sheet riêng, có chữ ký số — phầ
 
 - Nút **📁** ở hàng nút dưới ô nhập: chọn một thư mục tài liệu cho **đoạn chat này**. Chip *"📁 tên · N file"* (✕ để bỏ,
   bấm chip để chọn thư mục khác). Đoạn chat mới thì chọn lại; mỗi bản vẽ giữ thư mục của đoạn chat của nó.
+- **Chọn phạm vi:** bấm chip *"📁 tên · N file"* mở bảng cây thư mục: tick thư mục con (lấy cả nhánh) hoặc tick từng file
+  rồi *Áp dụng*; chip thành *"📁 tên · chọn 3/40 file"*. Claude chỉ thấy và đọc được các file đã tick (plugin chặn file ngoài
+  phạm vi). *Cả thư mục* bỏ giới hạn; *Chọn thư mục khác…* đổi thư mục. Phạm vi lưu theo đoạn chat; đoạn chat mới hoặc đổi
+  thư mục thì về cả thư mục. Cũng có thể gắn thẳng một thư mục con, hoặc ghi tên file trong tin nhắn để Claude chỉ mở file đó.
 - Lần đầu gắn thư mục có câu báo: nội dung file Claude đọc được gửi tới Claude; Claude chỉ đọc, không sửa, không xóa file.
 - Claude đọc được: txt, md, csv, docx, xlsx (từng sheet), PDF có chữ (theo trang) và ảnh (png, jpg, bmp, gif, tif). Ảnh
   được thu nhỏ / nén như ảnh đính kèm trong chat (cạnh dài ≤ 1568 px, ~1,3–1,6k token mỗi ảnh), tối đa 5 ảnh mỗi lượt.

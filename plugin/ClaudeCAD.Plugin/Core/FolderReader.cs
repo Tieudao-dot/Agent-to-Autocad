@@ -503,7 +503,7 @@ namespace ClaudeCAD.Plugin.Core
         // ------------------------------------------------------------------ tìm chữ
 
         /// <summary>Tìm chữ (không phân biệt hoa thường) trong các file chữ / docx / xlsx / pdf có chữ; bỏ qua file không đọc được.</summary>
-        public static List<FolderHit> Search(string root, string query, out int filesSearched)
+        public static List<FolderHit> Search(string root, string query, out int filesSearched, Func<string, bool> allow = null)
         {
             filesSearched = 0;
             if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 2) throw new FolderException("Từ cần tìm quá ngắn.");
@@ -511,6 +511,7 @@ namespace ClaudeCAD.Plugin.Core
             var hits = new List<FolderHit>();
             foreach (var f in List(root).Files)
             {
+                if (allow != null && !allow(f.Path)) continue;
                 if (hits.Count >= MaxSearchHits || filesSearched >= MaxSearchFiles) break;
                 if (f.Kind == "other" || f.Kind == "image" || f.Bytes > MaxFileBytes) continue;
                 filesSearched++;

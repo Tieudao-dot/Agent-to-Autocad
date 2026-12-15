@@ -428,6 +428,7 @@ namespace ClaudeCAD.Plugin
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
                 _transcript.Confirmed = null; // values confirmed in the old chat are asked again
                 _transcript.WorkFolder = null; // a new chat picks its work folder again
+                _transcript.WorkScope = null;
                 _transcript.ContextTokens = 0;
                 SaveTranscript();
                 Ui.LoadTranscript(_transcript, false);

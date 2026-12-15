@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using ClaudeCAD.Plugin.Core;
 using ClaudeCAD.Plugin.Drawing;
@@ -22,7 +23,7 @@ namespace ClaudeCAD.Plugin
         /// <summary>Gọi một lần trong constructor.</summary>
         private void InitFolder(ChatControl ui)
         {
-            _folderTools = new FolderTools(() => FolderGate.Enabled ? _transcript?.WorkFolder : null, EncodeFolderImage);
+            _folderTools = new FolderTools(() => FolderGate.Enabled ? _transcript?.WorkFolder : null, EncodeFolderImage, () => _transcript?.WorkScope);
             try
             {
                 // thư mục plugin (và thư mục bundle chứa nó) không được chọn làm thư mục làm việc
@@ -39,6 +40,8 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex) { Logger.Warn("folder: blocked list: " + ex.Message); }
             ui.FolderChosen += path => Guard("folder", () => OnFolderChosen(path));
             ui.FolderRemoveRequested += () => Guard("folder", RemoveWorkFolder);
+            ui.FolderPickerRequested += () => Guard("folder", OpenFolderPicker);
+            ui.FolderScopeChosen += files => Guard("folder", () => OnFolderScopeChosen(files));
             FolderGate.Changed += OnFolderGateChanged;
         }
 
@@ -65,19 +68,54 @@ namespace ClaudeCAD.Plugin
             Ui.SetFolderFeature(on);
             string root = on ? _transcript?.WorkFolder : null;
             if (root == null) { Ui.SetWorkFolder(null, 0); return; }
+            var scope = _transcript?.WorkScope;
             Task.Run(() =>
             {
-                int n = CountFiles(root, out _);
-                Ui.SetWorkFolder(Path.GetFileName(root.TrimEnd('\\', '/')), n);
+                var files = ListFiles(root);
+                int inScope = scope == null || scope.Count == 0 ? -1 : FolderScope.Count(scope, files);
+                Ui.SetWorkFolder(Path.GetFileName(root.TrimEnd('\\', '/')), files.Count, inScope);
             });
         }
 
-        private static int CountFiles(string root, out string error)
+        private static List<string> ListFiles(string root)
         {
-            error = FolderReader.CheckRoot(root);
-            if (error != null) return 0;
-            try { return FolderReader.List(root).Files.Count; }
-            catch (Exception ex) { error = ex.Message; return 0; }
+            if (FolderReader.CheckRoot(root) != null) return new List<string>();
+            try { return FolderReader.List(root).Files.Select(f => f.Path).ToList(); }
+            catch (Exception) { return new List<string>(); }
+        }
+
+        /// <summary>Bấm chip 📁: liệt kê file (ngoài luồng chính) rồi mở bảng tick.</summary>
+        private void OpenFolderPicker()
+        {
+            string root = FolderGate.Enabled ? _transcript?.WorkFolder : null;
+            if (root == null) return;
+            if (_busy) { Ui.ShowToast("Claude đang làm, chờ xong lượt rồi đổi phạm vi.", ChatControl.ToastKind.Info); return; }
+            var scope = _transcript.WorkScope ?? new List<string>();
+            Task.Run(() =>
+            {
+                string why = FolderReader.CheckRoot(root);
+                if (why != null) { Ui.ShowToast("Không đọc được thư mục: " + why + ".", ChatControl.ToastKind.Warning, 6); return; }
+                Ui.ShowFolderPicker(Path.GetFileName(root.TrimEnd('\\', '/')), ListFiles(root), scope);
+            });
+        }
+
+        private void OnFolderScopeChosen(List<string> files)
+        {
+            if (_transcript?.WorkFolder == null || !FolderGate.Enabled) return;
+            if (_busy) { Ui.ShowToast("Claude đang làm, chờ xong lượt rồi đổi phạm vi.", ChatControl.ToastKind.Info); return; }
+            string root = _transcript.WorkFolder;
+            Task.Run(() =>
+            {
+                var scope = FolderScope.Compact(files ?? new List<string>(), ListFiles(root));
+                Ui.Enqueue(() =>
+                {
+                    if (_transcript?.WorkFolder != root) return;   // đoạn chat / thư mục đã đổi trong lúc chờ
+                    _transcript.WorkScope = scope.Count > 0 ? scope : null;
+                    SaveTranscript();
+                    Logger.Info("folder scope: " + (scope.Count == 0 ? "whole folder" : scope.Count + " item(s)"));
+                    ShowWorkFolder();
+                });
+            });
         }
 
         private void OnFolderChosen(string path)
@@ -88,6 +126,7 @@ namespace ClaudeCAD.Plugin
             if (why != null) { Ui.ShowToast("Không dùng được thư mục này: " + why + ".", ChatControl.ToastKind.Warning, 6); return; }
             if (_transcript == null) return;
             _transcript.WorkFolder = Path.GetFullPath(path);
+            _transcript.WorkScope = null; // a new folder starts with all of it
             SaveTranscript();
             Logger.Info("folder attached: " + Path.GetFileName(_transcript.WorkFolder.TrimEnd('\\', '/')));
             if (!_settings.FolderNoticeShown)
@@ -104,6 +143,7 @@ namespace ClaudeCAD.Plugin
             if (_transcript == null || _transcript.WorkFolder == null) return;
             if (_busy) { Ui.ShowToast("Claude đang làm, chờ xong lượt rồi bỏ thư mục.", ChatControl.ToastKind.Info); return; }
             _transcript.WorkFolder = null;
+            _transcript.WorkScope = null;
             SaveTranscript();
             ShowWorkFolder();
         }

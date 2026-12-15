@@ -33,7 +33,8 @@ export function folderTools(b: ToolBridge): AnyTool[] {
   return [
     cadTool(b, 'folder_list',
       "List the files of the user's attached work folder (relative paths, size, kind; about 300 files, 5 levels). Call it first, " +
-        'then folder_read. sub = a sub-folder to list instead of the whole folder.',
+        'then folder_read. sub = a sub-folder to list instead of the whole folder. If the user limited this chat to some sub-folders / ' +
+        'files (scope_note), only those are listed and readable.',
       { sub: z.string().optional() },
       { readOnly: true }),
 

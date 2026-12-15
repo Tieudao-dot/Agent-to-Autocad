@@ -215,7 +215,7 @@ phụ thuộc thứ tự.
 | Khung chat – thẻ kích hoạt, khóa máy, cập nhật, thời hạn | `ChatControl.Access.cs` | | Thẻ kích hoạt, khóa máy, cập nhật, tin chủ plugin, thời hạn ⏳ (chỉ hiển thị) |
 | Khung chat – một lượt trả lời của Claude | `ChatControl.AssistantView.cs` | | Chữ trả lời, các bước lệnh, tiến độ kế hoạch, thẻ, nút của một lượt |
 | Khung chat – số liệu cho lệnh tự kiểm tra | `ChatControl.SelfTest.cs` | | Số liệu cho `CLAUDECHATSELFTEST` |
-| Khung chat – thư mục làm việc | `ChatControl.Folder.cs` | | Nút 📁 (ẩn khi tính năng tắt), chọn thư mục, chip "📁 tên · N file" |
+| Khung chat – thư mục làm việc | `ChatControl.Folder.cs` | | Nút 📁 (ẩn khi tính năng tắt), chọn thư mục, chip "📁 tên · N file", bảng tick thư mục con / file (phạm vi đọc) |
 
 ### Bộ điều khiển (`ChatController*.cs`)
 | Tên tiếng Việt | File | Mở sẵn | Chứa gì |
