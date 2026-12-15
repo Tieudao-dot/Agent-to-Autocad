@@ -341,3 +341,20 @@ Ghi chú lỗi (mỗi lỗi một dòng: mã bước — thấy gì):
 -
 
 Sau khi thử xong, các mục tương ứng trong `docs/test-log.md` được đổi từ "⬜ chưa chạy" sang ✅ / ❌ theo cột "Mã gốc".
+
+## S. Giới hạn ảnh khung chat (~15 phút)
+
+Cần bộ cài có nhánh `claude/gioi-han-anh`. Chuẩn bị 12 ảnh: vài ảnh chụp điện thoại lớn (5–15 MB, 4000 px), vài ảnh
+chụp màn hình nhỏ, 1 ảnh scan khổ A1 (> 20 MB nếu có).
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| S1 | Bấm ▨ Ảnh, chọn cùng lúc 10 ảnh (lẫn lớn và nhỏ) | Nhận đủ 10; ảnh lớn không báo lỗi; từ ảnh thứ 4 các chip chỉ còn ảnh thu nhỏ + ✕ (rê chuột thấy *"Ảnh 1568×…"*), 10 chip xếp 2–3 hàng gọn, không tràn khung; dòng trạng thái *"Tin này đã đủ 10 ảnh (tối đa mỗi tin)."* |
+| S2 | Thêm ảnh thứ 11 (Ctrl+V hoặc kéo thả) | Bị từ chối: *"Tối đa 10 ảnh mỗi tin nhắn."*; vẫn 10 chip |
+| S3 | Gửi tin 10 ảnh: *"Mô tả ngắn từng ảnh"* | Claude trả lời đủ 10 ảnh; không lỗi kết nối / "Mất kết nối" |
+| S4 | Ảnh scan A1 rất lớn (hoặc ảnh 15 MB) | Nhận bình thường (plugin tự thu nhỏ về cạnh dài 1568 px và nén ≤ 7 MB), Claude đọc được |
+| S5 | Gửi nhiều tin ảnh trong cùng đoạn chat cho tới khi tổng ảnh (kể cả ảnh Tự kiểm / Thư mục làm việc (nếu bản có)) chạm 60 | Thẻ ⓘ *"Đoạn chat đã có 60 ảnh, đến 90 ảnh sẽ không thêm được nữa…"* kèm nút **Nén ngay** |
+| S6 | Tiếp tục tới 90 ảnh rồi thêm 1 ảnh | Bị từ chối, thẻ *"Đoạn chat này đã có 90 ảnh (tối đa 90). Bấm "Nén ngay"…"*; bấm **Nén ngay** → xong thì thêm ảnh được lại |
+| S7 | Đóng / mở lại AutoCAD, mở lại bản vẽ đó | Số ảnh của đoạn chat được nhớ (vẫn bị chặn nếu đã 90 và chưa nén); *Đoạn chat mới* thì về 0 |
+
+Lỗi: gửi ⚙ ▸ Gửi báo cáo lỗi + ảnh khung chat.

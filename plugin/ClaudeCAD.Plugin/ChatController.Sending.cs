@@ -58,6 +58,7 @@ namespace ClaudeCAD.Plugin
             _selection = null;
             Ui.SetSelectionChip(null, false);
             Ui.LoadTranscript(_transcript, false);
+            Ui.SetChatImageCount(_transcript.ImageTotal);
             OnChatShown(); // "Nén ngay" again if this chat is still long
             Ui.SetReadOnly(_transcript.ReadOnly);
             Ui.ClearSuggestions();
@@ -123,7 +124,18 @@ namespace ClaudeCAD.Plugin
             {
                 // more ideas while waiting: one message, in the order they were typed
                 _queued.Text = _queued.Text + "\n" + m.Text;
-                _queued.Images.AddRange(m.Images);
+                // the queued message obeys the per-message limits too (10 images, 45 MB); extra pictures stay out
+                int kept = 0;
+                long chars = _queued.Images.Sum(i => (long)i.Base64.Length);
+                foreach (var img in m.Images)
+                {
+                    if (ImageLimits.CheckMessage(_queued.Images.Count, chars, img.Base64.Length) != null) break;
+                    _queued.Images.Add(img);
+                    chars += img.Base64.Length;
+                    kept++;
+                }
+                if (kept < m.Images.Count)
+                    Ui.AddNote($"Tin chờ đã đủ ảnh: {m.Images.Count - kept} ảnh không được kèm. Gửi tin này trước rồi thêm ảnh ở tin sau.", true);
             }
             Ui.SetQueued(_queued.Text);
         }
@@ -265,6 +277,7 @@ namespace ClaudeCAD.Plugin
             if (confirm != null) payload["confirm"] = confirm;
             if (plan != null) payload["plan"] = plan;
 
+            NoteChatImages(m.Images.Count);
             var entry = new ChatEntry { Role = "user", Text = m.Text, SelectionCount = selCount, ImageCount = m.Images.Count, Layers = m.Layers.ToList() };
             _lastPayload = payload;
             _lastUserEntry = entry;
@@ -425,6 +438,8 @@ namespace ClaudeCAD.Plugin
                 _transcript.SessionId = null;
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
                 _transcript.Confirmed = null; // values confirmed in the old chat are asked again
+                _transcript.ImageTotal = 0;
+                Ui.SetChatImageCount(0);
                 _transcript.ContextTokens = 0;
                 SaveTranscript();
                 Ui.LoadTranscript(_transcript, false);
