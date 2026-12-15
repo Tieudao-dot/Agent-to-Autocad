@@ -148,17 +148,21 @@ namespace ClaudeCAD.UI.Tests
         [Fact]
         public void BigImagesAreShrunkTo1568AndCompressedBelow7Mb()
         {
-            int side = 0, bytes = 0;
+            int side = 0, bytes = 0, bigBytes = 0;
             string mt = null;
             Sta(() =>
             {
-                // 3000×2400 noise: PNG at 1568 px is ~7.4 MB > 7 MB → JPEG
-                var img = ImageAttachment.FromBitmap(Noise(3000, 2400, 3));
-                side = Math.Max(img.Width, img.Height);
+                // a 4000×3000 photo is shrunk to a 1568 px long side
+                var shrunk = ImageAttachment.FromBitmap(Noise(4000, 3000, 3));
+                side = Math.Max(shrunk.Width, shrunk.Height);
+                bigBytes = Convert.FromBase64String(shrunk.Base64).Length;
+                // 1568×1568 noise (no resize, so nothing smooths it): PNG ≈ 9.8 MB > 7 MB → JPEG
+                var img = ImageAttachment.FromBitmap(Noise(1568, 1568, 5));
                 bytes = Convert.FromBase64String(img.Base64).Length;
                 mt = img.MediaType;
             });
             Assert.Equal(1568, side);
+            Assert.True(bigBytes <= ImageLimits.MaxBytesPerImage, $"{bigBytes} bytes");
             Assert.True(bytes <= ImageLimits.MaxBytesPerImage, $"{bytes} bytes");
             Assert.Equal("image/jpeg", mt);
         }
