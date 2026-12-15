@@ -91,6 +91,22 @@ chủ plugin bật từng máy (trang Sheet riêng, có chữ ký số — phầ
   2022–2024 vài DLL `System.Memory`…) cạnh `ClaudeCAD.Plugin.dll`. Thử theo phần R của
   [`docs/checklist-thu-that.md`](../docs/checklist-thu-that.md).
 
+## Giới hạn ảnh khung chat (đang làm, chưa phát hành)
+
+Nhánh `claude/gioi-han-anh` (15/12/2026, tách từ `claude/deploy-product`). Mức chủ dự án chốt:
+
+- **10 ảnh mỗi tin** (trước 5). Ảnh thứ 11 bị từ chối: *"Tối đa 10 ảnh mỗi tin nhắn."*
+- **Mỗi ảnh ≤ 7 MB dữ liệu** (trước 3,5 MB). File gốc lớn bao nhiêu cũng nhận: plugin thu nhỏ về cạnh dài 1568 px (giữ
+  nguyên), PNG nếu ≤ 7 MB, không thì JPEG 85, vẫn quá thì giảm chất lượng dần (70 / 55 / 40 / 25 / 10) thay vì báo lỗi.
+- **Tổng dữ liệu ảnh mỗi tin ≤ 45 MB** (= 60 triệu ký tự base64, dưới trần 64 Mi ký tự mỗi dòng của đường IPC).
+- **Cả đoạn chat:** cảnh báo khi chạm 60 ảnh, chặn ở 90, kèm nút **Nén ngay**. Đếm cả ảnh các lượt trước, ảnh
+  `capture_view` của Tự kiểm và ảnh `folder_read` của Thư mục làm việc; lưu cùng đoạn chat; về 0 sau Nén ngay hoặc
+  Đoạn chat mới. Không có dòng nhắc token (chủ dự án chọn chỉ báo ngưỡng số lượng / dung lượng).
+- Từ 4 ảnh trong một tin, chip ảnh chỉ còn ảnh thu nhỏ + ✕ (kích thước trong tooltip) để 10 chip vừa 2–3 hàng.
+- Đã đo (15/12, máy chủ giả): bộ Claude Code đi kèm SDK tự nén lại ảnh trước khi gửi (PNG lớn hơn ~0,3 MB thành JPEG
+  ~0,3–0,7 MB), nên 90 ảnh trong lịch sử ≈ 60 MB, dưới trần 128 MB mỗi request; plugin không có đường Amazon Bedrock.
+- Thử theo phần S của [`docs/checklist-thu-that.md`](../docs/checklist-thu-that.md).
+
 ## Lịch sử phiên bản
 
 | Phiên bản | Nội dung chính |

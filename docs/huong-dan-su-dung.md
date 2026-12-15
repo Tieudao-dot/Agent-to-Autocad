@@ -221,7 +221,8 @@ Ví dụ: *"Chuyển các đối tượng đang chọn sang layer @A-DOOR"*.
 ### 5.4 Ảnh phác thảo, chụp vùng, bảng Excel
 
 - ▨ **Ảnh**: đính kèm ảnh phác thảo, ảnh scan. Cũng dán được bằng **Ctrl+V** hoặc kéo thả file ảnh vào khung chat. Tối đa
-  5 ảnh một lần.
+  10 ảnh mỗi tin (tổng dữ liệu ảnh ≤ 45 MB); ảnh lớn bao nhiêu cũng nhận, plugin tự thu nhỏ và nén. Một đoạn chat
+  tối đa 90 ảnh (từ 60 ảnh có nhắc, bấm **Nén ngay** để dọn ảnh cũ).
 - ⛶ **Chụp**: gửi kèm vùng bản vẽ đang xem, để chỉ cho Claude "chỗ này sai".
 - **Bảng Excel**: copy vùng ô trong Excel → Ctrl+V vào ô nhập → thành bảng gửi cho Claude.
 

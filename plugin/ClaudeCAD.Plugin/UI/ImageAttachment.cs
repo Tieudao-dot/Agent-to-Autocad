@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ClaudeCAD.Plugin.Core;
 
 namespace ClaudeCAD.Plugin.UI
 {
@@ -10,8 +11,9 @@ namespace ClaudeCAD.Plugin.UI
     public sealed class ImageAttachment
     {
         /// <summary>Longest side sent to Claude; larger images cost tokens without adding detail.</summary>
-        public const int MaxSide = 1568;
-        public const int MaxBytes = 3_500_000;
+        public const int MaxSide = ImageLimits.MaxSide;
+        /// <summary>Dữ liệu tối đa của một ảnh (byte, trước base64).</summary>
+        public const int MaxBytes = ImageLimits.MaxBytesPerImage;
 
         public string MediaType;
         public string Base64;
@@ -28,14 +30,10 @@ namespace ClaudeCAD.Plugin.UI
                 bmp = new FormatConvertedBitmap(bmp, PixelFormats.Bgra32, null, 0);
             bmp.Freeze();
 
-            byte[] data = Encode(new PngBitmapEncoder(), bmp);
-            string mt = "image/png";
-            if (data.Length > MaxBytes)
-            {
-                data = Encode(new JpegBitmapEncoder { QualityLevel = 85 }, new FormatConvertedBitmap(bmp, PixelFormats.Bgr24, null, 0));
-                mt = "image/jpeg";
-            }
-            if (data.Length > MaxBytes) throw new InvalidOperationException("Ảnh quá lớn kể cả sau khi nén.");
+            // PNG if it fits, else JPEG 85 and lower qualities until it fits (never an error just for size)
+            byte[] data = ImageLimits.Fit(Encode(new PngBitmapEncoder(), bmp),
+                q => Encode(new JpegBitmapEncoder { QualityLevel = q }, new FormatConvertedBitmap(bmp, PixelFormats.Bgr24, null, 0)),
+                out string mt);
 
             double ts = 56.0 / Math.Max(bmp.PixelWidth, bmp.PixelHeight);
             var thumb = new TransformedBitmap(bmp, new ScaleTransform(Math.Min(1, ts), Math.Min(1, ts)));
