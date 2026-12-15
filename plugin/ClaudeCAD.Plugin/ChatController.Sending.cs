@@ -443,6 +443,7 @@ namespace ClaudeCAD.Plugin
                 _transcript.WorkFolder = null; // a new chat picks its work folder again
                 _transcript.ImageTotal = 0;
                 Ui.SetChatImageCount(0);
+                _transcript.WorkScope = null;
                 _transcript.ContextTokens = 0;
                 SaveTranscript();
                 Ui.LoadTranscript(_transcript, false);

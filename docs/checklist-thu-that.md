@@ -335,6 +335,8 @@ ví dụ `D:\ThuMucThu\`, gồm: 1 file Word (.docx) vài trang, 1 file Excel c�
 | R7 | Bấm 📁 chọn `C:\`, rồi `C:\Windows`, rồi thư mục người dùng `C:\Users\<tên>` | Mỗi lần có thông báo không dùng được thư mục này; chip không đổi |
 | R8 | Bấm *Đoạn chat mới* | Chip thư mục mất; hỏi về file thì Claude nói đoạn chat chưa có thư mục |
 | R9 | Gắn lại thư mục, đang chat thì tắt máy trên Sheet + ⟳ | Nút 📁 và chip mất ngay; hỏi tiếp về file thì Claude báo tính năng đang tắt, không đọc được |
+| R11 | Bấm chip *"📁 ThuMucThu · N file"*, tick một thư mục con và một file lẻ, *Áp dụng* | Chip thành *"chọn x/N file"*; hỏi *"có những file nào"* thì Claude chỉ kể các file đã tick; nhờ đọc một file không tick thì Claude báo file nằm ngoài phạm vi đã chọn |
+| R12 | Bấm chip, *Cả thư mục*; rồi *Đoạn chat mới* và gắn lại thư mục | Về *"N file"* (cả thư mục); đoạn chat mới không giữ phạm vi cũ |
 | R10 | Xem lại thời gian sửa các file trong `D:\ThuMucThu` | Không file nào bị sửa, xóa hay thêm |
 
 Lỗi: gửi `%APPDATA%\ClaudeCAD\logs\` (log chỉ ghi tên file Claude đọc, không ghi nội dung) + ảnh khung chat.

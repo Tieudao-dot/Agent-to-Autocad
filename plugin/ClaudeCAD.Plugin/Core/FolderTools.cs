@@ -28,12 +28,21 @@ namespace ClaudeCAD.Plugin.Core
 
         private readonly Func<string> _root;
         private readonly Func<string, FolderImage> _encodeImage;
+        private readonly Func<IReadOnlyList<string>> _scope;
         private int _calls, _images;
         private readonly object _lock = new object();
 
         /// <summary>root: thư mục gắn với đoạn chat hiện tại (null = chưa có); đọc lại ở mỗi lần gọi.</summary>
         /// <param name="encodeImage">đường dẫn ảnh đã kiểm → ảnh thu nhỏ (plugin dùng ImageAttachment); null = chưa đọc được ảnh.</param>
-        public FolderTools(Func<string> root, Func<string, FolderImage> encodeImage = null) { _root = root; _encodeImage = encodeImage; }
+        /// <param name="scope">phạm vi khách tick cho đoạn chat (thư mục con / file); null hoặc rỗng = cả thư mục.</param>
+        public FolderTools(Func<string> root, Func<string, FolderImage> encodeImage = null, Func<IReadOnlyList<string>> scope = null)
+        {
+            _root = root;
+            _encodeImage = encodeImage;
+            _scope = scope;
+        }
+
+        private IReadOnlyList<string> Scope() => FolderScope.Clean(_scope?.Invoke());
 
         public static bool IsFolderTool(string name) => name != null && Array.IndexOf(Names, name) >= 0;
 
@@ -58,9 +67,9 @@ namespace ClaudeCAD.Plugin.Core
             {
                 switch (tool)
                 {
-                    case "folder_list": return List(root, p);
-                    case "folder_read": return Read(root, p, this);
-                    case "folder_search": return Search(root, p);
+                    case "folder_list": return List(root, p, Scope());
+                    case "folder_read": return Read(root, p, this, Scope());
+                    case "folder_search": return Search(root, p, Scope());
                     default: throw ToolException.Invalid("Tool thư mục không có: " + tool);
                 }
             }
@@ -69,10 +78,14 @@ namespace ClaudeCAD.Plugin.Core
             catch (UnauthorizedAccessException) { throw ToolException.Invalid("Windows không cho đọc file / thư mục này."); }
         }
 
-        private static Dictionary<string, object> List(string root, Params p)
+        public const string OutOfScope = "Khách chỉ cho đọc trong phạm vi đã chọn cho đoạn chat này ({0}); file này nằm ngoài phạm vi. Không thử lại; nếu cần file này, nhờ khách bấm chip 📁 để thêm vào phạm vi.";
+
+        private static Dictionary<string, object> List(string root, Params p, IReadOnlyList<string> scope)
         {
             string sub = p.Has("sub") ? p.Str("sub") : null;
             var l = FolderReader.List(root, sub);
+            int before = l.Files.Count;
+            l.Files.RemoveAll(f => !FolderScope.Allows(scope, f.Path));
             Logger.Info($"folder_list: {l.Files.Count} file" + (sub != null ? " trong " + sub : ""));
             var r = new Dictionary<string, object>
             {
@@ -81,14 +94,21 @@ namespace ClaudeCAD.Plugin.Core
                 ["files"] = l.Files.Select(f => (object)new Dictionary<string, object> { ["path"] = f.Path, ["kb"] = (f.Bytes + 1023) / 1024, ["kind"] = f.Kind }).ToList(),
                 ["summary"] = $"{l.Files.Count} file",
             };
+            if (scope.Count > 0)
+            {
+                r["scope"] = scope.Cast<object>().ToList();
+                r["scope_note"] = $"Khách chỉ cho đọc {l.Files.Count}/{before} file đã chọn cho đoạn chat này; các file khác không đọc được.";
+            }
             if (l.Truncated) r["truncated"] = $"Chỉ liệt kê tối đa {FolderReader.MaxFiles} file, sâu {FolderReader.MaxDepth} cấp; dùng sub để xem thư mục con.";
             if (l.Skipped > 0) r["skipped"] = l.Skipped;
             return r;
         }
 
-        private static Dictionary<string, object> Read(string root, Params p, FolderTools self)
+        private static Dictionary<string, object> Read(string root, Params p, FolderTools self, IReadOnlyList<string> scope)
         {
             string path = p.Str("path");
+            if (!FolderScope.Allows(scope, path))
+                throw new ToolException("OUT_OF_SCOPE", string.Format(OutOfScope, string.Join(", ", scope.Take(6))));
             int part = p.Int("part", 1, 1, 100000);
             string sheet = p.Has("sheet") ? p.Str("sheet") : null;
             int? page = p.Has("page") ? p.Int("page", 1, 1, 100000) : (int?)null;
@@ -149,10 +169,10 @@ namespace ClaudeCAD.Plugin.Core
             return r;
         }
 
-        private static Dictionary<string, object> Search(string root, Params p)
+        private static Dictionary<string, object> Search(string root, Params p, IReadOnlyList<string> scope)
         {
             string q = p.Str("query");
-            var hits = FolderReader.Search(root, q, out int searched);
+            var hits = FolderReader.Search(root, q, out int searched, f => FolderScope.Allows(scope, f));
             Logger.Info($"folder_search: {hits.Count} kết quả trong {searched} file");
             return new Dictionary<string, object>
             {

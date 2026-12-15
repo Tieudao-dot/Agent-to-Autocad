@@ -991,5 +991,33 @@ namespace ClaudeCAD.UI.Tests
                 Assert.False(c.FolderChipShown);
             });
         }
+
+        /// <summary>Bấm chip 📁: bảng tick thư mục con / file; phạm vi đã chọn tick sẵn; Áp dụng gửi đúng file đã tick.</summary>
+        [Fact]
+        public void WorkFolderPickerTicksScopeAndSendsChosenFiles()
+        {
+            Sta(() =>
+            {
+                var c = new ChatControl { Width = 400, Height = 700 };
+                c.ApplySettings(new PaletteSettings());
+                c.LoadTranscript(new ChatTranscript { DrawingName = "Nha-pho.dwg" }, false);
+                c.SetFolderFeature(true);
+                c.SetWorkFolder("Du an A", 5, 2);
+                Assert.True(c.FolderChipShown);
+                int asked = 0;
+                c.FolderPickerRequested += () => asked++;
+                List<string> chosen = null;
+                c.FolderScopeChosen += f => chosen = f;
+                var files = new List<string> { "a.txt", "KetCau/dam.xlsx", "KetCau/cot.pdf", "KienTruc/mb.docx", "KienTruc/chi-tiet/cua.png" };
+                c.ShowFolderPicker("Du an A", files, new List<string> { "KetCau" });
+                Assert.Equal(new[] { "KetCau/cot.pdf", "KetCau/dam.xlsx" }, c.PickedFilesForTest.OrderBy(x => x).ToArray());
+                c.PickFilesForTest(new[] { "a.txt", "KienTruc/mb.docx" });
+                Assert.Equal(new[] { "a.txt", "KienTruc/mb.docx" }, chosen.OrderBy(x => x).ToArray());
+                c.ShowFolderPicker("Du an A", files, new List<string>());          // chưa chọn = tick hết
+                Assert.Equal(5, c.PickedFilesForTest.Count);
+                c.PickFilesForTest(files);
+                Assert.Empty(chosen);                                              // tick hết = cả thư mục
+            });
+        }
     }
 }
