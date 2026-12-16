@@ -362,7 +362,8 @@ tường song song) và vài block cửa.
 | S9 | *Viết tắt…* ▸ thêm dòng `HL = hành lang`, lưu; tìm `HL` | Ra các đoạn có "hành lang" *[viết tắt]* |
 | S10 | Tích 2–3 điều khoản có số (vd. chiều rộng hành lang, cửa thoát nạn), *Tạo quy tắc* | Bảng duyệt mở: mỗi dòng có đối tượng, thông số, điều kiện, giá trị, nguồn; dòng khác số có cột ⚠ |
 | S11 | Bấm *Gợi ý layer*, sửa cột Layer cho đúng, *Lưu* | Thanh *"📏 Bộ quy tắc: … · n quy tắc"* hiện ở đầu khung chat, ô bật được tích |
-| S12 | *"Vẽ hành lang dài 10 m"* | Claude nói trước sẽ áp quy tắc nào; cuối tin ghi đạt / chưa đạt; nếu vẽ hẹp hơn quy tắc thì có thẻ *"📏 Kiểm tra phần vừa vẽ"* |
+| S12 | *"Vẽ hành lang dài 10 m"* | Claude nói trước sẽ áp quy tắc nào; cuối tin ghi đạt / chưa đạt. **Không** có thẻ kiểm sau lượt cho hành lang: bề rộng lối đi, khoảng thông thủy và quy tắc đếm cần cả bản vẽ, kiểm ở S13 |
+| S12b | Bộ quy tắc có dòng *"cửa thoát nạn · chiều rộng ≥ 0,8 m"* gán layer cửa; nhờ *"Chèn một cửa rộng 0,7 m"* | Sau lượt có thẻ *"📏 Kiểm tra phần vừa vẽ theo …"* báo cửa 0,7 m < 0,8 m, bấm dòng → phóng tới cửa; phần *Chi tiết* ghi quy tắc đếm / khoảng thông thủy phải bấm *Kiểm tra bản vẽ*. Vẽ cửa đủ rộng thì không có thẻ |
 | S13 | Bỏ chọn mọi thứ, bấm *Kiểm tra bản vẽ* | Thẻ kết quả: số đạt / vi phạm / không kiểm được; bấm một dòng vi phạm → phóng tới đúng chỗ; *Nhờ Claude sửa* chỉ chèn yêu cầu vào ô nhập |
 | S14 | Chọn vùng hành lang (quét chọn) rồi *Kiểm tra bản vẽ* | Chỉ kiểm các đối tượng đang chọn (*"n đối tượng đang chọn"*) |
 | S15 | Mở đoạn chat cũ có thư mục từ bản trước | Tự thành dự án một thư mục cùng tên, tìm được ngay |

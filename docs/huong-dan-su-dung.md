@@ -312,7 +312,9 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   đó được chèn vào ô nhập. Việc tìm chạy trên máy, không tốn lượt Claude. PDF scan chưa tìm được (liệt kê riêng).
 - **Bộ quy tắc**: tích các điều khoản có số, bấm *Tạo quy tắc*; Claude đề xuất bảng, cậu duyệt (sửa số, chọn layer, xóa
   dòng) rồi *Lưu*. Thanh *"📏 Bộ quy tắc"* ở đầu khung chat để bật / tắt, đổi bộ, sửa. Khi bật: Claude nhận các quy tắc liên
-  quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; sau lượt vẽ, plugin tự kiểm nhanh phần vừa vẽ.
+  quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; sau lượt vẽ, plugin tự kiểm nhanh phần vừa vẽ
+  theo các quy tắc đo **từng đối tượng** (rộng cửa, dài, bán kính, diện tích, chiều cao chữ) và chỉ hiện thẻ khi có vi phạm.
+  Quy tắc đếm, bề rộng lối đi / khoảng thông thủy (hành lang, vế thang) cần cả bản vẽ: kiểm bằng nút *Kiểm tra bản vẽ*.
 - **Kiểm tra bản vẽ**: kiểm các đối tượng đang chọn (hoặc cả bản vẽ nếu không chọn gì) theo các quy tắc "đo được" đã gán
   layer: kích thước một đối tượng (rộng / dài / bán kính / diện tích), chiều cao chữ, số lượng trên layer, khoảng thông thủy
   giữa hai đường song song (hành lang, vế thang). Bấm dòng vi phạm để phóng tới; *Nhờ Claude sửa* chỉ chèn yêu cầu vào ô nhập.

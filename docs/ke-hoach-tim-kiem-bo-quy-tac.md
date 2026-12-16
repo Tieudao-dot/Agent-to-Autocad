@@ -255,7 +255,7 @@ Máy cloud cài được .NET SDK 8 / 10 qua apt nên build + test C# chạy nga
   tối đa 4000 đoạn (hơn thì báo chọn vùng). Đơn vị theo INSUNITS; chiều cao chữ theo ô Tỷ lệ.
 - *Kiểm tra bản vẽ*: đối tượng đang chọn, không chọn gì thì cả model (tối đa 60 000 đối tượng). Thẻ kết quả: tóm tắt, dòng vi
   phạm bấm để phóng tới, *Phóng tới tất cả*, *Nhờ Claude sửa* (chỉ chèn yêu cầu vào ô nhập), *Chi tiết* (không kiểm được, lưu ý).
-- Sau lượt có vẽ: kiểm nhanh các đối tượng của lượt; chỉ hiện thẻ khi có vi phạm.
+- Sau lượt có vẽ: kiểm nhanh các đối tượng của lượt; chỉ hiện thẻ khi có vi phạm. *(Sau sửa A2, mục 7: chỉ quy tắc đo từng đối tượng; đếm / lối đi / khoảng thông thủy để nút Kiểm tra bản vẽ.)*
 
 ### Kiểm thử
 
