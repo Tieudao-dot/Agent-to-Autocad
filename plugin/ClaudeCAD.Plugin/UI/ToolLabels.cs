@@ -10,6 +10,7 @@ namespace ClaudeCAD.Plugin.UI
             ["ping"] = "Kiểm tra kết nối plugin",
             ["folder_list"] = "Xem thư mục làm việc",
             ["folder_read"] = "Đọc file",
+            ["attached_read"] = "Đọc file đính kèm",
             ["folder_search"] = "Tìm chữ trong thư mục",
             ["batch_execute"] = "Thực thi nhiều lệnh",
             ["draw_line"] = "Vẽ đoạn thẳng",

@@ -137,6 +137,8 @@ export class AgentSession {
   private loadedSkillsKey?: string;
   /** The chat has a work folder: the folder_* tools are in the server (buildOptions). */
   private folderOn = false;
+  /** A message of this conversation carried a long attached file: attached_read stays in the server until a new chat. */
+  private filesOn = false;
   private lastSentSkills?: string[];
   /** Skills last sent per conversation: the "−" / "+" note survives a switch to another drawing and back. */
   private readonly skillsBySession = new Map<string, string[]>();
@@ -207,7 +209,7 @@ export class AgentSession {
       if (req.type === 'suggestions') this.toolSuggested = true;
       if (req.type === 'confirm_request' || req.type === 'plan_request') this.turnAsked = true; // a card asks too
       this.cfg.emit(req);
-    }, this.folderOn);
+    }, this.folderOn, this.filesOn);
     const plugin = prepareSkillsPlugin(this.cfg.skillsDir, this.cfg.workDir, this.chatSkills);
     this.loadedSkillsKey = skillsKey(this.chatSkills);
     if (plugin) this.cfg.log(`skills loaded: ${plugin.skills.join(', ') || '(none)'}`);
@@ -306,6 +308,11 @@ export class AgentSession {
     const folderOn = !!msg.folder;
     if (this.q && this.folderOn !== folderOn) this.closeQuery();
     this.folderOn = folderOn;
+    // Long attached files are read with attached_read: loaded when one first arrives (a restart of Claude, same conversation)
+    if (!this.filesOn && msg.attachments?.files?.some((f) => f.mode === 'tool')) {
+      this.filesOn = true;
+      if (this.q) this.closeQuery();
+    }
     if (msg.drawing && !this.q) this.sessionTitle = `ClaudeCAD · ${msg.drawing}`.slice(0, 120);
     // a new conversation, a saved one continued by a new Claude process (other drawing, restart), or the same process
     const start: TurnStats['start'] = this.q ? 'same process' : this.sessionId ? 'resume' : 'new chat';
@@ -468,6 +475,7 @@ export class AgentSession {
     }
     this.closeQuery();
     this.sessionId = undefined;
+    this.filesOn = false; // attached files belong to the old chat
     this.turnActive = false;
     this.turnAsked = false;
     this.answersQuestion = false; // another conversation: nothing asked there carries over

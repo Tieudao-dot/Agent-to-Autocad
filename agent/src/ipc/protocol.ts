@@ -205,10 +205,27 @@ export interface ImageAttachment {
   data: string;
 }
 
+/** A Word / Excel / PDF / text file attached to a message: short ones carry their text, long ones are read with attached_read. */
+export interface FileAttachment {
+  name: string;
+  kind: string;
+  kb?: number;
+  mode: 'inline' | 'tool';
+  pages?: number;
+  sheets?: string[];
+  notes?: string[];
+  /** mode "inline": the whole text of the file. */
+  text?: string;
+}
+
+export const MAX_FILE_ATTACHMENTS = 10;
+const MAX_FILE_TEXT_CHARS = 60_000;
+
 export interface UserAttachments {
   /** Objects the user selected in the drawing (layers = objects per layer of the selection). */
   selection?: { handles: string[]; count?: number; summary?: string; layers?: Record<string, number> };
   images?: ImageAttachment[];
+  files?: FileAttachment[];
   /** Layers the user ticked in the palette's layer picker: the request is about them. */
   layers?: { names: string[]; counts?: Record<string, number>; total?: number };
 }
@@ -365,6 +382,38 @@ export type PluginToSidecar =
 
 const MEDIA_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 
+function parseFiles(v: unknown): FileAttachment[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: FileAttachment[] = [];
+  let budget = MAX_FILE_TEXT_CHARS;
+  for (const raw of v.slice(0, MAX_FILE_ATTACHMENTS)) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const f = raw as Record<string, unknown>;
+    if (typeof f.name !== 'string' || !f.name.trim()) continue;
+    const kind = typeof f.kind === 'string' ? f.kind.slice(0, 16) : 'text';
+    // the plugin caps the text it embeds; the sidecar enforces it again (whatever does not fit is read with attached_read)
+    let mode: 'inline' | 'tool' = f.mode === 'inline' && typeof f.text === 'string' ? 'inline' : 'tool';
+    let text: string | undefined;
+    if (mode === 'inline') {
+      const t = f.text as string;
+      if (t.length <= budget) { text = t; budget -= t.length; } else mode = 'tool';
+    }
+    const sheets = Array.isArray(f.sheets) ? f.sheets.filter((x): x is string => typeof x === 'string').slice(0, 50).map((x) => x.slice(0, 80)) : undefined;
+    const notes = Array.isArray(f.notes) ? f.notes.filter((x): x is string => typeof x === 'string').slice(0, 10).map((x) => x.slice(0, 300)) : undefined;
+    out.push({
+      name: f.name.trim().slice(0, 200),
+      kind,
+      mode,
+      ...(typeof f.kb === 'number' && f.kb >= 0 ? { kb: Math.floor(f.kb) } : {}),
+      ...(typeof f.pages === 'number' && f.pages >= 0 ? { pages: Math.floor(f.pages) } : {}),
+      ...(sheets && sheets.length ? { sheets } : {}),
+      ...(notes && notes.length ? { notes } : {}),
+      ...(text !== undefined ? { text } : {}),
+    });
+  }
+  return out.length ? out : undefined;
+}
+
 function parseAttachments(v: unknown): UserAttachments | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
   const a = v as Record<string, unknown>;
@@ -398,7 +447,9 @@ function parseAttachments(v: unknown): UserAttachments | undefined {
     );
     if (imgs.length) out.images = imgs.map((i) => ({ media_type: i.media_type, data: i.data }));
   }
-  return out.selection || out.images || out.layers ? out : undefined;
+  const files = parseFiles(a.files);
+  if (files) out.files = files;
+  return out.selection || out.images || out.layers || out.files ? out : undefined;
 }
 
 function parseContext(v: unknown): UserContext | undefined {

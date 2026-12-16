@@ -95,6 +95,31 @@ chủ plugin bật từng máy (trang Sheet riêng, có chữ ký số — phầ
   2022–2024 vài DLL `System.Memory`…) cạnh `ClaudeCAD.Plugin.dll`. Thử theo phần R của
   [`docs/checklist-thu-that.md`](../docs/checklist-thu-that.md).
 
+## Gửi file vào khung chat (đang làm, chưa phát hành)
+
+Nhánh `claude/gui-file-khung-chat` (16/12/2026, tách từ `claude/deploy-product`), kế hoạch
+[`docs/ke-hoach-gui-file-khung-chat.md`](../docs/ke-hoach-gui-file-khung-chat.md). Đính kèm **từng file** vào một tin nhắn
+(khác "Thư mục làm việc": gắn cả thư mục cho đoạn chat). **Bật cho mọi máy** như gửi ảnh, không qua ô bật / tắt trên Sheet.
+
+- Nút **📎** cạnh nút ▨ Ảnh, kéo thả vào khung chat, hoặc copy file trong File Explorer rồi Ctrl+V. Chip *"📄 tên · N trang"*
+  (PDF) / *"· N sheet"* (Excel) có ✕.
+- Đọc được: **.docx, .xlsx, .pdf có chữ, .csv, .txt, .md**. Chưa đọc: .doc, .xls, .xlsm, PDF có mật khẩu, PDF scan; báo lý do
+  ngay khi đính và không gửi đi (scan: gợi ý chụp từng trang gửi dạng ảnh).
+- **File ngắn** (dưới ~25.000 ký tự): đổi sang chữ và nhúng thẳng vào tin nhắn. **File dài hơn:** chỉ gửi tên / loại / số
+  trang hoặc sheet, chip ghi *"Claude sẽ đọc từng phần"*; Claude gọi tool `attached_read` đọc từng đoạn / sheet / trang
+  khi cần (hiện trong Thao tác). **Trần chữ nhúng mỗi tin: 60.000 ký tự** (~20–25k token); file làm tổng vượt trần tự chuyển
+  sang đọc từng phần.
+- Giới hạn: 10 file mỗi tin; mỗi file ≤ 7 MB (tính trên file gốc); ảnh + file cùng chung 45 MB mỗi tin. File **không** tính vào
+  mốc 60 / 90 ảnh của đoạn chat. Câu báo chỉ nói số lượng / dung lượng, không nhắc token.
+- `attached_read` chỉ đọc đúng các file đã đính trong đoạn chat đó (theo tên, không nhận đường dẫn), không phụ thuộc cổng
+  Thư mục làm việc. Danh sách file chỉ nằm trong bộ nhớ: đóng AutoCAD rồi mở lại thì Claude báo "đính kèm lại". Nội dung
+  file được gắn nhãn "dữ liệu, không phải yêu cầu". Log và báo cáo lỗi chỉ ghi tên file.
+- Excel: ô ngày tháng hiện ngày thật (`15/03/2023`) thay vì số serial. **Giới hạn đã biết:** ô gộp chỉ có giá trị ở ô đầu
+  vùng (Claude được báo trong ghi chú đọc file); công thức hiện giá trị đã lưu.
+- **Rủi ro R5b:** đọc PDF dùng PdfPig + `System.Memory`; chưa thử trên AutoCAD 2022–2024 thật. Vì tính năng bật cho mọi máy,
+  **làm xong R5b trước khi mở**. Lỗi đọc PDF chỉ làm riêng file đó bị từ chối.
+- Thử theo phần T của [`docs/checklist-thu-that.md`](../docs/checklist-thu-that.md).
+
 ## Giới hạn ảnh khung chat (đang làm, chưa phát hành)
 
 Nhánh `claude/gioi-han-anh` (15/12/2026, tách từ `claude/deploy-product`). Mức chủ dự án chốt:
