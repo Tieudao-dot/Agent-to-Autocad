@@ -313,3 +313,18 @@ không thấy thư mục: chấp nhận vì là nhánh thử); mở đoạn chat
 2. Lời hỏi một lần (cách nói cùng nghĩa, đề xuất quy tắc) dùng model của đoạn chat (như hiện nay) hay model khác rẻ hơn?
 3. Lập chỉ mục nền ngay khi mở đoạn chat (như hiện nay) hay chỉ khi mở cửa sổ Tìm?
 4. Xóa file chỉ mục (chữ thuần của tài liệu) khi bỏ thư mục khỏi dự án / tắt tính năng?
+
+## 8. Bộ cài thử 0.9.16.1 (16/12/2026, chủ dự án chọn "Dựng ngay")
+
+Số `0.9.16.1` đặt ở `agent/package.json` (+ lock), `agent/src/index.ts`, `ClaudeCAD.Plugin.csproj`, `bundle/PackageContents.xml`,
+`installer/ClaudeCAD.iss` (test `version.test.ts` kiểm cả 4 chỗ khớp nhau). Cách chọn và vì sao không lệch với 0.9.16 chính thức:
+
+- `npm ci` / `npm test` nhận `0.9.16.1` (đã chạy thử trên Linux); CI lấy số từ `package.json` → artifact `ClaudeCAD-0.9.16.1`,
+  Setup.exe ghi phiên bản 0.9.16.1 (Inno nhận 4 số).
+- Plugin so bản chỉ theo 3 số đầu (`UpdateLogic.IsNewer` / `Trim3`): 0.9.16 chính thức **không** kéo máy thử về, 0.9.17 sau này
+  **vẫn** được báo; máy 0.9.16 không bị gợi ý lên bản thử (test `TrialVersionTests`).
+- Máy chủ kích hoạt nhận `ver` = `ToString(3)` = `0.9.16` → cột phiên bản trên Sheet ghi 0.9.16 (không trống, không sai dạng);
+  `Code.gs` không đổi. Riêng lúc gỡ cài, bộ cài gửi `0.9.16.1` → máy chủ bỏ trống phiên bản ở dòng gỡ (chấp nhận, chỉ bản thử).
+- `bundle/release-channel.mjs` (chỉ dùng cho `promote` / `main`) và `Notice.cs` (số bản trong thông báo của chủ plugin) không chạy
+  với số của máy thử → không đổi.
+- Không lên Releases, không tag, không `promote`, không báo máy khách: chỉ CI `release: "false"` và artifact.

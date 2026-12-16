@@ -2,7 +2,7 @@
 
 > **Nhánh thử `claude/tim-kiem-bo-quy-tac` (không phải bản phát hành):** bộ cài dựng từ nhánh này tự bật "Thư mục làm việc"
 > (cờ build `FolderTrialOn`, mặc định bật trên nhánh; tắt bằng `-p:FolderTrialOn=false`). Chỉ lấy từ artifact CI, cài tay lên máy
-> thử; không lên Releases, không `promote`. Có thêm: dự án nhiều thư mục, 🔍 Tìm trong dự án (không dấu, viết tắt, cách nói
+> thử (số **0.9.16.1**: plugin coi như 0.9.16, không bị kéo về 0.9.16, vẫn nhận 0.9.17 sau này); không lên Releases, không `promote`. Có thêm: dự án nhiều thư mục, 🔍 Tìm trong dự án (không dấu, viết tắt, cách nói
 > cùng nghĩa), bộ quy tắc + Kiểm tra bản vẽ. Kế hoạch: `docs/ke-hoach-tim-kiem-bo-quy-tac.md`; thử theo mục S của
 > `docs/checklist-thu-that.md`.
 
