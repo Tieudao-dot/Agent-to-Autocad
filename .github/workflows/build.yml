@@ -53,9 +53,13 @@ jobs:
       - name: Sidecar - install, test (IPC over Windows named pipes), build
         working-directory: agent
         run: |
+          # pwsh only reports the exit code of the LAST native command: check each one, or a failing `npm test` shows green
           npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Plugin core unit tests
         run: dotnet test plugin/ClaudeCAD.Core.Tests -c Release
