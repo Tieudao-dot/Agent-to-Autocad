@@ -399,33 +399,10 @@ namespace ClaudeCAD.Plugin.Core
                     var entry = zip.GetEntry(pick.Entry);
                     if (entry == null) throw new FolderException("Sheet \"" + pick.Name + "\" bị hỏng (thiếu dữ liệu).");
                     if (entry.Length > MaxEntryBytes) throw new FolderException("Sheet quá lớn để đọc.");
-                    var shared = new List<string>();
-                    var ss = zip.GetEntry("xl/sharedStrings.xml");
-                    if (ss != null)
-                    {
-                        if (ss.Length > MaxEntryBytes) throw new FolderException("File Excel quá lớn để đọc.");
-                        using (var s = ss.Open())
-                            shared = XDocument.Load(s).Root.Elements(Sml + "si").Select(si => string.Concat(si.Descendants(Sml + "t").Select(t => t.Value))).ToList();
-                    }
+                    var shared = SharedStrings(zip);
                     var sb = new StringBuilder();
                     int rows = 0;
-                    using (var s = entry.Open())
-                        foreach (var row in XDocument.Load(s).Root.Descendants(Sml + "row"))
-                        {
-                            var cells = new List<string>();
-                            foreach (var c in row.Elements(Sml + "c"))
-                            {
-                                int col = ColumnIndex((string)c.Attribute("r"), cells.Count);
-                                while (cells.Count < col) cells.Add("");
-                                string v = (string)c.Element(Sml + "v") ?? string.Concat(c.Descendants(Sml + "t").Select(t => t.Value));
-                                int si;
-                                if ((string)c.Attribute("t") == "s" && int.TryParse(v, out si) && si >= 0 && si < shared.Count) v = shared[si];
-                                cells.Add((v ?? "").Replace('\n', ' ').Replace('\r', ' ').Trim());
-                            }
-                            if (cells.All(x => x.Length == 0)) continue;
-                            sb.Append(string.Join(" | ", cells)).Append('\n');
-                            rows++;
-                        }
+                    foreach (var r in SheetRows(entry, shared)) { sb.Append(r.Value).Append('\n'); rows++; }
                     var chunk = Chunk(sb.ToString(), part);
                     chunk.Sheets = sheets.Select(x => x.Name).ToList();
                     chunk.Notes.Add("Sheet \"" + pick.Name + "\", " + rows + " dòng, các ô cách nhau bằng \" | \"; công thức hiện giá trị đã lưu.");
@@ -435,6 +412,68 @@ namespace ClaudeCAD.Plugin.Core
             }
             catch (InvalidDataException) { throw new FolderException("Không đọc được file Excel (file hỏng hoặc không phải .xlsx)."); }
             catch (System.Xml.XmlException) { throw new FolderException("Nội dung file Excel bị hỏng."); }
+        }
+
+        private static List<string> SharedStrings(ZipArchive zip)
+        {
+            var shared = new List<string>();
+            var ss = zip.GetEntry("xl/sharedStrings.xml");
+            if (ss == null) return shared;
+            if (ss.Length > MaxEntryBytes) throw new FolderException("File Excel quá lớn để đọc.");
+            using (var s = ss.Open())
+                shared = XDocument.Load(s).Root.Elements(Sml + "si").Select(si => string.Concat(si.Descendants(Sml + "t").Select(t => t.Value))).ToList();
+            return shared;
+        }
+
+        /// <summary>Các dòng có chữ của một sheet: (số dòng Excel, các ô nối bằng " | ").</summary>
+        private static IEnumerable<KeyValuePair<int, string>> SheetRows(ZipArchiveEntry entry, List<string> shared)
+        {
+            var list = new List<KeyValuePair<int, string>>();
+            using (var s = entry.Open())
+                foreach (var row in XDocument.Load(s).Root.Descendants(Sml + "row"))
+                {
+                    var cells = new List<string>();
+                    foreach (var c in row.Elements(Sml + "c"))
+                    {
+                        int col = ColumnIndex((string)c.Attribute("r"), cells.Count);
+                        while (cells.Count < col) cells.Add("");
+                        string v = (string)c.Element(Sml + "v") ?? string.Concat(c.Descendants(Sml + "t").Select(t => t.Value));
+                        int si;
+                        if ((string)c.Attribute("t") == "s" && int.TryParse(v, out si) && si >= 0 && si < shared.Count) v = shared[si];
+                        cells.Add((v ?? "").Replace('\n', ' ').Replace('\r', ' ').Trim());
+                    }
+                    if (cells.All(x => x.Length == 0)) continue;
+                    int rn;
+                    if (!int.TryParse((string)row.Attribute("r"), out rn)) rn = list.Count + 1;
+                    list.Add(new KeyValuePair<int, string>(rn, string.Join(" | ", cells)));
+                }
+            return list;
+        }
+
+        /// <summary>Mọi dòng có chữ của mọi sheet (chỉ mục tìm kiếm): (sheet, số dòng, chữ). Tối đa maxRows dòng.</summary>
+        public static List<Tuple<string, int, string>> ReadXlsxRows(string fullPath, int maxRows)
+        {
+            var res = new List<Tuple<string, int, string>>();
+            try
+            {
+                using (var zip = ZipFile.OpenRead(fullPath))
+                {
+                    var shared = SharedStrings(zip);
+                    foreach (var sh in XlsxSheets(zip))
+                    {
+                        var entry = zip.GetEntry(sh.Entry);
+                        if (entry == null || entry.Length > MaxEntryBytes) continue;
+                        foreach (var r in SheetRows(entry, shared))
+                        {
+                            if (res.Count >= maxRows) return res;
+                            res.Add(Tuple.Create(sh.Name, r.Key, r.Value));
+                        }
+                    }
+                }
+            }
+            catch (InvalidDataException) { throw new FolderException("Không đọc được file Excel (file hỏng hoặc không phải .xlsx)."); }
+            catch (System.Xml.XmlException) { throw new FolderException("Nội dung file Excel bị hỏng."); }
+            return res;
         }
 
         private static int ColumnIndex(string r, int fallback)
