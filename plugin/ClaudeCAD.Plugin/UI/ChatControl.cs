@@ -19,6 +19,8 @@ namespace ClaudeCAD.Plugin.UI
     {
         public string Text;
         public List<ImageAttachment> Images = new List<ImageAttachment>();
+        /// <summary>File Word / Excel / PDF / chữ đính kèm (đã kiểm, đã quyết nhúng hay đọc từng phần).</summary>
+        public List<AttachedFile> Files = new List<AttachedFile>();
         public bool IncludeSelection;
         /// <summary>Layers unticked under the selection chip: their objects are not sent.</summary>
         public List<string> ExcludedLayers = new List<string>();
@@ -114,7 +116,7 @@ namespace ClaudeCAD.Plugin.UI
         private readonly StackPanel _messages = new StackPanel { Margin = new Thickness(6) };
         private readonly ScrollViewer _scroll;
         private readonly TextBox _input;
-        private readonly Button _send, _stop, _new, _export, _settingsBtn, _pickSel, _pickPt, _addImg;
+        private readonly Button _send, _stop, _new, _export, _settingsBtn, _pickSel, _pickPt, _addImg, _addFile;
         private readonly TextBlock _connection, _usage, _toolStatus;
         private readonly ComboBox _scale;
         private readonly WrapPanel _chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
@@ -194,6 +196,7 @@ namespace ClaudeCAD.Plugin.UI
         private List<QuickTemplate> _templates = new List<QuickTemplate>();
         private InputHistoryCursor _history = new InputHistoryCursor(new List<string>());
         private readonly List<ImageAttachment> _images = new List<ImageAttachment>();
+        private readonly List<AttachedFile> _files = new List<AttachedFile>();
         private PickedSelection _selection;
         private bool _selectionIncluded = true;
         private bool _busy;
@@ -413,17 +416,19 @@ namespace ClaudeCAD.Plugin.UI
             _pickSel = IconButton("⬚", "Chọn đối tượng — quét chọn trên bản vẽ để gửi kèm tin nhắn");
             _pickPt = IconButton("✛", "Lấy điểm — bấm điểm trên bản vẽ để chèn tọa độ vào tin nhắn (Enter để xong)");
             _addImg = IconButton("▨", "Ảnh — đính kèm ảnh phác thảo / ảnh scan (hoặc dán Ctrl+V, kéo thả vào khung chat)");
+            _addFile = IconButton("📎", "File — đính kèm file Word (.docx), Excel (.xlsx), PDF có chữ, .csv / .txt / .md vào tin nhắn này (hoặc dán file đã copy, kéo thả vào khung chat)");
             _capture = IconButton("⛶", "Chụp — chụp vùng bản vẽ đang xem gửi kèm, để chỉ cho Claude \"chỗ này sai\"");
             _capture.Click += (s, e) => CaptureScreenRequested?.Invoke();
             // "Thư mục làm việc": ẩn hẳn khi tính năng tắt (FolderGate), không hiện nút bị khóa
             _folderBtn = IconButton("📁", "Thư mục — gắn thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; Claude chỉ đọc, không sửa file");
             _folderBtn.Visibility = Visibility.Collapsed;
             _folderBtn.Click += (s, e) => BrowseFolder();
-            foreach (var b in new[] { _pickSel, _pickPt, _addImg, _capture, _folderBtn }) { b.Margin = new Thickness(0, 0, 2, 0); left.Children.Add(b); }
+            foreach (var b in new[] { _pickSel, _pickPt, _addImg, _addFile, _capture, _folderBtn }) { b.Margin = new Thickness(0, 0, 2, 0); left.Children.Add(b); }
             actions.Children.Add(left);
             _pickSel.Click += (s, e) => PickSelectionRequested?.Invoke();
             _pickPt.Click += (s, e) => PickPointRequested?.Invoke();
             _addImg.Click += (s, e) => BrowseImage();
+            _addFile.Click += (s, e) => BrowseFile();
             _send.Click += (s, e) => SubmitInput();
             DockPanel.SetDock(actions, Dock.Bottom);
             bottom.Children.Add(actions);

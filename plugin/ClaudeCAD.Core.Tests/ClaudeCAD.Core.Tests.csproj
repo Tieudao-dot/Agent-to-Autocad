@@ -50,6 +50,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\PdfText.cs" Link="Core\PdfText.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderTools.cs" Link="Core\FolderTools.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderScope.cs" Link="Core\FolderScope.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FileAttachments.cs" Link="Core\FileAttachments.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
