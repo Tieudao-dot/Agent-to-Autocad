@@ -1,29 +1,35 @@
-# Ghi chú phát hành ClaudeCAD 0.9.15
+# Ghi chú phát hành ClaudeCAD 0.9.16
 
-*Soạn 08/12/2026 trên nhánh `claude/release`, từ `main` @ `9a5e6b7` (v0.9.14) + bản sửa `39c5485`. Chủ dự án chọn
-phát hành **chính thức cho mọi máy**, không qua bước bản thử.*
+*Soạn 16/12/2026 trên nhánh `claude/release`, từ gói `claude/deploy-product-build2` @ `d9c9c32` của thread Deploy
+Product (dựng từ `main` @ `d611963`, v0.9.15). Chủ dự án chọn phát hành **chính thức cho mọi máy**, không qua bước
+bản thử, khi chưa thử trên AutoCAD thật (xem cuối file).*
 
 ---
 
-## A. Điểm mới so với v0.9.14 (viết cho người dùng)
+## A. Điểm mới so với v0.9.15 (viết cho người dùng)
 
-### 1. Sửa lỗi chọn model trong ⚙
+### 1. Gửi được nhiều ảnh và ảnh lớn hơn trong khung chat
 
-- Chọn trong ⚙ ▸ Model đúng model mà trợ lý dùng làm dự phòng (vd. Sonnet) thì mọi tin nhắn báo thẻ đỏ *"Không khởi
-  tạo được phiên Claude: Fallback model cannot be the same as the main model"*. Lỗi có từ 0.9.9.
-- Nay trợ lý tự lấy model mặc định làm dự phòng; nếu vẫn trùng thì chạy không có dự phòng. Đổi model giữa đoạn chat
-  cũng không còn lỗi.
-- Cách gỡ tạm trên bản cũ: ⚙ ▸ Model chọn *Mặc định* rồi gửi lại.
+- Mỗi tin gửi tối đa **10 ảnh** (trước 5), mỗi ảnh tới **7 MB** (trước 3,5 MB), tổng ≤ 45 MB mỗi tin. Ảnh PNG quá
+  lớn tự chuyển JPEG giảm chất lượng dần thay vì báo lỗi.
+- Cả đoạn chat: cảnh báo khi chạm 60 ảnh, chặn ở 90 ảnh kèm gợi ý **Nén ngay**.
 
-### 2. Lưu ý khi nâng cấp từ v0.9.14
+### 2. Ba skill mẫu "test lại bản vẽ"
 
-- Cập nhật như thường; không phải kích hoạt lại. Bộ cài giữ nguyên cách xử lý khi AutoCAD đang mở.
+- `test-ve-kien-truc`, `test-ve-mep`, `test-ve-ha-tang` (nhãn Default, không tự bật): bật cùng skill vẽ tương ứng rồi
+  gõ "test lại bản vẽ"; Claude đo lại các đối tượng vừa vẽ theo chuẩn của skill vẽ, chỉ báo cáo, không tự sửa.
+
+### 3. Lưu ý khi nâng cấp từ v0.9.15
+
+- Cập nhật như thường; không phải kích hoạt lại. Bộ cài giữ nguyên.
+- Bản sửa CI (chỉ ảnh hưởng người phát triển): `npm test` fail thì build đỏ thật.
 
 ---
 
 ## B. Dòng "Lịch sử phiên bản" trong `bo-cai/README.md`
 
-Đã đổi dòng "Bản kế tiếp" thành `**0.9.15**`.
+Đã đổi dòng "Bản kế tiếp" thành `**0.9.16**` (thêm giới hạn ảnh + bản sửa CI); mục "Giới hạn ảnh khung chat" đổi
+tiêu đề thành "phát hành trong 0.9.16".
 
 ---
 
@@ -31,21 +37,22 @@ phát hành **chính thức cho mọi máy**, không qua bước bản thử.*
 
 ```markdown
 ### Điểm mới
-- **Sửa lỗi chọn model trong ⚙:** chọn model trùng với model dự phòng của trợ lý (vd. Sonnet) không còn báo "Fallback model cannot be the same as the main model"; đổi model giữa đoạn chat cũng không còn lỗi.
+- **Gửi nhiều ảnh hơn, ảnh lớn hơn:** 10 ảnh mỗi tin, mỗi ảnh tới 7 MB (PNG quá lớn tự chuyển JPEG); cả đoạn chat cảnh báo ở 60 ảnh, chặn ở 90 kèm gợi ý Nén ngay.
+- **3 skill mẫu "test lại bản vẽ"** (kiến trúc, MEP, hạ tầng): đo lại các đối tượng vừa vẽ theo chuẩn của skill vẽ, chỉ báo cáo.
 
-Nâng cấp từ 0.9.14 không phải kích hoạt lại.
+Nâng cấp từ 0.9.15 không phải kích hoạt lại. Phần mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
 ```
 
 ---
 
 ## Chưa thử trên AutoCAD thật
 
-- Mục D-4 trong [`test-log.md`](test-log.md): chọn từng model trong ⚙ ▸ Model rồi gửi tin, kể cả đổi giữa đoạn chat.
-- Lỗi thì bản sửa lấy số 0.9.16 (không đăng lại số đã dùng).
+- Phần S của [`checklist-thu-that.md`](checklist-thu-that.md) (giới hạn ảnh) và gọi 3 skill test lại.
+- Số "90 ảnh chưa chạm trần 128 MB mỗi request" là số đo của thread giới hạn ảnh, chưa kiểm trên máy khách.
+- Lỗi thì bản sửa lấy số 0.9.17 (không đăng lại số đã dùng).
 
 ## Bước phát hành (thread gộp nhánh & phát hành)
 
-1. Nâng 0.9.15 trên `claude/release`; CI `release: "false"` xanh.
-2. Chủ dự án đồng ý → PR + merge `main` → CI đăng v0.9.15 dạng bản thử → ngay sau đó CI `promote: "0.9.15"` mở cho mọi
-   máy (cùng bộ cài), theo lựa chọn "chính thức luôn" của chủ dự án.
-3. Gửi thread lưu trữ bộ cài link tải + kích thước + SHA-256; báo luồng chính.
+1. Nâng 0.9.16 trên `claude/release` (từ `claude/deploy-product-build2` @ `d9c9c32`); CI `release: "false"` xanh.
+2. Chủ dự án chọn "Chính thức luôn" → PR + merge `main` → CI đăng v0.9.16 dạng bản thử → CI `promote: "0.9.16"`.
+3. Gửi thread lưu trữ bộ cài link tải + kích thước + SHA-256; báo luồng chính và thread Deploy Product.
