@@ -1,0 +1,54 @@
+---
+name: test-ve-kien-truc
+description: Kiểm tra lại (test lại) một việc vẽ kiến trúc đã báo xong trước đó, đối chiếu với chuẩn của skill ve-kien-truc - layer, điểm khớp tường/cửa, chữ và Dim theo tỷ lệ in, bề rộng lỗ cửa, đủ kích thước bốn phía. Dùng khi người dùng nói "test lại bản vẽ", "kiểm tra lại task vừa làm", "rà lại theo chuẩn kiến trúc", "check lại bản vẽ kiến trúc", "xem có lỗi gì không" - sau khi task đã xong, không phải lúc đang vẽ. Chỉ đọc, không sửa.
+---
+
+# Test lại bản vẽ kiến trúc (theo chuẩn `ve-kien-truc`)
+
+Dùng khi người dùng muốn **kiểm tra lại** một việc vẽ / sửa kiến trúc **đã báo xong trước đó** — không phải lúc
+đang vẽ (lúc đó bước Tự kiểm của `ve-kien-truc` đã tự chạy rồi). Chỉ đọc, không sửa, không purge, không lưu file.
+Tìm thấy lỗi thì hỏi người dùng trước khi sửa; sửa bằng các lệnh vẽ bình thường, không phải việc của skill này.
+
+## Điều kiện
+
+Cần skill `ve-kien-truc` **đang bật cùng đoạn chat** (xem danh sách ✦ Skill, bấm + nếu chưa) — các mã `LAYER_UNKNOWN`
+/ `TEXT_HEIGHT` / `DIM_STYLE` của `verify_drawing` chỉ áp dụng khi skill đó có mặt. Thiếu thì báo rõ và dừng lại,
+không tự ý bật hộ.
+
+## Bước 1: Xác định phạm vi test
+
+- Người dùng chỉ rõ (quét chọn, nói "phòng vừa vẽ", đưa handle) → dùng đúng phạm vi đó.
+- Không chỉ rõ: xem báo cáo cuối lượt gần nhất (số đối tượng, layer) để khoanh vùng bằng `list_entities`
+  (`layers: ["A-*"]`, hoặc `window` quanh khu vực đó); không có gì để khoanh vùng thì hỏi lại một câu ngắn — test cả
+  bản vẽ hay chỉ khu vực vừa làm gần đây?
+- Gom handle vào một danh sách; quá khoảng 500 đối tượng thì hỏi lại có chắc muốn test hết không (dễ tốn token).
+
+## Bước 2: Đo bằng `verify_drawing`
+
+- Gọi `verify_drawing` với `handles` là danh sách đã gom (bắt buộc truyền `handles`: không truyền thì công cụ chỉ
+  kiểm lượt hiện tại, không phải việc cũ). Đối tượng có `handles` tường minh **không bao giờ bị tự sửa**.
+- Đọc hết các mã liên quan: `GAP` / `OVERSHOOT` / `OPEN_POLY` (điểm khớp tường, cửa), `ARC_MISMATCH` (cung cửa không
+  chạm mép lỗ), `LAYER_0` / `LAYER_UNKNOWN`, `PROP_OVERRIDE`, `TEXT_HEIGHT`, `TEXT_OVERLAP`, `DIM_STYLE`,
+  `ZERO_LEN` / `DUPLICATE` / `OVERLAP`, `STRAY`.
+
+## Bước 3: Kiểm phần máy không đo hết trong `verify_drawing` (đối chiếu mục 2–6 của `ve-kien-truc`)
+
+- `measure_distance` bề rộng mỗi lỗ cửa so với cánh / cung (phải bằng nhau); bề dày tường giữa hai nét (220 hoặc
+  110, trừ khi người dùng đã đổi qua `set_chat_standard`).
+- `find_text` tên phòng: IN HOA, dòng diện tích có "m²", 2 chữ số thập phân.
+- Đếm `add_dim_linear` quanh mỗi phòng đơn lẻ bằng `list_entities` (`types: ["DIMENSION"]`, `window` quanh phòng) —
+  đủ bốn phía theo mục 4 của `ve-kien-truc`.
+- `get_bounding_box` các chữ / dim gần nhau, tự xem có chồng không nếu `TEXT_OVERLAP` chưa báo hết.
+- `capture_view` phạm vi test — nhìn lỗi máy không đo được: cửa mở sai hướng, bố cục lệch ý người dùng, thiếu ký
+  hiệu trục.
+
+## Bước 4: Báo cáo
+
+Theo ba mức, mỗi dòng kèm handle:
+
+1. **Đạt** — không lỗi.
+2. **Lỗi cần sửa** — mã lỗi, handle, vị trí, cách sửa gợi ý (tra bảng mục 8 của `ve-kien-truc`).
+3. **Cần người xem** — nhận xét từ `capture_view` mà máy không đo được.
+
+Hỏi người dùng có muốn Claude sửa ngay không (từng lỗi, hoặc "sửa hết"); chưa được đồng ý thì không tự sửa gì. Kết
+thúc bằng một dòng tổng: "Đã test N đối tượng: X đạt · Y lỗi · Z cần xem thêm."
