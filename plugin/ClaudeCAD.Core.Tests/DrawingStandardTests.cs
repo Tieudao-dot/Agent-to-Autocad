@@ -62,6 +62,23 @@ namespace ClaudeCAD.Core.Tests
             Assert.True(withArch.Layers.ContainsKey("A-WALL")); // used together, the drawing skill's tables still apply
         }
 
+        [Theory]
+        [InlineData("test-ve-kien-truc", "ve-kien-truc", "A-WALL")]
+        [InlineData("test-ve-mep", "ve-mep", "E-LIGHT")]
+        [InlineData("test-ve-ha-tang", "ve-ha-tang", "C-ROAD-CL")]
+        public void TheRetestSkillsCarryNoTablesAndUseTheDrawingSkillsOnes(string test, string drawing, string layer)
+        {
+            // read-only "test lại" skills (16/12): the standard comes from the drawing skill of the same chat
+            var problems = new List<string>();
+            var std = DrawingStandard.Parse(RepoSkill(test), test, problems);
+            Assert.Empty(problems);
+            Assert.True(std.IsEmpty);
+            var both = DrawingStandard.Merge(new[] { std, DrawingStandard.Parse(RepoSkill(drawing), drawing) });
+            Assert.True(both.Layers.ContainsKey(layer));
+            Assert.True(both.HasTexts);
+            Assert.Equal(2.5, both.DimTextMm);
+        }
+
         [Fact]
         public void MepTextTableGivesHeightsPerScale()
         {

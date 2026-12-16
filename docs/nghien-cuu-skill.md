@@ -316,3 +316,27 @@ chạy được AutoCAD thật).
   chính skill đó. Cả hai bắt lỗi sớm khi sửa bảng mà không cần AutoCAD, nhưng không thay được việc đo trên bản vẽ
   thật.
 - Chỉ viết tài liệu, không sửa code hay skill lần này.
+
+## 13. Ba skill "test lại" cho kiến trúc, MEP, hạ tầng (16/12/2026)
+
+Chủ dự án yêu cầu: 3 file skill để khách gọi ra **sau khi** một task vẽ đã xong, test lại đúng việc vừa giao, và
+**bắt buộc gửi báo cáo các phần đã test về khung chat**. Đã chốt: nhãn **Default** như `kiem-tra-cau-truc-ban-ve`.
+
+- `skills/test-ve-kien-truc`, `skills/test-ve-mep`, `skills/test-ve-ha-tang`: chung một khung 4 bước.
+  1. Xác định phạm vi test: khách chỉ rõ, hoặc khoanh vùng theo layer / báo cáo cuối lượt; quá ~500 đối tượng thì hỏi.
+  2. `verify_drawing` với `handles` tường minh. Khi có `handles`, công cụ chỉ báo, không bao giờ tự sửa, nên skill
+     đúng là "chỉ đọc".
+  3. Kiểm phần máy không đo hết, riêng từng bộ môn (lỗ cửa, bề dày tường, Dim bốn phía / khoảng cách tuyến, đầu tuyến
+     chạm thiết bị, không đụng `A-*` / tim tuyến liền, mặt cắt, lý trình, cao độ, tọa độ mốc, bảng tọa độ), rồi
+     `capture_view`.
+  4. Báo cáo bắt buộc về khung chat: các phần đã test (kể cả phần không kiểm được và lý do), đạt, lỗi cần sửa kèm
+     handle, cần người xem; hỏi trước khi sửa.
+- Skill test **không chép bảng chuẩn**: cần bật cùng skill vẽ tương ứng (bảng layer / chữ nằm ở đó, `verify_drawing`
+  mới báo được `LAYER_UNKNOWN` / `TEXT_HEIGHT` / `DIM_STYLE`). Thiếu skill vẽ thì Claude báo và dừng. Tránh hai bảng
+  lệch nhau khi khách sửa chuẩn.
+- Code: thêm 3 tên vào `SkillStore.BuiltinNames`. Bộ cài chép cả thư mục `skills/`, máy đã cài nhận khi cập nhật.
+- Test: lõi `TheSampleSkillsAreDefault` (7 skill), `TheRetestSkillsCarryNoTablesAndUseTheDrawingSkillsOnes` (skill test
+  không có bảng; gộp với skill vẽ thì có đủ bảng layer / chữ / dim); trợ lý: 3 skill vào nhóm chỉ đọc (không nhắc tool
+  sửa bản vẽ), test mới kiểm mỗi skill có điều kiện bật skill vẽ, `verify_drawing` với `handles`, mục báo cáo bắt buộc
+  và "các phần đã test"; test tool hoãn nạp kiểm cả 3.
+- Bộ ca thử thủ công chữ / Dim ở `docs/bo-test-dim.md` (mục 12) vẫn dùng để kiểm chính các skill vẽ trên AutoCAD thật.

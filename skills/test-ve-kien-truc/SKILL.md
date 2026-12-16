@@ -34,21 +34,23 @@ không tự ý bật hộ.
 ## Bước 3: Kiểm phần máy không đo hết trong `verify_drawing` (đối chiếu mục 2–6 của `ve-kien-truc`)
 
 - `measure_distance` bề rộng mỗi lỗ cửa so với cánh / cung (phải bằng nhau); bề dày tường giữa hai nét (220 hoặc
-  110, trừ khi người dùng đã đổi qua `set_chat_standard`).
+  110, trừ khi người dùng đã đổi thông số trong đoạn chat).
 - `find_text` tên phòng: IN HOA, dòng diện tích có "m²", 2 chữ số thập phân.
-- Đếm `add_dim_linear` quanh mỗi phòng đơn lẻ bằng `list_entities` (`types: ["DIMENSION"]`, `window` quanh phòng) —
+- Đếm kích thước (dim) quanh mỗi phòng đơn lẻ bằng `list_entities` (`types: ["DIMENSION"]`, `window` quanh phòng) —
   đủ bốn phía theo mục 4 của `ve-kien-truc`.
 - `get_bounding_box` các chữ / dim gần nhau, tự xem có chồng không nếu `TEXT_OVERLAP` chưa báo hết.
 - `capture_view` phạm vi test — nhìn lỗi máy không đo được: cửa mở sai hướng, bố cục lệch ý người dùng, thiếu ký
   hiệu trục.
 
-## Bước 4: Báo cáo
+## Bước 4: Báo cáo về khung chat (bắt buộc)
 
-Theo ba mức, mỗi dòng kèm handle:
+Test xong phải gửi báo cáo ngay trong khung chat, kể cả khi không có lỗi. Báo cáo gồm:
 
-1. **Đạt** — không lỗi.
-2. **Lỗi cần sửa** — mã lỗi, handle, vị trí, cách sửa gợi ý (tra bảng mục 8 của `ve-kien-truc`).
-3. **Cần người xem** — nhận xét từ `capture_view` mà máy không đo được.
+1. **Các phần đã test** — phạm vi (khu vực, layer, số đối tượng) và từng hạng mục ở bước 2 và bước 3: đã kiểm, hay
+   không kiểm được kèm lý do (ví dụ: không có cửa trong phạm vi, chưa lập bảng). Không bỏ sót hạng mục nào.
+2. **Đạt** — các hạng mục không có lỗi.
+3. **Lỗi cần sửa** — mã lỗi, handle, vị trí, cách sửa gợi ý (tra bảng mục "Kiểm tra trước khi báo xong" của `ve-kien-truc`).
+4. **Cần người xem** — nhận xét từ `capture_view` mà máy không đo được.
 
 Hỏi người dùng có muốn Claude sửa ngay không (từng lỗi, hoặc "sửa hết"); chưa được đồng ý thì không tự sửa gì. Kết
 thúc bằng một dòng tổng: "Đã test N đối tượng: X đạt · Y lỗi · Z cần xem thêm."
