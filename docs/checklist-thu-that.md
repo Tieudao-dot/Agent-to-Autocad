@@ -8,6 +8,8 @@ tiếp bước sau, trừ khi bước ghi "dừng").
 
 Ký hiệu: ★ bắt buộc · ○ bỏ qua được khi ít thời gian (lượt rút gọn chỉ làm ★, khoảng 12 phút).
 
+Bộ ca riêng cho chữ/Dim của 3 skill vẽ theo từng tỷ lệ (kiến trúc / MEP / hạ tầng): `docs/bo-test-dim.md`.
+
 ## Trước khi bắt đầu
 
 | Cần có | Ghi chú |

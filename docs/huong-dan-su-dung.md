@@ -241,9 +241,12 @@ layer cần sửa → **Dùng layer đã chọn** → chip *"Layer: …"* đư�
 
 Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy cách, quy trình. Claude vẽ theo skill đang dùng.
 
-- Có sẵn 4 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
+- Có sẵn 7 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
   cao độ, cống, bảng tọa độ), và `kiem-tra-cau-truc-ban-ve` (rà soát / audit cấu trúc file rồi báo cáo: layout, xref,
-  layer, block, style, đối tượng lạc, layer 0, chính tả tên tờ; chỉ đọc, không sửa). Skill mẫu nằm trong thư viện nhưng
+  layer, block, style, đối tượng lạc, layer 0, chính tả tên tờ; chỉ đọc, không sửa), cùng 3 skill **test lại**
+  `test-ve-kien-truc`, `test-ve-mep`, `test-ve-ha-tang`: vẽ xong, bật skill test cùng skill vẽ tương ứng rồi gõ "test lại
+  bản vẽ" — Claude đo lại theo chuẩn, chỉ báo không tự sửa, và gửi báo cáo các phần đã test về khung chat. Skill mẫu nằm
+  trong thư viện nhưng
   **không tự dùng**: bấm + khi cần.
   Số liệu trong skill mẫu là số mẫu: trước lần vẽ đầu tiên trong đoạn chat, Claude hỏi lại các thông số chính (tỷ lệ in,
   tường, layer, chữ, dim…) kèm giá trị mẫu. Trả lời "ok" để dùng hết giá trị mẫu, hoặc chỉ ghi dòng cần đổi (vd. "2: 200/100").
