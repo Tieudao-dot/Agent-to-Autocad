@@ -257,6 +257,11 @@ Máy cloud cài được .NET SDK 8 / 10 qua apt nên build + test C# chạy nga
   phạm bấm để phóng tới, *Phóng tới tất cả*, *Nhờ Claude sửa* (chỉ chèn yêu cầu vào ô nhập), *Chi tiết* (không kiểm được, lưu ý).
 - Sau lượt có vẽ: kiểm nhanh các đối tượng của lượt; chỉ hiện thẻ khi có vi phạm.
 
+### Kiểm thử
+
+Linux: lõi 464/464, `npm test` 328 đạt / 0 fail / 12 bỏ qua, build 3 bản. CI Windows run 49793262040 @69d52e8 xanh (UI 43/43).
+Thử tay trên AutoCAD: mục S của `docs/checklist-thu-that.md` (chưa làm).
+
 ### Tự quyết (không nghiêm trọng)
 
 1. Đoạn chat mới **giữ** dự án của đoạn chat trước (phạm vi tick vẫn bỏ). Kế hoạch gốc chọn lại thư mục; với dự án nhiều
