@@ -41,7 +41,7 @@ describe('sample skills', () => {
 
   it('the drawing check only reads: it names no tool that changes the drawing', () => {
     for (const name of READ_ONLY_SKILLS) {
-      const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8');
+      const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n'); // checked out with CRLF on Windows
       assert.match(md, /Chỉ đọc, không sửa/, name);
       const named = [...md.matchAll(/`([a-z0-9_]+)`/g)].map((m) => m[1]!).filter((t) => toolNames.has(t));
       const writes = named.filter((t) => /^(draw|add|create|set|insert|define|move|copy|rotate|scale|mirror|offset|array|fillet|chamfer|explode|join|erase|edit|save|purge)_/.test(t));
@@ -51,7 +51,7 @@ describe('sample skills', () => {
 
   it('each "test lại" skill needs its drawing skill, checks given handles and must report to the chat', () => {
     for (const [name, drawing] of Object.entries(RETEST_SKILLS)) {
-      const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8');
+      const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n'); // checked out with CRLF on Windows
       assert.match(md, new RegExp('Cần skill `' + drawing + '` \\*\\*đang bật cùng đoạn chat'), name);
       assert.match(md, /`verify_drawing` với `handles`/, name);
       assert.match(md, /không bao giờ bị tự sửa/, name);
@@ -63,7 +63,7 @@ describe('sample skills', () => {
 
   for (const name of skills) {
     describe(name, () => {
-      const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8');
+      const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n'); // checked out with CRLF on Windows
 
       it('has valid frontmatter (name = folder, description <= 1024 chars)', () => {
         const fm = frontmatter(md);
