@@ -18,14 +18,24 @@ namespace ClaudeCAD.Plugin.Core
         public string Text;    // chữ gốc
         public int Page;       // pdf: trang bắt đầu (0 = không có)
         public int Order;      // thứ tự trong file
-        internal string Folded;
-        internal int[] Map;
-
-        internal void EnsureFolded()
+        /// <summary>Chữ đã bỏ dấu + bảng vị trí + nhãn đã bỏ dấu: tạo một lần, gán một lần (nhiều lượt tìm chạy cùng lúc).</summary>
+        internal sealed class FoldCache
         {
-            if (Folded != null) return;
-            Folded = TextMatch.Fold(Text, out var m);
-            Map = m;
+            public string Folded;
+            public int[] Map;
+            public string TitleFolded;
+        }
+
+        private volatile FoldCache _fold;
+
+        internal FoldCache Fold()
+        {
+            var f = _fold;
+            if (f != null) return f;
+            var nf = new FoldCache { Folded = TextMatch.Fold(Text, out var m), TitleFolded = TextMatch.Fold(Label + " " + Title) };
+            nf.Map = m;
+            _fold = nf;   // gán cả gói một lần: luồng khác thấy đủ cả Folded lẫn Map
+            return nf;
         }
     }
 
@@ -38,6 +48,8 @@ namespace ClaudeCAD.Plugin.Core
         public string Kind;
         public string Status = "ok";
         public string Note;
+        /// <summary>File dài hơn Segmenter.MaxSegmentsPerFile đoạn (hoặc Excel quá MaxXlsxRows dòng): phần cuối chưa tìm được.</summary>
+        public bool Cut;
         public List<IndexSegment> Segments = new List<IndexSegment>();
     }
 
@@ -54,7 +66,8 @@ namespace ClaudeCAD.Plugin.Core
 
         private static readonly Regex DieuRx = new Regex(@"^(?:điều|ĐIỀU|Điều)\s+(\d{1,3}[a-zđ]?)\b\.?", RegexOptions.Compiled);
         private static readonly Regex BigRx = new Regex(@"^(Chương|CHƯƠNG|Mục|MỤC|Phụ lục|PHỤ LỤC|Phần|PHẦN)\s+([IVXLCDM]+|\d{1,3}|[A-Z])\b", RegexOptions.Compiled);
-        private static readonly Regex NumRx = new Regex(@"^(\d{1,2}(?:\.\d{1,3}){1,4})\.?\s+\S", RegexOptions.Compiled);
+        // "3.2.1 Cầu thang": sau số phải là chữ, không phải đơn vị / số ("2.5 m", "1.4 2.0" trong bảng)
+        private static readonly Regex NumRx = new Regex(@"^(\d{1,2}(?:\.\d{1,3}){1,4})\.?\s+(?!(?:m|mm|cm|dm|km|m2|m3|kg|kN|kPa|MPa|%|lít|giờ|phút)\b)\p{L}", RegexOptions.Compiled);
         private static readonly Regex KhoanRx = new Regex(@"^(\d{1,2})[.)]\s+\S", RegexOptions.Compiled);
         private static readonly Regex DiemRx = new Regex(@"^([a-zđ])\)\s+\S", RegexOptions.Compiled);
         private static readonly Regex MdHeadRx = new Regex(@"^#{1,6}\s+(.+)$", RegexOptions.Compiled);
@@ -62,7 +75,7 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Bỏ dấu Markdown đầu dòng (**, -, >, |) để nhận "Điều 5" in đậm trong docx.</summary>
         private static string Bare(string line)
         {
-            string t = line.Trim();
+            string t = line.Trim().Normalize(NormalizationForm.FormC);   // chữ dạng NFD (PDF, file từ macOS) → dạng dựng sẵn
             if (t.StartsWith("#")) t = t.TrimStart('#').TrimStart();
             for (int k = 0; k < 3; k++)
             {
@@ -76,8 +89,12 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>
         /// Cắt chữ. pageStarts (tùy chọn) = vị trí bắt đầu của từng trang trong text (trang 1 = phần tử 0).
         /// </summary>
-        public static List<IndexSegment> Split(string text, IList<int> pageStarts = null)
+        public static List<IndexSegment> Split(string text, IList<int> pageStarts = null) => Split(text, pageStarts, out _);
+
+        /// <summary>Như trên; cut = file dài quá MaxSegmentsPerFile đoạn, phần cuối bị bỏ.</summary>
+        public static List<IndexSegment> Split(string text, IList<int> pageStarts, out bool cut)
         {
+            cut = false;
             var segs = new List<IndexSegment>();
             if (string.IsNullOrWhiteSpace(text)) return segs;
             var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
@@ -100,19 +117,24 @@ namespace ClaudeCAD.Plugin.Core
 
             void Flush()
             {
-                string body = buf.ToString().Trim();
+                string rawBody = buf.ToString();
+                string body = rawBody.Trim();
                 buf.Clear();
                 if (body.Length == 0) return;
-                int page = PageOf(pages, lineStart[Math.Min(startLine, lineStart.Length - 1)]);
-                if (label == null)
+                int bodyStart = lineStart[Math.Min(startLine, lineStart.Length - 1)] + (rawBody.Length - rawBody.TrimStart().Length);
+                int page = PageOf(pages, bodyStart);
+                // trang của từng khúc: vị trí khúc trong thân (PDF không có "Điều" thì cả file là một thân)
+                var parts = Chunks(body, label == null ? PlainChunkChars : MaxSegmentChars);
+                int cursor = 0;
+                for (int k = 0; k < parts.Count; k++)
                 {
-                    // chữ ngoài điều khoản: cắt theo cụm đoạn văn ~PlainChunkChars
-                    foreach (var part in Chunks(body, PlainChunkChars))
-                        Add(segs, (page > 0 ? "Trang " + page : "Đoạn " + (++plainCount)), FirstLine(part), part, page);
-                    return;
+                    int at = body.IndexOf(parts[k], cursor, StringComparison.Ordinal);
+                    if (at < 0) at = cursor;
+                    cursor = at + parts[k].Length;
+                    int pg = PageOf(pages, bodyStart + at);
+                    if (label == null) Add(segs, (pg > 0 ? "Trang " + pg : "Đoạn " + (++plainCount)), FirstLine(parts[k]), parts[k], pg);
+                    else Add(segs, label + (k > 0 ? " (tiếp)" : ""), k == 0 ? title : FirstLine(parts[k]), parts[k], k == 0 ? page : pg);
                 }
-                var parts = Chunks(body, MaxSegmentChars);
-                for (int k = 0; k < parts.Count; k++) Add(segs, label + (k > 0 ? " (tiếp)" : ""), k == 0 ? title : FirstLine(parts[k]), parts[k], page);
             }
 
             void Start(int i, string newLabel, string newTitle)
@@ -121,11 +143,16 @@ namespace ClaudeCAD.Plugin.Core
                 label = newLabel; title = newTitle; startLine = i;
             }
 
+            var pageLines = new HashSet<int>();
+            if (pages != null)
+                for (int i = 1; i < lines.Length; i++)
+                    if (pages.Contains(lineStart[i])) pageLines.Add(i);
             for (int i = 0; i < lines.Length; i++)
             {
                 string raw = lines[i];
                 string t = Bare(raw);
                 Match m;
+                if (label == null && pageLines.Contains(i)) Start(i, null, null);   // chữ ngoài điều khoản: không gộp qua trang
                 if (t.Length > 0)
                 {
                     if ((m = DieuRx.Match(t)).Success)
@@ -161,9 +188,10 @@ namespace ClaudeCAD.Plugin.Core
                     }
                 }
                 buf.Append(raw).Append('\n');
-                if (segs.Count >= MaxSegmentsPerFile) break;
+                if (segs.Count >= MaxSegmentsPerFile) { cut = i < lines.Length - 1; break; }
             }
             Flush();
+            cut |= segs.Count > MaxSegmentsPerFile;
             return segs.Take(MaxSegmentsPerFile).ToList();
         }
 
@@ -284,6 +312,11 @@ namespace ClaudeCAD.Plugin.Core
 
         public static FolderIndex Peek(string root) { lock (Cache) return Cache.TryGetValue(root, out var x) ? x : null; }
 
+        /// <summary>Cổng tắt: dừng theo dõi mọi thư mục (chỉ mục đang chạy dừng ở file kế tiếp).</summary>
+        public static void StopAll() { lock (Cache) foreach (var x in Cache.Values) { x.StopWatching(); x._stop = true; } }
+
+        private volatile bool _stop;
+
         /// <summary>Test: bỏ bộ nhớ đệm.</summary>
         public static void ResetForTest() { lock (Cache) { foreach (var x in Cache.Values) x.StopWatching(); Cache.Clear(); } }
 
@@ -302,22 +335,38 @@ namespace ClaudeCAD.Plugin.Core
         {
             lock (_lock)
             {
+                _stop = false;
                 if (watch) Watch();
-                if (_run != null && !_run.IsCompleted) { _again = true; return _run; }
+                // đang chạy: đánh dấu chạy lại; vòng lặp kiểm cờ này TRONG khóa trước khi thôi chạy, nên không lỡ lần nào
+                if (_running) { _again = true; return _run; }
+                _running = true;
+                _again = false;
                 Busy = true;
                 _run = Task.Run(() =>
                 {
                     try
                     {
-                        do { lock (_lock) _again = false; Update(); }
-                        while (_again);
+                        while (true)
+                        {
+                            try { Update(); }
+                            catch (Exception ex) { Logger.Warn("index: " + ex.Message); }
+                            lock (_lock)
+                            {
+                                if (!_again || _stop) { _running = false; Busy = false; break; }
+                                _again = false;
+                            }
+                        }
                     }
-                    catch (Exception ex) { Logger.Warn("index: " + ex.Message); }
-                    finally { Busy = false; Raise(); }
+                    finally { lock (_lock) { _running = false; Busy = false; } Raise(); }
                 });
                 return _run;
             }
         }
+
+        private bool _running;
+
+        /// <summary>Số file thư mục có mà chỉ mục không đọc (quá MaxFiles / quá sâu): kết quả tìm chưa đủ.</summary>
+        public bool ListingTruncated { get; private set; }
 
         /// <summary>Chạy cập nhật ngay trên luồng gọi (test).</summary>
         public void UpdateNow() { Busy = true; try { Update(); } finally { Busy = false; } }
@@ -327,6 +376,7 @@ namespace ClaudeCAD.Plugin.Core
             if (!_loaded) { Load(); _loaded = true; }
             if (FolderReader.CheckRoot(Root) != null) { lock (_lock) { _files.Clear(); Total = Done = 0; } Raise(); return; }
             var listing = FolderReader.List(Root);
+            ListingTruncated = listing.Truncated;
             var want = new List<(FolderFile f, long ticks)>();
             foreach (var f in listing.Files)
             {
@@ -345,14 +395,20 @@ namespace ClaudeCAD.Plugin.Core
                 Done = Total - todo.Count;
             }
             Raise();
-            int sinceSave = 0;
+            var lastSave = DateTime.UtcNow;
+            int sinceRaise = 0;
             // file nhỏ trước: tìm được sớm trên phần lớn file
             foreach (var w in todo.OrderBy(x => x.f.Bytes))
             {
+                if (_stop) break;
                 var entry = IndexFile(w.f, w.ticks);
                 lock (_lock) { _files[w.f.Path] = entry; Done++; }
-                if (++sinceSave >= 10) { Save(); sinceSave = 0; Raise(); }
-                if (_again) break;   // thư mục lại đổi: quét lại từ đầu (file đã xong giữ nguyên)
+                if (++sinceRaise >= 10) { sinceRaise = 0; Raise(); }
+                // ghi lại file chỉ mục tối đa 15 giây một lần (không ghi cả file sau mỗi 10 file)
+                if ((DateTime.UtcNow - lastSave).TotalSeconds >= 15) { Save(); lastSave = DateTime.UtcNow; }
+                bool again;
+                lock (_lock) again = _again;
+                if (again) break;   // thư mục lại đổi: quét lại từ đầu (file đã xong giữ nguyên)
             }
             if (todo.Count > 0) Save();
             Raise();
@@ -368,16 +424,18 @@ namespace ClaudeCAD.Plugin.Core
                 switch (f.Kind)
                 {
                     case "text":
-                        e.Segments = Segmenter.Split(FolderReader.ReadText(full));
+                        e.Segments = Segmenter.Split(FolderReader.ReadText(full), null, out e.Cut);
                         break;
                     case "docx":
                         var d = DocxToMarkdown.Convert(full);
                         if (string.IsNullOrEmpty(d.Markdown)) { e.Status = "error"; e.Note = d.Error ?? "không đọc được"; break; }
-                        e.Segments = Segmenter.Split(d.Markdown);
+                        e.Segments = Segmenter.Split(d.Markdown, null, out e.Cut);
                         break;
                     case "xlsx":
                         int order = 0;
-                        foreach (var r in FolderReader.ReadXlsxRows(full, MaxXlsxRows))
+                        var rows = FolderReader.ReadXlsxRows(full, MaxXlsxRows + 1);
+                        e.Cut = rows.Count > MaxXlsxRows;
+                        foreach (var r in rows.Take(MaxXlsxRows))
                             e.Segments.Add(new IndexSegment { Label = r.Item1 + " · dòng " + r.Item2, Title = r.Item3.Length > 120 ? r.Item3.Substring(0, 120) + "…" : r.Item3, Text = r.Item3, Order = order++ });
                         break;
                     case "pdf":
@@ -389,7 +447,7 @@ namespace ClaudeCAD.Plugin.Core
                         var sb = new StringBuilder();
                         var starts = new List<int>();
                         foreach (var p in all.Pages) { starts.Add(sb.Length); sb.Append(p).Append('\n'); }
-                        e.Segments = Segmenter.Split(sb.ToString(), starts);
+                        e.Segments = Segmenter.Split(sb.ToString(), starts, out e.Cut);
                         break;
                     case "image":
                         e.Status = "skip"; e.Note = "ảnh, không có chữ để tìm";
@@ -400,8 +458,9 @@ namespace ClaudeCAD.Plugin.Core
                 }
             }
             catch (FolderException ex) { e.Status = "error"; e.Note = ex.Message; }
-            catch (IOException ex) { e.Status = "error"; e.Note = "không mở được (" + ex.Message + ")"; }
-            catch (UnauthorizedAccessException) { e.Status = "error"; e.Note = "Windows không cho đọc"; }
+            // file đang mở độc quyền (Word / Excel) hay bị khóa: Ticks = -1 để lần cập nhật sau thử lại dù file không đổi
+            catch (IOException ex) { e.Status = "error"; e.Note = "không mở được (" + ex.Message + ")"; e.Ticks = -1; }
+            catch (UnauthorizedAccessException) { e.Status = "error"; e.Note = "Windows không cho đọc"; e.Ticks = -1; }
             catch (Exception ex) { e.Status = "error"; e.Note = "lỗi đọc: " + ex.GetType().Name; }
             return e;
         }
@@ -465,14 +524,12 @@ namespace ClaudeCAD.Plugin.Core
                     ["files"] = files.Select(f => (object)new Dictionary<string, object>
                     {
                         ["p"] = f.Path, ["b"] = (double)f.Bytes, ["t"] = f.Ticks.ToString(), ["k"] = f.Kind, ["s"] = f.Status, ["n"] = f.Note,
+                        ["c"] = f.Cut ? (object)true : null,
                         ["g"] = f.Segments.Select(s => (object)new List<object> { s.Label, s.Title, s.Text, (double)s.Page }).ToList(),
                     }).ToList(),
                 };
                 Directory.CreateDirectory(StoreDirectory);
-                string file = StoreFile;
-                File.WriteAllText(file + ".tmp", JsonCodec.Serialize(d), new UTF8Encoding(false));
-                if (File.Exists(file)) File.Delete(file);
-                File.Move(file + ".tmp", file);
+                SafeFile.WriteAllText(StoreFile, JsonCodec.Serialize(d));
             }
             catch (Exception ex) { Logger.Warn("index save: " + ex.Message); }
         }
@@ -497,6 +554,7 @@ namespace ClaudeCAD.Plugin.Core
                             Kind = fo.TryGetValue("k", out var k) ? k as string : null,
                             Status = fo.TryGetValue("s", out var s) ? (s as string ?? "ok") : "ok",
                             Note = fo.TryGetValue("n", out var n) ? n as string : null,
+                            Cut = fo.TryGetValue("c", out var c) && c is bool cb && cb,
                         };
                         if (string.IsNullOrEmpty(f.Path)) continue;
                         if (fo.TryGetValue("g", out var g) && g is List<object> gl)
@@ -541,6 +599,20 @@ namespace ClaudeCAD.Plugin.Core
             public int FilesPending;
             public readonly List<string> Unreadable = new List<string>();  // "đường dẫn ảo: lý do"
             public bool Truncated;
+            /// <summary>Thư mục có nhiều file hơn mức đọc (FolderReader.MaxFiles / MaxDepth): còn file chưa tìm.</summary>
+            public bool NotAllFiles;
+            /// <summary>File dài bị cắt bớt cuối (đường dẫn ảo).</summary>
+            public readonly List<string> CutFiles = new List<string>();
+
+            /// <summary>Câu báo phần chưa tìm được (null = tìm đủ).</summary>
+            public string CoverageNote()
+            {
+                var parts = new List<string>();
+                if (NotAllFiles) parts.Add($"thư mục có hơn {FolderReader.MaxFiles} file hoặc sâu hơn {FolderReader.MaxDepth} cấp: chỉ tìm trong {FilesSearched} file đã đọc, còn file chưa đọc");
+                if (FilesPending > 0) parts.Add($"còn {FilesPending} file đang đọc");
+                if (CutFiles.Count > 0) parts.Add($"{CutFiles.Count} file quá dài, chỉ tìm phần đầu ({string.Join(", ", CutFiles.Take(3))}{(CutFiles.Count > 3 ? "…" : "")})");
+                return parts.Count == 0 ? null : "Chưa tìm đủ: " + string.Join("; ", parts) + ".";
+            }
         }
 
         public static Result Run(FolderSet set, IReadOnlyList<QueryVariant> variants, Func<string, bool> allow = null, int maxHits = MaxHits)
@@ -554,6 +626,7 @@ namespace ClaudeCAD.Plugin.Core
                 var idx = FolderIndex.Peek(root.Full);
                 if (idx == null) continue;
                 res.FilesPending += Math.Max(0, idx.Total - idx.Done);
+                res.NotAllFiles |= idx.ListingTruncated;
                 foreach (var f in idx.Snapshot().OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase))
                 {
                     string vpath = set.Join(root, f.Path);
@@ -561,6 +634,7 @@ namespace ClaudeCAD.Plugin.Core
                     if (f.Status == "scan" || f.Status == "error") { res.Unreadable.Add(vpath + ": " + f.Note); continue; }
                     if (f.Status != "ok") continue;
                     res.FilesSearched++;
+                    if (f.Cut) res.CutFiles.Add(vpath);
                     int inFile = 0;
                     foreach (var s in f.Segments)
                     {
@@ -584,42 +658,43 @@ namespace ClaudeCAD.Plugin.Core
 
         private static SearchHit Match(IndexSegment s, List<QueryVariant> vs)
         {
-            s.EnsureFolded();
-            string titleF = TextMatch.Fold(s.Label + " " + s.Title);
+            var fc = s.Fold();
+            string folded = fc.Folded, titleF = fc.TitleFolded;
             foreach (var kind in new[] { "exact", "abbr", "meaning" })
                 foreach (var v in vs.Where(x => x.Kind == kind))
                 {
-                    int i = TextMatch.IndexOfWords(s.Folded, v.Folded);
+                    int i = TextMatch.IndexOfWords(folded, v.Folded);
                     if (i < 0) continue;
                     int count = 0;
-                    for (int j = i; j >= 0 && count < 20; j = TextMatch.IndexOfWords(s.Folded, v.Folded, j + 1)) count++;
+                    for (int j = i; j >= 0 && count < 20; j = TextMatch.IndexOfWords(folded, v.Folded, j + 1)) count++;
                     double score = (kind == "exact" ? 3 : kind == "abbr" ? 2.5 : 1.5) + Math.Min(count, 5) * 0.2 + (TextMatch.IndexOfWords(titleF, v.Folded) >= 0 ? 1 : 0);
-                    return Make(s, i, v.Folded.Length, kind, v.Text, score);
+                    return Make(s, fc, i, v.Folded.Length, kind, v.Text, score);
                 }
             // đủ các từ của từ khóa (không liền nhau): yếu hơn
             var first = vs[0];
-            if (first.Folded.IndexOf(' ') > 0 && TextMatch.HasAllWords(s.Folded, first.Folded))
+            if (first.Folded.IndexOf(' ') > 0 && TextMatch.HasAllWords(folded, first.Folded))
             {
                 string w = first.Folded.Split(' ').OrderByDescending(x => x.Length).First();
-                int i = TextMatch.IndexOfWords(s.Folded, w);
-                return Make(s, i, w.Length, "words", first.Text, 1);
+                int i = TextMatch.IndexOfWords(folded, w);
+                return Make(s, fc, i, w.Length, "words", first.Text, 1);
             }
             return null;
         }
 
-        private static SearchHit Make(IndexSegment s, int pos, int len, string kind, string variant, double score)
+        private static SearchHit Make(IndexSegment s, IndexSegment.FoldCache fc, int pos, int len, string kind, string variant, double score)
         {
             string matched = "";
-            if (pos >= 0 && s.Map.Length > 0)
+            var map = fc.Map;
+            if (pos >= 0 && map.Length > 0)
             {
-                int a = s.Map[Math.Min(pos, s.Map.Length - 1)];
-                int z = s.Map[Math.Min(pos + len - 1, s.Map.Length - 1)] + 1;
+                int a = map[Math.Min(pos, map.Length - 1)];
+                int z = map[Math.Min(pos + len - 1, map.Length - 1)] + 1;
                 if (z > a) matched = s.Text.Substring(a, z - a);
             }
             return new SearchHit
             {
                 Label = s.Label, Title = s.Title, Page = s.Page, Order = s.Order, Text = s.Text, Kind = kind, Variant = variant, Score = score,
-                Snippet = TextMatch.Snippet(s.Text, s.Map, pos, len), Matched = matched,
+                Snippet = TextMatch.Snippet(s.Text, map, pos, len), Matched = matched,
             };
         }
     }

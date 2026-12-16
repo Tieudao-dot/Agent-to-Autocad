@@ -86,6 +86,16 @@ namespace ClaudeCAD.Plugin
         private void OnFolderGateChanged()
         {
             Logger.Info("folder feature " + (FolderGate.Enabled ? "on" : "off"));
+            if (!FolderGate.Enabled)
+            {
+                // cổng tắt: đóng cửa sổ tìm / bảng duyệt, dừng theo dõi thư mục; các hook từ chối nếu còn gọi tới
+                FolderIndex.StopAll();
+                Ui.Enqueue(() =>
+                {
+                    try { _searchWindow?.Close(); } catch (Exception) { }
+                    try { _ruleWindow?.Close(); } catch (Exception) { }
+                });
+            }
             ShowWorkFolder();
         }
 
@@ -110,13 +120,18 @@ namespace ClaudeCAD.Plugin
             return string.IsNullOrEmpty(_transcript.ProjectId) ? null : _projects.Get(_transcript.ProjectId);
         }
 
-        /// <summary>Các thư mục dùng được của dự án (null = chưa có).</summary>
-        private FolderSet CurrentFolders()
+        /// <summary>Các thư mục của dự án đoạn chat đang mở (null = chưa có / không thư mục nào đọc được).</summary>
+        private FolderSet CurrentFolders() => FoldersOf(CurrentProject());
+
+        /// <summary>
+        /// Mọi thư mục của dự án (cả thư mục đang hỏng) để tên nhánh không đổi khi một thư mục mất kết nối; thư mục hỏng bị bỏ
+        /// qua khi liệt kê / tìm. null = không thư mục nào đọc được.
+        /// </summary>
+        private static FolderSet FoldersOf(WorkProject p)
         {
-            var p = CurrentProject();
-            if (p == null) return null;
-            var ok = p.Folders.Where(f => FolderReader.CheckRoot(f) == null).ToList();
-            return ok.Count == 0 ? null : FolderSet.From(ok);
+            if (p == null || p.Folders.Count == 0) return null;
+            if (!p.Folders.Any(f => FolderReader.CheckRoot(f) == null)) return null;
+            return FolderSet.From(p.Folders);
         }
 
         /// <summary>Nút 📁 và chip theo cổng + dự án của đoạn chat đang mở (gọi khi đổi đoạn chat / bản vẽ).</summary>
@@ -126,15 +141,20 @@ namespace ClaudeCAD.Plugin
             Ui.SetFolderFeature(on);
             var project = on ? CurrentProject() : null;
             ShowRuleBar(on ? project : null);
+            // cửa sổ tìm thuộc dự án lúc mở: đoạn chat đổi sang dự án khác (hay bỏ dự án) thì đóng
+            if (_searchWindow != null && project?.Id != _searchProject) Ui.Enqueue(() => { try { _searchWindow?.Close(); } catch (Exception) { } });
             if (project == null) { Ui.SetWorkFolder(null, 0); return; }
             var scope = _transcript?.WorkScope;
+            var transcript = _transcript;
             Task.Run(() =>
             {
-                var set = FolderSet.From(project.Folders.Where(f => FolderReader.CheckRoot(f) == null));
+                var set = FoldersOf(project) ?? new FolderSet();
                 var files = ListFiles(set);
                 int inScope = scope == null || scope.Count == 0 ? -1 : FolderScope.Count(scope, files);
+                // việc chậm của đoạn chat trước không ghi đè chip của đoạn chat đang mở
+                if (!ReferenceEquals(transcript, _transcript) || _transcript?.ProjectId != project.Id) return;
                 Ui.SetWorkFolder(project.Name, files.Count, inScope, Math.Max(1, project.Folders.Count));
-                foreach (var r in set.Roots) StartIndex(r.Full);
+                foreach (var r in set.Roots.Where(r => FolderReader.CheckRoot(r.Full) == null)) StartIndex(r.Full);
             });
         }
 
@@ -340,46 +360,65 @@ namespace ClaudeCAD.Plugin
             if (_searchWindow != null && _searchProject == p.Id) { _searchWindow.Activate(); return; }
             try { _searchWindow?.Close(); } catch (Exception) { }
             var set = CurrentFolders();
-            if (set != null) foreach (var r in set.Roots) StartIndex(r.Full);
+            if (set != null) foreach (var r in set.Roots.Where(r => FolderReader.CheckRoot(r.Full) == null)) StartIndex(r.Full);
+            // mọi hook gắn với dự án + đoạn chat lúc mở cửa sổ (đổi đoạn chat / dự án thì cửa sổ đóng, xem ShowWorkFolder)
             string pid = p.Id;
+            var chat = _transcript;
+            Func<FolderSet> folders = () => FolderGate.Enabled ? FoldersOf(_projects.Get(pid)) : null;
             var hooks = new FolderSearchWindow.Hooks
             {
                 Search = (q, variants) =>
                 {
-                    var s = CurrentFolders();
-                    var scope = _transcript?.ProjectId == pid ? _transcript?.WorkScope : null;
+                    var s = folders();
+                    if (s == null) return new FolderSearch.Result();
+                    var scope = chat?.ProjectId == pid ? chat.WorkScope : null;
                     return FolderSearch.Run(s, variants, f => FolderScope.Allows(scope, f));
                 },
                 Expand = q => Abbreviations.Load(AbbreviationsFile).Expand(q),
-                Status = () => IndexStatus(CurrentFolders()),
-                Open = OpenHit,
-                OpenFolder = OpenHitFolder,
+                Status = () => FolderGate.Enabled ? IndexStatus(folders()) : "Tính năng Thư mục làm việc đang tắt.",
+                Open = h => OpenHit(h, folders()),
+                OpenFolder = h => OpenHitFolder(h, folders()),
                 EditAbbreviations = _ => EditAbbreviations(),
                 SendToChat = SendHitsToChat,
                 Meanings = SuggestMeaningsAsync,
-                CreateRules = ProposeRules,
+                CreateRules = hits => ProposeRules(pid, hits),
             };
-            _searchWindow = new FolderSearchWindow(p.Name, hooks, Ui.Resources);
+            var w = new FolderSearchWindow(p.Name, hooks, Ui.Resources);
+            _searchWindow = w;
             _searchProject = p.Id;
-            _searchWindow.Closed += (s, e) => { _searchWindow = null; _searchProject = null; };
-            _searchWindow.Show();
+            w.Closed += (s, e) => { if (ReferenceEquals(_searchWindow, w)) { _searchWindow = null; _searchProject = null; } };
+            ShowModeless(w);
+        }
+
+        /// <summary>
+        /// Cửa sổ không chặn trong AutoCAD: Application.ShowModelessWindow gắn chủ là cửa sổ AutoCAD (không tụt ra sau, nhận
+        /// phím gõ). Ngoài AutoCAD (test) thì Show thường.
+        /// </summary>
+        private static void ShowModeless(System.Windows.Window w)
+        {
+            try { Autodesk.AutoCAD.ApplicationServices.Application.ShowModelessWindow(w); }
+            catch (Exception ex) { Logger.Warn("modeless window: " + ex.Message); w.Show(); }
         }
 
         private static string IndexStatus(FolderSet set)
         {
             if (set == null) return "Dự án chưa có thư mục đọc được.";
-            int total = 0, done = 0, scan = 0, err = 0;
-            bool busy = false;
+            int total = 0, done = 0, scan = 0, err = 0, cut = 0, broken = 0;
+            bool busy = false, truncated = false;
             foreach (var r in set.Roots)
             {
+                if (FolderReader.CheckRoot(r.Full) != null) { broken++; continue; }
                 var idx = FolderIndex.Peek(r.Full);
                 if (idx == null) continue;
-                total += idx.Total; done += idx.Done; busy |= idx.Busy;
-                foreach (var f in idx.Snapshot()) { if (f.Status == "scan") scan++; else if (f.Status == "error") err++; }
+                total += idx.Total; done += idx.Done; busy |= idx.Busy; truncated |= idx.ListingTruncated;
+                foreach (var f in idx.Snapshot()) { if (f.Status == "scan") scan++; else if (f.Status == "error") err++; if (f.Cut) cut++; }
             }
             var sb = new StringBuilder();
             sb.Append(set.Roots.Count).Append(" thư mục · ");
             sb.Append(done < total || busy ? $"đang đọc {done}/{total} file (tìm được trên phần đã đọc)" : $"đã đọc {total} file");
+            if (truncated) sb.Append($" · CHỈ đọc {FolderReader.MaxFiles} file đầu / {FolderReader.MaxDepth} cấp mỗi thư mục, còn file chưa đọc");
+            if (cut > 0) sb.Append($" · {cut} file quá dài chỉ đọc phần đầu");
+            if (broken > 0) sb.Append($" · {broken} thư mục không mở được");
             if (scan > 0) sb.Append($" · {scan} PDF scan chưa tìm được");
             if (err > 0) sb.Append($" · {err} file lỗi");
             sb.Append(" · tìm trên máy, không tốn lượt Claude");
@@ -387,10 +426,11 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>Mở file bằng chương trình mặc định + chép cụm đã khớp để Ctrl+F, Ctrl+V (câu c đã chốt).</summary>
-        private void OpenHit(SearchHit h)
+        private void OpenHit(SearchHit h, FolderSet set)
         {
+            if (!FolderGate.Enabled) return;
             string full;
-            try { full = CurrentFolders()?.FullPath(h.VPath); }
+            try { full = set?.FullPath(h.VPath); }
             catch (FolderException ex) { Ui.ShowToast(ex.Message, ChatControl.ToastKind.Warning); return; }
             if (full == null || !File.Exists(full)) { Ui.ShowToast("Không còn file này trong thư mục.", ChatControl.ToastKind.Warning); return; }
             string find = !string.IsNullOrWhiteSpace(h.Matched) ? h.Matched : h.Title;
@@ -400,11 +440,12 @@ namespace ClaudeCAD.Plugin
             Ui.ShowToast($"Đã mở {h.File} — {h.Where}. Đã chép \"{Trim(find, 40)}\": bấm Ctrl+F rồi Ctrl+V để tới đúng chỗ.", ChatControl.ToastKind.Info, 8);
         }
 
-        private void OpenHitFolder(SearchHit h)
+        private void OpenHitFolder(SearchHit h, FolderSet set)
         {
+            if (!FolderGate.Enabled) return;
             try
             {
-                string full = CurrentFolders()?.FullPath(h.VPath);
+                string full = set?.FullPath(h.VPath);
                 if (full == null) return;
                 Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + full + "\"") { UseShellExecute = true });
             }

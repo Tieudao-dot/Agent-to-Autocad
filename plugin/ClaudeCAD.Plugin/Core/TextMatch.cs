@@ -29,6 +29,12 @@ namespace ClaudeCAD.Plugin.Core
             return char.ToLowerInvariant(c);
         }
 
+        private static bool IsMark(char c)
+        {
+            var cat = CharUnicodeInfo.GetUnicodeCategory(c);
+            return cat == UnicodeCategory.NonSpacingMark || cat == UnicodeCategory.SpacingCombiningMark || cat == UnicodeCategory.EnclosingMark;
+        }
+
         /// <summary>Chữ đã bỏ dấu, các từ cách nhau đúng một dấu cách, không có dấu cách đầu / cuối.</summary>
         public static string Fold(string s) => Fold(s, out _);
 
@@ -41,6 +47,8 @@ namespace ClaudeCAD.Plugin.Core
             bool space = true;
             for (int i = 0; i < s.Length; i++)
             {
+                // dấu tổ hợp (chữ dạng NFD: PDF, file từ macOS) thuộc chữ đứng trước: bỏ, KHÔNG thành ngắt từ
+                if (s[i] >= 0x300 && IsMark(s[i])) continue;
                 char f = FoldChar(s[i]);
                 if (f == '\0')
                 {

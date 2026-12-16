@@ -536,7 +536,7 @@ namespace ClaudeCAD.Plugin
                     _transcript?.Entries.Add(assistant);
                     Ui.EndProgress(string.IsNullOrEmpty(errorNote) && !_turnCancelled);
                     Ui.EndAssistant(assistant, wrote, canMacro);
-                    if (wrote) CheckTurnAgainstRules(handles); // bộ quy tắc: kiểm nhanh phần vừa vẽ (ChatController.Rules.cs)
+                    if (wrote) CheckTurnAgainstRules(handles, turnStartDoc); // bộ quy tắc: kiểm nhanh phần vừa vẽ (ChatController.Rules.cs)
                 }
                 else Ui.DiscardAssistant();
                 // an agent error without any reply (login, rate limit, crash) becomes a retry card

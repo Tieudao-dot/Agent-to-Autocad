@@ -104,10 +104,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 string dir = ProjectDir(p.Id);
                 System.IO.Directory.CreateDirectory(dir);
-                string file = Path.Combine(dir, "project.json");
-                File.WriteAllText(file + ".tmp", JsonCodec.Serialize(p.ToJson()), new UTF8Encoding(false));
-                if (File.Exists(file)) File.Delete(file);
-                File.Move(file + ".tmp", file);
+                SafeFile.WriteAllText(Path.Combine(dir, "project.json"), JsonCodec.Serialize(p.ToJson()));
             }
         }
 
@@ -153,6 +150,26 @@ namespace ClaudeCAD.Plugin.Core
         }
 
         private static string NewId() => DateTime.UtcNow.ToString("yyMMddHHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 6);
+    }
+
+    /// <summary>Ghi file an toàn: file tạm riêng (hai cửa sổ AutoCAD không giẫm nhau) rồi thay một lần (File.Replace).</summary>
+    public static class SafeFile
+    {
+        public static void WriteAllText(string path, string text)
+        {
+            string tmp = path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
+            File.WriteAllText(tmp, text, new UTF8Encoding(false));
+            try
+            {
+                if (File.Exists(path)) File.Replace(tmp, path, null);
+                else File.Move(tmp, path);
+            }
+            catch (Exception)
+            {
+                try { File.Delete(tmp); } catch (Exception) { }
+                throw;
+            }
+        }
     }
 
     /// <summary>Một thư mục của dự án trong đường dẫn ảo: Alias = tên hiện cho Claude / người dùng.</summary>

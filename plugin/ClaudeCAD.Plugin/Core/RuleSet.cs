@@ -122,10 +122,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             if (!ProjectStore.IsSafeId(s.Id)) throw new ArgumentException("bad rule set id");
             Directory.CreateDirectory(_dir);
-            string f = Path.Combine(_dir, s.Id + ".json");
-            File.WriteAllText(f + ".tmp", JsonCodec.Serialize(s.ToJson()), new UTF8Encoding(false));
-            if (File.Exists(f)) File.Delete(f);
-            File.Move(f + ".tmp", f);
+            SafeFile.WriteAllText(Path.Combine(_dir, s.Id + ".json"), JsonCodec.Serialize(s.ToJson()));
         }
 
         public void Delete(string id)
@@ -211,6 +208,23 @@ namespace ClaudeCAD.Plugin.Core
             }
         }
 
+        /// <summary>Một dòng cho prompt: bỏ xuống dòng / tab, đổi [ ] thành ( ) (chữ lấy từ tài liệu không thể đóng khối "[...]").</summary>
+        public static string Clean(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new StringBuilder(s.Length);
+            foreach (char c in s)
+            {
+                if (c == '\r' || c == '\n' || c == '\t' || char.IsControl(c)) sb.Append(' ');
+                else if (c == '[') sb.Append('(');
+                else if (c == ']') sb.Append(')');
+                else sb.Append(c);
+            }
+            string t = sb.ToString();
+            while (t.Contains("  ")) t = t.Replace("  ", " ");
+            return t.Trim();
+        }
+
         public static string Describe(Rule r) =>
             (r.Object + ": " + r.Param + " " + Condition(r)).Trim() +
             (r.Scope.Length > 0 ? " (" + r.Scope + ")" : "") +
@@ -236,8 +250,8 @@ namespace ClaudeCAD.Plugin.Core
                 var r = new Rule
                 {
                     Id = NewId(),
-                    Object = Cap(S("object"), 60), Param = Cap(S("param"), 40), Op = NormOp(S("op")) ?? ">=", Value = N("value"), Value2 = N("value2"),
-                    Unit = NormUnit(S("unit")) ?? "m", Scope = Cap(S("scope"), 80), Source = Cap(S("source"), 160), SourceText = Cap(S("text"), 400),
+                    Object = Cap(Clean(S("object")), 60), Param = Cap(Clean(S("param")), 40), Op = NormOp(S("op")) ?? ">=", Value = N("value"), Value2 = N("value2"),
+                    Unit = NormUnit(S("unit")) ?? "m", Scope = Cap(Clean(S("scope")), 80), Source = Cap(Clean(S("source")), 160), SourceText = Cap(Clean(S("text")), 400),
                     Kind = S("kind") == "note" ? "note" : "measure",
                 };
                 if (r.Object.Length == 0 || (r.Param.Length == 0 && r.Kind == "measure")) continue;
@@ -303,10 +317,11 @@ namespace ClaudeCAD.Plugin.Core
             var sb = new StringBuilder();
             foreach (var r in rules)
             {
-                sb.Append("- ").Append(Describe(r));
+                sb.Append("- ").Append(Clean(Describe(r)));
                 if (r.Kind == "note") sb.Append(" [ghi chú, cần phán đoán]");
-                if (r.Source.Length > 0) sb.Append(" [nguồn: ").Append(r.Source).Append(']');
-                if (r.Kind == "note" && r.SourceText.Length > 0) sb.Append(" — ").Append(r.SourceText.Length > 200 ? r.SourceText.Substring(0, 200) + "…" : r.SourceText);
+                if (r.Source.Length > 0) sb.Append(" [nguồn: ").Append(Clean(r.Source)).Append(']');
+                string st = Clean(r.SourceText);
+                if (r.Kind == "note" && st.Length > 0) sb.Append(" — ").Append(st.Length > 200 ? st.Substring(0, 200) + "…" : st);
                 sb.Append('\n');
             }
             return sb.ToString().TrimEnd();

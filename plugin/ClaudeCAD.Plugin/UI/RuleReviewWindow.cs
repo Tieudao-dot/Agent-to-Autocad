@@ -120,6 +120,12 @@ namespace ClaudeCAD.Plugin.UI
             _grid.Columns.Add(Text("Phạm vi", "Scope", 110));
             _grid.Columns.Add(Combo("Loại", "Kind", Kinds, 80));
             _grid.Columns.Add(new DataGridTextColumn { Header = "Nguồn", Binding = new Binding("Source"), IsReadOnly = true, Width = 150 });
+            // chữ nguồn (câu điều khoản Claude chép lại) được gửi kèm tin cho quy tắc ghi chú: hiện để cậu duyệt được
+            _grid.Columns.Add(new DataGridTextColumn
+            {
+                Header = "Chữ nguồn", Binding = new Binding("Text") { UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, Width = 220,
+                ElementStyle = new Style(typeof(TextBlock)) { Setters = { new Setter(TextBlock.TextWrappingProperty, TextWrapping.Wrap) } },
+            });
             _grid.Columns.Add(new DataGridTextColumn { Header = "⚠", Binding = new Binding("Conflict"), IsReadOnly = true, Width = 180 });
             dock.Children.Add(_grid);
             Content = dock;
@@ -174,12 +180,13 @@ namespace ClaudeCAD.Plugin.UI
                 if (!TryNum(row.Value, out var v) || !TryNum(row.Value2, out var v2)) { error = $"Dòng {i}: giá trị phải là số (ví dụ 1,4)."; return null; }
                 var r = row.Base?.Clone() ?? new Rule { Id = RuleLogic.NewId() };
                 r.Enabled = row.On;
-                r.Object = row.Object.Trim();
-                r.Param = (row.Param ?? "").Trim();
+                r.Object = RuleLogic.Clean(row.Object);
+                r.Param = RuleLogic.Clean(row.Param);
                 r.Op = RuleLogic.NormOp(row.Op) ?? ">=";
                 r.Value = v; r.Value2 = v2;
                 r.Unit = RuleLogic.NormUnit(row.Unit) ?? "m";
-                r.Scope = (row.Scope ?? "").Trim();
+                r.Scope = RuleLogic.Clean(row.Scope);
+                r.SourceText = RuleLogic.Clean(row.Text);
                 r.Kind = row.Kind == Kinds[1] ? "note" : "measure";
                 if (r.Kind == "measure" && (!v.HasValue || v <= 0)) { error = $"Dòng {i}: quy tắc \"đo được\" cần giá trị > 0 (hoặc đổi loại thành ghi chú)."; return null; }
                 if (r.Op == "between" && !(v2 > v)) { error = $"Dòng {i}: \"between\" cần cột Đến lớn hơn Giá trị."; return null; }
@@ -226,5 +233,6 @@ namespace ClaudeCAD.Plugin.UI
         public string ErrorForTest => _error.Text;
         public void SuggestForTest() => SuggestAll();
         public string LayersForTest(int row) => _rows[row].Layers;
+        public bool HasSourceTextColumnForTest => _grid.Columns.Any(c => (c.Header as string) == "Chữ nguồn");
     }
 }

@@ -58,6 +58,23 @@ describe('ask (one-shot, outside the chat)', () => {
     assert.match(r.error ?? '', /offline/);
   });
 
+  it('ask_cancel is parsed and aborts the pending call without an answer', async () => {
+    assert.deepEqual(parsePluginMessage({ type: 'ask_cancel', id: 'a1' }), { type: 'ask_cancel', id: 'a1' });
+    assert.throws(() => parsePluginMessage({ type: 'ask_cancel' }));
+    const ctl = new AbortController();
+    let release: () => void = () => {};
+    const slow: QueryFn = () => (async function* () {
+      await new Promise<void>((r) => { release = r; });
+      yield { type: 'result', subtype: 'success', result: '["x"]' } as unknown as SDKMessage;
+    })();
+    const p = answerAsk({ type: 'ask', id: 'c', kind: 'meanings', text: 'pccc' }, { ...cfg(slow), signal: ctl.signal });
+    ctl.abort();
+    release();
+    const r = await p;
+    assert.equal(r.ok, false);
+    assert.match(r.error ?? '', /hủy/);
+  });
+
   it('helpers', () => {
     assert.deepEqual(extractJsonArray('```json\n["a"]\n```'), ['a']);
     assert.equal(extractJsonArray('{}'), null);

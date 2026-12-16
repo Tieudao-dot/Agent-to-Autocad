@@ -280,3 +280,34 @@ Thử tay trên AutoCAD: mục S của `docs/checklist-thu-that.md` (chưa làm)
 - Mở PDF đúng trang: chưa (chỉ báo số trang trong thông báo).
 - Cửa / block: "rộng" = cạnh lớn của khung bao (gồm cung mở cửa) — gần đúng.
 - Lệnh tự kiểm tra (`CLAUDECHATSELFTEST`) chưa có mục cho tính năng mới.
+
+## 7. Sửa theo rà code của luồng chính (16/12/2026, `10c60ba..69d52e8`)
+
+| Mục | Kết luận | Đã sửa | Test |
+| --- | --- | --- | --- |
+| A1 tìm cùng lúc → NullReference | Đúng | Chữ bỏ dấu + bảng vị trí + nhãn bỏ dấu tạo thành một gói, gán một lần (`IndexSegment.Fold()`); nhãn không bỏ dấu lại mỗi lượt tìm | `A1_ParallelSearchesOnFreshSegmentsNeverThrow` |
+| A2 kiểm sau lượt chỉ thấy nét mới | Đúng | Sau lượt chỉ kiểm quy tắc đo từng đối tượng; quy tắc đếm / khoảng thông thủy ghi "cần cả bản vẽ: bấm Kiểm tra bản vẽ" (`RuleCheck.Run perObjectOnly`) | `A2_QuickCheckAfterTurnSkipsCountAndGapRules` |
+| A3 thiếu báo file chưa đọc | Đúng | `FolderIndex.ListingTruncated`, `IndexedFile.Cut` (file quá 4 000 đoạn / Excel quá 5 000 dòng); cửa sổ tìm hiện ⚠ "Chưa tìm đủ…", dòng trạng thái ghi "CHỈ đọc 300 file đầu…", `folder_search` trả `coverage`. Chưa nâng mức 300 / 4 000 (mục D) | `A3_TruncatedListingAndCutFilesAreReported`, UI `SearchWindowWarnsWhenNotAllFiles…` |
+| A4 cửa sổ tìm theo đoạn chat đang mở; cổng tắt | Đúng | Hook gắn dự án + đoạn chat lúc mở; đổi đoạn chat sang dự án khác / bỏ dự án thì đóng cửa sổ; cổng tắt: đóng cửa sổ tìm + bảng duyệt, `FolderIndex.StopAll()`, hook và `ProposeRules` / `AskAsync` từ chối | (bộ điều khiển cần AutoCAD; thử tay S) |
+| A5 hỏi Claude lặp / không hủy được | Đúng | Mỗi loại một lời gọi một lúc (`AskBusy`); tin `ask_cancel` khi hủy / quá giờ, trợ lý dừng lời gọi; cửa sổ nhớ từ khóa hỏi lỗi, Enter lại không hỏi; bấm Tạo quy tắc khi đang chờ → thông báo | trợ lý `ask_cancel…`, UI `…AsksMeaningsOnce` |
+| A6 đo "rộng" sai; INSUNITS 0 | Đúng | LINE không có "rộng" (dùng "dài"); polyline kín: bề rộng nhỏ nhất của bao lồi (xoay đúng; hình L theo bao lồi); INSUNITS = 0 luôn có lời nhắc đặt INSUNITS 6 / 5 | `A6_WidthUsesConvexHullAndLinesHaveNoWidth` |
+| A7 chữ dạng NFD | Đúng | `TextMatch.Fold` bỏ dấu tổ hợp (không thành ngắt từ); `Segmenter` chuẩn hóa dòng về dạng dựng sẵn trước khi nhận "Điều" | `A7_DecomposedVietnameseFoldsAndSegments` |
+| A8 chữ nguồn không hiện khi duyệt | Đúng | Cột "Chữ nguồn" (sửa được) trong bảng duyệt; `RuleLogic.Clean` bỏ xuống dòng / tab, đổi `[ ]` thành `( )` ở đối tượng, thông số, phạm vi, nguồn, chữ nguồn trước khi vào prompt | `A8_PromptTextHasNoNewlinesOrBrackets`, UI có cột |
+| B9 `_again` đọc ngoài khóa | Đúng | Cờ `_running`; vòng lặp kiểm `_again` trong khóa trước khi thôi chạy | `B9_StartWhileRunningIndexesLaterChanges` |
+| B10 trang PDF; "2.5 m" thành đề mục | Đúng | Chữ ngoài điều khoản tách theo trang; mỗi khúc lấy trang của vị trí khúc; `NumRx` cần chữ (không phải đơn vị / số) sau số | `B10_PdfPagesWithoutArticlesAndDecimalLines` |
+| B11 file bị khóa; ghi chỉ mục; `.tmp`; mất project.json | Đúng (trừ xóa chỉ mục: mục D) | Lỗi IO / quyền → `Ticks = -1` để lần sau đọc lại; ghi chỉ mục tối đa 15 giây một lần; `SafeFile` (tệp tạm tên riêng + `File.Replace`) cho chỉ mục, dự án, bộ quy tắc | `B11_SafeFileWritesAndReplaces` |
+| B12 bản vẽ sai sau lượt; O(n²) luồng chính; chọn lỗi | Đúng | Kiểm sau lượt dùng bản vẽ của lượt (`turnStartDoc`); đọc đối tượng ở luồng chính, đo ở luồng nền; chọn lỗi thì thẻ ghi "cả bản vẽ (không đọc được phần đang chọn)" | (cần AutoCAD; thử tay S13–S14) |
+| B13 thư mục hỏng đổi tên nhánh; chip ghi đè; nguồn trùng tên | Đúng | `FoldersOf` giữ mọi thư mục để đặt tên nhánh, bỏ qua thư mục hỏng khi liệt kê / tìm; việc nền của đoạn chat trước không ghi chip; nhãn nguồn = đường dẫn ảo (có thư mục) · điều khoản | `B13_BrokenFolderKeepsAliasesOfOthers` |
+| B14 cửa sổ không chặn trong AutoCAD | Hợp lý, chưa thử được | Mở bằng `Application.ShowModelessWindow` (chủ = cửa sổ AutoCAD, nhận phím); ngoài AutoCAD thì `Show`. **Phải thử trên máy thật**: gõ chữ tiếng Việt trong ô tìm, cửa sổ không tụt ra sau AutoCAD | thử tay S2 |
+| B15 thay đổi với người chỉ dùng một thư mục | Đúng — chủ ý | Xem dưới | — |
+
+B15 — chủ ý (ghi rõ): đoạn chat cũ có `WorkFolder` được viết lại thành dự án một thư mục (bản plugin cũ mở lại đoạn chat đó sẽ
+không thấy thư mục: chấp nhận vì là nhánh thử); mở đoạn chat có dự án là lập chỉ mục nền (tối đa 300 file, 20 MB mỗi file) và
+để bản chữ thuần ở `%LOCALAPPDATA%\ClaudeCAD\index`; `folder_search` khi chỉ mục xong trả `where` / `page` thay cho `part`
+(Claude đọc tiếp bằng `page`, tool mô tả đã ghi). Ba điểm này chờ cậu quyết ở mục D nếu muốn đổi.
+
+**Mục D — cần cậu quyết (tớ không tự đổi):**
+1. Nâng mức 300 file / thư mục, 5 cấp, 4 000 đoạn / file, 5 000 dòng Excel?
+2. Lời hỏi một lần (cách nói cùng nghĩa, đề xuất quy tắc) dùng model của đoạn chat (như hiện nay) hay model khác rẻ hơn?
+3. Lập chỉ mục nền ngay khi mở đoạn chat (như hiện nay) hay chỉ khi mở cửa sổ Tìm?
+4. Xóa file chỉ mục (chữ thuần của tài liệu) khi bỏ thư mục khỏi dự án / tắt tính năng?

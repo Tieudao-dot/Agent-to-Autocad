@@ -86,6 +86,8 @@ async function main(): Promise<void> {
     onCancel: () => rpc.failAll('ACAD_ERROR', 'Cancelled by the user (Stop). Do not continue this task.'),
   });
 
+  /** Pending one-shot asks (ask / ask_cancel). */
+  const asks = new Map<string, AbortController>();
   conn.on('message', (msg) => {
     if ('ok' in msg) {
       log(fullLog ? `<- ${truncate(JSON.stringify(msg))}` : msg.ok ? `<- ${msg.id} ok` : `<- ${msg.id} ${msg.error.code}: ${truncate(msg.error.message, 300)}`);
@@ -115,9 +117,19 @@ async function main(): Promise<void> {
       case 'compact':
         session.compact();
         break;
-      case 'ask':
+      case 'ask': {
         // one-shot question outside the chat (search keyword phrasings, rule table): never blocks the chat
-        void answerAsk(msg, { model: session.model, workDir, version: VERSION, log }).then((r) => conn.send(r));
+        const ctl = new AbortController();
+        asks.set(msg.id, ctl);
+        void answerAsk(msg, { model: session.model, workDir, version: VERSION, log, signal: ctl.signal }).then((r) => {
+          asks.delete(msg.id);
+          if (!ctl.signal.aborted) conn.send(r);
+        });
+        break;
+      }
+      case 'ask_cancel':
+        asks.get(msg.id)?.abort();
+        asks.delete(msg.id);
         break;
     }
   });

@@ -44,6 +44,9 @@ namespace ClaudeCAD.Plugin.UI
         private CancellationTokenSource _cts;
         private int _gen;
         private string _meaningsFor;
+        private bool _meaningsAsking;
+        /// <summary>Từ khóa (đã bỏ dấu) hỏi Claude bị lỗi trong lần mở cửa sổ này: không hỏi lại mỗi lần Enter (đỡ tốn lượt).</summary>
+        private readonly HashSet<string> _meaningsFailed = new HashSet<string>(StringComparer.Ordinal);
 
         public FolderSearchWindow(string projectName, Hooks hooks, ResourceDictionary theme)
         {
@@ -112,6 +115,15 @@ namespace ClaudeCAD.Plugin.UI
             return b;
         }
 
+        private static TextBlock Warn(string text)
+        {
+            var t = new TextBlock { Text = "⚠ " + text, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+            Theme.Ref(t, TextBlock.ForegroundProperty, Theme.WarnFg);
+            return t;
+        }
+
+        public string CoverageShownForTest => _results.Children.OfType<TextBlock>().Select(t => t.Text).FirstOrDefault(t => t.StartsWith("⚠ "));
+
         private static TextBlock Muted(string text, double size = 12)
         {
             var t = new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap };
@@ -132,6 +144,9 @@ namespace ClaudeCAD.Plugin.UI
         {
             try { _status.Text = _h.Status?.Invoke() ?? ""; } catch (Exception) { }
         }
+
+        /// <summary>Về luồng giao diện của cửa sổ (không cần SynchronizationContext của luồng gọi).</summary>
+        private void OnUi(Action a) => Dispatcher.BeginInvoke(a);
 
         private List<QueryVariant> Variants(string q)
         {
@@ -156,13 +171,13 @@ namespace ClaudeCAD.Plugin.UI
                 _meanings.Children.Clear(); _meaningBoxes.Clear(); _meaningsFor = null; _meaningNote.Text = "";
             }
             var variants = Variants(q);
-            Task.Run(() => _h.Search(q, variants)).ContinueWith(t =>
+            Task.Run(() => _h.Search(q, variants)).ContinueWith(t => OnUi(() =>
             {
                 if (gen != _gen) return;
                 if (t.IsFaulted) { _info.Text = "Lỗi khi tìm: " + t.Exception?.GetBaseException().Message; return; }
                 Show(t.Result, q);
-            }, TaskScheduler.FromCurrentSynchronizationContext());
-            if (withMeanings && _h.Meanings != null && _meaningsFor == null) AskMeanings(q);
+            }));
+            if (withMeanings && _h.Meanings != null && _meaningsFor == null && !_meaningsAsking && !_meaningsFailed.Contains(TextMatch.Fold(q))) AskMeanings(q);
         }
 
         private void AskMeanings(string q)
@@ -171,12 +186,18 @@ namespace ClaudeCAD.Plugin.UI
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
             _meaningNote.Text = "Đang hỏi Claude cách nói cùng nghĩa…";
-            _h.Meanings(q, token).ContinueWith(t =>
+            _meaningsAsking = true;
+            Task<List<string>> ask;
+            try { ask = _h.Meanings(q, token); }
+            catch (Exception ex) { ask = Task.FromException<List<string>>(ex); }
+            ask.ContinueWith(t => OnUi(() =>
             {
+                _meaningsAsking = false;
                 if (token.IsCancellationRequested) return;
                 if (t.IsCanceled || t.IsFaulted || t.Result == null)
                 {
-                    _meaningNote.Text = (t.Exception?.GetBaseException().Message ?? "Không hỏi được Claude") + " — đang tìm không dấu + viết tắt.";
+                    _meaningsFailed.Add(TextMatch.Fold(q));
+                    _meaningNote.Text = (t.Exception?.GetBaseException().Message ?? "Không hỏi được Claude") + " — đang tìm không dấu + viết tắt (mở lại cửa sổ để hỏi lại).";
                     return;
                 }
                 _meaningsFor = q;
@@ -191,7 +212,7 @@ namespace ClaudeCAD.Plugin.UI
                 }
                 _meaningNote.Text = _meaningBoxes.Count == 0 ? "Claude không gợi ý thêm cách nói nào." : "Cách nói cùng nghĩa (Claude gợi ý; bỏ tích cách không muốn):";
                 RunSearch(false);
-            }, TaskScheduler.FromCurrentSynchronizationContext());
+            }));
         }
 
         public int ResultCount => _rows.Count;
@@ -222,7 +243,9 @@ namespace ClaudeCAD.Plugin.UI
                 exp.Content = sp;
                 _results.Children.Add(exp);
             }
-            _info.Text = $"{r.Hits.Count} chỗ trong {r.FilesSearched} file" + (r.Truncated ? " (còn nữa, tìm cụ thể hơn)" : "") + (r.FilesPending > 0 ? $" · còn {r.FilesPending} file đang đọc" : "");
+            _info.Text = $"{r.Hits.Count} chỗ trong {r.FilesSearched} file" + (r.Truncated ? " (còn nữa, tìm cụ thể hơn)" : "");
+            var cov = r.CoverageNote();
+            if (cov != null) _results.Children.Insert(0, Warn(cov));
             UpdateButtons();
         }
 
@@ -277,6 +300,18 @@ namespace ClaudeCAD.Plugin.UI
         public void ClickSendForTest() => _send.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         public void ClickRulesForTest() => _rules.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         public IReadOnlyList<string> MeaningsShownForTest => _meaningBoxes.Keys.ToList();
+        public string MeaningNoteForTest => _meaningNote.Text;
+        public void PumpUntil(Func<bool> done, int ms = 3000)
+        {
+            var end = DateTime.UtcNow.AddMilliseconds(ms);
+            while (!done() && DateTime.UtcNow < end)
+            {
+                var frame = new DispatcherFrame();
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+                Dispatcher.PushFrame(frame);
+                Thread.Sleep(10);
+            }
+        }
     }
 
     /// <summary>Hộp nhập một dòng (tên dự án, tên bộ quy tắc).</summary>

@@ -49,7 +49,11 @@ namespace ClaudeCAD.Plugin.Core
 
         /// <param name="mmPerUnit">số mm của một đơn vị bản vẽ (INSUNITS: mm = 1, cm = 10, m = 1000).</param>
         /// <param name="scale">mẫu số tỷ lệ in (100 cho 1:100) cho chiều cao chữ; null = coi chữ trong model là cỡ thật.</param>
-        public static RuleCheckReport Run(IEnumerable<VShape> shapes, IEnumerable<Rule> rules, double mmPerUnit = 1, double? scale = null)
+        /// <param name="perObjectOnly">
+        /// Kiểm nhanh sau lượt vẽ (chỉ có các đối tượng của lượt): chỉ quy tắc đo từng đối tượng. Quy tắc đếm và khoảng thông
+        /// thủy cần cả bản vẽ (5 cửa có sẵn + 1 cửa mới; hành lang vẽ nửa trước) nên ghi "kiểm bằng nút Kiểm tra bản vẽ".
+        /// </param>
+        public static RuleCheckReport Run(IEnumerable<VShape> shapes, IEnumerable<Rule> rules, double mmPerUnit = 1, double? scale = null, bool perObjectOnly = false)
         {
             var rep = new RuleCheckReport();
             var all = (shapes ?? Enumerable.Empty<VShape>()).ToList();
@@ -60,6 +64,11 @@ namespace ClaudeCAD.Plugin.Core
                 string key = RuleLogic.ParamKey(r.Param);
                 if (key == null) { rep.Unchecked.Add(Pair(r, "thông số \"" + r.Param + "\" không đo được trên bản vẽ 2D")); continue; }
                 if (r.Layers.Count == 0) { rep.Unchecked.Add(Pair(r, "chưa gán layer (mở bảng duyệt quy tắc, chọn layer)")); continue; }
+                if (perObjectOnly && (key == "count" || key == "gap" || (key == "width" && IsPassage(r))))
+                {
+                    rep.Unchecked.Add(Pair(r, "cần cả bản vẽ: bấm Kiểm tra bản vẽ"));
+                    continue;
+                }
                 var on = all.Where(s => r.Layers.Any(l => string.Equals(l, s.Layer, StringComparison.OrdinalIgnoreCase))).ToList();
                 if (key == "count") { Count(r, on, rep); continue; }
                 if (on.Count == 0) { rep.Unchecked.Add(Pair(r, "không có đối tượng nào trên layer " + string.Join(", ", r.Layers))); continue; }
@@ -186,8 +195,8 @@ namespace ClaudeCAD.Plugin.Core
             switch (key)
             {
                 case "width":
-                    if (s.Type == "LINE") return Len(s.Pts[0], s.Pts[1]);
-                    if (s.Type == "POLY" && s.Closed) return Math.Min(dx, dy);
+                    // một nét LINE không có "chiều rộng" (dùng "chiều dài"); polyline kín: bề rộng nhỏ nhất của bao lồi (xoay vẫn đúng)
+                    if (s.Type == "POLY" && s.Closed && s.Pts.Count >= 3) return MinWidth(s.Pts);
                     if (s.Type == "CIRCLE") return 2 * s.Radius;
                     if (s.Type == "OTHER" && s.Insert != null && s.Min != null) return Math.Max(dx, dy);   // block (cửa: cánh + cung mở)
                     return null;
@@ -201,6 +210,46 @@ namespace ClaudeCAD.Plugin.Core
                 case "area": return s.Type == "POLY" && s.Closed && s.Pts.Count >= 3 ? Math.Abs(Shoelace(s.Pts)) : s.Type == "CIRCLE" ? Math.PI * s.Radius * s.Radius : (double?)null;
                 default: return null;
             }
+        }
+
+        /// <summary>
+        /// Bề rộng nhỏ nhất của bao lồi (khoảng cách nhỏ nhất giữa hai đường song song kẹp hình): chữ nhật xoay vẫn ra cạnh ngắn.
+        /// Hình chữ L ra bề rộng của bao lồi (gần đúng).
+        /// </summary>
+        public static double MinWidth(List<double[]> pts)
+        {
+            var hull = Hull(pts);
+            if (hull.Count < 3) return 0;
+            double best = double.MaxValue;
+            for (int i = 0; i < hull.Count; i++)
+            {
+                var a = hull[i]; var b = hull[(i + 1) % hull.Count];
+                double ux = b[0] - a[0], uy = b[1] - a[1], l = Math.Sqrt(ux * ux + uy * uy);
+                if (l < 1e-12) continue;
+                double far = 0;
+                foreach (var p in hull) far = Math.Max(far, Math.Abs(ux * (p[1] - a[1]) - uy * (p[0] - a[0])) / l);
+                best = Math.Min(best, far);
+            }
+            return best == double.MaxValue ? 0 : best;
+        }
+
+        private static List<double[]> Hull(List<double[]> pts)
+        {
+            var p = pts.Distinct(new PtEq()).OrderBy(x => x[0]).ThenBy(x => x[1]).ToList();
+            if (p.Count < 3) return p;
+            double Cross(double[] o, double[] a, double[] b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+            var h = new List<double[]>();
+            foreach (var x in p) { while (h.Count >= 2 && Cross(h[h.Count - 2], h[h.Count - 1], x) <= 0) h.RemoveAt(h.Count - 1); h.Add(x); }
+            int lower = h.Count + 1;
+            for (int i = p.Count - 2; i >= 0; i--) { var x = p[i]; while (h.Count >= lower && Cross(h[h.Count - 2], h[h.Count - 1], x) <= 0) h.RemoveAt(h.Count - 1); h.Add(x); }
+            h.RemoveAt(h.Count - 1);
+            return h;
+        }
+
+        private sealed class PtEq : IEqualityComparer<double[]>
+        {
+            public bool Equals(double[] a, double[] b) => Math.Abs(a[0] - b[0]) < 1e-9 && Math.Abs(a[1] - b[1]) < 1e-9;
+            public int GetHashCode(double[] a) => Math.Round(a[0], 6).GetHashCode() ^ Math.Round(a[1], 6).GetHashCode();
         }
 
         private static double Len(double[] a, double[] b) => Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]));

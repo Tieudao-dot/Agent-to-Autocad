@@ -35,12 +35,17 @@ export interface AskConfig {
   log: (s: string) => void;
   queryFn?: QueryFn;
   timeoutMs?: number;
+  /** Aborted by ask_cancel from the plugin. */
+  signal?: AbortSignal;
 }
 
 /** Text of the final result of a one-shot query. */
 async function runOnce(cfg: AskConfig, system: string, prompt: string): Promise<string> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), cfg.timeoutMs ?? 60_000);
+  const onCancel = () => abort.abort();
+  if (cfg.signal?.aborted) abort.abort();
+  cfg.signal?.addEventListener('abort', onCancel);
   try {
     const options: Options = {
       cwd: cfg.workDir,
@@ -58,6 +63,7 @@ async function runOnce(cfg: AskConfig, system: string, prompt: string): Promise<
     const q = (cfg.queryFn ?? (sdkQuery as unknown as QueryFn))({ prompt, options });
     let text = '';
     for await (const m of q) {
+      if (abort.signal.aborted) throw new Error('aborted');
       const msg = m as { type: string; subtype?: string; result?: string; message?: { content?: Array<{ type: string; text?: string }> } };
       if (msg.type === 'assistant' && Array.isArray(msg.message?.content)) {
         text += msg.message!.content.filter((c) => c.type === 'text' && typeof c.text === 'string').map((c) => c.text).join('');
@@ -70,10 +76,12 @@ async function runOnce(cfg: AskConfig, system: string, prompt: string): Promise<
     }
     return text;
   } catch (e) {
+    if (cfg.signal?.aborted) throw new Error('đã hủy');
     if (abort.signal.aborted) throw new Error('Claude trả lời quá lâu (mạng chậm hoặc mất mạng)');
     throw e;
   } finally {
     clearTimeout(timer);
+    cfg.signal?.removeEventListener('abort', onCancel);
   }
 }
 

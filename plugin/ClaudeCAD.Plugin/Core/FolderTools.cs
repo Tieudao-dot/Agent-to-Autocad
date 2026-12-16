@@ -205,6 +205,8 @@ namespace ClaudeCAD.Plugin.Core
                 };
                 if (res.Unreadable.Count > 0) r["unreadable"] = res.Unreadable.Take(10).Cast<object>().ToList();
                 if (res.Truncated) r["truncated"] = "Còn kết quả khác; tìm cụ thể hơn.";
+                var cov = res.CoverageNote();
+                if (cov != null) r["coverage"] = cov + " Không thấy chưa chắc là tài liệu không có: nói rõ với khách.";
                 return r;
             }
             foreach (var x in indexes) x.Start();   // chưa có chỉ mục: tìm kiểu cũ, chỉ mục chạy nền cho lần sau

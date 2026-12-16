@@ -93,13 +93,25 @@ namespace ClaudeCAD.Plugin
         public const int AskTimeoutSeconds = 75;
 
         /// <summary>Gửi ask tới trợ lý và chờ ask_result. Không vào lịch sử chat, không mở lượt.</summary>
+        /// <summary>Loại câu hỏi đang chờ (meanings / rules): mỗi loại chỉ một lời gọi một lúc.</summary>
+        private readonly ConcurrentDictionary<string, string> _askInFlight = new ConcurrentDictionary<string, string>();
+
+        public bool AskBusy(string kind) => _askInFlight.ContainsKey(kind);
+
+        /// <summary>
+        /// Gửi ask tới trợ lý và chờ ask_result. Không vào lịch sử chat, không mở lượt. Mỗi loại một lời gọi một lúc (lời mới bị
+        /// từ chối khi lời cũ chưa xong). Hủy / quá giờ thì gửi ask_cancel để trợ lý dừng lời gọi Claude.
+        /// </summary>
         private async Task<Dictionary<string, object>> AskAsync(string kind, string text, List<Dictionary<string, object>> excerpts, CancellationToken token)
         {
+            if (!FolderGate.Enabled) throw new InvalidOperationException("Tính năng Thư mục làm việc đang tắt");
             if (!Activation.IsAllowed) throw new InvalidOperationException("Máy chưa kích hoạt");
             if (!_ipc.IsConnected) throw new InvalidOperationException("Trợ lý chưa sẵn sàng (chưa kết nối)");
             string id = "ask-" + Guid.NewGuid().ToString("N").Substring(0, 12);
+            if (!_askInFlight.TryAdd(kind, id)) throw new InvalidOperationException("Đang chờ Claude trả lời lần trước");
             var tcs = new TaskCompletionSource<Dictionary<string, object>>(TaskCreationOptions.RunContinuationsAsynchronously);
             _asks[id] = tcs;
+            bool answered = false;
             try
             {
                 var m = new Dictionary<string, object> { ["type"] = "ask", ["id"] = id, ["kind"] = kind, ["text"] = text ?? "" };
@@ -110,12 +122,18 @@ namespace ClaudeCAD.Plugin
                     var done = await Task.WhenAny(tcs.Task, Task.Delay(TimeSpan.FromSeconds(AskTimeoutSeconds))).ConfigureAwait(false);
                     if (done != tcs.Task) throw new TimeoutException("Claude trả lời quá lâu (mạng chậm hoặc mất mạng)");
                     var r = await tcs.Task.ConfigureAwait(false);
+                    answered = true;
                     if (!(r.TryGetValue("ok", out var ok) && ok is bool b && b))
                         throw new InvalidOperationException(r.TryGetValue("error", out var e) && e is string es && es.Length > 0 ? es : "Claude không trả lời được");
                     return r;
                 }
             }
-            finally { _asks.TryRemove(id, out _); }
+            finally
+            {
+                _asks.TryRemove(id, out _);
+                _askInFlight.TryRemove(kind, out _);
+                if (!answered) { try { _ipc.Send(new Dictionary<string, object> { ["type"] = "ask_cancel", ["id"] = id }); } catch (Exception) { } }
+            }
         }
 
         private void HandleAskResult(Dictionary<string, object> msg)
@@ -173,16 +191,18 @@ namespace ClaudeCAD.Plugin
         // ------------------------------------------------------------------ tạo quy tắc + bảng duyệt
 
         /// <summary>"Tạo quy tắc" trong cửa sổ tìm: Claude đề xuất bảng từ các điều khoản đã tích, cậu duyệt rồi mới lưu.</summary>
-        private void ProposeRules(List<SearchHit> hits)
+        private void ProposeRules(string projectId, List<SearchHit> hits)
         {
-            var p = CurrentProject();
+            if (!FolderGate.Enabled) return;
+            var p = _projects.Get(projectId);
             if (p == null || hits == null || hits.Count == 0) return;
+            if (AskBusy("rules")) { Ui.ShowToast("Đang chờ Claude đề xuất quy tắc lần trước, chờ xong rồi bấm lại.", ChatControl.ToastKind.Info); return; }
             if (!RequireActivation()) return;
             var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var excerpts = new List<Dictionary<string, object>>();
             foreach (var h in hits.Take(20))
             {
-                string label = h.File + " · " + h.Where;
+                string label = h.VPath + " · " + h.Where;   // có tên thư mục: hai thư mục trùng tên file không ghi đè nhau
                 sources[label] = h.VPath;
                 excerpts.Add(new Dictionary<string, object> { ["source"] = label, ["text"] = h.Text ?? "" });
             }
@@ -231,10 +251,12 @@ namespace ClaudeCAD.Plugin
                     try { _ruleWindow?.Close(); } catch (Exception) { }
                     var ab = Abbreviations.Load(AbbreviationsFile);
                     string pid = p.Id;
-                    _ruleWindow = new RuleReviewWindow(set, isNew, s => SaveRuleSet(pid, s), layers, o => RuleLogic.SuggestLayers(o, layers, null, ab),
-                        OpenRuleSource, Ui.Resources);
-                    _ruleWindow.Closed += (s, e) => _ruleWindow = null;
-                    _ruleWindow.Show();
+                        if (!FolderGate.Enabled) return;
+                    var w = new RuleReviewWindow(set, isNew, s => SaveRuleSet(pid, s), layers, o => RuleLogic.SuggestLayers(o, layers, null, ab),
+                        r => OpenRuleSource(r, FoldersOf(_projects.Get(pid))), Ui.Resources);
+                    _ruleWindow = w;
+                    w.Closed += (s, e) => { if (ReferenceEquals(_ruleWindow, w)) _ruleWindow = null; };
+                    ShowModeless(w);
                 });
             });
         }
@@ -259,10 +281,10 @@ namespace ClaudeCAD.Plugin
             return null;
         }
 
-        private void OpenRuleSource(Rule r)
+        private void OpenRuleSource(Rule r, FolderSet set)
         {
             if (string.IsNullOrEmpty(r.SourcePath)) { Ui.ShowToast("Quy tắc này không có file nguồn.", ChatControl.ToastKind.Info); return; }
-            OpenHit(new SearchHit { VPath = r.SourcePath, File = Path.GetFileName(r.SourcePath), Label = r.Source, Matched = r.SourceText.Length > 60 ? r.SourceText.Substring(0, 60) : r.SourceText, Title = r.Source });
+            OpenHit(new SearchHit { VPath = r.SourcePath, File = Path.GetFileName(r.SourcePath), Label = r.Source, Matched = r.SourceText.Length > 60 ? r.SourceText.Substring(0, 60) : r.SourceText, Title = r.Source }, set);
         }
 
         // ------------------------------------------------------------------ vẽ theo quy tắc
@@ -283,13 +305,18 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>Sau lượt có vẽ: kiểm nhanh các đối tượng vừa tạo / sửa theo bộ quy tắc đang bật.</summary>
-        private void CheckTurnAgainstRules(HashSet<string> handles)
+        /// <remarks>
+        /// Chỉ quy tắc đo TỪNG đối tượng (rộng / dài / bán kính / diện tích / chiều cao chữ) trên phần vừa vẽ; quy tắc đếm và khoảng
+        /// thông thủy cần cả bản vẽ nên để nút Kiểm tra bản vẽ (RuleCheck.Run perObjectOnly). doc = bản vẽ của lượt, không phải
+        /// bản vẽ đang mở lúc kiểm (cậu có thể đã chuyển bản vẽ).
+        /// </remarks>
+        private void CheckTurnAgainstRules(HashSet<string> handles, Autodesk.AutoCAD.ApplicationServices.Document doc)
         {
-            if (handles == null || handles.Count == 0) return;
+            if (handles == null || handles.Count == 0 || doc == null) return;
             var set = ActiveRuleSet();
             if (set == null || !set.Rules.Any(r => r.Enabled && r.Measurable && r.Layers.Count > 0)) return;
             var list = handles.ToList();
-            MainThread.Post(() => RunCheck(set, list, "phần vừa vẽ", quiet: true));
+            MainThread.Post(() => RunCheck(doc, set, list, "phần vừa vẽ", quiet: true));
         }
 
         // ------------------------------------------------------------------ kiểm bản vẽ theo quy tắc
@@ -305,23 +332,30 @@ namespace ClaudeCAD.Plugin
             MainThread.Post(() =>
             {
                 List<string> picked = null;
+                string where = "cả bản vẽ";
+                var doc = AcApp.DocumentManager.MdiActiveDocument;
                 try
                 {
-                    var doc = AcApp.DocumentManager.MdiActiveDocument;
                     var sel = doc?.Editor.SelectImplied();
                     if (sel != null && sel.Status == PromptStatus.OK && sel.Value != null && sel.Value.Count > 0)
+                    {
                         picked = sel.Value.GetObjectIds().Select(id => id.Handle.ToString()).ToList();
+                        where = picked.Count + " đối tượng đang chọn";
+                    }
                 }
-                catch (Exception) { }
-                RunCheck(set, picked, picked != null ? picked.Count + " đối tượng đang chọn" : "cả bản vẽ", quiet: false);
+                catch (Exception ex)
+                {
+                    Logger.Warn("rule check: selection: " + ex.Message);
+                    where = "cả bản vẽ (không đọc được phần đang chọn)";
+                }
+                RunCheck(doc, set, picked, where, quiet: false);
             });
         }
 
         /// <summary>Luồng chính AutoCAD. handles = null → cả model space.</summary>
-        private void RunCheck(RuleSet set, List<string> handles, string where, bool quiet)
+        private void RunCheck(Autodesk.AutoCAD.ApplicationServices.Document doc, RuleSet set, List<string> handles, string where, bool quiet)
         {
-            var doc = AcApp.DocumentManager.MdiActiveDocument;
-            if (doc == null) { if (!quiet) Ui.ShowToast("Không có bản vẽ nào đang mở.", ChatControl.ToastKind.Info); return; }
+            if (doc == null || doc.IsDisposed) { if (!quiet) Ui.ShowToast("Không có bản vẽ nào đang mở.", ChatControl.ToastKind.Info); return; }
             var db = doc.Database;
             var shapes = new List<VShape>();
             bool truncated = false;
@@ -363,17 +397,24 @@ namespace ClaudeCAD.Plugin
                 if (!quiet) Ui.ShowToast("Không đọc được bản vẽ để kiểm: " + ex.Message, ChatControl.ToastKind.Warning);
                 return;
             }
-            double mmPerUnit = MmPerUnit(db.Insunits);
+            var units = db.Insunits;
+            double mmPerUnit = MmPerUnit(units);
             double? scale = DrawingStandard.ScaleDenominator(_settings.Scale);
-            var rep = RuleCheck.Run(shapes, set.Rules, mmPerUnit, scale);
-            if (truncated) rep.Notes.Add($"Chỉ đọc {MaxCheckEntities} đối tượng đầu: chọn một vùng rồi kiểm lại.");
-            if (mmPerUnit != 1 && db.Insunits == UnitsValue.Undefined) rep.Notes.Add("Bản vẽ chưa đặt đơn vị (INSUNITS): coi 1 đơn vị = 1 mm.");
-            Logger.Info($"rule check ({(quiet ? "turn" : "button")}): {rep.Checked} measured, {rep.Violations.Count} violation(s), {rep.Unchecked.Count} unchecked");
-            if (quiet && rep.Violations.Count == 0) return;   // sau lượt: chỉ báo khi có vi phạm
-            string text = RuleCheck.Summary(rep, set.Name, where);
-            var zoom = rep.Violations.SelectMany(v => v.Handles).Distinct().Take(200).ToList();
-            Ui.AddRuleCheckResult(text, zoom, rep.Violations.Select(v => (v.Message, v.Handles.ToList())).ToList(),
-                rep.Violations.Count > 0 ? (Action)(() => AskClaudeToFix(set, rep)) : null);
+            // đo (khoảng thông thủy là O(n²)) ở luồng nền: AutoCAD không đứng; chỉ việc đọc đối tượng ở trên chạy luồng chính
+            Task.Run(() =>
+            {
+                var rep = RuleCheck.Run(shapes, set.Rules, mmPerUnit, scale, perObjectOnly: quiet);
+                if (truncated) rep.Notes.Add($"Chỉ đọc {MaxCheckEntities} đối tượng đầu: chọn một vùng rồi kiểm lại.");
+                if (units == UnitsValue.Undefined)
+                    rep.Notes.Add("Bản vẽ chưa đặt đơn vị (INSUNITS = 0): coi 1 đơn vị = 1 mm. Nếu bản vẽ vẽ theo mét / cm, gõ lệnh INSUNITS đặt 6 (m) / 5 (cm) rồi kiểm lại.");
+                Logger.Info($"rule check ({(quiet ? "turn" : "button")}): {rep.Checked} measured, {rep.Violations.Count} violation(s), {rep.Unchecked.Count} unchecked");
+                if (quiet && rep.Violations.Count == 0) return;   // sau lượt: chỉ báo khi có vi phạm
+                if (quiet) rep.Notes.Add("Kiểm nhanh sau lượt chỉ đo từng đối tượng vừa vẽ; quy tắc đếm / khoảng thông thủy: bấm Kiểm tra bản vẽ.");
+                string text = RuleCheck.Summary(rep, set.Name, where);
+                var zoom = rep.Violations.SelectMany(v => v.Handles).Distinct().Take(200).ToList();
+                Ui.AddRuleCheckResult(text, zoom, rep.Violations.Select(v => (v.Message, v.Handles.ToList())).ToList(),
+                    rep.Violations.Count > 0 ? (Action)(() => AskClaudeToFix(set, rep)) : null);
+            });
         }
 
         private static double MmPerUnit(UnitsValue u)

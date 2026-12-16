@@ -126,6 +126,31 @@ namespace ClaudeCAD.UI.Tests
         }
 
         [Fact]
+        public void SearchWindowWarnsWhenNotAllFilesAndAsksMeaningsOnce()
+        {
+            Sta(() =>
+            {
+                int asked = 0;
+                var hooks = new FolderSearchWindow.Hooks
+                {
+                    Search = (q, v) => new FolderSearch.Result(),
+                    Meanings = (q, t) => { asked++; return System.Threading.Tasks.Task.FromException<List<string>>(new InvalidOperationException("mất mạng")); },
+                };
+                var w = new FolderSearchWindow("A", hooks, null);
+                var r = new FolderSearch.Result { FilesSearched = 300, NotAllFiles = true };
+                w.ShowForTest(r, "hanh lang");
+                Assert.Contains("còn file chưa đọc", w.CoverageShownForTest);
+                w.Query = "loi thoat";
+                w.RunSearch(true);
+                w.PumpUntil(() => w.MeaningNoteForTest.Contains("mất mạng"));
+                w.RunSearch(true);                   // lỗi đã nhớ cho từ khóa này: không hỏi lại
+                w.PumpUntil(() => false, 200);
+                Assert.Equal(1, asked);
+                w.Close();
+            });
+        }
+
+        [Fact]
         public void RuleReviewValidatesAndSuggestsLayers()
         {
             Sta(() =>
@@ -137,6 +162,7 @@ namespace ClaudeCAD.UI.Tests
                 var w = new RuleReviewWindow(set, true, s => { saved = s; return null; }, new[] { "A-WALL", "TUONG" },
                     o => RuleLogic.SuggestLayers(o, new[] { "A-WALL", "TUONG" }), null, null);
                 Assert.Equal(2, w.RowCountForTest);
+                Assert.True(w.HasSourceTextColumnForTest);   // chữ nguồn (gửi kèm tin) phải thấy được khi duyệt
                 w.SuggestForTest();
                 Assert.Contains(w.LayersForTest(0), new[] { "A-WALL", "TUONG" });   // cả hai đều là layer tường
                 w.SetForTest(0, "A-WALL, TUONG", "abc");

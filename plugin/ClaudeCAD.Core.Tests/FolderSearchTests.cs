@@ -274,6 +274,110 @@ namespace ClaudeCAD.Core.Tests
             finally { try { Directory.Delete(other, true); } catch (IOException) { } }
         }
 
+        // ------------------------------------------------------------ sửa theo rà code (luồng chính, 16/12)
+
+        [Fact]
+        public void A1_ParallelSearchesOnFreshSegmentsNeverThrow()
+        {
+            for (int i = 0; i < 20; i++) W("f" + i + ".txt", string.Join("\n", Enumerable.Range(0, 60).Select(k => $"Điều {k}. Hành lang thoát nạn số {k} rộng 1,4 m.")));
+            FolderIndex.For(_root).UpdateNow();
+            var set = FolderSet.From(new[] { _root });
+            for (int round = 0; round < 3; round++)
+            {
+                FolderIndex.ResetForTest();
+                FolderIndex.For(_root).UpdateNow();   // nạp lại từ file: đoạn chưa bỏ dấu
+                var tasks = Enumerable.Range(0, 8).Select(_ => System.Threading.Tasks.Task.Run(() => Find(set, "hanh lang thoat nan").Hits.Count)).ToArray();
+                System.Threading.Tasks.Task.WaitAll(tasks);
+                Assert.All(tasks, t => Assert.Equal(tasks[0].Result, t.Result));
+                Assert.True(tasks[0].Result > 0);
+            }
+        }
+
+        [Fact]
+        public void A3_TruncatedListingAndCutFilesAreReported()
+        {
+            for (int i = 0; i < FolderReader.MaxFiles + 5; i++) W($"f{i:D3}.txt", "hành lang");
+            var idx = FolderIndex.For(_root);
+            idx.UpdateNow();
+            Assert.True(idx.ListingTruncated);
+            var r = Find(FolderSet.From(new[] { _root }), "hanh lang");
+            Assert.True(r.NotAllFiles);
+            Assert.Contains("còn file chưa đọc", r.CoverageNote());
+
+            var big = string.Join("\n", Enumerable.Range(0, Segmenter.MaxSegmentsPerFile + 10).Select(k => $"Điều {k % 900}. Mục {k}"));
+            var segs = Segmenter.Split(big, null, out bool cut);
+            Assert.True(cut);
+            Assert.Equal(Segmenter.MaxSegmentsPerFile, segs.Count);
+            Segmenter.Split("Điều 1. Ngắn", null, out bool notCut);
+            Assert.False(notCut);
+        }
+
+        [Fact]
+        public void A7_DecomposedVietnameseFoldsAndSegments()
+        {
+            string nfd = "Đie\u0302\u0300u 3. Lô\u0301i thoa\u0301t na\u0323n\nChiê\u0300u rô\u0323ng 1,4 m.";
+            Assert.Equal("dieu 3 loi thoat nan chieu rong 1 4 m", TextMatch.Fold(nfd));
+            var segs = Segmenter.Split(nfd);
+            Assert.Equal("Điều 3", segs.Single().Label);
+            W("nfd.txt", nfd);
+            FolderIndex.For(_root).UpdateNow();
+            var h = Find(FolderSet.From(new[] { _root }), "lối thoát nạn").Hits.Single();
+            Assert.Equal("Điều 3", h.Label);
+            Assert.Equal("Lô\u0301i thoa\u0301t na\u0323n", h.Matched);
+        }
+
+        [Fact]
+        public void B9_StartWhileRunningIndexesLaterChanges()
+        {
+            for (int i = 0; i < 30; i++) W("a" + i + ".txt", "nội dung " + i);
+            var idx = FolderIndex.For(_root);
+            var t1 = idx.Start(watch: false);
+            W("moi.txt", "thang máy chữa cháy");
+            var t2 = idx.Start(watch: false);
+            System.Threading.Tasks.Task.WaitAll(t1, t2);
+            for (int k = 0; k < 100 && idx.Busy; k++) System.Threading.Thread.Sleep(20);
+            Assert.Contains(idx.Snapshot(), f => f.Path == "moi.txt");
+        }
+
+        [Fact]
+        public void B10_PdfPagesWithoutArticlesAndDecimalLines()
+        {
+            string p1 = "Phần mở đầu trang một.\n", p2 = "Nội dung trang hai về thang máy.\n", p3 = "Trang ba nói về họng nước.\n";
+            var segs = Segmenter.Split(p1 + p2 + p3, new[] { 0, p1.Length, p1.Length + p2.Length });
+            Assert.Equal(2, segs.Single(x => x.Text.Contains("thang máy")).Page);
+            Assert.Equal(3, segs.Single(x => x.Text.Contains("họng nước")).Page);
+            var t = Segmenter.Split("Điều 4. Hành lang\n2.5 m là chiều rộng\n3.1 Cầu thang bộ\nBậc cao 0,15 m");
+            Assert.DoesNotContain(t, x => x.Label == "2.5");
+            Assert.Contains(t, x => x.Label == "3.1");
+        }
+
+        [Fact]
+        public void B13_BrokenFolderKeepsAliasesOfOthers()
+        {
+            string other = FolderReaderTests.TestRoot("ccad-search4-");
+            try
+            {
+                W("b.txt", "Hành lang", other);
+                string missing = Path.Combine(FolderReaderTests.TestRoot("ccad-missing-"), "Tieu chuan");
+                var set = FolderSet.From(new[] { missing, other });
+                Assert.Equal("Tieu chuan", set.Roots[0].Alias);
+                string a2 = set.Roots[1].Alias;
+                Assert.Equal(a2 + "/b.txt", set.List().Files.Single().Path);   // thư mục hỏng bỏ qua, tên nhánh không đổi
+                Assert.Throws<FolderException>(() => set.FullPath("Tieu chuan/x.txt"));
+            }
+            finally { try { Directory.Delete(other, true); } catch (IOException) { } }
+        }
+
+        [Fact]
+        public void B11_SafeFileWritesAndReplaces()
+        {
+            string f = Path.Combine(_root, "x.json");
+            SafeFile.WriteAllText(f, "1");
+            SafeFile.WriteAllText(f, "2");
+            Assert.Equal("2", File.ReadAllText(f));
+            Assert.Empty(Directory.GetFiles(_root, "*.tmp"));
+        }
+
         [Fact]
         public void FolderSet_DuplicateNamesGetSuffix()
         {

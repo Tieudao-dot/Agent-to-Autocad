@@ -380,9 +380,16 @@ export interface ToolResponseErr {
 
 export type ToolResponse = ToolResponseOk | ToolResponseErr;
 
+/** Stop a pending ask (the plugin gave up: closed window, timeout): the one-shot Claude call is aborted. */
+export interface AskCancelMessage {
+  type: 'ask_cancel';
+  id: string;
+}
+
 export type PluginToSidecar =
   | UserMessage
   | AskMessage
+  | AskCancelMessage
   | CancelMessage
   | NewSessionMessage
   | SetOptionsMessage
@@ -521,6 +528,9 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
       return { type: 'new_session' };
     case 'compact':
       return { type: 'compact' };
+    case 'ask_cancel':
+      if (typeof m.id !== 'string' || !m.id || m.id.length > 64) throw new ProtocolError('ask_cancel.id must be a short string');
+      return { type: 'ask_cancel', id: m.id };
     case 'ask': {
       if (typeof m.id !== 'string' || !m.id || m.id.length > 64) throw new ProtocolError('ask.id must be a short string');
       if (m.kind !== 'meanings' && m.kind !== 'rules') throw new ProtocolError('ask.kind must be meanings | rules');
