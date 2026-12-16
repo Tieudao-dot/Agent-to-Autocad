@@ -504,7 +504,7 @@ export class LineDecoder {
   /** After an over-long line: drop everything up to its end, then read normally again. */
   private skipping = false;
 
-  // 64 M characters: a message with several photos (≤ 3.5 MB each, base64) still fits
+  // 64 Mi characters: a message with 10 photos, 45 MB of data in all (= 60 M base64 characters), still fits
   constructor(private readonly maxLineLength = 64 * 1024 * 1024) {}
 
   /** Feeds a chunk; returns the complete lines it finished (without terminators). */

@@ -54,11 +54,26 @@ namespace ClaudeCAD.Plugin.UI
             }
         }
 
+        /// <summary>Ảnh đã có trong đoạn chat này (tin trước + ảnh Tự kiểm / Thư mục làm việc); do bộ điều khiển báo.</summary>
+        private int _chatImages;
+
+        public void SetChatImageCount(int n) => Ui(() => { _chatImages = Math.Max(0, n); });
+
         private void AddImage(ImageAttachment img)
         {
-            if (_images.Count >= 5) { AddNote("Tối đa 5 ảnh mỗi tin nhắn.", true); return; }
+            // per message (10 images, 45 MB), then the whole chat (warn 60, block 90; limits in ImageLimits)
+            long chars = _images.Sum(i => (long)i.Base64.Length);
+            string why = ImageLimits.CheckMessage(_images.Count, chars, img.Base64.Length);
+            if (why != null) { AddNote(why, true); return; }
+            int total = _chatImages + _images.Count;
+            why = ImageLimits.CheckChat(total, 1);
+            if (why != null) { AddCompactCard(why); return; } // blocked: offer "Nén ngay" with the reason
             _images.Add(img);
             RefreshChips();
+            total++;
+            if (ImageLimits.ChatLevel(total) != ImageLimits.ChatLevel(total - 1)) AddCompactCard(ImageLimits.ChatWarning(total));
+            var near = ImageLimits.MessageNote(_images.Count, chars + img.Base64.Length);
+            if (near != null) _toolStatus.Text = near;
         }
 
         private void RefreshChips()
@@ -87,7 +102,10 @@ namespace ClaudeCAD.Plugin.UI
             AddFolderChip();
             foreach (var img in _images.ToList())
             {
-                var chip = Chip($"Ảnh {img.Width}×{img.Height}", () => { _images.Remove(img); RefreshChips(); }, "✕", null, img.Thumbnail);
+                // many images: thumbnail + ✕ only (size in the tooltip), so ten of them wrap in two rows instead of five
+                bool many = _images.Count > 3;
+                var chip = Chip(many ? "" : $"Ảnh {img.Width}×{img.Height}", () => { _images.Remove(img); RefreshChips(); }, "✕", null, img.Thumbnail,
+                    many ? $"Ảnh {img.Width}×{img.Height}" : null);
                 _chips.Children.Add(chip);
             }
             _chips.Visibility = _chips.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -280,20 +298,21 @@ namespace ClaudeCAD.Plugin.UI
             RefreshChips();
         });
 
-        private UIElement Chip(string text, Action toggle, string toggleText, Action click, ImageSource thumb = null)
+        private UIElement Chip(string text, Action toggle, string toggleText, Action click, ImageSource thumb = null, string tip = null)
         {
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
             if (thumb != null) sp.Children.Add(new Image { Source = thumb, Height = 28, Margin = new Thickness(0, 0, 4, 0) });
             var t = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, FontSize = 11, MaxWidth = 260, TextTrimming = TextTrimming.CharacterEllipsis };
             Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);
             if (click != null) { t.Cursor = Cursors.Hand; t.ToolTip = "Bấm để xem trên bản vẽ"; t.MouseLeftButtonUp += (s, e) => click(); }
-            sp.Children.Add(t);
+            if (text.Length > 0) sp.Children.Add(t);
             var x = new Button { Content = toggleText, Padding = new Thickness(4, 0, 4, 0), Margin = new Thickness(4, 0, 0, 0), FontSize = 10, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Cursor = Cursors.Hand };
             Theme.Ref(x, ForegroundProperty, Theme.MutedFg);
             x.Click += (s, e) => toggle();
             sp.Children.Add(x);
             var b = new Border { Child = sp, CornerRadius = Theme.Corner, Padding = new Thickness(8, 2, 4, 2), Margin = new Thickness(0, 0, 4, 4) };
             Theme.Ref(b, Border.BackgroundProperty, Theme.ChipBg);
+            if (tip != null) b.ToolTip = tip;
             return b;
         }
 

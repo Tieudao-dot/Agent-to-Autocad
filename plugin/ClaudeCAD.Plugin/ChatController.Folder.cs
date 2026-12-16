@@ -43,6 +43,11 @@ namespace ClaudeCAD.Plugin
             ui.FolderPickerRequested += () => Guard("folder", OpenFolderPicker);
             ui.FolderScopeChosen += files => Guard("folder", () => OnFolderScopeChosen(files));
             FolderGate.Changed += OnFolderGateChanged;
+#if FOLDER_TRIAL_ON
+            // bộ cài thử của nhánh claude/tim-kiem-bo-quy-tac: luôn bật (ClaudeCAD.Plugin.csproj, FolderTrialOn)
+            Logger.Info("folder feature: trial build, gate on");
+            FolderGate.Set(true);
+#endif
         }
 
         /// <summary>Ảnh trong thư mục → cùng cách thu nhỏ / nén như ảnh đính kèm (cạnh dài ≤ 1568 px, PNG hoặc JPEG ≤ 3,5 MB).</summary>
