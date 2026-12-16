@@ -58,6 +58,8 @@ namespace ClaudeCAD.Plugin.Core
         public StandardOverrides Confirmed;
         /// <summary>Conversation size after the last turn (tokens, from the sidecar); drives the "Nén ngay" offer.</summary>
         public long ContextTokens;
+        /// <summary>Số ảnh đã vào đoạn chat này (ảnh đính kèm, capture_view, folder_read); về 0 sau "Nén ngay" / đoạn chat mới.</summary>
+        public int ImageTotal;
         public List<ChatEntry> Entries = new List<ChatEntry>();
 
         public static string KeyFor(string drawingPath)
@@ -97,6 +99,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["skills"] = Skills?.Cast<object>().ToList(),
                 ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
                 ["context_tokens"] = ContextTokens > 0 ? (object)(double)ContextTokens : null,
+                ["images_total"] = ImageTotal > 0 ? (object)(double)ImageTotal : null,
                 ["entries"] = Entries.Select(e => (object)new Dictionary<string, object>
                 {
                     ["role"] = e.Role,
@@ -133,6 +136,7 @@ namespace ClaudeCAD.Plugin.Core
             if (d.TryGetValue("skills", out var sk) && sk is List<object> skl) t.Skills = SkillSelection.Clean(skl.OfType<string>());
             if (d.TryGetValue("confirmed_standard", out var cs) && cs is Dictionary<string, object> csd) t.Confirmed = StandardOverrides.FromDict(csd);
             if (d.TryGetValue("context_tokens", out var ct) && ct is double ctd && ctd > 0 && ctd < 1e10) t.ContextTokens = (long)ctd;
+            if (d.TryGetValue("images_total", out var it) && it is double itd && itd > 0 && itd < 1e6) t.ImageTotal = (int)itd;
             if (d.TryGetValue("entries", out var ev) && ev is List<object> list)
             {
                 foreach (var o in list.OfType<Dictionary<string, object>>())

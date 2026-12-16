@@ -263,6 +263,8 @@ namespace ClaudeCAD.Plugin
                     ? ToolDispatcher.Ok(msg.TryGetValue("id", out var idv) ? idv as string : null, await CheckUpdatesNowAsync().ConfigureAwait(false))
                     : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
                 await _ipc.SendAsync(response).ConfigureAwait(false);
+                // capture_view / folder_read pictures stay in the conversation: they count towards the chat's images
+                if (ImageLimits.ResultHasImage(response)) NoteChatImages(1);
             }
             catch (Exception ex)
             {
