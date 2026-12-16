@@ -1,0 +1,178 @@
+# Kế hoạch: Tìm theo từ khóa + Bộ quy tắc (nhánh thử)
+
+- Nhánh: `claude/tim-kiem-bo-quy-tac`, tách từ `claude/thu-muc-lam-viec` @02ccccf. **Nhánh thử, không gộp vào `main`.**
+- Spec: "Spec tìm theo từ khóa trong thư mục làm việc ClaudeCAD" — https://claude.ai/artifact/6WmwC2VM3W5GMM6V4epXiY
+  (spec tự ghi là "ý tưởng để thảo luận"; các điểm "Đã chốt" trong spec giữ nguyên).
+- Trạng thái: **kế hoạch, chưa code** (16/12/2026). Cậu duyệt xong mới code; xong từng đợt thì báo.
+- Bộ cài thử: chỉ khi cậu yêu cầu, CI `release: "false"` cho nhánh, lấy bộ cài từ artifact, cài tay. Không lên Releases,
+  không `promote`, không báo máy khách. Không hợp thì xóa nhánh.
+
+## 0. Hiện trạng code (đã đọc)
+
+| Phần | Có gì | Thiếu so với spec |
+| --- | --- | --- |
+| `Core/FolderReader.cs` | Đọc txt/md/csv, docx (qua `DocxToMarkdown`), xlsx, pdf có chữ (`PdfText`), ảnh; chặn `..`, symlink, file khóa; `Search` khớp đúng chữ, không phân biệt hoa thường; `MaxFiles 300`, `MaxSearchFiles 60`, `MaxSearchHits 40` | Không bỏ dấu, không chỉ mục, không cắt theo điều / khoản, đọc lại file mỗi lần tìm |
+| `Core/FolderScope.cs` | Phạm vi tick thư mục con / file theo đoạn chat | — |
+| `Core/FolderTools.cs` + `agent/src/tools/folder.ts` | 3 tool chỉ đọc `folder_list / folder_read / folder_search` cho Claude | Chưa có ô tìm cho người dùng; tìm chỉ qua Claude (tốn lượt) |
+| `ChatController.Folder.cs`, `UI/ChatControl.Folder.cs` | **Một** thư mục gắn theo đoạn chat (`_transcript.WorkFolder`), chip 📁, bảng tick | Spec cần nhiều thư mục |
+| `Core/FolderGate.cs` | Cổng mặc định TẮT; **không chỗ nào trong plugin gọi `FolderGate.Set`** (chỉ test) | Bộ cài dựng từ nhánh hiện tại sẽ không hiện 📁 — xem câu hỏi (h) |
+| `Core/DrawingStandard.cs`, `StandardOverrides.cs` | Bảng layer chuẩn + chữ theo tỷ lệ đọc từ skill; `set_chat_standard` lưu chuẩn theo đoạn chat | Chưa có quy tắc kích thước (rộng hành lang…), chưa có nguồn điều khoản |
+| `Core/VerifyRules.cs` (1029 dòng), `Drawing/VerifyTools.cs`, `agent/src/agent/selfCheck.ts` | Tự kiểm hình học 12 mã sau lượt vẽ, thẻ Tự kiểm, zoom tới chỗ lỗi | Chưa kiểm theo quy tắc nội dung (khoảng cách giữa hai cạnh, số lượng…) |
+| Gộp `main` 0.9.16 | Luồng chính thử: 2 xung đột (`ChatController.Sending.cs`, `docs/test-log.md`), kho `claude/deploy-product` đã giải | Làm ở bước 0 của đợt 1 |
+
+Ghi chú: `docs/ke-hoach-thu-muc-lam-viec.md` mà comment trong code nhắc tới **không có trên nhánh nào** (đã kiểm `main`,
+`deploy-product`, `device-management`, `gui-file-khung-chat`, `thu-muc-lam-viec`). Tớ dựa vào code + `docs/ux-autocad.md`.
+
+## 1. Đánh giá theo 8 mục của spec
+
+| # | Mục | Mức chắc | Lý do |
+| --- | --- | --- | --- |
+| 1 | Tìm theo từ khóa trong mọi thư mục, kết quả theo điều / khoản, bấm mở, tích gửi Claude | **Chắc** với docx / txt / xlsx / pdf có chữ. **Không chắc** ở "mở đúng chỗ" (xem mục 3) và cắt điều khoản với file trình bày lạ | Cắt theo "Điều N", "N.N.N", "Khoản", tiêu đề docx là quy luật chữ, cần file thật để chỉnh |
+| 2 | Ba lớp khớp | Lớp 1, 2: **chắc**. Lớp 3: **chắc về kỹ thuật** (một lời gọi Claude ngắn, lưu đệm) nhưng cần đường gọi mới không đi qua lượt chat | Lớp 3 phải không làm bẩn đoạn chat và không tính vào lượt chat của người dùng: dùng tin IPC riêng tới trợ lý |
+| 3 | Chỉ mục nền + theo dõi thay đổi | **Chắc**. `FileSystemWatcher` có sẵn ở cả net48 lẫn net8/10 | Chỉ mục lưu trên máy (JSON / nhị phân gọn trong `%AppData%`), không cần thư viện mới; tránh SQLite để khỏi thêm DLL cho 3 bản .NET |
+| 4 | Bộ quy tắc theo dự án, Claude đề xuất, người dùng duyệt | **Chắc** phần lưu + bảng duyệt; **không chắc** chất lượng Claude rút số từ điều khoản (cần file thật) | "Dự án" chưa định nghĩa — câu hỏi (a) |
+| 5 | Vẽ theo quy tắc | **Chắc** ở mức: gửi kèm quy tắc liên quan vào lượt, Claude báo áp quy tắc nào, sau lượt kiểm nhanh phần vừa vẽ bằng bộ máy của mục 6 | Claude có thể vẫn vẽ sai; plugin chỉ phát hiện, không ép |
+| 6 | Kiểm tra bản vẽ theo quy tắc | **Chắc** với quy tắc đo trực tiếp trên một đối tượng (rộng cửa = chiều dài block / khoảng mở, cao chữ, số lượng đối tượng trên layer). **Không chắc** với "chiều rộng hành lang" (bản vẽ không có đối tượng "hành lang"; phải dò khoảng cách giữa hai đường tường song song). **Không làm được** quy tắc cần hiểu không gian (đường thoát nạn, khoảng cách tới lối ra theo lối đi thật) | Rủi ro cao nhất; phạm vi đợt 4 phải bó vào vài loại phép đo, các quy tắc khác hiện "không kiểm được" đúng như spec cho phép |
+| 7 | Khớp tên layer | **Chắc** ở mức gợi ý: bỏ dấu + viết tắt + bảng layer chuẩn có sẵn (`DrawingStandard`) + người dùng chọn layer trong bảng duyệt; lưu ánh xạ theo dự án | Đoán tự động 100% là không làm được (tên layer mỗi công ty một kiểu) |
+| 8 | Giao diện: thanh bộ quy tắc, nút Kiểm tra bản vẽ, nút Tạo quy tắc, panel duyệt | **Chắc**, nhưng "khung riêng bên cạnh" cho bảng duyệt: palette AutoCAD hẹp → đề xuất cửa sổ WPF nổi (không chặn AutoCAD) thay vì chia đôi palette | Sẽ chạy UI test WPF trên CI Windows |
+
+Không làm trong nhánh này (trừ khi cậu đổi ý): OCR PDF scan (xem câu hỏi d), file `.doc` / `.xls` đời cũ, `.dwg` trong thư mục
+làm tài liệu tham chiếu, điều khiển Word / Excel qua COM (xem câu hỏi c).
+
+## 2. Các đợt
+
+Ước giờ là giờ làm của tớ (đọc code, viết, test Linux, sửa theo CI). **Số vòng CI** là số lần chạy CI Windows
+(`release: "false"`, mỗi lần ~35–50 phút chờ, chạy nền một tác vụ). Không đo được số token chính xác; chỗ tốn nhất ghi
+trong từng đợt.
+
+### Đợt 0 — chuẩn bị nhánh (1–2 giờ, 1 vòng CI)
+
+- Gộp `main` @bcad2ce vào nhánh, giải 2 xung đột theo cách kho `claude/deploy-product` đã làm (khối "đoạn chat mới" giữ cả
+  `ImageTotal = 0` / `SetChatImageCount(0)` lẫn `WorkScope = null`; `docs/test-log.md` giữ cả hai phần).
+- Công tắc bật tính năng theo câu trả lời (h). Nâng số phiên bản theo câu trả lời (f) — **chỉ khi cậu duyệt**.
+- Xong khi: build 3 target, `dotnet test` lõi, `npm test` trợ lý xanh trên Linux; CI Windows xanh, đọc số `# pass / # fail`.
+
+### Đợt 1 — nhiều thư mục + chỉ mục + lớp 1, 2 + ô tìm / kết quả (14–18 giờ, 2–3 vòng CI)
+
+Phạm vi:
+- Mô hình thư mục theo câu trả lời (b): danh sách thư mục thay cho một thư mục (giữ đọc được đoạn chat cũ chỉ có `WorkFolder`).
+- `Core/FolderIndex.cs` (mới): cắt file thành **đoạn** (điều / khoản / mục / trang / dòng Excel) kèm vị trí (trang pdf,
+  đoạn thứ mấy trong docx, sheet + dòng xlsx); lưu chỉ mục trên máy theo thư mục (khóa = đường dẫn + cỡ + giờ sửa).
+  Chạy nền, ưu tiên thấp, tìm được ngay trên phần đã xong; `FileSystemWatcher` đọc lại đúng file đổi.
+- `Core/TextMatch.cs` (mới): bỏ dấu tiếng Việt (kể cả "đ"), hoa thường, gộp khoảng trắng; từ điển viết tắt mặc định
+  (PCCC, TCVN, QCVN, …) + người dùng thêm dòng (lưu cạnh cài đặt).
+- Thay `FolderReader.Search` bằng tìm trên chỉ mục (tool `folder_search` cho Claude cũng hưởng: nhanh hơn, có điều khoản).
+- Ô tìm + danh sách kết quả: nhóm theo thư mục, nguồn (thư mục / file / điều / trang), loại khớp, ô tích, "Gửi cho Claude"
+  (chèn đoạn đã tích vào tin như dữ liệu, kèm `DataNotice`), bấm dòng → mở file / mở thư mục chứa file (cách mở theo câu (c)).
+- Cập nhật kết quả khi ngừng gõ ~300 ms.
+
+File sẽ đụng: `Core/FolderReader.cs`, `Core/FolderTools.cs`, mới `Core/FolderIndex.cs`, `Core/TextMatch.cs`,
+`ChatController.Folder.cs`, `UI/ChatControl.Folder.cs`, có thể `ChatController.Sending.cs` (gửi đoạn đã tích) và
+`ChatControl.cs` (chỗ đặt ô tìm), `Core/ChatStore.cs` (lưu danh sách thư mục), `agent/src/tools/folder.ts`, test lõi + UI test,
+`docs/ux-autocad.md`, `docs/huong-dan-su-dung.md`, `bo-cai/README.md`.
+
+Xong khi: tìm "phong chay" ra "phòng cháy" và "PCCC"; 300 file docx/pdf chỉ mục xong không treo AutoCAD; sửa / thêm / xóa
+một file thì chỉ mục đổi đúng file đó; mở lại đoạn chat không quét lại từ đầu; test lõi cho cắt điều khoản, bỏ dấu, viết tắt,
+chỉ mục tăng dần.
+
+Cách thử: test lõi với bộ file mẫu (tự tạo + file thật cậu gửi, câu (e)); UI test WPF ô tìm; thử tay trên máy thử.
+
+Rủi ro: cắt điều khoản sai với văn bản trình bày lạ (cần file thật); thư mục lớn (vài nghìn file) → giữ giới hạn số file,
+báo rõ phần bỏ qua; PDF đọc chậm trên net48 (đã có bộ dò `ClaudeCAD.Net48Probe`).
+
+Tốn nhất: đọc / sửa file khung chat và chờ CI UI test.
+
+### Đợt 2 — lớp 3 + "dự án" + bộ quy tắc (14–19 giờ, 2–3 vòng CI)
+
+Phạm vi:
+- Lớp 3: tin IPC mới plugin → trợ lý "gợi ý cách diễn đạt" (một lời gọi Claude ngắn, model nhẹ, không vào lịch sử chat),
+  chỉ khi gõ xong / Enter; lưu đệm theo từ khóa; mất mạng → chỉ lớp 1, 2 kèm một dòng báo. Người dùng bỏ tích gợi ý không muốn.
+  Kết quả lớp 3 ghi "khớp theo nghĩa".
+- "Dự án" theo câu trả lời (a); bộ quy tắc lưu theo dự án.
+- Nút **Tạo quy tắc**: đoạn đã tích → Claude đề xuất bảng (đối tượng, thông số, điều kiện + giá trị + đơn vị, phạm vi, nguồn,
+  loại đo được / ghi chú) qua một tool có schema chặt (không để Claude trả chữ tự do); hai điều khoản khác số → hiện cả hai.
+- **Bảng duyệt quy tắc**: cửa sổ nổi, sửa số, xóa dòng, chọn đối tượng / layer, lưu; bấm nguồn → mở lại đoạn gốc.
+
+File sẽ đụng: mới `Core/RuleSet.cs` (mô hình + lưu + kiểm giá trị), `Core/SynonymCache.cs`; mới `UI/RuleReviewWindow.cs`;
+`ChatController.Folder.cs` (hoặc file mới `ChatController.Rules.cs`), `ChatController.Ipc.cs`, `agent/src/ipc/protocol.ts`,
+agent: handler gợi ý từ đồng nghĩa + tool `propose_rules`; `docs/ipc-protocol.md`.
+
+Xong khi: gõ "lối thoát" có thêm kết quả "đường thoát nạn" ghi "khớp theo nghĩa"; lần thứ hai không gọi Claude; tạo được bộ quy
+tắc từ 3–5 điều khoản thật, sửa / lưu / mở lại được; quy tắc lưu đúng dự án.
+
+Rủi ro: Claude rút sai số / đơn vị → bảng duyệt bắt buộc, không áp quy tắc chưa duyệt; chi phí lớp 3 (nhỏ, một lời gọi / từ khóa mới).
+
+Tốn nhất: thiết kế tool đề xuất quy tắc và thử với điều khoản thật.
+
+### Đợt 3 — khớp layer + vẽ theo quy tắc + thanh bộ quy tắc (8–12 giờ, 2 vòng CI)
+
+Phạm vi:
+- Khớp đối tượng quy tắc ↔ layer: bỏ dấu + viết tắt + bảng layer chuẩn của skill (`DrawingStandard`) + chọn tay trong bảng
+  duyệt; lưu ánh xạ theo dự án.
+- Vẽ theo quy tắc: khi bộ quy tắc bật, mỗi lượt gửi kèm **chỉ quy tắc liên quan** (lọc theo từ trong tin + layer đang dùng),
+  dặn Claude báo trước sẽ áp quy tắc nào và cuối lượt ghi quy tắc nào đạt / chưa đạt (theo cách `set_chat_standard` đang làm).
+- **Thanh bộ quy tắc** đầu khung chat: tên bộ, bật / tắt, đổi bộ, mở bảng duyệt, nút **Kiểm tra bản vẽ** (đợt 4 mới chạy thật).
+
+File sẽ đụng: `Core/RuleSet.cs`, `Core/DrawingStandard.cs` (dùng lại, ít sửa), `ChatController.Sending.cs` (gắn quy tắc vào
+tin), `ChatControl.cs` (chỗ đặt thanh), agent: prompt hệ thống / `chatStandard`.
+
+Xong khi: bật bộ "PCCC dự án A", nhờ vẽ hành lang → Claude nêu quy tắc 1,4 m, vẽ đủ rộng, tin cuối ghi đạt / chưa đạt.
+
+Rủi ro: thêm chữ vào mỗi lượt → tăng token; giới hạn số quy tắc gửi kèm (vd. 15 dòng).
+
+### Đợt 4 — bộ máy kiểm tra bản vẽ theo quy tắc (16–24 giờ, 3–4 vòng CI, rủi ro cao)
+
+Phạm vi (bó lại, mở rộng sau khi có bản vẽ thật):
+- Loại phép đo làm trong đợt này: (1) kích thước một đối tượng (dài, rộng block cửa, bán kính, diện tích polyline kín);
+  (2) chiều cao chữ / kích thước trên layer; (3) đếm đối tượng trên layer / trong vùng; (4) khoảng cách thông thủy giữa hai
+  đường song song trên cùng layer (hành lang, cầu thang) — phần khó nhất, dò cặp cạnh song song gần nhau.
+- Quy tắc loại "ghi chú", quy tắc thiếu layer, phép đo ngoài 4 loại trên → mục "không kiểm được".
+- Kết quả: tin nhắn tổng (đạt / vi phạm / không kiểm được), danh sách vi phạm nhóm theo quy tắc, mỗi dòng có số đo so với yêu
+  cầu + điều khoản gốc, bấm → zoom (dùng lại cơ chế zoom của thẻ Tự kiểm); nút "Nhờ Claude sửa" chỉ chạy khi người dùng bấm.
+- Kiểm cả bản vẽ hoặc một vùng chọn. Sau lượt vẽ (đợt 3) gọi kiểm nhanh phần vừa vẽ.
+
+File sẽ đụng: mới `Core/RuleCheck.cs` (thuần hình học, test được trên Linux, dùng lại `VShape` / `Geometry`), mới
+`Drawing/RuleCheckTools.cs` (đọc đối tượng từ bản vẽ), `ChatController.Drawing.cs`, `UI/ChatControl.AssistantView.cs`
+hoặc thẻ mới, test lõi nhiều ca hình học.
+
+Xong khi: trên 2–3 bản vẽ thật, mọi vi phạm của 4 loại phép đo được báo đúng (không sót trên bộ ca thử), báo sai < vài dòng,
+phần không kiểm được liệt kê riêng.
+
+Rủi ro: bản vẽ thật vẽ tường bằng line rời / block / hatch → dò hành lang sai; bản vẽ lớn chậm (phải chạy theo lô, không treo
+AutoCAD). Có thể phải dừng ở 3 loại phép đo đầu nếu loại (4) không đạt.
+
+## 3. Tổng chi phí
+
+| Đợt | Giờ | Vòng CI |
+| --- | --- | --- |
+| 0 | 1–2 | 1 |
+| 1 | 14–18 | 2–3 |
+| 2 | 14–19 | 2–3 |
+| 3 | 8–12 | 2 |
+| 4 | 16–24 | 3–4 |
+| **Tổng** | **53–75** | **10–13** |
+
+So với ước thô 50–65 giờ của QnA: cao hơn ở đợt 1 (đổi mô hình một thư mục → nhiều thư mục, mở file đúng chỗ) và đợt 4
+(dò hành lang). Không đo được số token; phần tốn nhất là đọc / sửa file khung chat, chờ CI Windows và thử đợt 4 trên bản vẽ thật.
+
+## 4. Câu hỏi còn mở (hỏi cậu từng câu)
+
+a) "Dự án" là gì và lưu bộ quy tắc ở đâu.
+b) Mô hình thư mục: nhiều thư mục theo dự án hay giữ một thư mục theo đoạn chat (chốt 13/12).
+c) Mở Word / Excel đúng chỗ: "mở file + chép cụm từ để Ctrl+F" hay điều khiển Word / Excel.
+d) PDF scan xử lý tới đâu.
+e) 5–10 file thật + 2–3 bản vẽ thật.
+f) Số phiên bản cho bộ cài thử.
+g) Cổng bật / tắt theo máy có áp cho tính năng mới không.
+h) Công tắc bật tính năng cho bản thử.
+i) Mở các file khung chat chưa mở sẵn (một lần, kèm danh sách).
+
+Câu trả lời ghi vào mục 5 khi có.
+
+## 5. Đã chốt
+
+1. Nhánh `claude/tim-kiem-bo-quy-tac` tách từ `claude/thu-muc-lam-viec` @02ccccf.
+2. Gộp `main` 0.9.16 (@bcad2ce) vào nhánh mới (chỉ đổi nhánh mới).
+3. Làm cả 4 đợt.
+4. Không gộp vào `main`; bộ cài riêng chỉ khi cậu yêu cầu (CI `release: "false"`, artifact, cài tay).
+5. Kế hoạch trước, code sau.
