@@ -152,6 +152,7 @@ theo tài khoản Windows. Chỉ nội dung yêu cầu và dữ liệu bản v�
 
 | Ngày | Tình hình |
 | --- | --- |
+| 16/12 | Thread "Gửi file vào khung chat": tính năng đính kèm file Word / Excel / PDF có chữ / txt vào tin nhắn (nút 📎, kéo thả, dán), file ngắn nhúng chữ, file dài Claude đọc từng phần bằng `attached_read`; bật cho mọi máy. Nhánh `claude/gui-file-khung-chat` @fde7d77, CI xanh run 49692993548 (lõi 487, UI 43, trợ lý +10). Chờ cậu thử phần T của checklist; **R5b phải xong trước khi mở cho mọi máy**. Kế hoạch: `docs/ke-hoach-gui-file-khung-chat.md` |
 | 25/11 | Thread đẩy skill thêm nút ⌄ xem nội dung skill ngay trong danh sách (chỉ xem; yêu cầu từ QnA). `claude/skill-docx-gdocs` @2164323, CI xanh run 45546116459. Chưa có trong bộ cài thử 0.9.8 lần 2; cậu chọn gộp luôn lúc phát hành 0.9.8 (không build lại bộ cài thử) |
 | 25/11 | Bộ cài thử 0.9.8 lần 2 (run 45540291856, `claude/release-0.9.5` @bca3934; lõi 278, trợ lý 192): có .docx, Google Docs, sửa skill chọn cách mở. Thay lần 1. Chờ cậu thử |
 | 25/11 | Sửa skill chọn cách mở code xong (@dd83838, CI xanh run 45538946273). Cậu yêu cầu build bộ cài thử để thử; đã giao thread gộp nhánh |
