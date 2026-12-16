@@ -30,6 +30,23 @@ CI Windows của cả nhánh sau khi gộp: xanh, run 49690867539 (@d46eb24, kho
   (141.553.387 byte, SHA-256 `74C03FA61580D5483935B5E702EAA4AD88B5384CA622536809EEBFE48D4151EC`).
   Việc thử thật vẫn chưa làm: checklist phần M, N, O, P, Q, I14 / I15, K-34 và skill audit trên file DWG nhiều layer.
 
+## Vấn đề đã biết (chưa sửa, nên sửa trước khi xuất bản)
+
+**Bước `npm test` trên CI Windows không làm job đỏ khi test fail.** Phát hiện 16/12/2026 (thread "Gửi file vào khung chat" báo,
+thread này kiểm lại ở log CI).
+
+- Triệu chứng: job `windows` báo xanh nhưng log có `# fail 3`. Cả 3 là test `the layer table keeps the machine-readable format`
+  của `ve-kien-truc`, `ve-mep`, `ve-ha-tang` (`agent/test/skills.test.ts`): file skill checkout trên Windows có xuống dòng CRLF,
+  test tách dòng bằng `'\n'` nên dòng bảng còn `\r` cuối và regex `…\|$` không khớp.
+- Vì sao CI vẫn xanh: shell mặc định của job là `pwsh`; trong một khối `run:` nhiều dòng, pwsh không dừng khi lệnh ngoài
+  (`npm test`) trả mã lỗi, nên mã lỗi bị lệnh cuối (`npm run build`) ghi đè (`.github/workflows/build.yml`, bước dòng ~55–58).
+- Từ khi nào: đã có ở **mọi** run Windows tớ kiểm lại, từ run 47030056403 (03/12) tới 49690867539 (16/12), luôn đúng 3 test này, nên
+  **không do các phần đang chờ gây ra**. Mọi chỗ trong sổ ghi "CI Windows xanh" nghĩa là job xanh, **không** bảo đảm test trợ lý
+  trên Windows đạt hết; test trợ lý trên Linux (tớ chạy trước mỗi lần gộp) đều 0 lỗi.
+- Hướng sửa đề nghị (thuộc thread khác, chưa làm): (1) sửa test tách dòng theo `/\r?\n/` (thread Nghiên cứu Skill, chủ file test),
+  rồi (2) thêm `if ($LASTEXITCODE) { exit 1 }` sau `npm test` trong `build.yml` (thread Gộp nhánh & phát hành). Làm đúng thứ tự
+  này, vì làm (2) trước sẽ làm CI đỏ cho mọi nhánh. Không nên ép LF bằng `.gitattributes` cho cả repo khi chưa xem ảnh hưởng tới file khác.
+
 ## Đã xuất bản
 
 | Ngày phát hành | Phiên bản | Tính năng | Nhánh @ commit gốc |
@@ -50,6 +67,7 @@ CI Windows của cả nhánh sau khi gộp: xanh, run 49690867539 (@d46eb24, kho
 | Ngày | Việc | Kết quả |
 | --- | --- | --- |
 | 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
+| 16/12/2026 | Nhận báo lỗi CI giấu test fail trên Windows; kiểm lại log và ghi mục "Vấn đề đã biết" | Xác nhận ở log run 49690867539: `# fail 3`, job vẫn xanh vì pwsh không dừng khi `npm test` lỗi. Có ở mọi run Windows từ 47030056403 nên không do phần nào trong kho; thread này không sửa (test và `build.yml` thuộc thread khác), đã báo luồng chính. |
 | 16/12/2026 | Merge `claude/nghien-cuu-skill` @89749af (3 skill test lại; tách từ `main` @d611963, kho đã chứa `main` này), merge commit @501a628 | 1 xung đột tài liệu duy nhất, đúng như luồng chính dự báo: `bo-cai/README.md` dòng "Bản kế tiếp" — ghép nội dung kho đang có (bộ cài, Thư mục làm việc, giới hạn ảnh) với dòng 3 skill test thành một dòng. `docs/checklist-thu-that.md`, `docs/huong-dan-su-dung.md` tự gộp. Không đụng `installer/`, `activation/`; phiên bản vẫn 0.9.15; phần bộ cài còn nguyên. Test trợ lý 341 đạt + 12 bỏ qua; CI Windows: xanh, run 49690867539 (@d46eb24). |
 | 15/12/2026 | Merge `claude/thu-muc-lam-viec` @02ccccf (chọn phạm vi đọc; code @ddddac9), merge commit @69f9621 | **1 xung đột code, đúng như luồng chính dự báo** (kho vừa nhận giới hạn ảnh): `ChatController.Sending.cs`, chỗ bắt đầu đoạn chat mới — kho thêm `_transcript.ImageTotal = 0;` + `Ui.SetChatImageCount(0);`, nhánh thêm `_transcript.WorkScope = null;`, hai bên độc lập nên **giữ cả ba dòng** theo hướng dẫn. `docs/test-log.md` giữ dòng cả hai bên. `Core/ChatStore.cs` tự gộp (hai tính năng thêm trường riêng: `WorkScope` / `work_scope` và `ImageTotal` / `images_total`, serialize độc lập). Không đụng `installer/`, `activation/`; phiên bản vẫn 0.9.15; phần bộ cài còn nguyên. Test trợ lý 328 đạt + 3 bỏ qua. **Test lõi .NET và build không chạy được tại chỗ (không có .NET SDK), chỉ dựa vào CI Windows:** **xanh, run 49451959304 (@a8a0750)** — build 3 target + test lõi + test UI đều qua, nên hai tính năng cùng thêm trường vào `ChatStore` không đụng nhau. |
 | 15/12/2026 | Merge `claude/gioi-han-anh` @61b5fa5 (giới hạn ảnh khung chat; tách thẳng từ kho @b081f57) | Gộp sạch bằng merge commit (không xung đột, vốn fast-forward được); 17 file, không đụng `installer/`, `activation/`, số phiên bản vẫn 0.9.15; `ClaudeCAD.Core.Tests.csproj` chỉ thêm 1 dòng `Compile` cho `ImageLimits.cs`. Phần bộ cài còn nguyên. Test trợ lý 328 đạt + 3 bỏ qua; CI Windows: xanh, run 49448760775 (@338ee95). |
