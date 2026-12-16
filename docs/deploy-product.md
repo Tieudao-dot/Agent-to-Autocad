@@ -49,6 +49,26 @@ này kiểm lại ở log CI). Khi ghi kết quả test, lấy số từ dòng `
 - **Còn lại:** khi xuất bản, hai commit này đi cùng bản kế tiếp thì CI của `main` mới bắt được lỗi thật; trước đó "CI xanh" của `main`
   vẫn chưa bảo đảm test trợ lý trên Windows.
 
+## Nhánh gói bản mới số 2 `claude/deploy-product-build2` (16/12/2026)
+
+Chủ dự án chọn build **phần 3 (giới hạn ảnh khung chat) + phần 4 (3 skill test lại) + bản sửa CI/CRLF**, trên `main` 0.9.15. Chưa bàn giao cho
+thread phát hành (chủ dự án chưa nói bàn giao).
+
+- **Vì sao không có phần 5 (gửi file):** phần 5 gọi trực tiếp `FolderReader`, `FolderTools`, `FolderGate` của Thư mục làm việc và còn **sửa**
+  `FolderReader.cs` + `ChatController.Folder.cs`, lại dùng `ImageLimits` của phần 3. Cherry-pick riêng lên `main` ra 10 xung đột (2 file modify/delete
+  vì `FolderReader.cs`, `ChatController.Folder.cs` chưa có ở `main`). Phần 5 đọc PDF qua PdfPig nên nếu lấy phần 5 thì **PdfPig đi theo và bật cho mọi máy**
+  (khác Thư mục làm việc mặc định tắt): rủi ro `System.Memory` trên AutoCAD 2022–2024 áp cho mọi máy. Vì vậy phần 5 đi cùng phần 2, sau khi thử PdfPig.
+- **Cách dựng:** từ `main` @d611963: merge `claude/nghien-cuu-skill` (phần 4, sạch) + cherry-pick **riêng** 3 commit của phần 3 (`bd81e45`, `7c8644a`,
+  `61b5fa5`; nhánh nguồn tách từ kho nên gộp thẳng sẽ kéo 39 commit gồm cả bộ cài và Thư mục làm việc) + 2 commit CI/CRLF (`da5b625`, `2010e7e`).
+- **Bẫy đã gỡ khi dựng:** vùng ngữ cảnh của kho chứa tài liệu Thư mục làm việc (mục R, mục README, dòng test-log); "giữ cả hai bên" sẽ làm tài liệu của tính năng
+  không có trong gói lọt vào. Chỉ lấy đúng dòng mà commit phần 3 thêm; trong `ChatController.Sending.cs` bỏ dòng `WorkFolder`, giữ hai dòng ảnh. Mục "Giới hạn ảnh"
+  trong README và bước S5 sửa chữ cho khớp (đếm `folder_read` "khi có Thư mục làm việc, chưa nằm trong bản này").
+- **Kiểm:** không đụng `installer/`, `activation/`, `bundle/`, `package.json`; số phiên bản vẫn 0.9.15; không có `FolderReader` / `FolderGate` / `WorkFolder` /
+  `attached_read` trong code thêm vào. CI Windows `release: "false"`: **xanh, run 49704447723 (@d9c9c32)**, số thật đọc từ log: trợ lý 329 test = 317 đạt /
+  0 fail / 12 bỏ qua; lõi 383/383; UI 35/35.
+- **Thử thật cần làm:** phần S của `docs/checklist-thu-that.md` (giới hạn ảnh); gọi 3 skill test lại sau khi vẽ. Số "90 ảnh chưa chạm trần 128 MB mỗi request" vẫn là số
+  đo của thread kia, chưa kiểm trên máy khách.
+
 ## Đã xuất bản
 
 | Ngày phát hành | Phiên bản | Tính năng | Nhánh @ commit gốc |
@@ -70,6 +90,7 @@ này kiểm lại ở log CI). Khi ghi kết quả test, lấy số từ dòng `
 | --- | --- | --- |
 | 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
 | 16/12/2026 | Merge `claude/gui-file-khung-chat` @fac9da9 (Gửi file vào khung chat; tách từ kho @d46eb24), merge commit | Gộp sạch, không xung đột; 26 file, không đụng `installer/`, `activation/`; phiên bản 0.9.15; phần bộ cài còn nguyên. **Số test ghi theo hai nơi để khỏi nhầm:** Linux tại chỗ (thread này chạy) 363 test = **351 đạt / 0 fail / 12 bỏ qua**; CI Windows (đọc từ log): run 49695342138, trợ lý 348 đạt / 3 fail / 12 bỏ qua, lõi 487/487, UI 43/43. Hai con số lệch nhau đúng 3 test CRLF đã biết. |
+| 16/12/2026 | Dựng nhánh gói số 2 `claude/deploy-product-build2` (phần 3 + 4 + CI/CRLF trên `main` 0.9.15) | Xem mục "Nhánh gói bản mới số 2". CI xanh, run 49704447723; trợ lý 317 đạt / 0 fail / 12 bỏ qua, lõi 383/383, UI 35/35. Chưa bàn giao. |
 | 16/12/2026 | Merge `claude/gui-file-khung-chat` @2010e7e (bản sửa CI che test fail + 3 test CRLF; 2 commit sau @fac9da9) | Gộp sạch, không xung đột; 3 file, +8 / −3 (`build.yml`, `skills.test.ts`, 1 dòng `test-log.md`). Trên Linux: 363 test = 351 đạt / 0 fail / 12 bỏ qua. CI Windows (đọc từ log): run 49697975771 (@e49719e), job xanh và **lần đầu `# fail 0` thật**: trợ lý 363 = 351 đạt / 0 fail / 12 bỏ qua, lõi 487/487, UI 43/43. |
 | 16/12/2026 | Nhận báo lỗi CI giấu test fail trên Windows; kiểm lại log và ghi mục "Vấn đề đã biết" | Xác nhận ở log run 49690867539: `# fail 3`, job vẫn xanh vì pwsh không dừng khi `npm test` lỗi. Có ở mọi run Windows từ 47030056403 nên không do phần nào trong kho; thread này không sửa (test và `build.yml` thuộc thread khác), đã báo luồng chính. |
 | 16/12/2026 | Merge `claude/nghien-cuu-skill` @89749af (3 skill test lại; tách từ `main` @d611963, kho đã chứa `main` này), merge commit @501a628 | 1 xung đột tài liệu duy nhất, đúng như luồng chính dự báo: `bo-cai/README.md` dòng "Bản kế tiếp" — ghép nội dung kho đang có (bộ cài, Thư mục làm việc, giới hạn ảnh) với dòng 3 skill test thành một dòng. `docs/checklist-thu-that.md`, `docs/huong-dan-su-dung.md` tự gộp. Không đụng `installer/`, `activation/`; phiên bản vẫn 0.9.15; phần bộ cài còn nguyên. Test trợ lý 341 đạt + 12 bỏ qua; CI Windows: xanh, run 49690867539 (@d46eb24). |
