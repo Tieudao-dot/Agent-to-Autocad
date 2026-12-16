@@ -3,7 +3,7 @@
 - Nhánh: `claude/tim-kiem-bo-quy-tac`, tách từ `claude/thu-muc-lam-viec` @02ccccf. **Nhánh thử, không gộp vào `main`.**
 - Spec: "Spec tìm theo từ khóa trong thư mục làm việc ClaudeCAD" — https://claude.ai/artifact/6WmwC2VM3W5GMM6V4epXiY
   (spec tự ghi là "ý tưởng để thảo luận"; các điểm "Đã chốt" trong spec giữ nguyên).
-- Trạng thái: **kế hoạch, chưa code** (16/12/2026). Cậu duyệt xong mới code; xong từng đợt thì báo.
+- Trạng thái: **kế hoạch, chưa code** (16/12/2026). 9 câu mở đã có trả lời (mục 5); chờ cậu duyệt kế hoạch để bắt đầu đợt 0.
 - Bộ cài thử: chỉ khi cậu yêu cầu, CI `release: "false"` cho nhánh, lấy bộ cài từ artifact, cài tay. Không lên Releases,
   không `promote`, không báo máy khách. Không hợp thì xóa nhánh.
 
@@ -176,3 +176,23 @@ Câu trả lời ghi vào mục 5 khi có.
 3. Làm cả 4 đợt.
 4. Không gộp vào `main`; bộ cài riêng chỉ khi cậu yêu cầu (CI `release: "false"`, artifact, cài tay).
 5. Kế hoạch trước, code sau.
+
+Cậu trả lời 16/12/2026 (câu a–i ở mục 4):
+
+- **(a) Dự án** = một bộ do người dùng đặt tên, gồm các thư mục tài liệu + bộ quy tắc + bảng ánh xạ layer; lưu trên máy
+  (`%AppData%`), nhiều bản vẽ dùng chung được.
+- **(b) Mô hình thư mục:** đoạn chat chọn một dự án; dự án chứa nhiều thư mục; tìm từ khóa chạy trên mọi thư mục của dự án.
+  Đoạn chat cũ chỉ có `WorkFolder` tự thành dự án một thư mục. Nút 📁 mở danh sách dự án + thư mục.
+- **(c) Mở đúng chỗ:** mở file bằng chương trình mặc định + chép cụm từ vào clipboard + báo "Điều …, trang … — Ctrl+F, Ctrl+V";
+  PDF mở đúng trang nếu trình đọc hỗ trợ. Không điều khiển Word / Excel.
+- **(d) PDF scan:** chỉ báo rõ + liệt kê file scan trong chỉ mục, gợi ý tự chuyển sang bản có chữ. Không OCR.
+- **(e) File thật:** chưa có; tớ làm trước với file tự tạo. **Trước khi xuất bản phiên bản mới phải nhắc cậu bổ sung file tài
+  liệu + bản vẽ thật để hoàn thiện** (cắt điều khoản, đợt 4).
+- **(f) Số phiên bản bộ cài thử:** `0.9.16.1` (plugin so 3 số đầu nên coi bằng 0.9.16: không bị kéo về, vẫn nhận 0.9.17 sau
+  này). Trước khi dùng phải kiểm bộ cài Inno + `PackageContents.xml` nhận số 4 phần; chỉ nâng số khi cậu yêu cầu dựng bộ cài.
+- **(g) Cổng theo máy:** tính năng mới đi chung cổng Thư mục làm việc (`FolderGate`); không thêm cột Sheet / dòng ký.
+- **(h) Công tắc bản thử:** cờ lúc build chỉ ở nhánh này, bộ cài thử tự bật cổng. Không đụng Sheet / Apps Script. Nếu sau này
+  gộp thì bỏ cờ, dùng công tắc Sheet của thread Bảo mật.
+- **(i) Mở file khung chat:** đồng ý cả 7 file `ChatControl.Folder.cs`, `ChatController.Folder.cs`, `ChatController.Sending.cs`,
+  `ChatController.Ipc.cs`, `ChatController.Drawing.cs`, `ChatControl.AssistantView.cs`, `ChatControl.Parts.cs` (chỉ đọc đoạn cần
+  sửa, grep trước); file khác vẫn hỏi lại.
