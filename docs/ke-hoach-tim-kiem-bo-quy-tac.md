@@ -199,6 +199,10 @@ Cậu trả lời 16/12/2026 (câu a–i ở mục 4):
   liệu + bản vẽ thật để hoàn thiện** (cắt điều khoản, đợt 4).
 - **(f) Số phiên bản bộ cài thử:** `0.9.16.1` (plugin so 3 số đầu nên coi bằng 0.9.16: không bị kéo về, vẫn nhận 0.9.17 sau
   này). Trước khi dùng phải kiểm bộ cài Inno + `PackageContents.xml` nhận số 4 phần; chỉ nâng số khi cậu yêu cầu dựng bộ cài.
+  Luồng chính đọc code `main` (chưa chạy thử), cần kiểm khi dựng: CI lấy số từ `agent/package.json` mà `0.9.16.1` không phải
+  semver (npm có thể từ chối → giữ `package.json` 0.9.16, đặt số 4 phần chỗ khác, hoặc trình cậu phương án khác); 3 chỗ chỉ nhận
+  đúng 3 số: `bundle/release-channel.mjs` (`VERSION`), `Core/Notice.cs` (`VersionRx`), máy chủ `Code.gs.template` (`VERSION_RE`,
+  cột phiên bản trên Sheet) — xem plugin gửi số nào về máy chủ.
 - **(g) Cổng theo máy:** tính năng mới đi chung cổng Thư mục làm việc (`FolderGate`); không thêm cột Sheet / dòng ký.
 - **(h) Công tắc bản thử:** cờ lúc build chỉ ở nhánh này, bộ cài thử tự bật cổng. Không đụng Sheet / Apps Script. Nếu sau này
   gộp thì bỏ cờ, dùng công tắc Sheet của thread Bảo mật.
