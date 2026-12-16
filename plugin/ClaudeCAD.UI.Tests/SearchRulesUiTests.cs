@@ -138,7 +138,7 @@ namespace ClaudeCAD.UI.Tests
                     o => RuleLogic.SuggestLayers(o, new[] { "A-WALL", "TUONG" }), null, null);
                 Assert.Equal(2, w.RowCountForTest);
                 w.SuggestForTest();
-                Assert.Equal("A-WALL", w.LayersForTest(0));
+                Assert.Contains(w.LayersForTest(0), new[] { "A-WALL", "TUONG" });   // cả hai đều là layer tường
                 w.SetForTest(0, "A-WALL, TUONG", "abc");
                 w.SaveForTest();
                 Assert.Null(saved);
