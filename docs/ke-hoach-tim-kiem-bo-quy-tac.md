@@ -328,3 +328,8 @@ Số `0.9.16.1` đặt ở `agent/package.json` (+ lock), `agent/src/index.ts`, 
 - `bundle/release-channel.mjs` (chỉ dùng cho `promote` / `main`) và `Notice.cs` (số bản trong thông báo của chủ plugin) không chạy
   với số của máy thử → không đổi.
 - Không lên Releases, không tag, không `promote`, không báo máy khách: chỉ CI `release: "false"` và artifact.
+
+Kết quả: CI run 49802237394 @bec8224 xanh (trợ lý 329 / 0 fail / 12 bỏ qua, lõi 475/475, UI 44/44). Artifact `ClaudeCAD-0.9.16.1`
+(347 661 702 byte) trên trang https://github.com/Tieudao-dot/Agent-to-Autocad/actions/runs/49802237394 (artifact GitHub tự xóa
+sau thời hạn lưu của repo). `ClaudeCAD-Setup.exe` 143 062 487 byte, SHA-256
+`08dd893b84721dd94ca93a8f19fad1377a1d836b9e02678794a26753e9a2e6de`.
