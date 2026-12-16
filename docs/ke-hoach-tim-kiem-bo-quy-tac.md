@@ -301,6 +301,8 @@ Thử tay trên AutoCAD: mục S của `docs/checklist-thu-that.md` (chưa làm)
 | B14 cửa sổ không chặn trong AutoCAD | Hợp lý, chưa thử được | Mở bằng `Application.ShowModelessWindow` (chủ = cửa sổ AutoCAD, nhận phím); ngoài AutoCAD thì `Show`. **Phải thử trên máy thật**: gõ chữ tiếng Việt trong ô tìm, cửa sổ không tụt ra sau AutoCAD | thử tay S2 |
 | B15 thay đổi với người chỉ dùng một thư mục | Đúng — chủ ý | Xem dưới | — |
 
+CI Windows sau khi sửa: run 49799250124 @9b7f672 xanh (trợ lý 329 / 0 fail / 12 bỏ qua, lõi 474/474, UI 44/44).
+
 B15 — chủ ý (ghi rõ): đoạn chat cũ có `WorkFolder` được viết lại thành dự án một thư mục (bản plugin cũ mở lại đoạn chat đó sẽ
 không thấy thư mục: chấp nhận vì là nhánh thử); mở đoạn chat có dự án là lập chỉ mục nền (tối đa 300 file, 20 MB mỗi file) và
 để bản chữ thuần ở `%LOCALAPPDATA%\ClaudeCAD\index`; `folder_search` khi chỉ mục xong trả `where` / `page` thay cho `part`
