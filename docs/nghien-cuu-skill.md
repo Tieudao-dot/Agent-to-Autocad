@@ -298,3 +298,21 @@ Chủ dự án yêu cầu (qua thread QnA → luồng chính): thêm skill rà s
   "skill kiểm tra không nhắc tool sửa bản vẽ"; test tool hoãn nạp kiểm cả skill này (`list_layouts`, `list_xrefs`,
   `list_block_defs`… đều có tên thật, Claude nạp qua tìm tool).
 - Không sửa chữ nào trong skill dù QnA nêu 5 điểm nên sửa (chủ dự án đã chọn giữ nguyên).
+
+## 12. Bộ test chữ và Dim theo tỷ lệ cho 3 skill vẽ (16/12/2026)
+
+Chủ dự án yêu cầu: file để test và kiểm Dim (kích thước) của bản vẽ cho `ve-kien-truc`, `ve-mep`, `ve-ha-tang`. Đã hỏi
+và chốt dạng: **bộ ca test + tiêu chuẩn đúng** (file `.md`, không phải script hay file DWG dựng sẵn — thread không
+chạy được AutoCAD thật).
+
+- Viết `docs/bo-test-dim.md`: với mỗi skill, chép lại bảng chữ/Dim từ `SKILL.md` để đối chiếu nhanh, rồi một bộ ca
+  test (TD-A* kiến trúc, TD-M* MEP, TD-H* hạ tầng, TD-X* dùng chung) — mỗi ca có câu gửi, kết quả đúng (chiều cao chữ
+  / dim style / khoảng cách cụ thể theo mm), cách đo bằng lệnh AutoCAD thật (`LIST`, `DIST`, Properties), không tin
+  lời Claude báo. Có ca test đổi tỷ lệ giữa chat, test người dùng đổi thông số qua câu hỏi / `set_chat_standard`, và
+  một ca cố ý sai để xem `verify_drawing` có báo `TEXT_HEIGHT` / `DIM_STYLE` đúng lúc không.
+- Thêm một dòng trỏ sang file mới trong `docs/checklist-thu-that.md` (không gộp số thứ tự, để nguyên 2 file).
+- **Đề xuất mở rộng** (mục 7 của file, chưa làm — cần cậu quyết giao thread nào): test lõi C# đọc bảng `SKILL.md`
+  bằng chính `DrawingStandard.Parse` so với ma trận cố định, và test trợ lý so ví dụ JSON trong skill với bảng của
+  chính skill đó. Cả hai bắt lỗi sớm khi sửa bảng mà không cần AutoCAD, nhưng không thay được việc đo trên bản vẽ
+  thật.
+- Chỉ viết tài liệu, không sửa code hay skill lần này.
