@@ -82,6 +82,9 @@ namespace ClaudeCAD.Plugin
                 case "compact_end":
                     HandleCompactEnd(msg);
                     break;
+                case "ask_result":
+                    HandleAskResult(msg); // câu hỏi một lần ngoài đoạn chat (ChatController.Rules.cs)
+                    break;
                 case "agent_error":
                     {
                         var m = msg.TryGetValue("message", out var mv) ? mv as string : "?";

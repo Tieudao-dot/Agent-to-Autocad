@@ -62,6 +62,8 @@ namespace ClaudeCAD.Plugin.Core
         public string ProjectId;
         /// <summary>Bộ quy tắc đang bật cho đoạn chat (null = tắt).</summary>
         public string RuleSetId;
+        /// <summary>Bộ quy tắc đang bật (false = chọn nhưng tạm tắt).</summary>
+        public bool RulesOn;
         /// <summary>Values the user confirmed in this chat over the skill's tables (set_chat_standard); null = none.</summary>
         public StandardOverrides Confirmed;
         /// <summary>Conversation size after the last turn (tokens, from the sidecar); drives the "Nén ngay" offer.</summary>
@@ -108,6 +110,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["work_folder"] = string.IsNullOrEmpty(WorkFolder) ? null : WorkFolder,
                 ["project_id"] = string.IsNullOrEmpty(ProjectId) ? null : ProjectId,
                 ["rule_set_id"] = string.IsNullOrEmpty(RuleSetId) ? null : RuleSetId,
+                ["rules_on"] = RulesOn ? (object)true : null,
                 ["work_scope"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScope.Cast<object>().ToList(),
                 ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
                 ["context_tokens"] = ContextTokens > 0 ? (object)(double)ContextTokens : null,
@@ -147,6 +150,7 @@ namespace ClaudeCAD.Plugin.Core
                 WorkFolder = S(d, "work_folder"),
                 ProjectId = S(d, "project_id"),
                 RuleSetId = S(d, "rule_set_id"),
+                RulesOn = d.TryGetValue("rules_on", out var rulesOn) && rulesOn is bool rulesOnB && rulesOnB,
             };
             if (d.TryGetValue("work_scope", out var ws) && ws is List<object> wsl)
             {

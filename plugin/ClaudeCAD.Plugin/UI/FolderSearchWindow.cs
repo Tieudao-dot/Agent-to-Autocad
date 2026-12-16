@@ -263,6 +263,9 @@ namespace ClaudeCAD.Plugin.UI
             _rules.Content = n > 0 ? $"Tạo quy tắc ({n})" : "Tạo quy tắc";
         }
 
+        /// <summary>Test: hiện kết quả như sau một lần tìm (không chạy luồng nền).</summary>
+        public void ShowForTest(FolderSearch.Result r, string q) { _box.Text = q; _typing.Stop(); Show(r, q); }
+
         /// <summary>Test: tích các dòng theo thứ tự.</summary>
         public void CheckForTest(params int[] rows)
         {

@@ -307,5 +307,145 @@ namespace ClaudeCAD.Plugin.UI
 
         /// <summary>Test: các file đang được tick trong bảng.</summary>
         public List<string> PickedFilesForTest => _pickFiles.Where(f => f.Box.IsChecked == true).Select(f => f.Path).ToList();
+
+        // ================================================================= thanh bộ quy tắc (đợt 3)
+
+        private Border _ruleBar;
+        private TextBlock _ruleBarText;
+        private CheckBox _ruleBarOn;
+        private Button _ruleBarCheck, _ruleBarEdit, _ruleBarSwitch;
+        private bool _ruleBarUpdating;
+
+        /// <summary>Bật / tắt bộ quy tắc đang chọn cho đoạn chat.</summary>
+        public event Action<bool> RuleSetToggled;
+        /// <summary>Mở menu đổi bộ quy tắc (bộ điều khiển gọi ShowRuleSetMenu).</summary>
+        public event Action RuleSetMenuRequested;
+        public event Action<string> RuleSetChosen;     // null = không dùng bộ nào
+        public event Action RuleSetEditRequested;
+        public event Action CheckDrawingRequested;
+
+        private Border BuildRuleBar()
+        {
+            var row = new DockPanel { LastChildFill = true };
+            _ruleBarCheck = SmallButton("Kiểm tra bản vẽ", "Dò bản vẽ theo bộ quy tắc đang bật (đối tượng đang chọn, hoặc cả bản vẽ nếu không chọn gì)");
+            _ruleBarCheck.Click += (s, e) => CheckDrawingRequested?.Invoke();
+            _ruleBarEdit = SmallButton("Sửa", "Mở bảng duyệt quy tắc: sửa số, xóa dòng, chọn layer");
+            _ruleBarEdit.Click += (s, e) => RuleSetEditRequested?.Invoke();
+            _ruleBarSwitch = SmallButton("Đổi ▾", "Chọn bộ quy tắc khác của dự án");
+            _ruleBarSwitch.Click += (s, e) => RuleSetMenuRequested?.Invoke();
+            foreach (var b in new[] { _ruleBarCheck, _ruleBarEdit, _ruleBarSwitch }) { b.Margin = new Thickness(4, 0, 0, 0); DockPanel.SetDock(b, Dock.Right); row.Children.Add(b); }
+            _ruleBarOn = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Bật: Claude vẽ theo các quy tắc liên quan và kiểm nhanh phần vừa vẽ" };
+            _ruleBarOn.Click += (s, e) => { if (!_ruleBarUpdating) RuleSetToggled?.Invoke(_ruleBarOn.IsChecked == true); };
+            DockPanel.SetDock(_ruleBarOn, Dock.Left);
+            row.Children.Add(_ruleBarOn);
+            _ruleBarText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 11 };
+            Theme.Ref(_ruleBarText, TextBlock.ForegroundProperty, Theme.Fg);
+            row.Children.Add(_ruleBarText);
+            var b0 = new Border { Child = row, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(6, 0, 6, 4), BorderThickness = new Thickness(1), CornerRadius = Theme.Corner, Visibility = Visibility.Collapsed };
+            Theme.Ref(b0, Border.BackgroundProperty, Theme.HeaderBg);
+            Theme.Ref(b0, Border.BorderBrushProperty, Theme.Border);
+            return b0;
+        }
+
+        /// <summary>
+        /// Thanh bộ quy tắc: hiện khi tính năng bật và đoạn chat có dự án. name = bộ đang chọn (null = chưa có / không dùng),
+        /// sets = số bộ của dự án, rules = số quy tắc đang bật của bộ.
+        /// </summary>
+        public void SetRuleBar(bool visible, string name, bool on, int rules, int sets) => Ui(() =>
+        {
+            _ruleBar.Visibility = visible && _folderFeature ? Visibility.Visible : Visibility.Collapsed;
+            _ruleBarUpdating = true;
+            _ruleBarOn.IsChecked = on && name != null;
+            _ruleBarOn.IsEnabled = name != null;
+            _ruleBarUpdating = false;
+            _ruleBarText.Text = name == null
+                ? (sets == 0 ? "📏 Chưa có bộ quy tắc — tìm điều khoản (🔍), tích rồi bấm Tạo quy tắc" : "📏 Không dùng bộ quy tắc nào")
+                : $"📏 Bộ quy tắc: {name} · {rules} quy tắc" + (on ? "" : " (đang tắt)");
+            _ruleBarText.ToolTip = _ruleBarText.Text;
+            _ruleBarEdit.IsEnabled = name != null;
+            _ruleBarCheck.IsEnabled = name != null && on;
+            _ruleBarSwitch.Visibility = sets > 0 ? Visibility.Visible : Visibility.Collapsed;
+        });
+
+        public bool RuleBarVisible => _ruleBar.Visibility == Visibility.Visible;
+        public string RuleBarText => _ruleBarText.Text;
+
+        public void ShowRuleSetMenu(List<KeyValuePair<string, string>> sets, string currentId) => Ui(() =>
+        {
+            var m = new ContextMenu { PlacementTarget = _ruleBarSwitch, Placement = PlacementMode.Bottom };
+            foreach (var kv in sets)
+            {
+                var it = new MenuItem { Header = kv.Value, IsChecked = kv.Key == currentId };
+                string id = kv.Key;
+                it.Click += (s, e) => RuleSetChosen?.Invoke(id);
+                m.Items.Add(it);
+            }
+            m.Items.Add(new Separator());
+            var none = new MenuItem { Header = "Không dùng bộ quy tắc", IsChecked = currentId == null };
+            none.Click += (s, e) => RuleSetChosen?.Invoke(null);
+            m.Items.Add(none);
+            m.IsOpen = true;
+        });
+
+        public void ClickCheckDrawingForTest() => CheckDrawingRequested?.Invoke();
+
+        /// <summary>Mở hộp chọn thư mục (sau khi tạo dự án mới).</summary>
+        public void BrowseFolderForProject() => Ui(BrowseFolder);
+
+        // ================================================================= kết quả kiểm theo quy tắc (đợt 4)
+
+        /// <summary>
+        /// Tin kết quả kiểm bản vẽ theo bộ quy tắc: tóm tắt + mỗi vi phạm một dòng bấm được (phóng tới), "Phóng tới tất cả",
+        /// "Nhờ Claude sửa" (chỉ chèn yêu cầu vào ô nhập; không tự sửa).
+        /// </summary>
+        public void AddRuleCheckResult(string summary, List<string> allHandles, List<(string message, List<string> handles)> rows, Action askFix) => Ui(() =>
+        {
+            var panel = new StackPanel { Margin = new Thickness(6) };
+            var head = new TextBlock { Text = summary.Split('\n')[0], TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
+            Theme.Ref(head, TextBlock.ForegroundProperty, Theme.Fg);
+            panel.Children.Add(head);
+            foreach (var r in rows.Take(40))
+            {
+                var t = new TextBlock { Text = "• " + r.message, TextWrapping = TextWrapping.Wrap, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Bấm để phóng tới chỗ này", Margin = new Thickness(6, 1, 0, 1) };
+                Theme.Ref(t, TextBlock.ForegroundProperty, Theme.LinkFg);
+                var hs = r.handles;
+                t.MouseLeftButtonUp += (s, e) => ZoomRequested?.Invoke(hs);
+                panel.Children.Add(t);
+            }
+            if (rows.Count > 40) panel.Children.Add(MutedText($"… và {rows.Count - 40} chỗ khác"));
+            var rest = string.Join("\n", summary.Split('\n').Skip(1)).Trim();
+            if (rest.Length > 0)
+            {
+                var exp = new Expander { Header = "Chi tiết", Margin = new Thickness(0, 4, 0, 0) };
+                Theme.Ref(exp, ForegroundProperty, Theme.MutedFg);
+                var body = MutedText(rest);
+                body.TextWrapping = TextWrapping.Wrap;
+                exp.Content = body;
+                panel.Children.Add(exp);
+            }
+            var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+            if (allHandles.Count > 0)
+            {
+                var z = SmallButton("Phóng tới tất cả", "Phóng tới mọi chỗ vi phạm");
+                z.Click += (s, e) => ZoomRequested?.Invoke(allHandles);
+                z.Margin = new Thickness(0, 0, 4, 0);
+                buttons.Children.Add(z);
+            }
+            if (askFix != null)
+            {
+                var f = SmallButton("Nhờ Claude sửa", "Chèn yêu cầu sửa các vi phạm vào ô nhập; cậu xem rồi mới gửi");
+                f.Click += (s, e) => askFix();
+                buttons.Children.Add(f);
+            }
+            if (buttons.Children.Count > 0) panel.Children.Add(buttons);
+            var card = new Border { Child = panel, BorderThickness = new Thickness(1), CornerRadius = Theme.Corner, Margin = new Thickness(4) };
+            Theme.Ref(card, Border.BackgroundProperty, Theme.CardBg);
+            Theme.Ref(card, Border.BorderBrushProperty, Theme.Border);
+            LastRuleCheckText = summary;
+            AppendMessage(card);
+            ScrollToEnd();
+        });
+
+        public string LastRuleCheckText { get; private set; }
     }
 }

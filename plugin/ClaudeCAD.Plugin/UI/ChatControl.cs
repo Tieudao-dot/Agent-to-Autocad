@@ -350,6 +350,10 @@ namespace ClaudeCAD.Plugin.UI
             Theme.Ref(_versionBanner, Border.BorderBrushProperty, Theme.Accent);
             DockPanel.SetDock(_versionBanner, Dock.Top);
             root.Children.Add(_versionBanner);
+            // thanh bộ quy tắc của dự án (ChatControl.Folder.cs; docs/ke-hoach-tim-kiem-bo-quy-tac.md, đợt 3)
+            _ruleBar = BuildRuleBar();
+            DockPanel.SetDock(_ruleBar, Dock.Top);
+            root.Children.Add(_ruleBar);
 
             // ---- API key editor (inline: a password box in a popup gets no keys inside a PaletteSet)
             _apiKeyPanel = BuildApiKeyPanel();
