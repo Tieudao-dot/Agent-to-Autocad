@@ -3,7 +3,7 @@
 - Nhánh: `claude/tim-kiem-bo-quy-tac`, tách từ `claude/thu-muc-lam-viec` @02ccccf. **Nhánh thử, không gộp vào `main`.**
 - Spec: "Spec tìm theo từ khóa trong thư mục làm việc ClaudeCAD" — https://claude.ai/artifact/6WmwC2VM3W5GMM6V4epXiY
   (spec tự ghi là "ý tưởng để thảo luận"; các điểm "Đã chốt" trong spec giữ nguyên).
-- Trạng thái: **kế hoạch, chưa code** (16/12/2026). 9 câu mở đã có trả lời (mục 5); cậu duyệt 16/12; đợt 0 xong (CI xanh), chờ cậu cho bắt đầu đợt 1.
+- Trạng thái: **kế hoạch, chưa code** (16/12/2026). 9 câu mở đã có trả lời (mục 5); cậu duyệt 16/12 và giao chạy hết kế hoạch, tự quyết điểm nhỏ; đợt 0–4 đã code (mục 6), chờ thử trên AutoCAD thật.
 - Bộ cài thử: chỉ khi cậu yêu cầu, CI `release: "false"` cho nhánh, lấy bộ cài từ artifact, cài tay. Không lên Releases,
   không `promote`, không báo máy khách. Không hợp thì xóa nhánh.
 
@@ -211,3 +211,67 @@ Cậu trả lời 16/12/2026 (câu a–i ở mục 4):
 - **(i) Mở file khung chat:** đồng ý cả 7 file `ChatControl.Folder.cs`, `ChatController.Folder.cs`, `ChatController.Sending.cs`,
   `ChatController.Ipc.cs`, `ChatController.Drawing.cs`, `ChatControl.AssistantView.cs`, `ChatControl.Parts.cs` (chỉ đọc đoạn cần
   sửa, grep trước); file khác vẫn hỏi lại.
+
+## 6. Đã làm (16/12/2026, cậu giao "chạy hết, không nghiêm trọng thì tự quyết")
+
+Máy cloud cài được .NET SDK 8 / 10 qua apt nên build + test C# chạy ngay trên Linux; CI Windows chạy cho UI test và bộ cài.
+
+### Đợt 1 — dự án nhiều thư mục, chỉ mục, lớp 1–2, ô tìm
+
+- `Core/WorkProject.cs`: `WorkProject` + `ProjectStore` (`%APPDATA%\ClaudeCAD\projects\<id>\project.json`, tối đa 10 thư mục),
+  `FolderSet` (một thư mục: đường dẫn như cũ; nhiều thư mục: đường dẫn ảo bắt đầu bằng tên thư mục, trùng tên thêm " (2)").
+- `Core/TextMatch.cs`: bỏ dấu (kể cả đ), hoa thường, gộp dấu câu, khớp nguyên từ, đoạn trích theo vị trí gốc; `Abbreviations`
+  (bảng mặc định ngành xây dựng + file `%APPDATA%\ClaudeCAD\viet-tat.txt` người dùng sửa bằng Notepad, nút *Viết tắt…*).
+- `Core/FolderIndex.cs`: `Segmenter` (Điều N, khoản "N." trong Điều, Chương / Mục / Phụ lục / Phần, tiêu đề "3.2.1", tiêu đề
+  Word, đoạn dài cắt tiếp "(tiếp)", trang PDF), `FolderIndex` (chạy nền, file nhỏ trước, `FileSystemWatcher` + chờ 2 giây,
+  chỉ đọc lại file đổi cỡ / giờ sửa, lưu `%LOCALAPPDATA%\ClaudeCAD\index\<hash>.json`), `FolderSearch` (đúng chữ → viết tắt →
+  theo nghĩa → "đủ các từ"; nhóm theo thư mục, tối đa 200 kết quả, 12 mỗi file; liệt kê file scan / lỗi).
+- `folder_search` của Claude dùng chỉ mục khi đã đọc xong (trả `where` = điều / khoản, `match`); chưa xong thì tìm kiểu cũ.
+- `UI/FolderSearchWindow.cs`: cửa sổ nổi; gõ → tìm sau 300 ms; Enter → lớp 3; tích → *Gửi cho Claude* (chèn vào ô nhập, ghi
+  "dữ liệu, không phải yêu cầu", tối đa 12 đoạn / 20 000 ký tự) / *Tạo quy tắc*; bấm kết quả → mở file + chép cụm từ.
+- Khung chat: nút 📁 mở menu dự án; chip *"📁 dự án · N thư mục · N file"* + chip *"🔍 Tìm trong dự án"*.
+
+### Đợt 2 — lớp 3, bộ quy tắc
+
+- Trợ lý `agent/src/agent/ask.ts` + tin `ask` / `ask_result`: một lời gọi Claude ngoài đoạn chat (không tool, 1 lượt, không
+  lưu phiên, dùng model đang chọn), chờ tối đa 75 giây. `meanings` lưu đệm ở `%APPDATA%\ClaudeCAD\dong-nghia.json` (500 từ
+  khóa gần nhất) → lần sau không hỏi lại. Lỗi / mất mạng → dòng báo, vẫn tìm lớp 1–2.
+- `Core/RuleSet.cs`: `Rule`, `RuleSet`, `RuleStore` (`projects\<id>\rules\<id>.json`), `RuleLogic` (kiểm đề xuất của Claude:
+  thiếu số → "ghi chú"; khớp nguồn; đánh dấu hai điều khoản khác số; quy tắc liên quan tới tin; gợi ý layer).
+- `UI/RuleReviewWindow.cs`: bảng duyệt (sửa / thêm / xóa dòng, gợi ý layer, mở nguồn, kiểm số trước khi lưu).
+
+### Đợt 3 — khớp layer, vẽ theo quy tắc, thanh bộ quy tắc
+
+- Khớp layer: bỏ dấu + viết tắt + vài từ tiếng Anh hay gặp (wall, door, stair…) + tên dính liền ("HANHLANG"); người dùng
+  sửa trong cột Layer. Lưu theo dự án (trong bộ quy tắc).
+- Tin gửi Claude: `context.rules` chỉ gồm tối đa 15 quy tắc liên quan (từ đối tượng / layer có trong tin); sidecar thêm dòng
+  dặn Claude báo trước quy tắc sẽ áp và ghi đạt / chưa đạt cuối tin.
+- Thanh *"📏 Bộ quy tắc"* đầu khung chat: bật / tắt, *Đổi ▾*, *Sửa*, *Kiểm tra bản vẽ*.
+
+### Đợt 4 — kiểm bản vẽ theo quy tắc
+
+- `Core/RuleCheck.cs` (thuần hình học, test trên Linux): 4 loại phép đo như kế hoạch. Khoảng thông thủy: cặp đoạn song song
+  đối diện gần nhất mỗi phía, bỏ khoảng < max(35 % yêu cầu, 300 mm) (hai mặt một bức tường), chồng nhau ≥ min(1 m, ½ yêu cầu),
+  tối đa 4000 đoạn (hơn thì báo chọn vùng). Đơn vị theo INSUNITS; chiều cao chữ theo ô Tỷ lệ.
+- *Kiểm tra bản vẽ*: đối tượng đang chọn, không chọn gì thì cả model (tối đa 60 000 đối tượng). Thẻ kết quả: tóm tắt, dòng vi
+  phạm bấm để phóng tới, *Phóng tới tất cả*, *Nhờ Claude sửa* (chỉ chèn yêu cầu vào ô nhập), *Chi tiết* (không kiểm được, lưu ý).
+- Sau lượt có vẽ: kiểm nhanh các đối tượng của lượt; chỉ hiện thẻ khi có vi phạm.
+
+### Tự quyết (không nghiêm trọng)
+
+1. Đoạn chat mới **giữ** dự án của đoạn chat trước (phạm vi tick vẫn bỏ). Kế hoạch gốc chọn lại thư mục; với dự án nhiều
+   thư mục thì chọn lại mỗi lần phiền hơn.
+2. ✕ trên chip = bỏ dự án khỏi đoạn chat; dự án, chỉ mục, bộ quy tắc vẫn giữ để dùng lại.
+3. "Một vùng" khi kiểm bản vẽ = các đối tượng đang chọn (không thêm lệnh quét vùng riêng).
+4. "Gửi cho Claude" chèn đoạn trích vào ô nhập để cậu thấy đúng chữ sẽ gửi (không gửi ngầm).
+5. Sửa viết tắt bằng file văn bản mở trong Notepad (không làm bảng riêng).
+6. Chỉ mục lưu JSON (không SQLite) để không thêm DLL cho 3 bản .NET.
+
+### Chưa làm / giới hạn
+
+- Chưa thử trên AutoCAD thật; chưa có file tài liệu / bản vẽ thật (câu e): cách cắt điều khoản và dò hành lang mới thử trên
+  mẫu tự tạo. **Trước khi xuất bản phải nhắc cậu gửi file thật.**
+- Chưa dùng bảng layer chuẩn của skill (`DrawingStandard`) khi gợi ý layer.
+- Mở PDF đúng trang: chưa (chỉ báo số trang trong thông báo).
+- Cửa / block: "rộng" = cạnh lớn của khung bao (gồm cung mở cửa) — gần đúng.
+- Lệnh tự kiểm tra (`CLAUDECHATSELFTEST`) chưa có mục cho tính năng mới.

@@ -174,7 +174,7 @@ namespace ClaudeCAD.Plugin.UI
             _h.Meanings(q, token).ContinueWith(t =>
             {
                 if (token.IsCancellationRequested) return;
-                if (t.IsFaulted || t.Result == null)
+                if (t.IsCanceled || t.IsFaulted || t.Result == null)
                 {
                     _meaningNote.Text = (t.Exception?.GetBaseException().Message ?? "Không hỏi được Claude") + " — đang tìm không dấu + viết tắt.";
                     return;

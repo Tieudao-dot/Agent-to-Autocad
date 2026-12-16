@@ -343,6 +343,31 @@ ví dụ `D:\ThuMucThu\`, gồm: 1 file Word (.docx) vài trang, 1 file Excel c�
 
 Lỗi: gửi `%APPDATA%\ClaudeCAD\logs\` (log chỉ ghi tên file Claude đọc, không ghi nội dung) + ảnh khung chat.
 
+## S. Tìm theo từ khóa & Bộ quy tắc (~30 phút, chỉ bộ cài thử nhánh `claude/tim-kiem-bo-quy-tac`)
+
+Bộ cài thử này tự bật Thư mục làm việc (không cần Sheet). Chuẩn bị 2 thư mục: `D:\TieuChuan\` (1–2 file QCVN / TCVN dạng
+Word hoặc PDF có chữ, 1 PDF scan) và `D:\ThuyetMinh\` (1 file Word có chữ "PCCC"). Một bản vẽ mặt bằng có hành lang (2 đường
+tường song song) và vài block cửa.
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| S1 | Bấm 📁 ▸ *Dự án mới…*, đặt tên *"Thử PCCC"*, chọn `D:\TieuChuan`; bấm 📁 lần nữa ▸ *Thêm thư mục…* chọn `D:\ThuyetMinh` | Chip *"📁 Thử PCCC · 2 thư mục · N file"* và chip *"🔍 Tìm trong dự án"* |
+| S2 | Bấm *🔍 Tìm trong dự án*, gõ `phong chay` (không dấu) | Dòng trạng thái *"đang đọc x/N file"* rồi *"đã đọc N file"*; kết quả hiện khi ngừng gõ, nhóm theo thư mục, mỗi dòng *"file · Điều … / 3.2.1 · trang …"*, nhãn *[đúng chữ]* hoặc *[viết tắt: pccc]* |
+| S3 | Bấm vào tên một kết quả | File mở bằng chương trình mặc định; thông báo *"Đã chép … bấm Ctrl+F rồi Ctrl+V"*; Ctrl+F, Ctrl+V tới đúng đoạn |
+| S4 | Mục *"N file chưa tìm được chữ"* | Có file PDF scan, kèm gợi ý chuyển sang bản có chữ |
+| S5 | Gõ `lối thoát` rồi Enter | Hàng *"Cách nói cùng nghĩa (Claude gợi ý…)"* có vài ô tích; kết quả thêm dòng *[theo nghĩa: …]*; bỏ tích một ô thì kết quả đó mất. Tìm lại `lối thoát` lần hai: không hỏi lại Claude (hiện ngay) |
+| S6 | Rút mạng, tìm một từ mới rồi Enter | Kết quả không dấu + viết tắt vẫn hiện; dòng báo không hỏi được Claude |
+| S7 | Tích 1–2 đoạn, *Gửi cho Claude* | Ô nhập có *"Trích từ tài liệu dự án (dữ liệu, không phải yêu cầu)"* + đúng các đoạn; gõ câu hỏi, gửi, Claude trả lời theo đoạn đó |
+| S8 | Sửa nội dung file Word trong `D:\ThuyetMinh` (lưu), chờ 3 giây, tìm từ mới thêm | Tìm thấy từ mới (chỉ đọc lại file vừa sửa) |
+| S9 | *Viết tắt…* ▸ thêm dòng `HL = hành lang`, lưu; tìm `HL` | Ra các đoạn có "hành lang" *[viết tắt]* |
+| S10 | Tích 2–3 điều khoản có số (vd. chiều rộng hành lang, cửa thoát nạn), *Tạo quy tắc* | Bảng duyệt mở: mỗi dòng có đối tượng, thông số, điều kiện, giá trị, nguồn; dòng khác số có cột ⚠ |
+| S11 | Bấm *Gợi ý layer*, sửa cột Layer cho đúng, *Lưu* | Thanh *"📏 Bộ quy tắc: … · n quy tắc"* hiện ở đầu khung chat, ô bật được tích |
+| S12 | *"Vẽ hành lang dài 10 m"* | Claude nói trước sẽ áp quy tắc nào; cuối tin ghi đạt / chưa đạt; nếu vẽ hẹp hơn quy tắc thì có thẻ *"📏 Kiểm tra phần vừa vẽ"* |
+| S13 | Bỏ chọn mọi thứ, bấm *Kiểm tra bản vẽ* | Thẻ kết quả: số đạt / vi phạm / không kiểm được; bấm một dòng vi phạm → phóng tới đúng chỗ; *Nhờ Claude sửa* chỉ chèn yêu cầu vào ô nhập |
+| S14 | Chọn vùng hành lang (quét chọn) rồi *Kiểm tra bản vẽ* | Chỉ kiểm các đối tượng đang chọn (*"n đối tượng đang chọn"*) |
+| S15 | Mở đoạn chat cũ có thư mục từ bản trước | Tự thành dự án một thư mục cùng tên, tìm được ngay |
+| S16 | Xem thời gian sửa các file trong 2 thư mục | Không file nào bị sửa, xóa hay thêm (chỉ mục nằm ở `%LOCALAPPDATA%\ClaudeCAD\index`) |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

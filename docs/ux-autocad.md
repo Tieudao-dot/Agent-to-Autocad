@@ -215,7 +215,9 @@ phụ thuộc thứ tự.
 | Khung chat – thẻ kích hoạt, khóa máy, cập nhật, thời hạn | `ChatControl.Access.cs` | | Thẻ kích hoạt, khóa máy, cập nhật, tin chủ plugin, thời hạn ⏳ (chỉ hiển thị) |
 | Khung chat – một lượt trả lời của Claude | `ChatControl.AssistantView.cs` | | Chữ trả lời, các bước lệnh, tiến độ kế hoạch, thẻ, nút của một lượt |
 | Khung chat – số liệu cho lệnh tự kiểm tra | `ChatControl.SelfTest.cs` | | Số liệu cho `CLAUDECHATSELFTEST` |
-| Khung chat – thư mục làm việc | `ChatControl.Folder.cs` | | Nút 📁 (ẩn khi tính năng tắt), chọn thư mục, chip "📁 tên · N file", bảng tick thư mục con / file (phạm vi đọc) |
+| Khung chat – thư mục làm việc | `ChatControl.Folder.cs` | | Nút 📁 (ẩn khi tính năng tắt), menu dự án (dự án mới, thêm / bỏ thư mục, đổi tên, viết tắt), chip "📁 dự án · N thư mục · N file" + chip "🔍 Tìm trong dự án", bảng tick thư mục con / file (phạm vi đọc), thanh bộ quy tắc, thẻ kết quả kiểm theo quy tắc |
+| Cửa sổ tìm trong dự án | `FolderSearchWindow.cs` | | Ô tìm (lớp 1–2 khi ngừng gõ, lớp 3 khi Enter), kết quả theo điều / khoản nhóm theo thư mục, tích để gửi Claude / tạo quy tắc; hộp nhập một dòng `TextPrompt` |
+| Bảng duyệt quy tắc | `RuleReviewWindow.cs` | | Bảng sửa quy tắc (đối tượng, thông số, điều kiện, giá trị, đơn vị, layer, phạm vi, loại, nguồn, ⚠ khác số), gợi ý layer, lưu |
 
 ### Bộ điều khiển (`ChatController*.cs`)
 | Tên tiếng Việt | File | Mở sẵn | Chứa gì |
@@ -230,5 +232,6 @@ phụ thuộc thứ tự.
 | Bộ điều khiển – phục vụ lượt lệnh và sự kiện bản vẽ | `ChatController.TurnHost.cs` | | Phần lượt chat mà bộ điều phối lệnh dùng (`ITurnHost`), sự kiện tài liệu AutoCAD |
 | Bộ điều khiển – nhận tin từ trợ lý | `ChatController.Ipc.cs` | | Xử lý tin nhắn từ sidecar |
 | Bộ điều khiển – lệnh tự kiểm tra | `ChatController.SelfTest.cs` | | Phần cho `CLAUDECHATSELFTEST` |
-| Bộ điều khiển – thư mục làm việc | `ChatController.Folder.cs` | | Thư mục theo đoạn chat, cổng `FolderGate`, ba tool chỉ đọc `folder_*` chạy ngoài luồng chính |
+| Bộ điều khiển – thư mục làm việc | `ChatController.Folder.cs` | | Dự án (nhiều thư mục) theo đoạn chat, chuyển đoạn chat cũ một thư mục thành dự án, cổng `FolderGate` (+ cờ build bản thử), ba tool chỉ đọc `folder_*` chạy ngoài luồng chính, chỉ mục nền, mở cửa sổ tìm, mở file đúng chỗ |
+| Bộ điều khiển – bộ quy tắc | `ChatController.Rules.cs` | | Hỏi Claude một lần (`ask`: cách nói cùng nghĩa, đề xuất quy tắc), bảng duyệt, thanh bộ quy tắc, quy tắc gửi kèm tin, kiểm bản vẽ theo quy tắc (nút + sau lượt vẽ) |
 | Bộ điều khiển – nén hội thoại | `ChatController.Compact.cs` | | Thẻ "Nén ngay" khi hội thoại vượt 600k token (một lần mỗi lần vượt), gửi lệnh nén, khóa ô nhập, báo "Đã nén" |

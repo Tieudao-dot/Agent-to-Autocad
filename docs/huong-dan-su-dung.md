@@ -299,6 +299,25 @@ Khi ghi chú và skill mâu thuẫn, Claude theo ghi chú.
 
 Ví dụ: *"Tường ngoài 220, tường trong 110. Cao độ sàn tầng 1 là ±0.000. Chữ tên phòng cao 300."*
 
+### 5.7b Dự án, tìm trong tài liệu, bộ quy tắc (bản thử)
+
+Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Thư mục làm việc được bật).
+
+- **Dự án**: bấm 📁 ▸ *Dự án mới…* đặt tên rồi chọn thư mục tài liệu; *Thêm thư mục…* để thêm (tối đa 10). Đoạn chat chọn
+  một dự án; nhiều bản vẽ dùng chung được một dự án. Claude chỉ đọc, không sửa file.
+- **🔍 Tìm trong dự án**: gõ từ khóa, kết quả hiện ngay khi ngừng gõ — không phân biệt dấu / hoa thường (`phong chay` ra
+  "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*). Bấm Enter thì Claude gợi ý thêm cách nói
+  cùng nghĩa (một lần cho mỗi từ khóa, lưu lại). Kết quả theo **điều / khoản / mục**, nhóm theo thư mục. Bấm vào kết quả để
+  mở file (cụm từ đã chép sẵn: Ctrl+F rồi Ctrl+V); 📂 mở thư mục chứa file. Tích các đoạn rồi *Gửi cho Claude*: chỉ các đoạn
+  đó được chèn vào ô nhập. Việc tìm chạy trên máy, không tốn lượt Claude. PDF scan chưa tìm được (liệt kê riêng).
+- **Bộ quy tắc**: tích các điều khoản có số, bấm *Tạo quy tắc*; Claude đề xuất bảng, cậu duyệt (sửa số, chọn layer, xóa
+  dòng) rồi *Lưu*. Thanh *"📏 Bộ quy tắc"* ở đầu khung chat để bật / tắt, đổi bộ, sửa. Khi bật: Claude nhận các quy tắc liên
+  quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; sau lượt vẽ, plugin tự kiểm nhanh phần vừa vẽ.
+- **Kiểm tra bản vẽ**: kiểm các đối tượng đang chọn (hoặc cả bản vẽ nếu không chọn gì) theo các quy tắc "đo được" đã gán
+  layer: kích thước một đối tượng (rộng / dài / bán kính / diện tích), chiều cao chữ, số lượng trên layer, khoảng thông thủy
+  giữa hai đường song song (hành lang, vế thang). Bấm dòng vi phạm để phóng tới; *Nhờ Claude sửa* chỉ chèn yêu cầu vào ô nhập.
+  Kết quả do máy đo, vẫn cần cậu kiểm lại.
+
 ### 5.8 Macro — chạy lại không cần Claude
 
 Sau một lượt vẽ ưng ý, bấm **💾 Lưu macro** dưới câu trả lời và đặt tên. Mở ▷ **Macro**: **▶ Chạy** (vẽ lại đúng tọa độ
