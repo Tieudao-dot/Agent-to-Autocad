@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using ClaudeCAD.Plugin.Core;
+
+namespace ClaudeCAD.Plugin.UI
+{
+    /// <summary>
+    /// Cửa sổ "Tìm trong dự án" (docs/ke-hoach-tim-kiem-bo-quy-tac.md, đợt 1–2): ô tìm, kết quả theo điều / khoản nhóm theo thư
+    /// mục, ô tích để gửi Claude hoặc tạo quy tắc, bấm để mở file. Cửa sổ nổi, không chặn AutoCAD. Lớp 1–2 chạy khi ngừng gõ
+    /// (trên máy, không tốn lượt); lớp 3 (cách nói cùng nghĩa, hỏi Claude) chỉ khi bấm Enter / Tìm.
+    /// </summary>
+    public sealed class FolderSearchWindow : Window
+    {
+        /// <summary>Các hàm bộ điều khiển cung cấp (chạy ở luồng nền trừ khi ghi khác).</summary>
+        public sealed class Hooks
+        {
+            public Func<string, IReadOnlyList<QueryVariant>, FolderSearch.Result> Search;
+            /// <summary>Chữ trạng thái chỉ mục ("Đã đọc 40/52 file…").</summary>
+            public Func<string> Status;
+            /// <summary>Lớp 3: cách nói cùng nghĩa (null = không có / mất mạng → ném lỗi có thông báo).</summary>
+            public Func<string, CancellationToken, Task<List<string>>> Meanings;
+            public Func<string, List<QueryVariant>> Expand;
+            public Action<SearchHit> Open, OpenFolder, EditAbbreviations;
+            public Action<List<SearchHit>> SendToChat, CreateRules;
+        }
+
+        private readonly Hooks _h;
+        private readonly TextBox _box;
+        private readonly TextBlock _status, _info, _meaningNote;
+        private readonly WrapPanel _meanings;
+        private readonly StackPanel _results;
+        private readonly Button _send, _rules;
+        private readonly DispatcherTimer _typing;
+        private readonly List<(SearchHit hit, CheckBox box)> _rows = new List<(SearchHit, CheckBox)>();
+        private readonly Dictionary<string, CheckBox> _meaningBoxes = new Dictionary<string, CheckBox>(StringComparer.OrdinalIgnoreCase);
+        private CancellationTokenSource _cts;
+        private int _gen;
+        private string _meaningsFor;
+
+        public FolderSearchWindow(string projectName, Hooks hooks, ResourceDictionary theme)
+        {
+            _h = hooks;
+            Title = "ClaudeCAD — Tìm trong dự án \"" + projectName + "\"";
+            Width = 560; Height = 640; MinWidth = 380; MinHeight = 300;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            ShowInTaskbar = false;
+            if (theme != null) Resources.MergedDictionaries.Add(theme);
+            Theme.Ref(this, BackgroundProperty, Theme.PanelBg);
+            Theme.Ref(this, ForegroundProperty, Theme.Fg);
+
+            var dock = new DockPanel { Margin = new Thickness(10) };
+            var top = new StackPanel();
+            var row = new DockPanel();
+            var go = Btn("Tìm", "Tìm cả cách nói cùng nghĩa (hỏi Claude một lần, lưu lại cho lần sau)");
+            go.Click += (s, e) => RunSearch(true);
+            DockPanel.SetDock(go, Dock.Right);
+            row.Children.Add(go);
+            _box = new TextBox { Name = "SearchBox", Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(4, 3, 4, 3), FontSize = 14 };
+            Theme.Ref(_box, BackgroundProperty, Theme.InputBg);
+            Theme.Ref(_box, ForegroundProperty, Theme.Fg);
+            _box.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; RunSearch(true); } };
+            _box.TextChanged += (s, e) => { _typing.Stop(); _typing.Start(); };
+            row.Children.Add(_box);
+            top.Children.Add(row);
+            top.Children.Add(_status = Muted("", 11));
+            _meanings = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            top.Children.Add(_meanings);
+            top.Children.Add(_meaningNote = Muted("", 11));
+            DockPanel.SetDock(top, Dock.Top);
+            dock.Children.Add(top);
+
+            var bottom = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+            _send = Btn("Gửi cho Claude", "Chèn các đoạn đã tích vào ô nhập tin (chỉ những đoạn này được gửi)");
+            _send.Click += (s, e) => { var c = Checked(); if (c.Count > 0) _h.SendToChat?.Invoke(c); };
+            _rules = Btn("Tạo quy tắc", "Claude đề xuất bảng quy tắc từ các điều khoản đã tích; cậu duyệt rồi mới lưu");
+            _rules.Click += (s, e) => { var c = Checked(); if (c.Count > 0) _h.CreateRules?.Invoke(c); };
+            _rules.Visibility = _h.CreateRules == null ? Visibility.Collapsed : Visibility.Visible;
+            var abbr = Btn("Viết tắt…", "Sửa từ điển viết tắt (PCCC = phòng cháy chữa cháy…)");
+            abbr.Click += (s, e) => _h.EditAbbreviations?.Invoke(null);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var b in new[] { abbr, _rules, _send }) { b.Margin = new Thickness(6, 0, 0, 0); buttons.Children.Add(b); }
+            DockPanel.SetDock(buttons, Dock.Right);
+            bottom.Children.Add(buttons);
+            bottom.Children.Add(_info = Muted("", 11));
+            _info.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(bottom, Dock.Bottom);
+            dock.Children.Add(bottom);
+
+            _results = new StackPanel();
+            var scroll = new ScrollViewer { Content = _results, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 6, 0, 0) };
+            dock.Children.Add(scroll);
+            Content = dock;
+
+            _typing = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+            _typing.Tick += (s, e) => { _typing.Stop(); RunSearch(false); };
+            Loaded += (s, e) => { _box.Focus(); RefreshStatus(); };
+            Closed += (s, e) => { _cts?.Cancel(); _typing.Stop(); };
+            UpdateButtons();
+        }
+
+        private static Button Btn(string text, string tip)
+        {
+            var b = new Button { Content = text, ToolTip = tip, Padding = new Thickness(10, 3, 10, 3), MinWidth = 60 };
+            return b;
+        }
+
+        private static TextBlock Muted(string text, double size = 12)
+        {
+            var t = new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap };
+            Theme.Ref(t, TextBlock.ForegroundProperty, Theme.MutedFg);
+            return t;
+        }
+
+        public string Query { get => _box.Text; set => _box.Text = value; }
+
+        /// <summary>Chỉ mục đổi (luồng nền gọi): cập nhật dòng trạng thái, tìm lại nếu đang có từ khóa.</summary>
+        public void IndexChanged() => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            RefreshStatus();
+            if (_box.Text.Trim().Length >= 2 && _rows.Count == 0) RunSearch(false);
+        }));
+
+        private void RefreshStatus()
+        {
+            try { _status.Text = _h.Status?.Invoke() ?? ""; } catch (Exception) { }
+        }
+
+        private List<QueryVariant> Variants(string q)
+        {
+            var list = _h.Expand != null ? _h.Expand(q) : new Abbreviations().Expand(q);
+            if (_meaningsFor != null && string.Equals(TextMatch.Fold(_meaningsFor), TextMatch.Fold(q), StringComparison.Ordinal))
+                foreach (var kv in _meaningBoxes.Where(k => k.Value.IsChecked == true))
+                {
+                    string f = TextMatch.Fold(kv.Key);
+                    if (f.Length >= 2 && !list.Any(x => x.Folded == f)) list.Add(new QueryVariant { Text = kv.Key, Folded = f, Kind = "meaning" });
+                }
+            return list;
+        }
+
+        /// <summary>Tìm (lớp 1–2; withMeanings = thêm lớp 3 sau khi hỏi Claude).</summary>
+        public void RunSearch(bool withMeanings)
+        {
+            string q = _box.Text.Trim();
+            int gen = ++_gen;
+            if (q.Length < 2) { Show(null, q); return; }
+            if (_meaningsFor != null && !string.Equals(TextMatch.Fold(_meaningsFor), TextMatch.Fold(q), StringComparison.Ordinal))
+            {
+                _meanings.Children.Clear(); _meaningBoxes.Clear(); _meaningsFor = null; _meaningNote.Text = "";
+            }
+            var variants = Variants(q);
+            Task.Run(() => _h.Search(q, variants)).ContinueWith(t =>
+            {
+                if (gen != _gen) return;
+                if (t.IsFaulted) { _info.Text = "Lỗi khi tìm: " + t.Exception?.GetBaseException().Message; return; }
+                Show(t.Result, q);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+            if (withMeanings && _h.Meanings != null && _meaningsFor == null) AskMeanings(q);
+        }
+
+        private void AskMeanings(string q)
+        {
+            _cts?.Cancel();
+            _cts = new CancellationTokenSource();
+            var token = _cts.Token;
+            _meaningNote.Text = "Đang hỏi Claude cách nói cùng nghĩa…";
+            _h.Meanings(q, token).ContinueWith(t =>
+            {
+                if (token.IsCancellationRequested) return;
+                if (t.IsFaulted || t.Result == null)
+                {
+                    _meaningNote.Text = (t.Exception?.GetBaseException().Message ?? "Không hỏi được Claude") + " — đang tìm không dấu + viết tắt.";
+                    return;
+                }
+                _meaningsFor = q;
+                _meanings.Children.Clear(); _meaningBoxes.Clear();
+                foreach (var m in t.Result.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).Take(10))
+                {
+                    var cb = new CheckBox { Content = m, IsChecked = true, Margin = new Thickness(0, 0, 10, 2), ToolTip = "Bỏ tích nếu không muốn tìm cách nói này" };
+                    Theme.Ref(cb, ForegroundProperty, Theme.Fg);
+                    cb.Click += (s, e) => RunSearch(false);
+                    _meaningBoxes[m] = cb;
+                    _meanings.Children.Add(cb);
+                }
+                _meaningNote.Text = _meaningBoxes.Count == 0 ? "Claude không gợi ý thêm cách nói nào." : "Cách nói cùng nghĩa (Claude gợi ý; bỏ tích cách không muốn):";
+                RunSearch(false);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        public int ResultCount => _rows.Count;
+        public IReadOnlyList<SearchHit> Results => _rows.Select(r => r.hit).ToList();
+
+        private void Show(FolderSearch.Result r, string q)
+        {
+            _results.Children.Clear();
+            _rows.Clear();
+            RefreshStatus();
+            if (r == null) { _info.Text = q.Length == 0 ? "Gõ từ khóa, ví dụ \"lối thoát nạn\", \"PCCC\"." : "Gõ ít nhất 2 chữ."; UpdateButtons(); return; }
+            if (r.Hits.Count == 0)
+                _results.Children.Add(Muted(r.FilesSearched == 0 ? "Chưa có file nào đọc xong để tìm." : $"Không thấy \"{q}\" trong {r.FilesSearched} file.", 13));
+            foreach (var g in r.Hits.GroupBy(h => h.Folder))
+            {
+                var head = new TextBlock { Text = "📁 " + g.Key + " (" + g.Count() + ")", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 2) };
+                Theme.Ref(head, TextBlock.ForegroundProperty, Theme.Fg);
+                _results.Children.Add(head);
+                foreach (var h in g) _results.Children.Add(Row(h));
+            }
+            if (r.Unreadable.Count > 0)
+            {
+                var exp = new Expander { Header = $"{r.Unreadable.Count} file chưa tìm được chữ (PDF scan, file lỗi)", Margin = new Thickness(0, 10, 0, 0) };
+                Theme.Ref(exp, ForegroundProperty, Theme.MutedFg);
+                var sp = new StackPanel();
+                foreach (var u in r.Unreadable.Take(50)) sp.Children.Add(Muted("• " + u, 11));
+                sp.Children.Add(Muted("PDF scan: mở bằng Word hoặc Google Drive để chuyển sang chữ, rồi lưu bản có chữ vào thư mục.", 11));
+                exp.Content = sp;
+                _results.Children.Add(exp);
+            }
+            _info.Text = $"{r.Hits.Count} chỗ trong {r.FilesSearched} file" + (r.Truncated ? " (còn nữa, tìm cụ thể hơn)" : "") + (r.FilesPending > 0 ? $" · còn {r.FilesPending} file đang đọc" : "");
+            UpdateButtons();
+        }
+
+        private UIElement Row(SearchHit h)
+        {
+            var box = new CheckBox { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 3, 6, 0), ToolTip = "Tích để gửi đoạn này cho Claude / tạo quy tắc" };
+            box.Click += (s, e) => UpdateButtons();
+            _rows.Add((h, box));
+            var title = new TextBlock { TextWrapping = TextWrapping.Wrap, Cursor = Cursors.Hand, ToolTip = "Bấm để mở file (cụm từ được chép sẵn để Ctrl+F)" };
+            title.Inlines.Add(new System.Windows.Documents.Run(h.File + " · " + h.Where) { FontWeight = FontWeights.SemiBold });
+            var tag = new System.Windows.Documents.Run("  [" + h.KindText + (h.Kind == "exact" ? "" : ": " + h.Variant) + "]") { FontSize = 11 };
+            tag.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, h.Kind == "exact" ? Theme.OkFg : Theme.Accent);
+            title.Inlines.Add(tag);
+            Theme.Ref(title, TextBlock.ForegroundProperty, Theme.Fg);
+            title.MouseLeftButtonUp += (s, e) => _h.Open?.Invoke(h);
+            var snip = Muted(h.Snippet, 12);
+            var open = new TextBlock { Text = "📂", Cursor = Cursors.Hand, ToolTip = "Mở thư mục chứa file", Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            open.MouseLeftButtonUp += (s, e) => _h.OpenFolder?.Invoke(h);
+            var text = new StackPanel();
+            text.Children.Add(title);
+            text.Children.Add(snip);
+            var dp = new DockPanel { Margin = new Thickness(4, 2, 0, 4) };
+            DockPanel.SetDock(box, Dock.Left);
+            DockPanel.SetDock(open, Dock.Right);
+            dp.Children.Add(box);
+            dp.Children.Add(open);
+            dp.Children.Add(text);
+            return dp;
+        }
+
+        private List<SearchHit> Checked() => _rows.Where(r => r.box.IsChecked == true).Select(r => r.hit).ToList();
+
+        private void UpdateButtons()
+        {
+            int n = _rows.Count(r => r.box.IsChecked == true);
+            _send.IsEnabled = _rules.IsEnabled = n > 0;
+            _send.Content = n > 0 ? $"Gửi cho Claude ({n})" : "Gửi cho Claude";
+            _rules.Content = n > 0 ? $"Tạo quy tắc ({n})" : "Tạo quy tắc";
+        }
+
+        /// <summary>Test: tích các dòng theo thứ tự.</summary>
+        public void CheckForTest(params int[] rows)
+        {
+            foreach (var i in rows) _rows[i].box.IsChecked = true;
+            UpdateButtons();
+        }
+
+        public bool SendEnabledForTest => _send.IsEnabled;
+        public void ClickSendForTest() => _send.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        public void ClickRulesForTest() => _rules.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        public IReadOnlyList<string> MeaningsShownForTest => _meaningBoxes.Keys.ToList();
+    }
+
+    /// <summary>Hộp nhập một dòng (tên dự án, tên bộ quy tắc).</summary>
+    public sealed class TextPrompt : Window
+    {
+        private readonly TextBox _box;
+        public string Value => _box.Text.Trim();
+
+        public TextPrompt(string title, string label, string value, string okText = "OK")
+        {
+            Title = "ClaudeCAD — " + title;
+            Width = 400; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen; Topmost = true; ShowInTaskbar = false;
+            var root = new StackPanel { Margin = new Thickness(14) };
+            root.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
+            _box = new TextBox { Text = value ?? "", Margin = new Thickness(0, 0, 0, 10) };
+            root.Children.Add(_box);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var ok = new Button { Content = okText, IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(8, 2, 8, 2) };
+            ok.Click += (s, e) => { if (Value.Length > 0) DialogResult = true; };
+            buttons.Children.Add(ok);
+            buttons.Children.Add(new Button { Content = "Hủy", IsCancel = true, MinWidth = 70, Padding = new Thickness(8, 2, 8, 2) });
+            root.Children.Add(buttons);
+            Content = root;
+            Loaded += (s, e) => { _box.Focus(); _box.SelectAll(); };
+        }
+    }
+}

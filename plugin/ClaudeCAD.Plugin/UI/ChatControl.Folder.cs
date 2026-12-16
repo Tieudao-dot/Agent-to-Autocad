@@ -15,6 +15,21 @@ namespace ClaudeCAD.Plugin.UI
         private int _folderFiles;
         private int _folderInScope = -1;     // -1 = cả thư mục; còn lại = số file trong phạm vi đã tick
         private bool _folderFeature;
+        private int _folderCount = 1;         // số thư mục của dự án đang gắn
+
+        /// <summary>Bấm 📁: bộ điều khiển gọi ShowProjectMenu với danh sách dự án.</summary>
+        public event Action FolderMenuRequested;
+        /// <summary>Chọn dự án có sẵn cho đoạn chat (id).</summary>
+        public event Action<string> ProjectChosen;
+        /// <summary>"Dự án mới…": tên đã nhập; bộ điều khiển tạo rồi mở hộp chọn thư mục.</summary>
+        public event Action<string> ProjectCreateRequested;
+        public event Action<string> ProjectRenameRequested;
+        /// <summary>Bỏ một thư mục khỏi dự án (đường dẫn đầy đủ).</summary>
+        public event Action<string> ProjectFolderRemoveRequested;
+        /// <summary>🔍 Tìm trong dự án.</summary>
+        public event Action SearchRequested;
+        /// <summary>Sửa từ điển viết tắt.</summary>
+        public event Action AbbreviationsRequested;
 
         /// <summary>Bấm chip 📁: bộ điều khiển liệt kê file rồi gọi ShowFolderPicker.</summary>
         public event Action FolderPickerRequested;
@@ -29,15 +44,16 @@ namespace ClaudeCAD.Plugin.UI
             RefreshChips();
         });
 
-        /// <summary>Thư mục của đoạn chat đang mở (null = chưa gắn).</summary>
-        public void SetWorkFolder(string name, int files, int inScope = -1) => Ui(() =>
+        /// <summary>Dự án của đoạn chat đang mở (null = chưa gắn); folders = số thư mục của dự án.</summary>
+        public void SetWorkFolder(string name, int files, int inScope = -1, int folders = 1) => Ui(() =>
         {
+            _folderCount = Math.Max(1, folders);
             _folderName = string.IsNullOrEmpty(name) ? null : name;
             _folderFiles = files;
             _folderInScope = inScope;
             _folderBtn.ToolTip = _folderName == null
-                ? "Thư mục — gắn thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; Claude chỉ đọc, không sửa file"
-                : $"Thư mục — đang gắn \"{_folderName}\"; bấm để chọn thư mục khác";
+                ? "Dự án — gắn các thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; Claude chỉ đọc, không sửa file"
+                : $"Dự án — đang gắn \"{_folderName}\"; bấm để thêm thư mục, đổi dự án";
             RefreshChips();
         });
 
@@ -49,23 +65,98 @@ namespace ClaudeCAD.Plugin.UI
         private void AddFolderChip()
         {
             FolderChipShown = false;
+            SearchChipShown = false;
             if (!_folderFeature || _folderName == null) return;
             FolderChipShown = true;
             string more = _folderFiles >= FolderReader.MaxFiles ? "+" : "";
+            string dirs = _folderCount > 1 ? $" · {_folderCount} thư mục" : "";
             string label = _folderInScope >= 0
-                ? $"📁 {_folderName} · chọn {_folderInScope}/{_folderFiles}{more} file"
-                : $"📁 {_folderName} · {_folderFiles}{more} file";
+                ? $"📁 {_folderName}{dirs} · chọn {_folderInScope}/{_folderFiles}{more} file"
+                : $"📁 {_folderName}{dirs} · {_folderFiles}{more} file";
             var chip = Chip(label, () => FolderRemoveRequested?.Invoke(), "✕", () => FolderPickerRequested?.Invoke());
-            if (chip is FrameworkElement fe) fe.ToolTip = "Bấm để chọn thư mục con / file Claude được đọc trong đoạn chat này, hoặc đổi thư mục. ✕ để bỏ thư mục";
+            if (chip is FrameworkElement fe) fe.ToolTip = "Bấm để chọn thư mục con / file Claude được đọc trong đoạn chat này. ✕ để bỏ dự án khỏi đoạn chat (dự án vẫn giữ)";
             _chips.Children.Add(chip);
+            var find = Chip("🔍 Tìm trong dự án", () => SearchRequested?.Invoke(), "↗", () => SearchRequested?.Invoke());
+            if (find is FrameworkElement ff) ff.ToolTip = "Tìm theo từ khóa trong mọi thư mục của dự án (không dấu, viết tắt, cách nói cùng nghĩa); kết quả theo điều / khoản";
+            _chips.Children.Add(find);
+            SearchChipShown = true;
         }
+
+        public bool SearchChipShown { get; private set; }
+
+        private void FolderButtonClicked()
+        {
+            if (!_folderFeature) return;
+            if (FolderMenuRequested == null) { BrowseFolder(); return; }
+            FolderMenuRequested.Invoke();
+        }
+
+        /// <summary>Một dự án trong menu 📁.</summary>
+        public sealed class ProjectItem
+        {
+            public string Id, Name;
+            public List<string> Folders = new List<string>();
+        }
+
+        private ContextMenu _projectMenu;
+        public bool ProjectMenuOpen => _projectMenu != null && _projectMenu.IsOpen;
+        public IReadOnlyList<string> ProjectMenuItemsForTest =>
+            _projectMenu == null ? new List<string>() : _projectMenu.Items.OfType<MenuItem>().Select(m => (string)m.Header).ToList();
+
+        /// <summary>Menu 📁: chọn dự án, dự án mới, thêm / bỏ thư mục, đổi tên, viết tắt.</summary>
+        public void ShowProjectMenu(List<ProjectItem> projects, string currentId) => Ui(() =>
+        {
+            if (!_folderFeature) return;
+            var m = new ContextMenu { PlacementTarget = _folderBtn, Placement = PlacementMode.Top };
+            MenuItem Item(string header, Action a, bool enabled = true)
+            {
+                var it = new MenuItem { Header = header, IsEnabled = enabled };
+                it.Click += (s, e) => a();
+                return it;
+            }
+            var cur = projects.FirstOrDefault(p => p.Id == currentId);
+            foreach (var p in projects.Take(15))
+            {
+                var it = Item(p.Name + "  (" + p.Folders.Count + " thư mục)", () => ProjectChosen?.Invoke(p.Id));
+                it.IsCheckable = false;
+                it.IsChecked = p.Id == currentId;
+                it.ToolTip = string.Join("\n", p.Folders);
+                m.Items.Add(it);
+            }
+            if (projects.Count > 0) m.Items.Add(new Separator());
+            m.Items.Add(Item("＋ Dự án mới…", () =>
+            {
+                var dlg = new TextPrompt("Dự án mới", "Tên dự án (ví dụ: Chung cư A — PCCC). Sau đó chọn thư mục tài liệu đầu tiên.", "", "Tạo");
+                if (dlg.ShowDialog() == true) ProjectCreateRequested?.Invoke(dlg.Value);
+            }));
+            if (cur != null)
+            {
+                m.Items.Add(Item("＋ Thêm thư mục vào \"" + cur.Name + "\"…", BrowseFolder, cur.Folders.Count < WorkProject.MaxFolders));
+                if (cur.Folders.Count > 0)
+                {
+                    var rm = new MenuItem { Header = "Bỏ thư mục khỏi dự án" };
+                    foreach (var f in cur.Folders) rm.Items.Add(Item(f, () => ProjectFolderRemoveRequested?.Invoke(f)));
+                    m.Items.Add(rm);
+                }
+                m.Items.Add(Item("Đổi tên dự án…", () =>
+                {
+                    var dlg = new TextPrompt("Đổi tên dự án", "Tên mới:", cur.Name, "Đổi tên");
+                    if (dlg.ShowDialog() == true) ProjectRenameRequested?.Invoke(dlg.Value);
+                }));
+                m.Items.Add(Item("Bỏ dự án khỏi đoạn chat", () => FolderRemoveRequested?.Invoke()));
+            }
+            m.Items.Add(new Separator());
+            m.Items.Add(Item("Từ điển viết tắt…", () => AbbreviationsRequested?.Invoke()));
+            _projectMenu = m;
+            m.IsOpen = true;
+        });
 
         private void BrowseFolder()
         {
             if (!_folderFeature) return;
             using (var dlg = new System.Windows.Forms.FolderBrowserDialog
             {
-                Description = "Chọn thư mục tài liệu cho đoạn chat này (Claude chỉ đọc, không sửa file)",
+                Description = "Chọn thư mục tài liệu cho dự án (Claude chỉ đọc, không sửa file)",
                 ShowNewFolderButton = false,
             })
             {
@@ -131,7 +222,7 @@ namespace ClaudeCAD.Plugin.UI
 
             var head = new TextBlock { Text = $"Claude được đọc file nào trong \"{folderName}\"?", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
             Theme.Ref(head, TextBlock.ForegroundProperty, Theme.Fg);
-            var hint = MutedText("Tick thư mục con để lấy cả nhánh, hoặc tick từng file. Lưu cho đoạn chat này; đoạn chat mới chọn lại.");
+            var hint = MutedText("Tick thư mục con để lấy cả nhánh, hoặc tick từng file. Lưu cho đoạn chat này; đoạn chat mới đọc lại cả dự án.");
             hint.TextWrapping = TextWrapping.Wrap;
             hint.FontSize = 11;
             _pickInfo = MutedText("");
@@ -140,7 +231,7 @@ namespace ClaudeCAD.Plugin.UI
             _pickApply.Click += (s, e) => ApplyFolderPicker();
             var all = SmallButton("Cả thư mục", "Bỏ giới hạn: Claude đọc được mọi file trong thư mục");
             all.Click += (s, e) => { _folderPopup.IsOpen = false; FolderScopeChosen?.Invoke(new List<string>()); };
-            var other = SmallButton("Chọn thư mục khác…", "Gắn thư mục khác cho đoạn chat này (phạm vi đã chọn bị bỏ)");
+            var other = SmallButton("Thêm thư mục…", "Thêm một thư mục tài liệu vào dự án (phạm vi đã chọn bị bỏ)");
             other.Click += (s, e) => { _folderPopup.IsOpen = false; BrowseFolder(); };
             var buttons = new WrapPanel();
             foreach (var b in new[] { _pickApply, all, other }) { b.Margin = new Thickness(0, 0, 4, 0); buttons.Children.Add(b); }

@@ -418,7 +418,7 @@ namespace ClaudeCAD.Plugin.UI
             // "Thư mục làm việc": ẩn hẳn khi tính năng tắt (FolderGate), không hiện nút bị khóa
             _folderBtn = IconButton("📁", "Thư mục — gắn thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; Claude chỉ đọc, không sửa file");
             _folderBtn.Visibility = Visibility.Collapsed;
-            _folderBtn.Click += (s, e) => BrowseFolder();
+            _folderBtn.Click += (s, e) => FolderButtonClicked();
             foreach (var b in new[] { _pickSel, _pickPt, _addImg, _capture, _folderBtn }) { b.Margin = new Thickness(0, 0, 2, 0); left.Children.Add(b); }
             actions.Children.Add(left);
             _pickSel.Click += (s, e) => PickSelectionRequested?.Invoke();

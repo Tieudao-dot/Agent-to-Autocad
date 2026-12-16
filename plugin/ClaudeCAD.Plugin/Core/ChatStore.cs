@@ -58,6 +58,10 @@ namespace ClaudeCAD.Plugin.Core
         public string WorkFolder;
         /// <summary>Phạm vi đọc khách tick trong thư mục làm việc (thư mục con / file, "/"); null = cả thư mục.</summary>
         public List<string> WorkScope;
+        /// <summary>Dự án (các thư mục tài liệu + bộ quy tắc) của đoạn chat; thay cho WorkFolder từ nhánh tìm kiếm & bộ quy tắc.</summary>
+        public string ProjectId;
+        /// <summary>Bộ quy tắc đang bật cho đoạn chat (null = tắt).</summary>
+        public string RuleSetId;
         /// <summary>Values the user confirmed in this chat over the skill's tables (set_chat_standard); null = none.</summary>
         public StandardOverrides Confirmed;
         /// <summary>Conversation size after the last turn (tokens, from the sidecar); drives the "Nén ngay" offer.</summary>
@@ -102,6 +106,8 @@ namespace ClaudeCAD.Plugin.Core
                 ["notes"] = Notes ?? "",
                 ["skills"] = Skills?.Cast<object>().ToList(),
                 ["work_folder"] = string.IsNullOrEmpty(WorkFolder) ? null : WorkFolder,
+                ["project_id"] = string.IsNullOrEmpty(ProjectId) ? null : ProjectId,
+                ["rule_set_id"] = string.IsNullOrEmpty(RuleSetId) ? null : RuleSetId,
                 ["work_scope"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScope.Cast<object>().ToList(),
                 ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
                 ["context_tokens"] = ContextTokens > 0 ? (object)(double)ContextTokens : null,
@@ -139,6 +145,8 @@ namespace ClaudeCAD.Plugin.Core
                 ReadOnly = d.TryGetValue("read_only", out var ro) && ro is bool rb && rb,
                 Notes = S(d, "notes") ?? "",
                 WorkFolder = S(d, "work_folder"),
+                ProjectId = S(d, "project_id"),
+                RuleSetId = S(d, "rule_set_id"),
             };
             if (d.TryGetValue("work_scope", out var ws) && ws is List<object> wsl)
             {

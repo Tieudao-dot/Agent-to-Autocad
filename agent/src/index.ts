@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { AgentSession } from './agent/session.js';
+import { answerAsk } from './agent/ask.js';
 import { connectPipe } from './ipc/connection.js';
 import { DEFAULT_TOOL_TIMEOUT_MS } from './ipc/protocol.js';
 import { ToolRpc } from './ipc/rpc.js';
@@ -113,6 +114,10 @@ async function main(): Promise<void> {
         break;
       case 'compact':
         session.compact();
+        break;
+      case 'ask':
+        // one-shot question outside the chat (search keyword phrasings, rule table): never blocks the chat
+        void answerAsk(msg, { model: session.model, workDir, version: VERSION, log }).then((r) => conn.send(r));
         break;
     }
   });
