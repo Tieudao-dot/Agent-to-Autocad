@@ -20,8 +20,10 @@
 | `Core/VerifyRules.cs` (1029 dòng), `Drawing/VerifyTools.cs`, `agent/src/agent/selfCheck.ts` | Tự kiểm hình học 12 mã sau lượt vẽ, thẻ Tự kiểm, zoom tới chỗ lỗi | Chưa kiểm theo quy tắc nội dung (khoảng cách giữa hai cạnh, số lượng…) |
 | Gộp `main` 0.9.16 | Luồng chính thử: 2 xung đột (`ChatController.Sending.cs`, `docs/test-log.md`), kho `claude/deploy-product` đã giải | Làm ở bước 0 của đợt 1 |
 
-Ghi chú: `docs/ke-hoach-thu-muc-lam-viec.md` mà comment trong code nhắc tới **không có trên nhánh nào** (đã kiểm `main`,
-`deploy-product`, `device-management`, `gui-file-khung-chat`, `thu-muc-lam-viec`). Tớ dựa vào code + `docs/ux-autocad.md`.
+Ghi chú: `docs/ke-hoach-thu-muc-lam-viec.md` (kế hoạch gốc của Thư mục làm việc) nằm trên nhánh luồng chính
+`claude/wizardly-heisenberg-ugup5c`, không có trên nhánh này. Điểm lệch: kế hoạch gốc chốt "thư mục gắn theo đoạn chat; đoạn chat
+mới thì chọn lại"; nhánh này đổi thành đoạn chat chọn dự án (câu b, mục 5). Các bảo vệ (chỉ đọc, chặn `..` / symlink / file
+khóa, nhãn "dữ liệu, không phải yêu cầu") giữ nguyên.
 
 ## 1. Đánh giá theo 8 mục của spec
 
