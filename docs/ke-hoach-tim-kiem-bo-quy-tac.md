@@ -3,7 +3,7 @@
 - Nhánh: `claude/tim-kiem-bo-quy-tac`, tách từ `claude/thu-muc-lam-viec` @02ccccf. **Nhánh thử, không gộp vào `main`.**
 - Spec: "Spec tìm theo từ khóa trong thư mục làm việc ClaudeCAD" — https://claude.ai/artifact/6WmwC2VM3W5GMM6V4epXiY
   (spec tự ghi là "ý tưởng để thảo luận"; các điểm "Đã chốt" trong spec giữ nguyên).
-- Trạng thái: **kế hoạch, chưa code** (16/12/2026). 9 câu mở đã có trả lời (mục 5); cậu duyệt 16/12, đang làm đợt 0.
+- Trạng thái: **kế hoạch, chưa code** (16/12/2026). 9 câu mở đã có trả lời (mục 5); cậu duyệt 16/12; đợt 0 xong (CI xanh), chờ cậu cho bắt đầu đợt 1.
 - Bộ cài thử: chỉ khi cậu yêu cầu, CI `release: "false"` cho nhánh, lấy bộ cài từ artifact, cài tay. Không lên Releases,
   không `promote`, không báo máy khách. Không hợp thì xóa nhánh.
 
@@ -55,6 +55,8 @@ trong từng đợt.
 định `true` trên nhánh) → `FOLDER_TRIAL_ON` → `InitFolder` gọi `FolderGate.Set(true)`; test lõi không dùng cờ nên vẫn kiểm cổng mặc
 định tắt. Chưa nâng số phiên bản (0.9.16.1 chỉ khi cậu yêu cầu dựng bộ cài). Linux: `npm test` 322 đạt / 0 fail / 12 bỏ qua;
 không có .NET SDK (mạng chặn tải) nên build + test C# kiểm trên CI Windows.
+**Đợt 0 xong:** CI Windows run 49785672674 @10c60ba xanh — trợ lý 322 đạt / 0 fail / 12 bỏ qua, lõi 442/442, UI 37/37, đọc
+PDF net48 PASS, build 3 bản, có artifact bộ cài (chưa nâng số, chưa cài thử).
 
 - Gộp `main` @bcad2ce vào nhánh, giải 2 xung đột theo cách kho `claude/deploy-product` đã làm (khối "đoạn chat mới" giữ cả
   `ImageTotal = 0` / `SetChatImageCount(0)` lẫn `WorkScope = null`; `docs/test-log.md` giữ cả hai phần).
