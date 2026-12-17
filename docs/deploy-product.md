@@ -10,7 +10,7 @@ phát hành.
   phần 5. Lần sau gộp kho vào nhánh phát hành thì phần bộ cài không bị mất im lặng nữa — đây là bẫy: nhánh build
   mang commit revert phần 5 lên `main`, nên nếu không revert lại thì mọi lần gộp `main` sẽ gỡ phần 5 đi.
 - Số phiên bản trên nhánh: không đổi so với `main`.
-- Cập nhật sổ lần cuối: 16/12/2026.
+- Cập nhật sổ lần cuối: 17/12/2026 (nhắc hằng tuần).
 
 ## Đang chờ phát hành
 
@@ -97,6 +97,7 @@ thread phát hành (chủ dự án chưa nói bàn giao).
 | --- | --- | --- |
 | 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
 | 16/12/2026 | Merge `claude/gui-file-khung-chat` @fac9da9 (Gửi file vào khung chat; tách từ kho @d46eb24), merge commit | Gộp sạch, không xung đột; 26 file, không đụng `installer/`, `activation/`; phiên bản 0.9.15; phần bộ cài còn nguyên. **Số test ghi theo hai nơi để khỏi nhầm:** Linux tại chỗ (thread này chạy) 363 test = **351 đạt / 0 fail / 12 bỏ qua**; CI Windows (đọc từ log): run 49695342138, trợ lý 348 đạt / 3 fail / 12 bỏ qua, lõi 487/487, UI 43/43. Hai con số lệch nhau đúng 3 test CRLF đã biết. |
+| 17/12/2026 | Nhắc hằng tuần | Kho @f8418ee đã khớp `main` @bcad2ce (0.9.16) và mọi nhánh nguồn (0 commit chưa gộp). Chờ phát hành: 3 phần (bản sửa bộ cài, Thư mục làm việc, gửi file). Không có phần mới từ 16/12. |
 | 16/12/2026 | Gộp `main` @bcad2ce (0.9.16) về kho, merge commit @10afcb7 | 5 file xung đột: 3 code + 2 tài liệu, tất cả do phần ảnh vào `main` bằng cherry-pick; giải như mục "Nhánh gói bản mới số 2". Sau gộp so với kho chỉ khác số phiên bản (6 file). Phần bộ cài còn nguyên. CI Windows (đọc từ log): run 49716282742 (@589b8c9), trợ lý 363 = 351 đạt / 0 fail / 12 bỏ qua, lõi 487/487, UI 43/43. |
 | 16/12/2026 | Dựng nhánh gói số 2 `claude/deploy-product-build2` (phần 3 + 4 + CI/CRLF trên `main` 0.9.15) | Xem mục "Nhánh gói bản mới số 2". CI xanh, run 49704447723; trợ lý 317 đạt / 0 fail / 12 bỏ qua, lõi 383/383, UI 35/35. Chưa bàn giao. |
 | 16/12/2026 | Merge `claude/gui-file-khung-chat` @2010e7e (bản sửa CI che test fail + 3 test CRLF; 2 commit sau @fac9da9) | Gộp sạch, không xung đột; 3 file, +8 / −3 (`build.yml`, `skills.test.ts`, 1 dòng `test-log.md`). Trên Linux: 363 test = 351 đạt / 0 fail / 12 bỏ qua. CI Windows (đọc từ log): run 49697975771 (@e49719e), job xanh và **lần đầu `# fail 0` thật**: trợ lý 363 = 351 đạt / 0 fail / 12 bỏ qua, lõi 487/487, UI 43/43. |
