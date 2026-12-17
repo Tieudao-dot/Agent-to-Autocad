@@ -131,6 +131,8 @@ thread phát hành (chủ dự án chưa nói bàn giao).
 - **Xung đột:** ở tài liệu / `CLAUDE.md` thì giữ nội dung cả hai bên; ở code thì dừng, báo luồng chính.
 - **Không làm:** viết tính năng, sửa lỗi của thread khác, đổi số phiên bản, merge / push `main`, tạo PR, chạy CI
   `release: true` hay `promote`.
+- **Dặn của chủ dự án 17/12/2026:** để nguyên 3 phần đang chờ, **không hỏi thêm có xuất bản không**; khi nào cần cậu ấy sẽ tự báo. Các lần nhắc hằng tuần
+  chỉ cập nhật sổ và báo 1–2 dòng cho luồng chính (không dùng câu hỏi chọn, không bàn giao, không phát hành), trừ khi có phần mới phải đưa vào kho hoặc có việc phải chờ cậu ấy quyết.
 - **Nhắc hằng tuần:** cập nhật sổ, báo chủ dự án các phần mới đang chờ (làm được gì, rủi ro, đã thử thật chưa) để cân
   nhắc xuất bản; không có gì mới thì báo 1 dòng. Không tự phát hành.
 - **Khi chủ dự án quyết xuất bản:** bàn giao nhánh + sổ này cho thread Gộp nhánh & phát hành; phát hành xong thì
