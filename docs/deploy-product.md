@@ -46,6 +46,43 @@ này kiểm lại ở log CI). Khi ghi kết quả test, lấy số từ dòng `
   xanh, 351 đạt / 0 fail / 12 bỏ qua.
 - **Còn lại:** không còn. "CI xanh" của `main` từ 0.9.16 là CI bắt lỗi thật; các lần "CI xanh" của `main` và kho trước 16/12 chỉ nghĩa là job xanh.
 
+## LƯU ĐỂ NGHIÊN CỨU, chưa quyết xuất bản: Tìm theo từ khóa & Bộ quy tắc (nhánh thử)
+
+**Không nằm trong 3 phần đang chờ ở trên** và **không gộp vào dòng chính của kho**. Chủ dự án (18/12/2026): "lưu lại … cho tớ để nghiên cứu xem có nên đẩy không".
+Theo lời dặn 17/12, thread này không hỏi cậu ấy về mục này; chỉ lưu và ghi sổ. Quyết định xuất bản (hay không) là của cậu ấy.
+
+- **Bản chụp nguyên trạng:** nhánh `claude/deploy-product-tim-kiem` trỏ đúng `claude/tim-kiem-bo-quy-tac` @968b9c2 (thread `session_01D56HmGnbtRPyLE5Y31TxhJ`).
+  Code cuối @bec8224, hai commit sau (`602f654`, `968b9c2`) chỉ là tài liệu. Không sửa code nên không chạy CI mới. Kế hoạch đầy đủ:
+  [`ke-hoach-tim-kiem-bo-quy-tac.md`](ke-hoach-tim-kiem-bo-quy-tac.md) (chỉ có trên nhánh bản chụp; mục 7 = sửa theo rà code, mục 8 = bộ cài thử).
+- **Làm được gì cho người dùng:**
+  - **Tìm theo từ khóa trong tài liệu dự án**, 3 lớp, và **dự án nhiều thư mục** (không còn một thư mục theo đoạn chat); chỉ mục chữ thuần lập nền, lưu ở `%LOCALAPPDATA%\ClaudeCAD\index`.
+  - **Bộ quy tắc** từ tài liệu + **kiểm bản vẽ theo quy tắc** (khớp layer, vẽ theo quy tắc, thanh bộ quy tắc, kiểm sau mỗi lượt vẽ).
+  - **Lời hỏi một lần của Claude ngoài đoạn chat** (cách nói cùng nghĩa, đề xuất quy tắc).
+  - Hai cửa sổ mới: tìm (`FolderSearchWindow`) và rà quy tắc (`RuleReviewWindow`).
+- **Quy mô (đo lại bằng git, phần RIÊNG của tính năng, đã trừ nội dung `main` 0.9.16):** 40 file, +5.326 / −115 dòng; riêng code 33 file +4.923 / −108; 6 file test +976;
+  16 commit riêng (không merge); 34 commit hơn `main`, 17 commit hơn kho @4c5d821. File code mới: `Core/FolderIndex.cs`, `WorkProject.cs`, `RuleSet.cs`, `RuleCheck.cs`,
+  `TextMatch.cs`, `ChatController.Rules.cs`, `UI/FolderSearchWindow.cs`, `UI/RuleReviewWindow.cs`, `agent/src/agent/ask.ts` và test đi kèm.
+- **Test (đọc từ log CI run 49802237394 @bec8224, `release: "false"`, job xanh):** trợ lý 341 test = 329 đạt / 0 fail / 12 bỏ qua; lõi .NET 475/475; UI 44/44. Bộ cài thử **0.9.16.1** là
+  artifact của run này (không Release, không tag): `ClaudeCAD-Setup.exe` 143.062.487 byte, SHA-256 `08dd893b84721dd94ca93a8f19fad1377a1d836b9e02678794a26753e9a2e6de`,
+  https://github.com/Tieudao-dot/Agent-to-Autocad/actions/runs/49802237394 (artifact tự hết hạn khoảng 16/03/2027).
+- **Phụ thuộc:** tách từ `claude/thu-muc-lam-viec` @02ccccf (đã gộp `main` 0.9.16), dùng chung cổng `FolderGate`. Phải đi **sau hoặc cùng "Thư mục làm việc"**; không build riêng được.
+  Với "gửi file vào khung chat" thì độc lập về tính năng nhưng cùng đụng khung chat và `FolderReader`.
+- **Việc phải làm nếu quyết đẩy:**
+  1. Bỏ cờ build `FolderTrialOn` (`ClaudeCAD.Plugin.csproj` → `FOLDER_TRIAL_ON`, mặc định BẬT trên nhánh này, ghi rõ trong csproj là **không bao giờ đưa về `main`**) và đưa cổng về công tắc bật / tắt theo Sheet.
+  2. Đưa số phiên bản về số chính thức: `0.9.16.1` đang ở 8 file (`agent/package.json` + lock, `agent/src/index.ts`, `bo-cai/README.md`, `bundle/PackageContents.xml`, `installer/ClaudeCAD.iss`,
+     `ClaudeCAD.Plugin.csproj`, test `TrialVersionTests.cs`).
+  3. Giải xung đột khi gộp vào kho (tớ thử bằng `git merge-tree` theo báo của luồng chính, chưa ghi gì): `docs/checklist-thu-that.md`, `docs/test-log.md`, `ClaudeCAD.Core.Tests.csproj`,
+     `ChatController.Folder.cs`; cần xem thêm `ChatController.Sending.cs`, `Core/FolderReader.cs`, `UI/ChatControl.cs`.
+  4. Chạy lại CI trên bản gộp, cập nhật README / hướng dẫn, và nhắc cậu ấy **gửi file tài liệu / bản vẽ thật** (câu e của kế hoạch) trước khi xuất bản.
+- **Rủi ro và phần chưa biết:** chưa thử AutoCAD thật (mục S1–S16 của checklist + gõ tiếng Việt trong hai cửa sổ mới, B14); mới thử bằng file tự tạo, chưa có tài liệu / bản vẽ thật nên cách cắt điều khoản
+  và dò hành lang chưa kiểm chứng; phần code viết rất nhanh so với ước lượng 53–75 giờ của kế hoạch nên nên đọc kỹ trước khi tin; "rộng" của cửa / block hình chữ L là gần đúng; mở PDF đúng trang chưa làm;
+  chưa dùng bảng layer chuẩn của skill khi gợi ý layer; lệnh tự kiểm tra chưa có mục cho tính năng mới. Đoạn chat cũ có thư mục làm việc bị viết lại thành dự án một thư mục (bản plugin cũ mở lại sẽ không thấy thư mục).
+- **4 điểm chờ chủ dự án quyết (mục D của kế hoạch):** (1) nâng mức 300 file / thư mục, 5 cấp, 4.000 đoạn mỗi file, 5.000 dòng Excel? (2) lời hỏi phụ dùng model của đoạn chat hay model rẻ hơn?
+  (3) lập chỉ mục nền ngay khi mở đoạn chat hay chỉ khi mở cửa sổ Tìm? (4) xóa file chỉ mục (chữ thuần của tài liệu) khi bỏ thư mục khỏi dự án / tắt tính năng?
+- **Để đọc:** kế hoạch (trên nhánh `claude/deploy-product-tim-kiem`): https://github.com/Tieudao-dot/Agent-to-Autocad/blob/claude/deploy-product-tim-kiem/docs/ke-hoach-tim-kiem-bo-quy-tac.md ;
+  checklist mục S: https://github.com/Tieudao-dot/Agent-to-Autocad/blob/claude/deploy-product-tim-kiem/docs/checklist-thu-that.md ;
+  trang run tải bộ cài thử: https://github.com/Tieudao-dot/Agent-to-Autocad/actions/runs/49802237394 .
+
 ## Nhánh gói bản mới số 2 `claude/deploy-product-build2` (16/12/2026)
 
 Chủ dự án chọn build **phần 3 (giới hạn ảnh khung chat) + phần 4 (3 skill test lại) + bản sửa CI/CRLF**, trên `main` 0.9.15. Chưa bàn giao cho
@@ -97,6 +134,7 @@ thread phát hành (chủ dự án chưa nói bàn giao).
 | --- | --- | --- |
 | 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
 | 16/12/2026 | Merge `claude/gui-file-khung-chat` @fac9da9 (Gửi file vào khung chat; tách từ kho @d46eb24), merge commit | Gộp sạch, không xung đột; 26 file, không đụng `installer/`, `activation/`; phiên bản 0.9.15; phần bộ cài còn nguyên. **Số test ghi theo hai nơi để khỏi nhầm:** Linux tại chỗ (thread này chạy) 363 test = **351 đạt / 0 fail / 12 bỏ qua**; CI Windows (đọc từ log): run 49695342138, trợ lý 348 đạt / 3 fail / 12 bỏ qua, lõi 487/487, UI 43/43. Hai con số lệch nhau đúng 3 test CRLF đã biết. |
+| 18/12/2026 | Lưu bản chụp nhánh tìm kiếm & bộ quy tắc để chủ dự án nghiên cứu | Nhánh `claude/deploy-product-tim-kiem` = `claude/tim-kiem-bo-quy-tac` @968b9c2, **không gộp vào kho**, không sửa code, không CI mới. Đã kiểm lại ở nguồn: đầu nhánh, 34 / 17 commit hơn `main` / kho, cờ `FolderTrialOn`, 0.9.16.1 ở 8 file, CI 49802237394 (341 = 329 đạt / 0 fail / 12 bỏ qua, lõi 475, UI 44). Mục riêng "LƯU ĐỂ NGHIÊN CỨU". |
 | 17/12/2026 | Nhắc hằng tuần | Kho @f8418ee đã khớp `main` @bcad2ce (0.9.16) và mọi nhánh nguồn (0 commit chưa gộp). Chờ phát hành: 3 phần (bản sửa bộ cài, Thư mục làm việc, gửi file). Không có phần mới từ 16/12. |
 | 16/12/2026 | Gộp `main` @bcad2ce (0.9.16) về kho, merge commit @10afcb7 | 5 file xung đột: 3 code + 2 tài liệu, tất cả do phần ảnh vào `main` bằng cherry-pick; giải như mục "Nhánh gói bản mới số 2". Sau gộp so với kho chỉ khác số phiên bản (6 file). Phần bộ cài còn nguyên. CI Windows (đọc từ log): run 49716282742 (@589b8c9), trợ lý 363 = 351 đạt / 0 fail / 12 bỏ qua, lõi 487/487, UI 43/43. |
 | 16/12/2026 | Dựng nhánh gói số 2 `claude/deploy-product-build2` (phần 3 + 4 + CI/CRLF trên `main` 0.9.15) | Xem mục "Nhánh gói bản mới số 2". CI xanh, run 49704447723; trợ lý 317 đạt / 0 fail / 12 bỏ qua, lõi 383/383, UI 35/35. Chưa bàn giao. |
