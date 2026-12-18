@@ -101,9 +101,16 @@ nền: Tự kiểm báo. 9. Nền không bị sửa, không bị bind. 10. DWG 5
 - Thread Deploy Product / Gộp nhánh & phát hành: gộp và ra bản thử khi chủ dự án quyết.
 - Nên làm **sau khi Thư mục làm việc đã ra bản thử và thử thật** (phần R), để lỗi nền không lẫn với lỗi mới.
 
+## 7b. Cập nhật 18/12: phụ thuộc nhánh thử "Tìm theo từ khóa & Bộ quy tắc"
+Xem `docs/nghien-cuu-gop-tim-kiem-bo-quy-tac.md` mục 5. Nhánh thử đã có **Bộ quy tắc** (quy tắc đo được thì máy tự kiểm) và
+mô hình **dự án nhiều thư mục**. Nếu chủ dự án nhận nhánh thử: đợt 2 đưa quy chuẩn rút từ file gốc vào Bộ quy tắc của dự án
+thay cho `propose_skill`, và giới hạn "quy tắc thiết kế chưa có máy kiểm" ở mục 5 giảm đi (các quy tắc đo trên một đối tượng
+được kiểm). Đợt 1 không đổi. Nên bắt đầu code sau khi có quyết định đó.
+
 ## 8. Cần chủ dự án chốt trước khi code
 1. Thứ tự ưu tiên khi file gốc mâu thuẫn tài liệu quy tắc (đề xuất: tài liệu quy tắc thắng).
 2. Làm cả 3 đợt, hay dừng sau đợt 2 để thử trước.
 3. Giới hạn cỡ file DWG (đề xuất 100 MB).
 4. Làm ngay, hay chờ Thư mục làm việc thử thật xong.
+6. Có nhận nhánh thử "Tìm theo từ khóa & Bộ quy tắc" không (quyết định nền của đợt 2).
 5. Một file hạ tầng thật (hoặc file mẫu tương tự) để thử: không có thì chỉ kiểm được bằng file tự dựng.
