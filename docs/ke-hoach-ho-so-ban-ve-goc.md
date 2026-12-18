@@ -112,5 +112,5 @@ thay cho `propose_skill`, và giới hạn "quy tắc thiết kế chưa có má
 2. Làm cả 3 đợt, hay dừng sau đợt 2 để thử trước.
 3. Giới hạn cỡ file DWG (đề xuất 100 MB).
 4. Làm ngay, hay chờ Thư mục làm việc thử thật xong.
-6. Có nhận nhánh thử "Tìm theo từ khóa & Bộ quy tắc" không (quyết định nền của đợt 2).
 5. Một file hạ tầng thật (hoặc file mẫu tương tự) để thử: không có thì chỉ kiểm được bằng file tự dựng.
+6. Có nhận nhánh thử "Tìm theo từ khóa & Bộ quy tắc" không (quyết định nền của đợt 2).
