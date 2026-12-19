@@ -1,6 +1,6 @@
 # Kế hoạch tổng: "Dự án" — tài liệu, bộ quy tắc và bản vẽ gốc
 
-Trạng thái (19/12/2026): **G0 XONG** (@48c821e, CI Windows xanh run 50462155377 trên `truongbk/agent-to-autocad-ci`); **G1 XONG** (@b0f42a0, CI xanh run 50464139872); **G2 XONG** (@24bbf5e, CI xanh run 50465842642); G3 xong ở code (CI: xem test-log; bỏ mã ON_BASE_LAYER vì AutoCAD không cho vẽ lên layer xref); G4 chưa làm. G2 không cần mở `ChatController.TurnHost.cs` (nạp chuẩn ở `ChatController.Sending.cs`) và không sửa `ChatControl.Skills.cs` (thẻ nằm ở file mới, dùng lại `Card` / `PlaceCard`). Chủ dự án duyệt 19/12. Thread Thư mục làm việc soạn sau khi chủ dự án
+Trạng thái (19/12/2026): **G0 XONG** (@48c821e, CI Windows xanh run 50462155377 trên `truongbk/agent-to-autocad-ci`); **G1 XONG** (@b0f42a0, CI xanh run 50464139872); **G2 XONG** (@24bbf5e, CI xanh run 50465842642); **G3 XONG** (@e5d94bf, CI xanh run 50467833870); **G4 XONG** (tài liệu, bàn giao). Chờ ra bản thử và thử thật (mục 5 + checklist R, T, U, V). G2 không cần mở `ChatController.TurnHost.cs` (nạp chuẩn ở `ChatController.Sending.cs`) và không sửa `ChatControl.Skills.cs` (thẻ nằm ở file mới, dùng lại `Card` / `PlaceCard`). Chủ dự án duyệt 19/12. Thread Thư mục làm việc soạn sau khi chủ dự án
 nói (19/12): coi cả chuỗi là một tính năng mới, khớp code, sửa conflict và làm phần mới; lên plan chi tiết, cẩn thận.
 Giờ làm là ước theo tốc độ thật của thread này ở các đợt trước; token không đo được chính xác.
 
@@ -155,3 +155,16 @@ báo rõ đã cắt. 13. Tắt tính năng giữa chừng: mọi tool mới bị
 - Sau mỗi cổng: báo cậu 3–6 dòng (việc xong, commit, CI, việc kế) + push noti; báo luồng chính ở G0 và G4.
 - Dừng và hỏi cậu khi: CI đỏ quá 2 lần sửa không rõ nguyên nhân; phải đổi quyết định ở mục 2; phải đụng file ở dòng "Không
   đụng"; phát hiện lỗi trong code của thread khác mà sửa là đổi hành vi của họ.
+
+## 9. Đã làm (19/12/2026)
+
+| Cổng | Commit | CI Windows (`truongbk/agent-to-autocad-ci`) | Ghi chú |
+| --- | --- | --- | --- |
+| G0 Khớp code | @48c821e | run 50462155377 xanh | 7 xung đột; `FolderTrialOn` tắt mặc định; 0.9.16; installer / activation không đổi |
+| G1 Đọc bản vẽ | @b0f42a0 | run 50464139872 xanh | `folder_cad_profile`, `folder_cad_entities`; phạm vi bỏ điểm chèn xref (lỗi test bắt được) |
+| G2 Hồ sơ → chuẩn dự án | @24bbf5e | run 50465842642 xanh | `folder_cad_standard` + thẻ duyệt; `standard.md` của dự án nạp sau skill; không cần sửa `ChatController.TurnHost.cs`, `ChatControl.Skills.cs` |
+| G3 Gắn nền, bám sát | @e5d94bf | run 50467833870 xanh | `attach_base_drawing`, `list_base_entities`, bắt điểm `NEN|handle`, Tự kiểm `OUT_OF_BASE`; bỏ `ON_BASE_LAYER` (AutoCAD không cho vẽ lên layer xref) |
+
+Khác kế hoạch: `list_base_entities` luôn có (đọc được cả xref khách tự gắn), chỉ `attach_base_drawing` cần dự án. Chưa làm:
+so bản vẽ gốc với quy tắc kích thước trong Bộ quy tắc (G2 chỉ so với skill); xref lồng nhau. CI repo chính bị GitHub chặn
+vì thanh toán tài khoản Tieudao-dot: phải sửa trước khi phát hành. Chưa thử trên AutoCAD thật.
