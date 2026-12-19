@@ -74,6 +74,11 @@ Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall** (hoặc `i
 
 ## Thư mục làm việc (đang làm, chưa phát hành)
 
+> **Bộ cài thử 0.9.16.2 (19/12/2026, chỉ artifact CI, không phải bản phát hành):** dựng từ nhánh này + tự bật Thư mục làm việc
+> (`-p:FolderTrialOn=true`). Tải ở trang https://github.com/truongbk/agent-to-autocad-ci/actions/runs/50475408969 (mục
+> *Artifacts* → `ClaudeCAD-0.9.16.2`, cần đăng nhập tài khoản có quyền repo đó). Plugin coi 0.9.16.2 như 0.9.16: không bị kéo về
+> bản cũ, vẫn nhận 0.9.17 sau này. Thử theo `docs/checklist-thu-that.md` mục R, T, U, V.
+
 Nhánh `claude/thu-muc-lam-viec` (13/12/2026), kế hoạch `docs/ke-hoach-thu-muc-lam-viec.md`; từ 19/12 gộp thêm nhánh thử
 "Tìm theo từ khóa & Bộ quy tắc" và đang làm "Bản vẽ gốc" theo `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md`. **Mặc định TẮT**
 trên mọi máy; chủ plugin bật từng máy (trang Sheet riêng, có chữ ký số). Bộ cài thử cho máy của chủ dự án có thể dựng với
