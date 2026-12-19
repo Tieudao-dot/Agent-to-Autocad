@@ -94,9 +94,9 @@ khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCA
 | Ngày build | 19/12/2026 |
 | Ngày thử / giao | — / — (không giao client) |
 | Phiên bản | **0.9.16.2** (plugin coi như 0.9.16: không bị kéo về bản cũ, vẫn nhận 0.9.17 khi có) |
-| Nguồn | Nhánh `trial/0.9.16.2` @ `f4dcf86` trên **repo CI riêng** (`truongbk/agent-to-autocad-ci`) = `claude/thu-muc-lam-viec` @ `2504ddc` của repo chính + số phiên bản + cờ build `FolderTrialOn=true`. Dựng ở repo CI riêng vì CI repo chính đang bị GitHub chặn (thanh toán). CI run **50475408969** (xanh: lõi 575, UI 51, trợ lý 361, 3 bản build, PDF net48) |
-| Link tải | **Không có link tải trực tiếp** (artifact CI `ClaudeCAD-0.9.16.2`, ~348 MB, cần đăng nhập tài khoản có quyền repo CI riêng). Tra nội bộ bằng run / artifact ở trên |
-| Kiểm tra tệp | Bundle zip SHA-256 `d3a76fbd79edfeff0b64f79c34631d3bc9f116b85d3847301fc9413dbfc08ae2`. SHA-256 của `ClaudeCAD-Setup.exe` bên trong: **chưa có** (thread này không có quyền vào repo CI riêng) |
+| Nguồn | Nhánh `trial/0.9.16.2` @ `f4dcf86` **chỉ có ở repo CI riêng tư** `truongbk/agent-to-autocad-ci`, **không có ở repo chính** = `claude/thu-muc-lam-viec` @ `2504ddc` của repo chính + 1 commit đổi số phiên bản và bật `-p:FolderTrialOn=true` trong `build.yml`. Dựng ở repo CI riêng vì CI repo chính đang bị GitHub chặn (thanh toán). CI run **50475408969** (xanh): lõi 575/575, UI 51/51, trợ lý 361 đạt / 0 lỗi / 12 bỏ qua (373); bước Release và job promote bị bỏ qua |
+| Link tải | **Không có link tải trực tiếp.** Artifact `ClaudeCAD-0.9.16.2` (347 824 935 byte) ở trang run `https://github.com/truongbk/agent-to-autocad-ci/actions/runs/50475408969` → mục **Artifacts**; **chỉ tài khoản có quyền vào repo riêng tư đó mới tải được** (ngoại lệ quy tắc link, chỉ dùng cho chủ dự án, không đưa client) |
+| Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 143 098 280 byte · SHA-256 `69E65BFC2C8C516296432D53AFBCD3B76DFD18C707B7C55000D2E953AE0B85F0` (luồng chính tải artifact về tự tính). Bundle `ClaudeCAD-0.9.16.2.zip`: SHA-256 `D3A76FBD79EDFEFF0B64F79C34631D3BC9F116B85D3847301FC9413DBFC08AE2` |
 | Hạn tải | **19/03/2027** |
 | Thay bản nào | Không thay bản nào |
 
