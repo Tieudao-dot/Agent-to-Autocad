@@ -175,6 +175,53 @@ namespace ClaudeCAD.Plugin
                 return new SelfTestRules.Verdict(ok, ok ? detail : "đọc sai: " + detail);
             });
 
+            // "Bản vẽ gốc" G3: nền đơn vị mét gắn vào bản vẽ thử (mm) → tỷ lệ 1000; bắt điểm vào đường trong nền ra đúng tọa độ mm
+            Check("Gắn bản vẽ gốc làm nền + bắt điểm trong nền (xref, đổi mét → mm)", () =>
+            {
+                string basePath = Path.Combine(dir, "nen-thu.dwg");
+                using (var bdb = new Database(true, true))
+                {
+                    bdb.Insunits = UnitsValue.Meters;
+                    using (var tr = bdb.TransactionManager.StartTransaction())
+                    {
+                        var bms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(bdb), OpenMode.ForWrite);
+                        var ln = new Line(new Point3d(10, 20, 0), new Point3d(110, 20, 0));
+                        bms.AppendEntity(ln);
+                        tr.AddNewlyCreatedDBObject(ln, true);
+                        tr.Commit();
+                    }
+                    bdb.SaveAs(basePath, DwgVersion.Current);
+                }
+                long baseTicks = new FileInfo(basePath).LastWriteTimeUtc.Ticks;
+                VShape shape;
+                double scale;
+                using (doc.LockDocument())
+                using (var tr = doc.TransactionManager.StartTransaction())
+                {
+                    var db = doc.Database;
+                    var xid = db.OverlayXref(basePath, "NEN-THU");
+                    var xbtr = (BlockTableRecord)tr.GetObject(xid, OpenMode.ForRead);
+                    int ins = 0;
+                    try { ins = (int)xbtr.GetXrefDatabase(false).Insunits; } catch (Exception) { }
+                    scale = BaseRef.UnitScale(ins, (int)db.Insunits, out _);
+                    var br = new BlockReference(Point3d.Origin, xid) { ScaleFactors = new Scale3d(scale) };
+                    var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
+                    ms.AppendEntity(br);
+                    tr.AddNewlyCreatedDBObject(br, true);
+                    string lineHandle = null;
+                    foreach (ObjectId id in xbtr) if (tr.GetObject(id, OpenMode.ForRead) is Line) { lineHandle = id.Handle.ToString(); break; }
+                    if (lineHandle == null) return new SelfTestRules.Verdict(false, "nền gắn vào nhưng không thấy đường bên trong (xref chưa nạp)");
+                    shape = DrawingService.BaseShape(tr, db, BaseRef.Make("NEN-THU", lineHandle), "selftest");
+                    tr.Abort();   // không giữ nền trong bản vẽ thử
+                }
+                var a = shape.Pts[0];
+                var b = shape.Pts[shape.Pts.Count - 1];
+                bool ok = Math.Abs(scale - 1000) < 1e-9 && Math.Abs(a[0] - 10000) < 1e-6 && Math.Abs(a[1] - 20000) < 1e-6 && Math.Abs(b[0] - 110000) < 1e-6
+                          && new FileInfo(basePath).LastWriteTimeUtc.Ticks == baseTicks;
+                string detail = $"tỷ lệ {scale}, đường trong nền ({a[0]:0}, {a[1]:0}) → ({b[0]:0}, {b[1]:0}) mm";
+                return new SelfTestRules.Verdict(ok, ok ? detail + ", file nền không đổi" : "sai: " + detail);
+            });
+
             Do("Nhóm hoàn tác theo lượt (StartUndoMark / EndUndoMark)", () =>
             {
                 var undo = new UndoScope();

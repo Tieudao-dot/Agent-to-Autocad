@@ -296,7 +296,7 @@ namespace ClaudeCAD.Core.Tests
                 Assert.Contains(c, VerifyRules.Codes);
                 Assert.NotEqual(c, VerifyRules.Label(c));
             }
-            Assert.Equal(16, VerifyRules.Codes.Length);
+            Assert.Equal(17, VerifyRules.Codes.Length);   // + OUT_OF_BASE (bản vẽ gốc, 19/12)
         }
     }
 }

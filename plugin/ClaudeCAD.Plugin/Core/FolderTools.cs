@@ -197,9 +197,9 @@ namespace ClaudeCAD.Plugin.Core
             return r;
         }
 
-        private Dictionary<string, object> Cad(FolderSet set, Params p, IReadOnlyList<string> scope, string tool)
+        /// <summary>Kiểm một bản vẽ của dự án: phạm vi, đường dẫn, file ẩn / khóa, loại .dwg / .dxf, cỡ ≤ 100 MB → đường dẫn đầy đủ.</summary>
+        private static string CheckCad(FolderSet set, string path, IReadOnlyList<string> scope)
         {
-            string path = p.Str("path");
             if (!FolderScope.Allows(scope, path))
                 throw new ToolException("OUT_OF_SCOPE", string.Format(OutOfScope, string.Join(", ", scope.Take(6))));
             var (fr, rel) = set.Split(path);
@@ -211,6 +211,44 @@ namespace ClaudeCAD.Plugin.Core
             var info = new FileInfo(full);
             if (info.Length > CadProfile.MaxFileBytes)
                 throw new FolderException($"Bản vẽ nặng {info.Length / 1024 / 1024} MB, quá giới hạn {CadProfile.MaxFileBytes / 1024 / 1024} MB nên không đọc.");
+            return full;
+        }
+
+        /// <summary>
+        /// attach_base_drawing (G3): đường dẫn ảo → đường dẫn đầy đủ của bản vẽ gốc, qua đủ lớp bảo vệ như folder_cad_profile (cổng,
+        /// dự án, phạm vi, kiểm đường dẫn, loại, cỡ) và đếm vào số lần đọc của lượt. Ném ToolException (lỗi cho Claude).
+        /// </summary>
+        public string ResolveCadPath(string path)
+        {
+            if (!FolderGate.Enabled)
+                throw new ToolException("FOLDER_OFF", "Tính năng Thư mục làm việc đang tắt trên máy này: không gắn được bản vẽ gốc. Báo khách bằng tiếng Việt, đừng thử lại.");
+            var root = _folders();
+            if (root == null || root.IsEmpty)
+                throw new ToolException("FOLDER_OFF", "Đoạn chat này chưa có dự án / thư mục làm việc. Nhờ khách bấm 📁 để gắn, đừng thử lại.");
+            if (string.IsNullOrWhiteSpace(path)) throw ToolException.Invalid("attach_base_drawing: thiếu path (lấy từ folder_list).");
+            lock (_lock)
+            {
+                if (_calls >= MaxCallsPerTurn)
+                    throw ToolException.Invalid($"Đã đọc thư mục {MaxCallsPerTurn} lần trong lượt này (giới hạn).");
+                _calls++;
+            }
+            try
+            {
+                string full = CheckCad(root, path, Scope());
+                Logger.Info("attach_base_drawing: " + path.Replace('\\', '/'));
+                return full;
+            }
+            catch (FolderException ex) { throw ToolException.Invalid(ex.Message); }
+            catch (IOException ex) { throw ToolException.Invalid("Không đọc được: " + ex.Message); }
+            catch (UnauthorizedAccessException) { throw ToolException.Invalid("Windows không cho đọc file / thư mục này."); }
+        }
+
+        private Dictionary<string, object> Cad(FolderSet set, Params p, IReadOnlyList<string> scope, string tool)
+        {
+            string path = p.Str("path");
+            string full = CheckCad(set, path, scope);
+            string name = Path.GetFileName(full);
+            var info = new FileInfo(full);
             string shown = path.Replace('\\', '/');
             if (CadReader == null)
                 return new Dictionary<string, object> { ["file"] = shown, ["readable"] = false, ["reason"] = "Máy này chưa đọc được bản vẽ CAD.", ["summary"] = name };

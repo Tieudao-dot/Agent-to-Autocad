@@ -88,7 +88,9 @@ trên mọi máy; chủ plugin bật từng máy (trang Sheet riêng, có chữ 
   (đơn vị, phạm vi, layer, chiều cao chữ, block, đường chính) và tọa độ đối tượng, đọc ở nền **chỉ đọc**, không mở lên màn
   hình, không chèn vào bản vẽ đang mở, tối đa 100 MB. `CLAUDECHATSELFTEST` có mục tự kiểm phần này. *"Lấy chuẩn của HaTang.dwg cho dự án, tỷ lệ 1:500"*: thẻ **Chuẩn từ bản vẽ
   gốc** (layer, màu / nét đúng như file, cỡ chữ quy ra mm trên giấy, chỗ lệch với skill); bấm *Dùng làm chuẩn dự án* thì công
-  cụ vẽ theo bảng đó (skill vẫn thắng khi khác), hoặc *Thêm cỡ chữ vào bộ quy tắc*. Thử theo mục V.
+  cụ vẽ theo bảng đó (skill vẫn thắng khi khác), hoặc *Thêm cỡ chữ vào bộ quy tắc*. *"Gắn HaTang.dwg làm nền"*: gắn dạng overlay tại 0,0, tự đổi
+  đơn vị (mét → mm), layer nền khóa + xám; Claude đọc và bắt điểm vào nét trong nền (`"HaTang|handle"`), Tự kiểm báo phần
+  mới nằm ngoài phạm vi nền. File nền không bao giờ bị ghi. Thử theo mục V.
 - **Bộ quy tắc:** Claude đề xuất quy tắc từ điều khoản đã tick (kèm nguồn), chủ dự án duyệt trong bảng; quy tắc đo được
   (rộng, dài, bán kính, diện tích, cao chữ…) được kiểm sau lượt vẽ và bằng nút *Kiểm tra bản vẽ*.
 - **Chọn phạm vi:** bấm chip *"📁 tên · N file"* mở bảng cây thư mục: tick thư mục con (lấy cả nhánh) hoặc tick từng file

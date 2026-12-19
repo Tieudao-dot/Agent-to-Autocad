@@ -436,6 +436,12 @@ bản vẽ thật (vd. hạ tầng, đơn vị mét, tọa độ VN-2000) `HaTan
 | V10 | Bấm *Dùng làm chuẩn dự án*, rồi nhờ vẽ một đường lên layer **không có** trong bảng | Thông báo *"Đã lưu chuẩn dự án…"*; công cụ vẽ từ chối layer lạ; vẽ chữ không ghi chiều cao thì lấy cỡ theo bảng × tỷ lệ |
 | V11 | Bấm *Thêm cỡ chữ vào bộ quy tắc* | Bảng duyệt quy tắc mở với các dòng "Chữ … chiều cao chữ = x mm", nguồn ghi tên bản vẽ gốc; lưu rồi *Kiểm tra bản vẽ* đo được chữ |
 | V12 | Bấm *Xem bảng* | Mở file Markdown bảng chuẩn đầy đủ |
+| V13 | `CLAUDECHATSELFTEST` | Có dòng ✓ *"Gắn bản vẽ gốc làm nền + bắt điểm trong nền"*: tỷ lệ 1000, đường (10000, 20000) → (110000, 20000) mm, file nền không đổi |
+| V14 | Mở bản vẽ MEP trống (đơn vị mm), gõ *"Gắn HaTang.dwg làm nền"* | Thao tác *"✓ Gắn bản vẽ gốc làm nền — gắn nền HaTang · tỷ lệ 1000"* (nếu nền đơn vị mét); nền hiện đúng chỗ, layer nền xám + khóa (lệnh `LAYER`: `HaTang|…`); lệnh `XREF` thấy HaTang dạng *Overlay* |
+| V15 | *"Vẽ một đường ống dọc tim đường, cách tim 3 m, từ đầu tới cuối tuyến"* | Thao tác có *"Đọc đối tượng trong nền"*; đầu / cuối đường mới đúng tọa độ tim đường trong nền + 3000 mm (bấm `LIST` so) |
+| V16 | Nhờ vẽ một hình chữ nhật cách xa hẳn nền (vd. 10 km) | Thẻ Tự kiểm báo *"ngoài phạm vi bản vẽ nền"* |
+| V17 | *"Gắn HaTang.dwg làm nền"* lần nữa | Không gắn trùng: Claude báo nền đã gắn |
+| V18 | Lưu bản vẽ MEP; xem *Date modified* của `HaTang.dwg` | File nền không đổi; mở lại bản vẽ MEP vẫn thấy nền (overlay) |
 | V7 | Xem lại *Date modified* của các bản vẽ | Không file nào bị sửa |
 
 Lỗi: gửi ⚙ ▸ Gửi báo cáo lỗi (log chỉ ghi tên file) + phiên bản AutoCAD + loại bản vẽ (AutoCAD thường / Civil 3D).

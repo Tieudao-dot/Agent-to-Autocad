@@ -109,6 +109,13 @@ namespace ClaudeCAD.Plugin.Drawing
 
             var sw = Stopwatch.StartNew();
             bool truncated = false;
+            // bản vẽ nền: khối tham chiếu nền không phải "đối tượng vẽ" của lượt; phần mới phải nằm trong phạm vi nền (OUT_OF_BASE)
+            var baseRefs = BaseReferenceHandles(ctx.Tr, ctx.Db);
+            if (baseRefs.Count > 0)
+            {
+                targets = targets.Where(h => !baseRefs.Contains(h)).ToList();
+                opts.BaseExtents = BaseExtents(ctx.Tr, ctx.Db);
+            }
             var targetShapes = LoadTargets(ctx, targets.Take(MaxVerifyTargets), turn, explicitHandles != null, out var owners);
             var neighbours = LoadNeighbours(ctx, targetShapes, owners, opts.Gap, sw, ref truncated);
             var shapes = targetShapes.Concat(neighbours).ToList();

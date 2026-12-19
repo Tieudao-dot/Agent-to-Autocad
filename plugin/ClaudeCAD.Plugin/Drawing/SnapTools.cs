@@ -41,6 +41,17 @@ namespace ClaudeCAD.Plugin.Drawing
 
         private VShape ShapeOf(string reference, string where)
         {
+            if (BaseRef.TrySplit(reference, out _, out _))
+            {
+                // đối tượng bên trong bản vẽ nền ("TÊN-NỀN|handle"): tọa độ đã đổi về bản vẽ đang mở
+                if (_ctx.Tr != null) return DrawingService.BaseShape(_ctx.Tr, _ctx.Db, reference, where);
+                using (var tr0 = _ctx.Db.TransactionManager.StartOpenCloseTransaction())
+                {
+                    var s0 = DrawingService.BaseShape(tr0, _ctx.Db, reference, where);
+                    tr0.Commit();
+                    return s0;
+                }
+            }
             string handle = reference.StartsWith("@", StringComparison.Ordinal) ? FromBatch(reference, where) : reference;
             ObjectId id;
             try { id = Acad.IdFromHandle(_ctx.Db, handle); }
@@ -93,9 +104,20 @@ namespace ClaudeCAD.Plugin.Drawing
         /// <summary>Characteristic points (end, mid, cen, ins) of the objects and the intersections between them.</summary>
         private static object GetSnapPoints(ToolContext ctx, Params p)
         {
-            var hs = p.Handles("handles", 50);
+            // handle của bản vẽ, hoặc "TÊN-NỀN|handle" của đối tượng trong bản vẽ nền
+            var raw = p.Strings("handles", 1);
+            if (raw.Count > 50) throw ToolException.Invalid("get_snap_points: at most 50 handles.");
+            var hs = new List<string>();
+            foreach (var h0 in raw)
+            {
+                var h = (h0 ?? "").Trim();
+                if (!Params.IsHex(h) && !BaseRef.TrySplit(h, out _, out _))
+                    throw ToolException.Invalid($"get_snap_points: \"{h0}\" is not a handle (\"2F4A\") or a base object (\"BASE|2F4A\").");
+                if (!hs.Contains(h, StringComparer.OrdinalIgnoreCase)) hs.Add(h);
+            }
             var shapes = new List<VShape>();
-            foreach (var h in hs) shapes.Add(ToShape(Acad.GetEntity(ctx, h, false)));
+            foreach (var h in hs)
+                shapes.Add(BaseRef.TrySplit(h, out _, out _) ? BaseShape(ctx.Tr, ctx.Db, h, "get_snap_points") : ToShape(Acad.GetEntity(ctx, h, false)));
             var pts = SnapRules.PointsOf(shapes);
             var objects = shapes.Select(s => (object)new Dictionary<string, object>
             {

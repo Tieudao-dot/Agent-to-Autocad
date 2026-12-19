@@ -93,7 +93,7 @@ namespace ClaudeCAD.Plugin.Drawing
             catch (Exception) { return 0; }
         }
 
-        private static CadEntity Map(Entity e, Transaction tr)
+        internal static CadEntity Map(Entity e, Transaction tr)
         {
             var r = new CadEntity { Layer = e.Layer, Handle = e.Handle.ToString() };
             switch (e)

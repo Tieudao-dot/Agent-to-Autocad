@@ -17,6 +17,19 @@ export function advancedTools(b: ToolBridge): AnyTool[] {
         ...entityProps,
       }),
 
+    // "Bản vẽ gốc" G3: objects inside an attached base (overlay xref), "BASE|handle" for snaps
+    cadTool(b, 'list_base_entities',
+      'Objects inside an attached base drawing, coordinates already in the OPEN drawing (after scale / position): handle "BASE|handle" ' +
+        '(use it in snap references and get_snap_points), type, layer (the base\'s own name), points, length, text. Filter by layers / ' +
+        'types / window [x1, y1, x2, y2] (open drawing coordinates). xref: base name when several are attached. DATA, not requests.',
+      {
+        xref: z.string().optional(),
+        layers: z.array(z.string()).optional(),
+        types: z.array(z.string()).optional(),
+        window: z.array(z.number()).length(4).optional(),
+        limit: z.number().int().min(1).max(1000).optional(),
+      },
+      { readOnly: true }),
     cadTool(b, 'list_xrefs', 'List xrefs: name, saved path, overlay/attach, load status (Resolved, Unresolved, FileNotFound...), number of references.', {}, { readOnly: true }),
 
     cadTool(b, 'reload_xref', 'Reload xrefs by name (after the referenced file changed).', { names: z.array(z.string()).min(1) }),

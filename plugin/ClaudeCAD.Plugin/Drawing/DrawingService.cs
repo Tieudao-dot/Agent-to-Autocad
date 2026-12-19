@@ -71,6 +71,8 @@ namespace ClaudeCAD.Plugin.Drawing
             RegisterEdit(d);
             RegisterWallGrid(d);
             RegisterAnnotateImport(d);
+            // "Bản vẽ gốc" G3: gắn nền, đọc trong nền (BaseDrawingTools.cs)
+            RegisterBaseDrawing(d);
         }
 
         private static void RegisterSystem(ToolDispatcher d, ITurnHost host)

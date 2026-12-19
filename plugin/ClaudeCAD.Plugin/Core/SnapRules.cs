@@ -48,7 +48,7 @@ namespace ClaudeCAD.Plugin.Core
         public static bool IsReference(object v) => v is Dictionary<string, object> d && d.ContainsKey("snap");
 
         public static bool IsObjectRef(string s) =>
-            !string.IsNullOrEmpty(s) && (Params.IsHex(s) || System.Text.RegularExpressions.Regex.IsMatch(s, @"^@\d{1,3}(:\d{1,4})?$"));
+            !string.IsNullOrEmpty(s) && (Params.IsHex(s) || System.Text.RegularExpressions.Regex.IsMatch(s, @"^@\d{1,3}(:\d{1,4})?$") || BaseRef.TrySplit(s, out _, out _));
 
         /// <summary>Validates a reference ({"snap", "of", "near"?, "offset"?, "from"?}). where = "draw_line.start".</summary>
         public static SnapRef Parse(Dictionary<string, object> d, string where)
@@ -63,7 +63,7 @@ namespace ClaudeCAD.Plugin.Core
             if (of is string one) r.Of.Add(one.Trim());
             else if (of is List<object> many) foreach (var o in many) r.Of.Add((o as string ?? "").Trim());
             if (r.Of.Count == 0 || r.Of.Any(h => !IsObjectRef(h)))
-                throw ToolException.Invalid(Bad("\"of\" must be a handle like \"2F1A\", \"@3\" (call 3 of this batch, 0-based) or a list of them."));
+                throw ToolException.Invalid(Bad("\"of\" must be a handle like \"2F1A\", \"@3\" (call 3 of this batch, 0-based), \"BASE|2F1A\" (an object of base drawing BASE, from list_base_entities) or a list of them."));
             int need = r.Kind == "int" ? 2 : 1;
             if (r.Of.Count != need)
                 throw ToolException.Invalid(Bad(r.Kind == "int" ? "\"int\" needs \"of\": [handle1, handle2]." : $"\"{r.Kind}\" needs exactly one object in \"of\"."));
