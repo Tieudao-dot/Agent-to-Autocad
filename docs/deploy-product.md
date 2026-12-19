@@ -10,7 +10,7 @@ phát hành.
   phần 5. Lần sau gộp kho vào nhánh phát hành thì phần bộ cài không bị mất im lặng nữa — đây là bẫy: nhánh build
   mang commit revert phần 5 lên `main`, nên nếu không revert lại thì mọi lần gộp `main` sẽ gỡ phần 5 đi.
 - Số phiên bản trên nhánh: không đổi so với `main`.
-- Cập nhật sổ lần cuối: 17/12/2026 (nhắc hằng tuần).
+- Cập nhật sổ lần cuối: 19/12/2026.
 
 ## Đang chờ phát hành
 
@@ -51,6 +51,7 @@ này kiểm lại ở log CI). Khi ghi kết quả test, lấy số từ dòng `
 **Không nằm trong 3 phần đang chờ ở trên** và **không gộp vào dòng chính của kho**. Chủ dự án (18/12/2026): "lưu lại … cho tớ để nghiên cứu xem có nên đẩy không".
 Theo lời dặn 17/12, thread này không hỏi cậu ấy về mục này; chỉ lưu và ghi sổ. Quyết định xuất bản (hay không) là của cậu ấy.
 
+- **Cập nhật 19/12/2026 (theo báo của thread Thư mục làm việc, tớ đã kiểm ở git):** chủ dự án duyệt kế hoạch tổng `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md` (trên nhánh `claude/thu-muc-lam-viec`): Thư mục làm việc + Tìm theo từ khóa & Bộ quy tắc + Bản vẽ gốc là **một tính năng**. Nhánh `claude/thu-muc-lam-viec` @306a0eb (code @48c821e) đã gộp kho @7eb5a4c và nhánh thử @968b9c2, giải 7 xung đột; `FolderTrialOn` mặc định tắt, số phiên bản về 0.9.16, `installer/` và `activation/` giống hệt kho; kho là tổ tiên nên **gộp xuôi được** (25 commit). **Chưa gộp vào kho:** chưa ai yêu cầu, và chủ dự án dặn 17/12 để yên. CI của bản này chạy ở repo riêng `truongbk/agent-to-autocad-ci` (run 50462155377, thread báo lõi 521/521, UI 50/50, trợ lý 358; tớ không đọc được log repo đó) vì CI repo chính đang bị GitHub chặn do thanh toán (run 19/12 trên repo chính = failure). Khi gộp vào kho, tớ không chạy được CI ở repo chính cho tới khi việc đó được gỡ.
 - **Bản chụp nguyên trạng:** nhánh `claude/deploy-product-tim-kiem` trỏ đúng `claude/tim-kiem-bo-quy-tac` @968b9c2 (thread `session_01D56HmGnbtRPyLE5Y31TxhJ`).
   Code cuối @bec8224, hai commit sau (`602f654`, `968b9c2`) chỉ là tài liệu. Không sửa code nên không chạy CI mới. Kế hoạch đầy đủ:
   [`ke-hoach-tim-kiem-bo-quy-tac.md`](ke-hoach-tim-kiem-bo-quy-tac.md) (chỉ có trên nhánh bản chụp; mục 7 = sửa theo rà code, mục 8 = bộ cài thử).
@@ -134,6 +135,7 @@ thread phát hành (chủ dự án chưa nói bàn giao).
 | --- | --- | --- |
 | 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
 | 16/12/2026 | Merge `claude/gui-file-khung-chat` @fac9da9 (Gửi file vào khung chat; tách từ kho @d46eb24), merge commit | Gộp sạch, không xung đột; 26 file, không đụng `installer/`, `activation/`; phiên bản 0.9.15; phần bộ cài còn nguyên. **Số test ghi theo hai nơi để khỏi nhầm:** Linux tại chỗ (thread này chạy) 363 test = **351 đạt / 0 fail / 12 bỏ qua**; CI Windows (đọc từ log): run 49695342138, trợ lý 348 đạt / 3 fail / 12 bỏ qua, lõi 487/487, UI 43/43. Hai con số lệch nhau đúng 3 test CRLF đã biết. |
+| 19/12/2026 | Nhận báo cáo G0 của thread Thư mục làm việc (nhánh @306a0eb đã gộp kho + nhánh thử) | Chỉ ghi sổ, **không gộp**. Đã kiểm: kho là tổ tiên, chứa @968b9c2, cờ thử tắt, phiên bản 0.9.16, `installer/` + `activation/` không khác kho. CI repo chính đang lỗi (thanh toán), bản này chạy CI ở repo riêng. |
 | 18/12/2026 | Lưu bản chụp nhánh tìm kiếm & bộ quy tắc để chủ dự án nghiên cứu | Nhánh `claude/deploy-product-tim-kiem` = `claude/tim-kiem-bo-quy-tac` @968b9c2, **không gộp vào kho**, không sửa code, không CI mới. Đã kiểm lại ở nguồn: đầu nhánh, 34 / 17 commit hơn `main` / kho, cờ `FolderTrialOn`, 0.9.16.1 ở 8 file, CI 49802237394 (341 = 329 đạt / 0 fail / 12 bỏ qua, lõi 475, UI 44). Mục riêng "LƯU ĐỂ NGHIÊN CỨU". |
 | 17/12/2026 | Nhắc hằng tuần | Kho @f8418ee đã khớp `main` @bcad2ce (0.9.16) và mọi nhánh nguồn (0 commit chưa gộp). Chờ phát hành: 3 phần (bản sửa bộ cài, Thư mục làm việc, gửi file). Không có phần mới từ 16/12. |
 | 16/12/2026 | Gộp `main` @bcad2ce (0.9.16) về kho, merge commit @10afcb7 | 5 file xung đột: 3 code + 2 tài liệu, tất cả do phần ảnh vào `main` bằng cherry-pick; giải như mục "Nhánh gói bản mới số 2". Sau gộp so với kho chỉ khác số phiên bản (6 file). Phần bộ cài còn nguyên. CI Windows (đọc từ log): run 49716282742 (@589b8c9), trợ lý 363 = 351 đạt / 0 fail / 12 bỏ qua, lõi 487/487, UI 43/43. |
