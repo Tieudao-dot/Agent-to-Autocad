@@ -1,6 +1,6 @@
 # Kế hoạch tổng: "Dự án" — tài liệu, bộ quy tắc và bản vẽ gốc
 
-Trạng thái (19/12/2026): **G0 XONG** (@48c821e, CI Windows xanh run 50462155377 trên `truongbk/agent-to-autocad-ci`); G1–G4 chưa làm. Chủ dự án duyệt 19/12. Thread Thư mục làm việc soạn sau khi chủ dự án
+Trạng thái (19/12/2026): **G0 XONG** (@48c821e, CI Windows xanh run 50462155377 trên `truongbk/agent-to-autocad-ci`); **G1 XONG** (@b0f42a0, CI xanh run 50464139872); G2–G4 chưa làm. Chủ dự án duyệt 19/12. Thread Thư mục làm việc soạn sau khi chủ dự án
 nói (19/12): coi cả chuỗi là một tính năng mới, khớp code, sửa conflict và làm phần mới; lên plan chi tiết, cẩn thận.
 Giờ làm là ước theo tốc độ thật của thread này ở các đợt trước; token không đo được chính xác.
 
