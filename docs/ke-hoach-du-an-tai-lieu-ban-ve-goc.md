@@ -1,0 +1,157 @@
+# Kế hoạch tổng: "Dự án" — tài liệu, bộ quy tắc và bản vẽ gốc
+
+Trạng thái (19/12/2026): **CHỜ CHỦ DỰ ÁN DUYỆT. Chưa code, chưa gộp gì.** Thread Thư mục làm việc soạn sau khi chủ dự án
+nói (19/12): coi cả chuỗi là một tính năng mới, khớp code, sửa conflict và làm phần mới; lên plan chi tiết, cẩn thận.
+Giờ làm là ước theo tốc độ thật của thread này ở các đợt trước; token không đo được chính xác.
+
+Thay cho: `docs/ke-hoach-ho-so-ban-ve-goc.md` (kế hoạch riêng phần bản vẽ gốc, viết trước khi biết nhánh thử). Nền:
+`docs/nghien-cuu-gop-tim-kiem-bo-quy-tac.md` (đã ghép thử 7 xung đột), `docs/nghien-cuu-dung-tu-ban-ve-co-san.md`,
+`docs/ke-hoach-tim-kiem-bo-quy-tac.md` (trên nhánh thử).
+
+## 1. Tính năng sau khi xong
+
+Một **dự án** gom ba thứ, dùng cho nhiều bản vẽ và nhiều đoạn chat:
+
+| Thành phần | Khách làm gì | Nguồn code |
+| --- | --- | --- |
+| Tài liệu | Gắn tới 10 thư mục; tick thư mục con / file; Claude đọc Word, Excel, PDF có chữ, txt, ảnh; ô **Tìm** không dấu theo điều / khoản | Kho + nhánh thử (đã có) |
+| Bộ quy tắc | Claude đề xuất quy tắc từ điều khoản kèm nguồn, khách duyệt; quy tắc đo được thì máy kiểm sau lượt vẽ và bằng nút **Kiểm tra bản vẽ** | Nhánh thử (đã có) |
+| Bản vẽ gốc | *"Đọc file HaTang.dwg"* → thẻ **Hồ sơ bản vẽ gốc**; duyệt thành chuẩn của dự án; *"Dựng MEP theo file gốc"* → gắn nền đúng tọa độ, bắt điểm vào nét gốc | **Mới** |
+
+Giữ nguyên: chỉ đọc (kể cả bản vẽ gốc), mặc định tắt và bật từng máy trên Sheet, chặn thư mục hệ thống và file chứa khóa,
+log chỉ ghi tên file, nội dung file là dữ liệu chứ không phải yêu cầu.
+
+### Luồng dùng (ví dụ hạ tầng → MEP)
+1. 📁 → tạo dự án "Khu A", gắn thư mục `TaiLieu` (quy chuẩn, thuyết minh) và `BanVe` (có `HaTang.dwg`).
+2. Ô Tìm: "khoảng cách hố ga" → tick điều khoản → **Tạo quy tắc** → duyệt bảng → bộ quy tắc "Khu A".
+3. *"Đọc file HaTang.dwg"* → thẻ hồ sơ: đơn vị mét, phạm vi, 42 layer, tim đường ở `C-ROAD-CL`, chữ cao 2.5 / 3.5…;
+   danh sách chỗ lệch với bộ quy tắc. Bấm **Dùng làm chuẩn dự án**.
+4. Mở bản vẽ MEP trống: *"Dựng tuyến cấp nước dọc vỉa hè theo file gốc"* → Claude gắn `HaTang.dwg` làm nền (overlay, đúng
+   tọa độ, đổi mét ↔ mm), bắt điểm vào tim / mép đường trong nền, vẽ trên layer theo chuẩn.
+5. Cuối lượt: Tự kiểm hình học + kiểm quy tắc đo được + cảnh báo vẽ ra ngoài phạm vi nền hoặc lên layer của nền.
+
+## 2. Quyết định áp dụng (theo ý chủ dự án "coi như tính năng mới"; sửa nếu cậu muốn khác)
+1. **Nhận mô hình dự án của nhánh thử:** nhiều thư mục, đoạn chat mới **giữ** dự án. Đoạn chat cũ có một thư mục tự thành dự
+   án một thư mục.
+2. **Thứ tự ưu tiên khi mâu thuẫn:** tin nhắn của khách → bộ quy tắc / skill từ tài liệu quy tắc → chuẩn rút từ bản vẽ gốc.
+   Thẻ hồ sơ liệt kê chỗ bản vẽ gốc lệch, không tự chọn im lặng.
+3. **Cờ `FolderTrialOn` tắt mặc định** trên nhánh gộp: cổng chỉ do công tắc Sheet bật. Bộ cài thử cho máy cậu vẫn dựng
+   được bằng `-p:FolderTrialOn=true` khi cậu yêu cầu.
+4. **Số phiên bản giữ `0.9.16`** (trả lại số của `main`; nhánh thử đang là 0.9.16.1). Nâng số là việc của thread phát hành.
+5. **Giới hạn cỡ file:** tài liệu 20 MB như cũ; riêng DWG / DXF 100 MB.
+6. **Toàn bộ làm trên nhánh `claude/thu-muc-lam-viec`.** Không push nhánh khác, không `main`, không PR, không phát hành.
+
+## 3. Giai đoạn và cổng kiểm
+
+Mỗi giai đoạn kết thúc bằng một cổng: test lõi + test trợ lý + build net48 / net8 ở máy cloud, rồi **một** lần CI Windows
+`release: "false"`. Cổng đỏ quá 2 lần sửa: dừng, báo cậu kèm phương án. Không bỏ / tắt test.
+
+### G0 — Khớp code (ước ~1,5 giờ + 1–2 CI)
+| # | Việc | Chi tiết |
+| --- | --- | --- |
+| 0.1 | Gộp kho `claude/deploy-product` @7eb5a4c vào nhánh | Mang về `main` 0.9.16, bản sửa bộ cài, Gửi file, công tắc Sheet. Nhánh này là tổ tiên của phần 2 trong kho nên gộp xuôi |
+| 0.2 | Gộp `claude/tim-kiem-bo-quy-tac` @968b9c2 | 7 xung đột, ghép theo `docs/nghien-cuu-gop-tim-kiem-bo-quy-tac.md` mục 2 (đã thử: lõi 520/520, trợ lý 358, build đạt) |
+| 0.3 | `FolderReader.cs` | Giữ `SharedStrings` + `SheetRows` của nhánh thử; đưa xử lý ô ngày / ô gộp của kho vào `SheetRows`; `ReadXlsxRows` (chỉ mục) cũng đổi ngày. **Test mới:** Excel có ô ngày → đọc, gửi file và chỉ mục đều ra `dd/MM/yyyy` |
+| 0.4 | `ChatController.Folder.cs` | `_attachedTools?.NewTurn()` đứng trước lệnh thoát sớm theo cổng. **Test mới** cho thứ tự này nếu tách được phần lõi; không thì ghi vào checklist thử thật |
+| 0.5 | Cờ và số phiên bản | `FolderTrialOn` mặc định `false`; 8 file về `0.9.16`; `npm test` (test phiên bản) phải đạt |
+| 0.6 | Tài liệu | Đổi mục S1–S16 của nhánh thử thành U; viết lại R8 / R12 theo mô hình dự án; bảng file khung chat `docs/ux-autocad.md` §15 thêm các file mới của nhánh thử nếu thiếu |
+| 0.7 | Rà phần git tự gộp | Đọc diff của 6 file rủi ro nhất: `ChatStore.cs`, `FolderTools.cs`, `ChatController.Ipc.cs`, `ChatControl.Folder.cs`, `protocol.ts`, `build.yml`. Tìm hàm bị nhân đôi, nhánh rẽ tool bị mất, bước CI bị rơi (đọc PDF net48) |
+| **Cổng G0** | CI xanh đủ: lõi, UI, 3 bản build, đọc PDF net48, bộ cài | Báo cậu + thread Deploy Product + thread Tìm kiếm & Bộ quy tắc (nhánh + commit) |
+
+### G1 — Đọc bản vẽ trong thư mục, sinh hồ sơ (ước ~3 giờ + 1 CI)
+| # | Việc | Chi tiết |
+| --- | --- | --- |
+| 1.1 | `Core/CadProfile.cs` (mới, không phụ thuộc AutoCAD) | Nhận danh sách đối tượng trung tính (loại, layer, màu, điểm, chữ, cao chữ, tên block) + bảng layer / style; trả hồ sơ: đơn vị, phạm vi, layer (màu, nét, số đối tượng, loại chủ yếu), chiều cao chữ và số lần, dim style, block và số lần chèn, chữ tiêu biểu theo layer, đường dài nhất theo layer, số proxy. Có giới hạn kích thước kết quả |
+| 1.2 | Test lõi `CadProfileTests` | Dữ liệu dựng tay: đếm đúng, xếp hạng đúng, cắt đúng giới hạn, đơn vị, bản vẽ rỗng, tọa độ lớn (VN-2000) |
+| 1.3 | `Drawing/FolderCadTools.cs` (mới) | Mở DWG / DXF bằng database phụ chỉ đọc (cách `import_file` đang dùng), **không chèn, không ghi**; duyệt model space thành đối tượng trung tính; giới hạn số đối tượng và thời gian, quá thì trả phần đã đọc kèm ghi chú |
+| 1.4 | Hai tool | `folder_cad_profile(path)` và `folder_cad_entities(path, layers?, types?, window?, limit?)`. Đường dẫn ảo của dự án, đi qua kiểm đường dẫn + phạm vi tick + cổng + số lần đọc mỗi lượt như `folder_read`. `folder_list` hiện loại `cad` |
+| 1.5 | Trợ lý | Khai báo 2 tool trong `agent/src/tools/folder.ts` (chỉ khi đoạn chat có dự án, nạp qua ToolSearch), nhãn dữ liệu, dòng thao tác *"Phân tích bản vẽ — tên file"*; test trợ lý |
+| 1.6 | Tự kiểm tra trên máy thật | Thêm một mục vào lệnh `CLAUDECHATSELFTEST`: tự tạo một DWG nhỏ trong thư mục tạm, đọc lại bằng 1.3, so số đối tượng. **Đây là cách duy nhất kiểm phần đọc DWG**, vì CI không có AutoCAD |
+| **Cổng G1** | CI xanh | Báo cậu. Lúc này đã dùng được: *"Đọc file X.dwg"* trả hồ sơ dạng chữ trong chat |
+
+### G2 — Hồ sơ thành chuẩn của dự án (ước ~3 giờ + 1 CI)
+Bản vẽ gốc cho ra hai loại chuẩn, đi vào hai chỗ đã có máy ép:
+
+| Loại | Ví dụ | Đi vào | Máy ép bằng |
+| --- | --- | --- | --- |
+| Chuẩn trình bày | Bảng layer (màu, nét), chiều cao chữ, dim | **Chuẩn dự án** (mới): `standard.md` trong thư mục dự án, định dạng bảng mà `DrawingStandard.Parse` đọc được | Công cụ vẽ từ chối layer ngoài bảng; chữ tự lấy chiều cao; Tự kiểm (có sẵn) |
+| Quy tắc đo được | Bán kính hố ga, bề rộng vỉa hè, cao chữ theo layer | **Bộ quy tắc của dự án** (`RuleSet`), nguồn ghi `HaTang.dwg · layer …` | `RuleCheck` sau lượt và nút Kiểm tra bản vẽ (có sẵn) |
+
+| # | Việc | Chi tiết |
+| --- | --- | --- |
+| 2.1 | `Core/ProjectStandard.cs` (mới) + test | Hồ sơ → Markdown bảng layer / bảng chữ; lưu / đọc `standard.md` của dự án; gộp với chuẩn của skill theo thứ tự ở mục 2.2 (skill và giá trị khách chốt trong chat thắng) |
+| 2.2 | Nối vào lượt chat | Chỗ nạp chuẩn của lượt (`LoadStandard` trong `ChatController.TurnHost.cs`, gọi ở `ChatController.Sending.cs`): thêm chuẩn dự án làm lớp nền. Cần mở `ChatController.TurnHost.cs` (file khung chat chưa mở) |
+| 2.3 | So lệch | `Core`: so chuẩn rút từ bản vẽ với skill + bộ quy tắc đang bật → danh sách lệch (layer khác màu / nét, chữ khác chiều cao, số khác quy tắc). Test lõi |
+| 2.4 | Thẻ hồ sơ | Thẻ trong khung chat: tóm tắt, chỗ lệch, nút **Dùng làm chuẩn dự án**, **Thêm vào bộ quy tắc** (mở bảng duyệt `RuleReviewWindow` có sẵn), **Bỏ qua**. Dùng lại khung thẻ chung trong `ChatControl.Skills.cs` (file khung chat chưa mở) |
+| 2.5 | Tool `propose_cad_standard` | Claude gửi hồ sơ đã diễn giải (layer nào dùng cho gì) để hiện thẻ 2.4; plugin chỉ nhận layer / số có thật trong hồ sơ máy đọc (Claude không bịa được layer) |
+| 2.6 | Hướng dẫn hệ thống | Đoạn ngắn "Dựng từ bản vẽ gốc": đọc hồ sơ trước, không sửa nền, hỏi thông số thiết kế còn thiếu thay vì tự đặt. Kiểm ngân sách token của prompt (test `promptSize`) |
+| **Cổng G2** | CI xanh, có test UI thẻ hồ sơ | Báo cậu |
+
+### G3 — Gắn nền và bám sát (ước ~4 giờ + 1–2 CI; rủi ro cao nhất)
+| # | Việc | Chi tiết |
+| --- | --- | --- |
+| 3.1 | `attach_xref` từ dự án | Nhận đường dẫn ảo trong dự án (kiểm như `folder_read`); overlay tại 0,0; tỷ lệ theo đơn vị hai file; layer nền khóa + làm mờ. Hàm đổi đơn vị đặt ở `Core` + test |
+| 3.2 | Đọc trong nền | `list_entities` / `get_entity` thêm `xref: "<tên>"`: duyệt định nghĩa block của xref, đổi tọa độ theo phép biến đổi của tham chiếu. Phép biến đổi (dời, xoay, tỷ lệ) ở `Core` + test |
+| 3.3 | Bắt điểm trong nền | `get_snap_points` và cú pháp `{"snap": …}` nhận đối tượng trong nền (định danh `tên-xref|handle`). Đụng `SnapRules` / `SnapTools` |
+| 3.4 | Hai mã Tự kiểm | `OUT_OF_BASE`: đối tượng mới nằm ngoài phạm vi nền quá ngưỡng (cảnh báo). `ON_BASE_LAYER`: đối tượng mới nằm trên layer của nền (lỗi). Lõi trong `VerifyRules` + test |
+| 3.5 | An toàn nền | Không bind / detach nếu khách không yêu cầu; file nguồn không bao giờ bị ghi |
+| 3.6 | Tự kiểm tra trên máy thật | Thêm mục vào `CLAUDECHATSELFTEST`: gắn DWG tạm làm nền, đọc một điểm trong nền, so tọa độ |
+| **Cổng G3** | CI xanh | Báo cậu |
+
+### G4 — Tài liệu và bàn giao (ước ~1 giờ + 1 CI nếu có sửa code)
+- `bo-cai/README.md`: mục tính năng viết lại theo mô hình dự án + bản vẽ gốc.
+- `docs/checklist-thu-that.md`: mục mới **V. Bản vẽ gốc** theo tiêu chí ở mục 5; sửa R theo dự án.
+- `docs/test-log.md`, `docs/ux-autocad.md` §15 (file mới), cập nhật trạng thái các file kế hoạch.
+- Báo cáo luồng chính; báo thread Deploy Product nhánh + commit để đưa vào kho; báo thread Tìm kiếm & Bộ quy tắc rằng
+  nhánh của họ đã được gộp vào đây (tránh làm trùng).
+
+**Tổng ước:** ~12–13 giờ làm của thread + 5–7 lần CI (mỗi lần ~25 phút chờ). Có thể dừng sau bất kỳ cổng nào.
+
+## 4. File sẽ đụng
+- **Mới:** `Core/CadProfile.cs`, `Core/ProjectStandard.cs`, `Drawing/FolderCadTools.cs`, test tương ứng; có thể thêm
+  `ChatController.Base.cs` / `UI/ChatControl.Base.cs` cho thẻ hồ sơ để không phình file cũ.
+- **Sửa (xung đột G0):** `Core/FolderReader.cs`, `ChatController.Folder.cs`, `ChatController.Sending.cs`, `UI/ChatControl.cs`,
+  `ClaudeCAD.Core.Tests.csproj`, `docs/checklist-thu-that.md`, `docs/test-log.md`.
+- **Sửa (tính năng mới):** `Core/FolderTools.cs`, `Drawing/XrefTools.cs`, `QueryTools.cs`, `SnapTools.cs`, `Core/SnapRules.cs`,
+  `Core/VerifyRules.cs`, `Drawing/VerifyTools.cs`, `SelfTest.cs`, `agent/src/tools/folder.ts`, `advanced.ts`, `query.ts`,
+  `snap.ts`, `agent/src/agent/systemPrompt.ts`.
+- **File khung chat cần mở thêm** (theo `docs/ux-autocad.md` §15, xin phép một lần): `ChatController.TurnHost.cs` (nạp
+  chuẩn của lượt), `ChatControl.Skills.cs` (khung thẻ chung), `ChatController.SelfTest.cs` (mục tự kiểm tra mới), và các
+  file nhánh thử đã thêm (`ChatController.Rules.cs`).
+- **Không đụng:** `installer/ClaudeCAD.iss`, `installer/acad-check.ps1`, `activation/`, quyền Read / Glob / Grep trong
+  `agent/src/agent/session.ts`.
+
+## 5. Tiêu chí xong (thử trên AutoCAD thật, sau khi có bộ cài thử)
+1. Tạo dự án 2 thư mục; đoạn chat mới vẫn còn dự án. 2. Tìm không dấu ra đúng điều khoản; Excel có ô ngày hiện ngày.
+3. Máy tắt tính năng: không có 📁, nhưng kéo thả file vào chat vẫn đọc được qua nhiều lượt. 4. *"Đọc file X.dwg"*: thẻ hồ sơ
+đúng số layer, đơn vị, phạm vi; file gốc không đổi ngày sửa. 5. Dùng làm chuẩn dự án: vẽ layer ngoài bảng bị từ chối, chữ
+đúng chiều cao. 6. Có bộ quy tắc lệch với bản vẽ gốc: thẻ liệt kê chỗ lệch. 7. *"Dựng … theo file gốc"*: nền đúng tọa độ, nét
+mới trùng điểm đầu / cuối nét gốc (đo sai lệch 0). 8. Hai file khác đơn vị: nền đúng kích thước. 9. Vẽ ra ngoài nền / lên layer
+nền: Tự kiểm báo. 10. Nền không bị sửa, không bị bind. 11. `CLAUDECHATSELFTEST` qua hai mục mới. 12. DWG 50 MB: đọc xong hoặc
+báo rõ đã cắt. 13. Tắt tính năng giữa chừng: mọi tool mới bị từ chối.
+
+## 6. Rủi ro và cách giảm
+| Rủi ro | Mức | Giảm bằng |
+| --- | --- | --- |
+| Không có AutoCAD để chạy: phần đọc DWG, xref, bắt điểm trong nền chỉ biên dịch được, chưa chạy lần nào | **Cao** | Tách tối đa logic sang `Core` có test; phần AutoCAD mỏng; mục `CLAUDECHATSELFTEST` để cậu kiểm bằng một lệnh; mọi lỗi đọc DWG trả thông báo, không làm sập AutoCAD |
+| Bốn khối chưa thử thật chồng nhau (Thư mục, Gửi file, Tìm kiếm & Bộ quy tắc, Bản vẽ gốc) | **Cao** | Dừng được sau mỗi cổng; đề xuất ra bản thử sau G0 hoặc G1 để thử song song khi tớ làm tiếp |
+| Git tự gộp 30+ file có lỗi hành vi mà test không bắt | Trung bình | Việc 0.7 rà tay 6 file; test UI; checklist |
+| Bắt điểm trong xref lồng nhau, xref xoay / tỷ lệ | Trung bình | Chỉ hỗ trợ xref một cấp ở đợt này, báo rõ khi gặp lồng |
+| DWG lớn làm treo AutoCAD khi đọc (API phải chạy luồng chính) | Trung bình | Giới hạn số đối tượng + thời gian, 100 MB, trả phần đã đọc |
+| Claude diễn giải sai bản vẽ gốc | Trung bình | Bước khách duyệt; plugin chỉ nhận layer / số có thật trong hồ sơ máy đọc |
+| Prompt hệ thống dài thêm, tốn token mỗi lượt | Thấp | Tool mới nạp qua ToolSearch; đoạn hướng dẫn ≤ ~80 token; test `promptSize` |
+| Thread Tìm kiếm & Bộ quy tắc tiếp tục sửa nhánh của họ song song | Trung bình | Báo họ ngay sau G0; sửa tiếp thì làm trên nhánh này hoặc tớ gộp thêm |
+
+## 7. Giới hạn nói trước
+- "Tuân thủ hoàn toàn" = máy ép được layer, màu / nét, chiều cao chữ, dim, hở nét, phạm vi nền, và quy tắc đo trên **một
+  đối tượng** (rộng, dài, bán kính, đường kính, diện tích, cao chữ). Quy tắc cần hiểu không gian (bề rộng hành lang, độ
+  dốc, cao độ mặt cắt) vẫn chỉ nhắc Claude. Plugin phát hiện và báo, không chặn Claude vẽ sai từ đầu.
+- Không đọc đối tượng proxy / Civil 3D, file có mật khẩu, file hỏng; xref lồng nhau chỉ một cấp.
+- Không làm trong kế hoạch này: OCR PDF scan, `.doc` / `.xls` cũ, tự động thiết kế MEP / kết cấu không có chỉ dẫn (cần skill
+  quy tắc thiết kế của công ty).
+- Thử thật do cậu làm; tớ không có cách nào chạy AutoCAD.
+
+## 8. Báo cáo và dừng
+- Sau mỗi cổng: báo cậu 3–6 dòng (việc xong, commit, CI, việc kế) + push noti; báo luồng chính ở G0 và G4.
+- Dừng và hỏi cậu khi: CI đỏ quá 2 lần sửa không rõ nguyên nhân; phải đổi quyết định ở mục 2; phải đụng file ở dòng "Không
+  đụng"; phát hiện lỗi trong code của thread khác mà sửa là đổi hành vi của họ.

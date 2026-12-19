@@ -1,5 +1,7 @@
 # Kế hoạch: "Hồ sơ bản vẽ gốc" — dựng bản vẽ mới trên nền bản vẽ CAD cũ
 
+> **Đã thay bằng `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md` (19/12/2026).** File này giữ để đối chiếu.
+
 Trạng thái (18/12/2026): **CHƯA TRIỂN KHAI, chờ chủ dự án duyệt.** Thread Thư mục làm việc soạn. Chưa có dòng code nào;
 giờ làm và token là ước thô. Nghiên cứu nền: `docs/nghien-cuu-dung-tu-ban-ve-co-san.md`.
 
