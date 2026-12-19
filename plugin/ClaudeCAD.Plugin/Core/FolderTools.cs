@@ -20,7 +20,7 @@ namespace ClaudeCAD.Plugin.Core
 
     public sealed class FolderTools
     {
-        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_cad_profile", "folder_cad_entities" };
+        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard" };
         public const int MaxCallsPerTurn = 30;
         /// <summary>Mỗi ảnh ~1,3–1,6k token: tối đa chừng này ảnh mỗi lượt để khách không bị tốn token ngoài ý muốn.</summary>
         public const int MaxImagesPerTurn = 5;
@@ -57,6 +57,12 @@ namespace ClaudeCAD.Plugin.Core
         /// </summary>
         public Func<string, CadDrawing> CadReader { get; set; }
 
+        /// <summary>Chuẩn của skill đang dùng trong đoạn chat (để so lệch); null = không có.</summary>
+        public Func<DrawingStandard> SkillStandard { get; set; }
+
+        /// <summary>folder_cad_standard đã kiểm xong một đề xuất: plugin hiện thẻ để khách duyệt (chưa áp dụng gì).</summary>
+        public event Action<BaseStandardProposal> StandardProposed;
+
         // bản vẽ đọc gần nhất (đọc DWG lớn mất vài giây: hồ sơ rồi truy vấn đối tượng cùng file không đọc lại)
         private string _cadKey;
         private CadDrawing _cadLast;
@@ -88,7 +94,8 @@ namespace ClaudeCAD.Plugin.Core
                     case "folder_read": return Read(root, p, this, Scope());
                     case "folder_search": return Search(root, p, Scope());
                     case "folder_cad_profile":
-                    case "folder_cad_entities": return Cad(root, p, Scope(), tool);
+                    case "folder_cad_entities":
+                    case "folder_cad_standard": return Cad(root, p, Scope(), tool);
                     default: throw ToolException.Invalid("Tool thư mục không có: " + tool);
                 }
             }
@@ -223,8 +230,40 @@ namespace ClaudeCAD.Plugin.Core
             d.File = shown;
             Logger.Info(tool + ": " + shown);
             if (tool == "folder_cad_profile") return CadProfile.Build(d);
+            if (tool == "folder_cad_standard") return Standard(d, p);
             return CadProfile.Query(d, Strings(p.Get("layers")), Strings(p.Get("types")), Window(p.Get("window")), p.Int("limit", CadProfile.DefaultQueryLimit, 1, CadProfile.MaxQueryLimit));
         }
+
+        private Dictionary<string, object> Standard(CadDrawing d, Params p)
+        {
+            var layers = Rows(p.Get("layers")).Select(r => new KeyValuePair<string, string>(r.TryGetValue("name", out var n) ? n as string : null, r.TryGetValue("purpose", out var u) ? u as string : ""))
+                .Where(kv => !string.IsNullOrWhiteSpace(kv.Key)).ToList();
+            var texts = Rows(p.Get("texts")).Where(r => r.TryGetValue("height", out var h) && h is double)
+                .Select(r => new KeyValuePair<double, string>((double)r["height"], r.TryGetValue("purpose", out var u) ? u as string : "")).ToList();
+            double? scale = p.Has("scale") ? p.Num("scale") : (double?)null;
+            if (layers.Count == 0 && texts.Count == 0) throw ToolException.Invalid("folder_cad_standard: cần layers (tên + dùng cho) và / hoặc texts (chiều cao trong model + dùng cho).");
+            DrawingStandard skill = null;
+            try { skill = SkillStandard?.Invoke(); } catch (Exception) { }
+            var prop = ProjectStandard.Propose(d, layers, texts, scale, skill);
+            if (prop.Layers.Count == 0 && prop.Texts.Count == 0)
+                throw ToolException.Invalid("Không layer / cỡ chữ nào khớp bản vẽ: " + string.Join("; ", prop.Rejected.Take(8)) + ". Lấy tên và chiều cao từ folder_cad_profile.");
+            StandardProposed?.Invoke(prop);
+            Logger.Info($"folder_cad_standard: {d.File} → {prop.Layers.Count} layer, {prop.Texts.Count} cỡ chữ, {prop.Rejected.Count} bỏ");
+            var r0 = new Dictionary<string, object>
+            {
+                ["file"] = d.File,
+                ["layers"] = prop.Layers.Count,
+                ["texts"] = prop.Texts.Count,
+                ["status"] = "Đã hiện thẻ cho khách duyệt. CHƯA áp dụng: chỉ khi khách bấm \"Dùng làm chuẩn dự án\" thì công cụ vẽ mới theo chuẩn này. Không vẽ theo chuẩn mới trong lượt này; báo khách xem thẻ.",
+                ["summary"] = $"{System.IO.Path.GetFileName(d.File)} · {prop.Layers.Count} layer, {prop.Texts.Count} cỡ chữ",
+            };
+            if (prop.Rejected.Count > 0) r0["rejected"] = prop.Rejected.Cast<object>().ToList();
+            if (prop.Differences.Count > 0) r0["differences"] = prop.Differences.Cast<object>().ToList();
+            return r0;
+        }
+
+        private static List<Dictionary<string, object>> Rows(object v) =>
+            v is List<object> l ? l.OfType<Dictionary<string, object>>().ToList() : new List<Dictionary<string, object>>();
 
         private static List<string> Strings(object v) =>
             v is List<object> l ? l.OfType<string>().Where(s => s.Trim().Length > 0).Select(s => s.Trim()).ToList() : null;

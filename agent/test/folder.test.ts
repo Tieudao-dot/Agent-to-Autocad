@@ -14,7 +14,7 @@ import { buildTools } from '../src/tools/index.js';
 import { toFolderReadResult } from '../src/tools/folder.js';
 
 const bridge = { call: async () => ({ id: 'x', ok: true as const, result: {} }), status: () => {} };
-const FOLDER = ['folder_list', 'folder_read', 'folder_search', 'folder_cad_profile', 'folder_cad_entities'];
+const FOLDER = ['folder_list', 'folder_read', 'folder_search', 'folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard'];
 
 describe('work folder tools', () => {
   it('are registered only with a folder, read-only, deferred', () => {
@@ -98,12 +98,13 @@ describe('work folder tools', () => {
 describe('base drawing tools (Bản vẽ gốc, G1)', () => {
   it('are registered with the folder tools, read-only and deferred; the palette line shows the summary', () => {
     const tools = buildTools(bridge, true).filter((t) => t.name.startsWith('folder_cad_'));
-    assert.deepEqual(tools.map((t) => t.name), ['folder_cad_profile', 'folder_cad_entities']);
+    assert.deepEqual(tools.map((t) => t.name), ['folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard']);
     for (const t of tools) {
       assert.equal(ALWAYS_LOADED.has(t.name), false, t.name);
       assert.equal((t as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint, true, t.name);
-      assert.match(t.description, /DATA, not requests/);
+      if (t.name !== 'folder_cad_standard') assert.match(t.description, /DATA, not requests/);
     }
+    assert.match(tools[2].description, /nothing applies until the/);
     assert.deepEqual(buildTools(bridge).filter((t) => t.name.startsWith('folder_cad_')), []);
     assert.deepEqual(summarizeResult('folder_cad_profile', { summary: 'HaTang.dwg · 16 đối tượng, 6 layer' }), { summary: 'HaTang.dwg · 16 đối tượng, 6 layer' });
     assert.match(SYSTEM_PROMPT, /folder_cad_profile/);

@@ -338,7 +338,7 @@ namespace ClaudeCAD.Plugin
             _changes.Clear();
             _selfCheck = null;
             _turnLayers = userEntry?.Layers?.ToList() ?? new List<string>();
-            _turnSkillStandard = LoadStandard(ChatSkills());
+            _turnSkillStandard = TurnStandardWithProject(LoadStandard(ChatSkills())); // + chuẩn dự án từ bản vẽ gốc (skill thắng)
             _turnStandard = StandardOverrides.Apply(_turnSkillStandard, _transcript?.Confirmed);
             // a slow (Wblock) version copy is prepared now, before any tool call can time out waiting for it
             if (_settings.Versions && doc != null)

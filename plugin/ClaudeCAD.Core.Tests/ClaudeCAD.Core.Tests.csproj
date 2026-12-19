@@ -51,6 +51,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderTools.cs" Link="Core\FolderTools.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderScope.cs" Link="Core\FolderScope.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\CadProfile.cs" Link="Core\CadProfile.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ProjectStandard.cs" Link="Core\ProjectStandard.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FileAttachments.cs" Link="Core\FileAttachments.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\TextMatch.cs" Link="Core\TextMatch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\WorkProject.cs" Link="Core\WorkProject.cs" />

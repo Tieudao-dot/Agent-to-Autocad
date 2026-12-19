@@ -14,6 +14,7 @@ namespace ClaudeCAD.Plugin.UI
             ["folder_search"] = "Tìm chữ trong thư mục",
             ["folder_cad_profile"] = "Phân tích bản vẽ",
             ["folder_cad_entities"] = "Đọc đối tượng bản vẽ gốc",
+            ["folder_cad_standard"] = "Đề xuất chuẩn từ bản vẽ gốc",
             ["batch_execute"] = "Thực thi nhiều lệnh",
             ["draw_line"] = "Vẽ đoạn thẳng",
             ["draw_polyline"] = "Vẽ polyline",

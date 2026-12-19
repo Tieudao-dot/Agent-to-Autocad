@@ -90,5 +90,18 @@ export function folderTools(b: ToolBridge): AnyTool[] {
         limit: z.number().int().min(1).max(1000).optional(),
       },
       { readOnly: true }),
+
+    cadTool(b, 'folder_cad_standard',
+      'Propose a project standard from a base drawing, after folder_cad_profile: layers (exact names from the profile + what each is used ' +
+        'for) and texts (heights in the drawing\'s units + what each is for) with scale = print scale denominator. The plugin keeps only ' +
+        'layers / heights that exist in the file, takes colors / linetypes from the file, and shows a card: nothing applies until the ' +
+        'user clicks it. Only when the user asks for a standard from the drawing.',
+      {
+        path: z.string().min(1).describe('Relative path from folder_list.'),
+        layers: z.array(z.object({ name: z.string().min(1), purpose: z.string() })).max(120).optional(),
+        texts: z.array(z.object({ height: z.number().positive(), purpose: z.string() })).max(20).optional(),
+        scale: z.number().positive().optional().describe('Print scale denominator, e.g. 500 for 1:500.'),
+      },
+      { readOnly: true }),
   ];
 }

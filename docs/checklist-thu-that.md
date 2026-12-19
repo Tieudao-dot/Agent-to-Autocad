@@ -431,6 +431,11 @@ bản vẽ thật (vd. hạ tầng, đơn vị mét, tọa độ VN-2000) `HaTan
 | V4 | *"Liệt kê các đường trên layer tim đường của HaTang.dwg"* (nêu đúng tên layer) | Thao tác hiện *"✓ Đọc đối tượng bản vẽ gốc"*; tọa độ đầu / cuối khớp khi bấm vào đường đó trong file gốc (lệnh `LIST`) |
 | V5 | Như V3 với file `.dxf` và với bản vẽ lớn | DXF đọc được; bản vẽ lớn đọc xong hoặc có ghi chú *"Đọc chưa hết bản vẽ"*, AutoCAD không treo quá ~20 giây |
 | V6 | Mở `HaTang.dwg` trong AutoCAD (đang mở file đó) rồi hỏi như V3 | Vẫn đọc được (mở chia sẻ, chỉ đọc) |
+| V8 | *"Lấy bảng layer và cỡ chữ của HaTang.dwg làm chuẩn cho dự án, tỷ lệ in 1:500"* | Thẻ *"Chuẩn từ bản vẽ gốc"*: danh sách layer (màu / nét đúng như file), cỡ chữ quy ra mm trên giấy; layer không có trong file nằm ở dòng *"Bỏ"*; Claude nói rõ chuẩn **chưa áp dụng** |
+| V9 | Có skill `ve-ha-tang` trong đoạn chat, làm như V8 | Thẻ có mục *"Khác chuẩn của skill"* liệt kê layer / cỡ chữ lệch |
+| V10 | Bấm *Dùng làm chuẩn dự án*, rồi nhờ vẽ một đường lên layer **không có** trong bảng | Thông báo *"Đã lưu chuẩn dự án…"*; công cụ vẽ từ chối layer lạ; vẽ chữ không ghi chiều cao thì lấy cỡ theo bảng × tỷ lệ |
+| V11 | Bấm *Thêm cỡ chữ vào bộ quy tắc* | Bảng duyệt quy tắc mở với các dòng "Chữ … chiều cao chữ = x mm", nguồn ghi tên bản vẽ gốc; lưu rồi *Kiểm tra bản vẽ* đo được chữ |
+| V12 | Bấm *Xem bảng* | Mở file Markdown bảng chuẩn đầy đủ |
 | V7 | Xem lại *Date modified* của các bản vẽ | Không file nào bị sửa |
 
 Lỗi: gửi ⚙ ▸ Gửi báo cáo lỗi (log chỉ ghi tên file) + phiên bản AutoCAD + loại bản vẽ (AutoCAD thường / Civil 3D).

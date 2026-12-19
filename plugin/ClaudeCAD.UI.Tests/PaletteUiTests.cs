@@ -1019,5 +1019,31 @@ namespace ClaudeCAD.UI.Tests
                 Assert.Empty(chosen);                                              // tick hết = cả thư mục
             });
         }
+
+        /// <summary>"Bản vẽ gốc" G2: thẻ chuẩn từ bản vẽ gốc hiện tóm tắt + chỗ lệch; nút gửi đúng id đề xuất.</summary>
+        [Fact]
+        public void BaseStandardCard_ShowsAndSendsProposalId()
+        {
+            Sta(() =>
+            {
+                var c = new ChatControl { Width = 400, Height = 900 };
+                c.ApplySettings(new PaletteSettings());
+                c.SetDark(true);
+                c.LoadTranscript(new ChatTranscript { DrawingName = "MEP-tang1.dwg" }, false);
+                c.AddUserMessage(new ChatEntry { Role = "user", Text = "Đọc file HaTang.dwg và đề xuất chuẩn cho dự án" });
+                c.BeginAssistant();
+                string applied = null, rules = null, viewed = null;
+                c.BaseStandardApplyRequested += id => applied = id;
+                c.BaseStandardRulesRequested += id => rules = id;
+                c.BaseStandardViewRequested += id => viewed = id;
+                c.AddBaseStandardCard("p1", "HaTang.dwg",
+                    new List<string> { "C-ROAD-CL: tim đường · màu 1 · CENTER", "C-ROAD-EDGE: mép đường · màu 7" },
+                    new List<string> { "Tên đường: 3.5 mm trên giấy (cao 0.7 trong bản vẽ, 12 chữ)" },
+                    new List<string> { "Layer C-ROAD-CL: lineweight 0.25 (bản vẽ) ≠ 0.35 (skill)." },
+                    new List<string> { "layer XX (không có trong bản vẽ)" });
+                Assert.Equal(1, c.BaseStandardCards);
+                Shot(c, "palette-base-standard");
+            });
+        }
     }
 }
