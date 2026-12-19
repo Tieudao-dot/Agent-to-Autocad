@@ -32,6 +32,7 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 
 | Bộ cài | Phiên bản | Trạng thái | Nguồn | Hạn tải |
 | --- | --- | --- | --- | --- |
+| Bộ cài thử 0.9.16.2 — 19/12/2026 | 0.9.16.2 | 🧪 **bản thử riêng** (chỉ artifact CI, không lên Releases, không báo máy khách) | `trial/0.9.16.2` @ `f4dcf86` (repo CI riêng), run 50475408969 | 19/03/2027 |
 | **v0.9.16 — 16/12/2026** | 0.9.16 | ✅ **dùng được — bản đang dùng** | `main` @ `bcad2ce`, tag `v0.9.16` | không hết hạn |
 | v0.9.15 — 08/12/2026 | 0.9.15 | 🔁 thay thế bởi v0.9.16 (vẫn tải được) | `main` @ `d611963`, tag `v0.9.15` | không hết hạn |
 | v0.9.14 — 08/12/2026 | 0.9.14 | 🔁 thay thế bởi v0.9.15 (vẫn tải được) | `main` @ `9a5e6b7`, tag `v0.9.14`, run 47994255114 + promote 47995515273 | không hết hạn |
@@ -82,6 +83,29 @@ phải đăng nhập Claude một lần (bước 5). Tự kiểm: bước 6 và 
 **Gỡ cài đặt:** nhấn **Win+R**, gõ `ms-settings:appsfeatures` → Enter → tìm **ClaudeCAD for AutoCAD** → **⋯** →
 **Uninstall**. Kết quả đúng: ClaudeCAD biến khỏi danh sách; mở AutoCAD không còn khung chat. Bản 0.9.9 trở lên tự báo về Sheet
 khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B.
+
+---
+
+## Bộ cài thử 0.9.16.2 — 19/12/2026 (tính năng Thư mục làm việc, bản thử riêng)
+
+| Mục | Giá trị |
+| --- | --- |
+| Trạng thái | 🧪 **Bản thử riêng — chỉ artifact CI.** KHÔNG lên Releases, KHÔNG báo máy khách, không qua `main`. Bản cho người dùng vẫn là **v0.9.16** |
+| Ngày build | 19/12/2026 |
+| Ngày thử / giao | — / — (không giao client) |
+| Phiên bản | **0.9.16.2** (plugin coi như 0.9.16: không bị kéo về bản cũ, vẫn nhận 0.9.17 khi có) |
+| Nguồn | Nhánh `trial/0.9.16.2` @ `f4dcf86` trên **repo CI riêng** (`truongbk/agent-to-autocad-ci`) = `claude/thu-muc-lam-viec` @ `2504ddc` của repo chính + số phiên bản + cờ build `FolderTrialOn=true`. Dựng ở repo CI riêng vì CI repo chính đang bị GitHub chặn (thanh toán). CI run **50475408969** (xanh: lõi 575, UI 51, trợ lý 361, 3 bản build, PDF net48) |
+| Link tải | **Không có link tải trực tiếp** (artifact CI `ClaudeCAD-0.9.16.2`, ~348 MB, cần đăng nhập tài khoản có quyền repo CI riêng). Tra nội bộ bằng run / artifact ở trên |
+| Kiểm tra tệp | Bundle zip SHA-256 `d3a76fbd79edfeff0b64f79c34631d3bc9f116b85d3847301fc9413dbfc08ae2`. SHA-256 của `ClaudeCAD-Setup.exe` bên trong: **chưa có** (thread này không có quyền vào repo CI riêng) |
+| Hạn tải | **19/03/2027** |
+| Thay bản nào | Không thay bản nào |
+
+**Gồm (so với v0.9.16):** tính năng **Thư mục làm việc / dự án / bản vẽ gốc**, tự bật trong bản này (công tắc ở Sheet
+không tắt được).
+
+**Cài đặt (bản thử):** đóng AutoCAD → giải nén artifact → chạy `ClaudeCAD-Setup.exe` đè lên 0.9.16 → mở AutoCAD → gõ
+`CLAUDECHAT`. Máy đã kích hoạt không hỏi lại key. Thử theo `docs/checklist-thu-that.md` mục R, T, U, V trên nhánh
+`claude/thu-muc-lam-viec`.
 
 ---
 
