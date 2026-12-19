@@ -84,6 +84,9 @@ trên mọi máy; chủ plugin bật từng máy (trang Sheet riêng, có chữ 
   thì bỏ). Đoạn chat cũ đã gắn một thư mục tự thành dự án một thư mục.
 - **🔍 Tìm trong dự án:** tìm không dấu / viết tắt / cách nói cùng nghĩa, kết quả theo điều / khoản / trang / dòng Excel,
   bấm để mở file, tick để gửi Claude hoặc *Tạo quy tắc*.
+- **Bản vẽ gốc (đang làm, G1 xong):** `.dwg` / `.dxf` trong dự án hiện loại `cad`. *"Đọc file HaTang.dwg"*: Claude lấy hồ sơ
+  (đơn vị, phạm vi, layer, chiều cao chữ, block, đường chính) và tọa độ đối tượng, đọc ở nền **chỉ đọc**, không mở lên màn
+  hình, không chèn vào bản vẽ đang mở, tối đa 100 MB. `CLAUDECHATSELFTEST` có mục tự kiểm phần này. Thử theo mục V.
 - **Bộ quy tắc:** Claude đề xuất quy tắc từ điều khoản đã tick (kèm nguồn), chủ dự án duyệt trong bảng; quy tắc đo được
   (rộng, dài, bán kính, diện tích, cao chữ…) được kiểm sau lượt vẽ và bằng nút *Kiểm tra bản vẽ*.
 - **Chọn phạm vi:** bấm chip *"📁 tên · N file"* mở bảng cây thư mục: tick thư mục con (lấy cả nhánh) hoặc tick từng file

@@ -452,6 +452,9 @@ namespace ClaudeCAD.Plugin.Core
                     case "image":
                         e.Status = "skip"; e.Note = "ảnh, không có chữ để tìm";
                         break;
+                    case "cad":
+                        e.Status = "skip"; e.Note = "bản vẽ CAD: nhờ Claude phân tích (đọc file …dwg), không tìm chữ trong ô Tìm";
+                        break;
                     default:
                         e.Status = "skip"; e.Note = "chưa đọc được loại file " + System.IO.Path.GetExtension(f.Path);
                         break;

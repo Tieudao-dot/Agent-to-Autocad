@@ -157,6 +157,24 @@ namespace ClaudeCAD.Plugin
                 return dwg;
             });
 
+            // "Bản vẽ gốc": đọc lại bản vẽ thử vừa lưu bằng đúng đường của folder_cad_profile (database phụ, chỉ đọc)
+            Check("Đọc bản vẽ gốc (DWG trong thư mục dự án, chỉ đọc)", () =>
+            {
+                if (!File.Exists(dwg)) return new SelfTestRules.Verdict(false, "chưa có bản vẽ thử để đọc");
+                long before = new FileInfo(dwg).LastWriteTimeUtc.Ticks;
+                var cad = FolderCadTools.ReadCad(dwg);
+                var profile = CadProfile.Build(cad);
+                bool unchanged = new FileInfo(dwg).LastWriteTimeUtc.Ticks == before;
+                var lines = cad.Entities.FindAll(e => e.Layer == "CC-SELFTEST");
+                bool ok = lines.Count == 3
+                          && lines.Exists(e => e.Type == "LINE" && Math.Abs(e.Length - 4000) < 1e-6)
+                          && lines.Exists(e => e.Type == "CIRCLE" && Math.Abs(e.Radius - 500) < 1e-6)
+                          && lines.Exists(e => e.Type == "TEXT" && e.Text == "ClaudeCAD self-test")
+                          && cad.Layers.Exists(l => l.Name == "CC-SELFTEST") && unchanged;
+                string detail = $"{cad.Total} đối tượng, {cad.Layers.Count} layer, đơn vị {profile["units"]}" + (unchanged ? ", file không đổi" : ", FILE BỊ ĐỔI");
+                return new SelfTestRules.Verdict(ok, ok ? detail : "đọc sai: " + detail);
+            });
+
             Do("Nhóm hoàn tác theo lượt (StartUndoMark / EndUndoMark)", () =>
             {
                 var undo = new UndoScope();

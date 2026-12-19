@@ -417,6 +417,24 @@ tường song song) và vài block cửa.
 | U15 | Mở đoạn chat cũ có thư mục từ bản trước | Tự thành dự án một thư mục cùng tên, tìm được ngay |
 | U16 | Xem thời gian sửa các file trong 2 thư mục | Không file nào bị sửa, xóa hay thêm (chỉ mục nằm ở `%LOCALAPPDATA%\ClaudeCAD\index`) |
 
+## V. Bản vẽ gốc (~15 phút, phần G1: đọc bản vẽ trong thư mục)
+
+Kế hoạch `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md`. Cần máy đã bật Thư mục làm việc. Chuẩn bị trong một thư mục dự án: 1
+bản vẽ thật (vd. hạ tầng, đơn vị mét, tọa độ VN-2000) `HaTang.dwg`, 1 bản `.dxf`, 1 bản vẽ lớn (30–100 MB) nếu có. Ghi lại
+*Date modified* của các file trước khi thử.
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| V1 | Gõ lệnh `CLAUDECHATSELFTEST` | Có dòng ✓ *"Đọc bản vẽ gốc (DWG trong thư mục dự án, chỉ đọc)"*: 3 đối tượng, *file không đổi* |
+| V2 | *"Trong dự án có những file nào?"* | `HaTang.dwg`, `.dxf` hiện với loại `cad` |
+| V3 | *"Đọc file HaTang.dwg, cho biết bản vẽ này là gì, đơn vị, các layer chính và chiều cao chữ"* | Thao tác hiện *"✓ Phân tích bản vẽ — HaTang.dwg · N đối tượng, M layer"*; đơn vị, số layer, phạm vi tọa độ khớp với AutoCAD (mở file, lệnh `UNITS`, `LAYER`, `ZOOM` E); bản vẽ đang mở không bị chèn gì |
+| V4 | *"Liệt kê các đường trên layer tim đường của HaTang.dwg"* (nêu đúng tên layer) | Thao tác hiện *"✓ Đọc đối tượng bản vẽ gốc"*; tọa độ đầu / cuối khớp khi bấm vào đường đó trong file gốc (lệnh `LIST`) |
+| V5 | Như V3 với file `.dxf` và với bản vẽ lớn | DXF đọc được; bản vẽ lớn đọc xong hoặc có ghi chú *"Đọc chưa hết bản vẽ"*, AutoCAD không treo quá ~20 giây |
+| V6 | Mở `HaTang.dwg` trong AutoCAD (đang mở file đó) rồi hỏi như V3 | Vẫn đọc được (mở chia sẻ, chỉ đọc) |
+| V7 | Xem lại *Date modified* của các bản vẽ | Không file nào bị sửa |
+
+Lỗi: gửi ⚙ ▸ Gửi báo cáo lỗi (log chỉ ghi tên file) + phiên bản AutoCAD + loại bản vẽ (AutoCAD thường / Civil 3D).
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

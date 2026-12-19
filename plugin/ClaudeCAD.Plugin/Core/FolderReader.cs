@@ -183,7 +183,7 @@ namespace ClaudeCAD.Plugin.Core
             return SecretExt.Contains(ext);
         }
 
-        private static bool IsHidden(string path)
+        internal static bool IsHidden(string path)
         {
             try { return (File.GetAttributes(path) & (FileAttributes.Hidden | FileAttributes.System)) != 0; }
             catch (Exception) { return true; }
@@ -197,6 +197,7 @@ namespace ClaudeCAD.Plugin.Core
             if (ext == ".xlsx") return "xlsx";
             if (ext == ".pdf") return "pdf";
             if (ImageExt.Contains(ext)) return "image";
+            if (ext == ".dwg" || ext == ".dxf") return "cad";   // bản vẽ gốc: folder_cad_profile / folder_cad_entities
             return "other";
         }
 
@@ -279,6 +280,8 @@ namespace ClaudeCAD.Plugin.Core
                 case "image":
                     c = new FolderChunk { ImagePath = full };
                     break;
+                case "cad":
+                    throw new FolderException("Đây là bản vẽ CAD: đọc bằng folder_cad_profile (hồ sơ) / folder_cad_entities (đối tượng), không dùng folder_read.");
                 default:
                     throw new FolderException($"Chưa đọc được loại file \"{System.IO.Path.GetExtension(name)}\" (đọc được: txt, md, csv, docx, xlsx, pdf có chữ).");
             }
@@ -646,7 +649,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 if (allow != null && !allow(f.Path)) continue;
                 if (hits.Count >= MaxSearchHits || filesSearched >= MaxSearchFiles) break;
-                if (f.Kind == "other" || f.Kind == "image" || f.Bytes > MaxFileBytes) continue;
+                if (f.Kind == "other" || f.Kind == "image" || f.Kind == "cad" || f.Bytes > MaxFileBytes) continue;
                 filesSearched++;
                 try
                 {

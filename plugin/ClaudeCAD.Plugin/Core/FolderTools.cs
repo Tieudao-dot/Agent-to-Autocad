@@ -20,7 +20,7 @@ namespace ClaudeCAD.Plugin.Core
 
     public sealed class FolderTools
     {
-        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search" };
+        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_cad_profile", "folder_cad_entities" };
         public const int MaxCallsPerTurn = 30;
         /// <summary>Mỗi ảnh ~1,3–1,6k token: tối đa chừng này ảnh mỗi lượt để khách không bị tốn token ngoài ý muốn.</summary>
         public const int MaxImagesPerTurn = 5;
@@ -51,6 +51,16 @@ namespace ClaudeCAD.Plugin.Core
 
         private IReadOnlyList<string> Scope() => FolderScope.Clean(_scope?.Invoke());
 
+        /// <summary>
+        /// "Bản vẽ gốc": đường dẫn đầy đủ (đã kiểm) của một .dwg / .dxf → bản vẽ trung tính, đọc CHỈ ĐỌC ở nền (plugin đặt:
+        /// Drawing/FolderCadTools.ReadCad). null = máy này chưa đọc được bản vẽ.
+        /// </summary>
+        public Func<string, CadDrawing> CadReader { get; set; }
+
+        // bản vẽ đọc gần nhất (đọc DWG lớn mất vài giây: hồ sơ rồi truy vấn đối tượng cùng file không đọc lại)
+        private string _cadKey;
+        private CadDrawing _cadLast;
+
         public static bool IsFolderTool(string name) => name != null && Array.IndexOf(Names, name) >= 0;
 
         /// <summary>Lượt mới: đếm lại số lần gọi.</summary>
@@ -77,6 +87,8 @@ namespace ClaudeCAD.Plugin.Core
                     case "folder_list": return List(root, p, Scope());
                     case "folder_read": return Read(root, p, this, Scope());
                     case "folder_search": return Search(root, p, Scope());
+                    case "folder_cad_profile":
+                    case "folder_cad_entities": return Cad(root, p, Scope(), tool);
                     default: throw ToolException.Invalid("Tool thư mục không có: " + tool);
                 }
             }
@@ -176,6 +188,54 @@ namespace ClaudeCAD.Plugin.Core
             r["image_media_type"] = img.MediaType;
             r["image_base64"] = img.Base64;   // trợ lý đổi thành khối ảnh cho Claude (tools/folder.ts), không đưa vào chữ
             return r;
+        }
+
+        private Dictionary<string, object> Cad(FolderSet set, Params p, IReadOnlyList<string> scope, string tool)
+        {
+            string path = p.Str("path");
+            if (!FolderScope.Allows(scope, path))
+                throw new ToolException("OUT_OF_SCOPE", string.Format(OutOfScope, string.Join(", ", scope.Take(6))));
+            var (fr, rel) = set.Split(path);
+            string full = FolderReader.Resolve(fr.Full, rel);
+            string name = Path.GetFileName(full);
+            if (FolderReader.IsSkippedName(name) || FolderReader.IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
+            if (!File.Exists(full)) throw new FolderException("Không có file này trong thư mục làm việc (lấy tên từ folder_list).");
+            if (FolderReader.KindOf(name) != "cad") throw new FolderException("Không phải bản vẽ .dwg / .dxf: đọc bằng folder_read.");
+            var info = new FileInfo(full);
+            if (info.Length > CadProfile.MaxFileBytes)
+                throw new FolderException($"Bản vẽ nặng {info.Length / 1024 / 1024} MB, quá giới hạn {CadProfile.MaxFileBytes / 1024 / 1024} MB nên không đọc.");
+            string shown = path.Replace('\\', '/');
+            if (CadReader == null)
+                return new Dictionary<string, object> { ["file"] = shown, ["readable"] = false, ["reason"] = "Máy này chưa đọc được bản vẽ CAD.", ["summary"] = name };
+            string key = full + "|" + info.Length + "|" + info.LastWriteTimeUtc.Ticks;
+            CadDrawing d;
+            lock (_lock) d = _cadKey == key ? _cadLast : null;
+            if (d == null)
+            {
+                try { d = CadReader(full); }
+                catch (Exception ex) when (!(ex is ToolException) && !(ex is FolderException))
+                {
+                    throw ToolException.Invalid("Không mở được bản vẽ " + name + " (file hỏng, có mật khẩu, hoặc bản AutoCAD mới hơn): " + ex.Message);
+                }
+                if (d == null) throw ToolException.Invalid("Không mở được bản vẽ " + name + ".");
+                lock (_lock) { _cadKey = key; _cadLast = d; }
+            }
+            d.File = shown;
+            Logger.Info(tool + ": " + shown);
+            if (tool == "folder_cad_profile") return CadProfile.Build(d);
+            return CadProfile.Query(d, Strings(p.Get("layers")), Strings(p.Get("types")), Window(p.Get("window")), p.Int("limit", CadProfile.DefaultQueryLimit, 1, CadProfile.MaxQueryLimit));
+        }
+
+        private static List<string> Strings(object v) =>
+            v is List<object> l ? l.OfType<string>().Where(s => s.Trim().Length > 0).Select(s => s.Trim()).ToList() : null;
+
+        /// <summary>[x1, y1, x2, y2] (hai góc bất kỳ) → [minX, minY, maxX, maxY]; null = không lọc theo vùng.</summary>
+        private static double[] Window(object v)
+        {
+            if (!(v is List<object> l)) return null;
+            var n = l.Select(x => x is double dd ? dd : double.NaN).ToList();
+            if (n.Count != 4 || n.Any(double.IsNaN)) throw ToolException.Invalid("window phải là [x1, y1, x2, y2].");
+            return new[] { Math.Min(n[0], n[2]), Math.Min(n[1], n[3]), Math.Max(n[0], n[2]), Math.Max(n[1], n[3]) };
         }
 
         private static Dictionary<string, object> Search(FolderSet set, Params p, IReadOnlyList<string> scope)
