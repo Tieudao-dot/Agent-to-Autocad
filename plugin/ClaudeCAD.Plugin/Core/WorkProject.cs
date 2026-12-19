@@ -134,10 +134,15 @@ namespace ClaudeCAD.Plugin.Core
         }
 
         /// <summary>Đoạn chat cũ chỉ có một thư mục: dùng dự án đúng một thư mục đó nếu có, không thì tạo (tên = tên thư mục).</summary>
+        private static readonly object SingleFolderLock = new object();
+
         public WorkProject ForSingleFolder(string full)
         {
-            var found = All().FirstOrDefault(p => p.Folders.Count == 1 && string.Equals(p.Folders[0].TrimEnd('\\', '/'), full.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase));
-            return found ?? Create(Path.GetFileName(full.TrimEnd('\\', '/')), new[] { full });
+            lock (SingleFolderLock)   // hai lần chuyển cùng lúc không tạo hai dự án cho một thư mục
+            {
+                var found = All().FirstOrDefault(p => p.Folders.Count == 1 && string.Equals(p.Folders[0].TrimEnd('\\', '/'), full.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase));
+                return found ?? Create(Path.GetFileName(full.TrimEnd('\\', '/')), new[] { full });
+            }
         }
 
         public void Delete(string id)

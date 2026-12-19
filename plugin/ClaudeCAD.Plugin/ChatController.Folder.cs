@@ -33,7 +33,7 @@ namespace ClaudeCAD.Plugin
         /// <summary>Gọi một lần trong constructor.</summary>
         private void InitFolder(ChatControl ui)
         {
-            _folderTools = new FolderTools(() => FolderGate.Enabled ? CurrentFolders() : null, EncodeFolderImage, () => _transcript?.WorkScope);
+            _folderTools = new FolderTools(() => FolderGate.Enabled ? CurrentFolders() : null, EncodeFolderImage, ScopeOfChat);
             // "Bản vẽ gốc": .dwg / .dxf trong dự án đọc chỉ đọc ở database phụ, trên luồng chính AutoCAD
             _folderTools.CadReader = FolderCadTools.ReadCad;
             InitBaseDrawing(ui); // chuẩn từ bản vẽ gốc (ChatController.BaseDrawing.cs)
@@ -69,7 +69,7 @@ namespace ClaudeCAD.Plugin
 #if FOLDER_TRIAL_ON
             // chỉ bộ cài thử dựng với -p:FolderTrialOn=true (ClaudeCAD.Plugin.csproj); mặc định cổng do công tắc Sheet bật
             Logger.Info("folder feature: trial build, gate on");
-            FolderGate.Set(true);
+            FolderGate.ForceOn();
 #endif
         }
 
@@ -86,8 +86,33 @@ namespace ClaudeCAD.Plugin
             try { _searchWindow?.Close(); } catch (Exception) { }
         }
 
-        /// <summary>Cổng đổi (thread Bảo mật gọi FolderGate.Set): hiện / ẩn nút; tool bị từ chối ngay trong FolderTools.</summary>
-        private void OnFolderGateChanged()
+        /// <summary>
+        /// "Dấu" của danh sách thư mục dự án lúc khách tick phạm vi. Phạm vi lưu theo tên hiện (đường dẫn ảo) nên khi dự án thêm / bỏ /
+        /// đổi thư mục ở đoạn chat khác, cùng tên có thể trỏ sang thư mục khác: lệch dấu thì không dùng phạm vi cũ nữa.
+        /// </summary>
+        private static string ScopeKey(WorkProject p) =>
+            p == null ? "" : string.Join("\n", p.Folders.Select(f => f.TrimEnd('\\', '/').ToLowerInvariant()));
+
+        public const string StaleScope = "(phạm vi tick cũ không còn khớp vì dự án đã đổi thư mục — nhờ khách bấm chip 📁 tick lại)";
+
+        /// <summary>Phạm vi tick của đoạn chat; dự án đã đổi thư mục kể từ lúc tick → không cho đọc gì (không tự nới ra cả dự án).</summary>
+        private IReadOnlyList<string> ScopeOfChat()
+        {
+            var t = _transcript;
+            var scope = t?.WorkScope;
+            if (scope == null || scope.Count == 0) return scope;
+            var p = string.IsNullOrEmpty(t.ProjectId) ? null : _projects.Get(t.ProjectId);
+            string now = ScopeKey(p);
+            bool same = t.WorkScopeKey == null ? p != null && p.Folders.Count == 1 : t.WorkScopeKey == now;
+            if (same) return scope;
+            Logger.Info("folder scope: project folders changed since the scope was ticked; nothing readable until it is ticked again");
+            return new List<string> { StaleScope };
+        }
+
+        /// <summary>Cổng đổi (thread Bảo mật gọi FolderGate.Set, từ luồng nền): xử lý trên luồng giao diện, không chạm _transcript từ luồng khác.</summary>
+        private void OnFolderGateChanged() => Ui.Enqueue(OnFolderGateChangedCore);
+
+        private void OnFolderGateChangedCore()
         {
             Logger.Info("folder feature " + (FolderGate.Enabled ? "on" : "off"));
             if (!FolderGate.Enabled)
@@ -105,22 +130,28 @@ namespace ClaudeCAD.Plugin
 
         // ------------------------------------------------------------------ dự án của đoạn chat
 
+        /// <summary>Đoạn chat cũ (trước 19/12) chỉ có một thư mục: chuyển thành dự án một thư mục (gọi được cả khi tính năng tắt).</summary>
+        private void MigrateLegacyFolder()
+        {
+            if (_transcript == null || !string.IsNullOrEmpty(_transcript.ProjectId) || string.IsNullOrEmpty(_transcript.WorkFolder)) return;
+            try
+            {
+                var p = _projects.ForSingleFolder(_transcript.WorkFolder);
+                _transcript.ProjectId = p.Id;
+                _transcript.WorkScopeKey = _transcript.WorkScope != null && _transcript.WorkScope.Count > 0 ? ScopeKey(p) : null;
+                _transcript.WorkFolder = null;
+                SaveTranscript();
+                Logger.Info("folder: old chat folder moved into a project");
+            }
+            catch (Exception ex) { Logger.Warn("folder: migrate: " + ex.Message); }
+        }
+
         /// <summary>Dự án của đoạn chat (đoạn chat cũ chỉ có một thư mục: chuyển thành dự án một thư mục).</summary>
         private WorkProject CurrentProject()
         {
             if (_transcript == null) return null;
-            if (string.IsNullOrEmpty(_transcript.ProjectId) && !string.IsNullOrEmpty(_transcript.WorkFolder))
-            {
-                try
-                {
-                    var p = _projects.ForSingleFolder(_transcript.WorkFolder);
-                    _transcript.ProjectId = p.Id;
-                    _transcript.WorkFolder = null;
-                    SaveTranscript();
-                    Logger.Info("folder: old chat folder moved into a project");
-                }
-                catch (Exception ex) { Logger.Warn("folder: migrate: " + ex.Message); }
-            }
+            // chuyển đoạn chat cũ (một thư mục) thành dự án chỉ ở MigrateLegacyFolder: lúc mở đoạn chat / đoạn chat mới, trên luồng
+            // giao diện. Hàm này còn được gọi từ luồng nền (tool thư mục, thẻ đề xuất) nên chỉ đọc, không ghi _transcript.
             return string.IsNullOrEmpty(_transcript.ProjectId) ? null : _projects.Get(_transcript.ProjectId);
         }
 
@@ -269,6 +300,7 @@ namespace ClaudeCAD.Plugin
                 {
                     if (_transcript?.ProjectId != pid) return;   // đoạn chat / dự án đã đổi trong lúc chờ
                     _transcript.WorkScope = scope.Count > 0 ? scope : null;
+                    _transcript.WorkScopeKey = scope.Count > 0 ? ScopeKey(CurrentProject()) : null;
                     SaveTranscript();
                     Logger.Info("folder scope: " + (scope.Count == 0 ? "whole project" : scope.Count + " item(s)"));
                     ShowWorkFolder();

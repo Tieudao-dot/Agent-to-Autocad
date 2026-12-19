@@ -88,7 +88,10 @@ namespace ClaudeCAD.Core.Tests
             {
                 Assert.NotNull(FolderReader.CheckRoot(plug));
                 Assert.NotNull(FolderReader.CheckRoot(Path.Combine(plug, "sub")));
-                Assert.Null(FolderReader.CheckRoot(_root));
+                // 19/12: thư mục CHỨA thư mục bị chặn cũng không chọn được (vd. C:\Users chứa thư mục người dùng)
+                Assert.Contains("chứa thư mục", FolderReader.CheckRoot(_root));
+                string sibling = Path.Combine(_root, "du-an"); Directory.CreateDirectory(sibling);
+                Assert.Null(FolderReader.CheckRoot(sibling));
             }
             finally { FolderReader.ExtraBlocked.Remove(plug); }
         }

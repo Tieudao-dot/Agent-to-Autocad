@@ -60,6 +60,8 @@ namespace ClaudeCAD.Plugin.Core
         public string WorkFolder;
         /// <summary>Phạm vi đọc khách tick trong thư mục làm việc (thư mục con / file, "/"); null = cả thư mục.</summary>
         public List<string> WorkScope;
+        /// <summary>Danh sách thư mục của dự án lúc tick phạm vi (ChatController.ScopeKey); khác hiện tại = phạm vi cũ không dùng.</summary>
+        public string WorkScopeKey;
         /// <summary>Dự án (các thư mục tài liệu + bộ quy tắc) của đoạn chat; thay cho WorkFolder từ nhánh tìm kiếm & bộ quy tắc.</summary>
         public string ProjectId;
         /// <summary>Bộ quy tắc đang bật cho đoạn chat (null = tắt).</summary>
@@ -119,6 +121,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["rule_set_id"] = string.IsNullOrEmpty(RuleSetId) ? null : RuleSetId,
                 ["rules_on"] = RulesOn ? (object)true : null,
                 ["work_scope"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScope.Cast<object>().ToList(),
+                ["work_scope_key"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScopeKey,
                 ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
                 ["context_tokens"] = ContextTokens > 0 ? (object)(double)ContextTokens : null,
                 ["images_total"] = ImageTotal > 0 ? (object)(double)ImageTotal : null,
@@ -156,6 +159,7 @@ namespace ClaudeCAD.Plugin.Core
                 ReadOnly = d.TryGetValue("read_only", out var ro) && ro is bool rb && rb,
                 Notes = S(d, "notes") ?? "",
                 WorkFolder = S(d, "work_folder"),
+                WorkScopeKey = S(d, "work_scope_key"),
                 ProjectId = S(d, "project_id"),
                 RuleSetId = S(d, "rule_set_id"),
                 RulesOn = d.TryGetValue("rules_on", out var rulesOn) && rulesOn is bool rulesOnB && rulesOnB,

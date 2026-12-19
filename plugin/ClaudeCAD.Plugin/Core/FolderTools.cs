@@ -235,6 +235,8 @@ namespace ClaudeCAD.Plugin.Core
             try
             {
                 string full = CheckCad(root, path, Scope());
+                if (!full.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase))
+                    throw ToolException.Invalid("AutoCAD chỉ gắn làm nền được file .dwg. File .dxf: đọc bằng folder_cad_profile / folder_cad_entities, hoặc nhờ khách lưu thành .dwg.");
                 Logger.Info("attach_base_drawing: " + path.Replace('\\', '/'));
                 return full;
             }
@@ -366,6 +368,8 @@ namespace ClaudeCAD.Plugin.Core
                 ["hits"] = hits.Cast<object>().ToList(),
                 ["data_notice"] = DataNotice,
                 ["summary"] = summary + $": {hits.Count} chỗ",
+                ["coverage"] = "Chỉ mục của dự án đang lập: lần này tìm đúng cụm chữ (không phân biệt dấu / hoa thường), chưa theo điều khoản, viết tắt hay cách nói khác. " +
+                               "Không thấy chưa chắc là tài liệu không có: thử lại sau ít phút hoặc nói rõ với khách.",
             };
         }
     }

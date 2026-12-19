@@ -118,14 +118,25 @@ namespace ClaudeCAD.Plugin.Drawing
             catch (Exception) { return null; }
         }
 
+        /// <summary>
+        /// Tham chiếu của xref đặt THẲNG trong model space của bản vẽ đang mở. Xref lồng bên trong một nền (tham chiếu nằm trong khối
+        /// của nền) không phải nền: BlockTransform của nó tính theo nền cha, không theo bản vẽ đang mở.
+        /// </summary>
         private static BlockReference FirstReference(Transaction tr, BlockTableRecord xbtr)
         {
+            var ms = SymbolUtilityServices.GetBlockModelSpaceId(xbtr.Database);
             foreach (ObjectId id in xbtr.GetBlockReferenceIds(true, false))
             {
                 var br = tr.GetObject(id, OpenMode.ForRead) as BlockReference;
-                if (br != null && !br.IsErased) return br;
+                if (br != null && !br.IsErased && br.OwnerId == ms) return br;
             }
             return null;
+        }
+
+        private static void RequireGate(string where)
+        {
+            if (!FolderGate.Enabled)
+                throw new ToolException("FOLDER_OFF", $"{where}: tính năng Thư mục làm việc đang tắt trên máy này: không đọc được bản vẽ nền. Báo khách bằng tiếng Việt, đừng thử lại.");
         }
 
         /// <summary>Các nền (xref) đã gắn và còn tham chiếu trong bản vẽ.</summary>
@@ -163,7 +174,9 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     var b = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
                     if (!b.IsFromExternalReference) continue;
-                    foreach (ObjectId rid in b.GetBlockReferenceIds(true, false)) set.Add(rid.Handle.ToString());
+                    var ms = SymbolUtilityServices.GetBlockModelSpaceId(db);
+                    foreach (ObjectId rid in b.GetBlockReferenceIds(true, false))
+                        if (tr.GetObject(rid, OpenMode.ForRead) is BlockReference r && r.OwnerId == ms) set.Add(rid.Handle.ToString());
                 }
             }
             catch (Exception) { }
@@ -188,6 +201,7 @@ namespace ClaudeCAD.Plugin.Drawing
 
         private static object ListBaseEntities(ToolContext ctx, Params p)
         {
+            RequireGate("list_base_entities");
             var (xbtr, br) = FindBase(ctx.Tr, ctx.Db, p.Has("xref") ? p.Str("xref") : null, "list_base_entities");
             var d = new CadDrawing { File = xbtr.Name, InsUnits = (int)ctx.Db.Insunits };
             string prefix = xbtr.Name + "|";
@@ -233,6 +247,7 @@ namespace ClaudeCAD.Plugin.Drawing
         internal static VShape BaseShape(Transaction tr, Database db, string reference, string where)
         {
             if (!BaseRef.TrySplit(reference, out var name, out var handle)) throw ToolException.Invalid($"{where}: \"{reference}\" không phải tham chiếu nền.");
+            RequireGate(where);
             var (xbtr, br) = FindBase(tr, db, name, where);
             ObjectId id;
             try { id = Acad.IdFromHandle(db, handle); }

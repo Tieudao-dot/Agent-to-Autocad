@@ -106,7 +106,7 @@ export function folderTools(b: ToolBridge): AnyTool[] {
 
     // G3: the base drawing as an overlay xref in the open drawing, read and snapped to through "BASE|handle"
     cadTool(b, 'attach_base_drawing',
-      'Attach a project drawing (.dwg / .dxf from folder_list) as the BASE of the open drawing: overlay xref at 0,0 with the unit scale ' +
+      'Attach a project drawing (.dwg only; read a .dxf with folder_cad_profile) as the BASE of the open drawing: overlay xref at 0,0 with the unit scale ' +
         '(m -> mm = 1000), its layers locked and greyed. The base file is never changed. Then read it with list_base_entities and snap to ' +
         'it with {"snap": "end", "of": "BASE|handle"}. Attaching the same file again returns the existing base.',
       {

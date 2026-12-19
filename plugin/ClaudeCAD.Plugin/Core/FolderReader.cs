@@ -98,6 +98,8 @@ namespace ClaudeCAD.Plugin.Core
             foreach (var x in ExtraBlocked) if (!string.IsNullOrWhiteSpace(x)) inside.Add(Normalize(x));
             foreach (var b in exact) if (SamePath(full, b)) return "thư mục này quá rộng (gốc thư mục người dùng / Documents / Desktop) — hãy chọn thư mục dự án bên trong";
             foreach (var b in inside) if (IsSameOrInside(full, b)) return "thư mục hệ thống / chương trình / dữ liệu ứng dụng, không dùng làm thư mục làm việc";
+            // thư mục CHỨA thư mục người dùng / hệ thống / dữ liệu ứng dụng / plugin (vd. C:\Users): Claude sẽ với tới chúng qua thư mục con
+            foreach (var b in exact.Concat(inside)) if (IsSameOrInside(b, full)) return "thư mục này chứa thư mục người dùng / hệ thống / dữ liệu ứng dụng — hãy chọn thư mục dự án cụ thể";
             return null;
         }
 
@@ -132,9 +134,14 @@ namespace ClaudeCAD.Plugin.Core
             foreach (var seg in full.Substring(rootFull.Length).Split(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar).Where(s => s.Length > 0))
             {
                 cur = System.IO.Path.Combine(cur, seg);
+                // thư mục / file ẩn hoặc kiểu bí mật ở BẤT KỲ cấp nào (.git, .ssh, .vscode, thư mục Hidden…): folder_list không
+                // liệt kê thì đọc theo đường dẫn gõ tay cũng không được
+                if (IsSkippedName(seg)) throw new FolderException("Đường dẫn đi qua thư mục / file ẩn hoặc chứa khóa, không đọc.");
                 if (File.Exists(cur) || Directory.Exists(cur))
                 {
                     if (IsReparse(cur)) throw new FolderException("Đường dẫn đi qua liên kết (symlink / junction), không đọc.");
+                    if (IsHidden(cur)) throw new FolderException("Đường dẫn đi qua thư mục / file ẩn, không đọc.");
+                    if (IsSkippedName(LongName(cur))) throw new FolderException("File chứa khóa / mật khẩu, không đọc.");
                 }
             }
             return full;
@@ -181,6 +188,20 @@ namespace ClaudeCAD.Plugin.Core
             if (n.Contains(".env.") || n.EndsWith(".env")) return true;
             string ext = System.IO.Path.GetExtension(n);
             return SecretExt.Contains(ext);
+        }
+
+        /// <summary>Tên dài của file / thư mục (tên ngắn kiểu 8.3 "XENV~1.TXT" → "x.env.txt"); không đổi nếu không lấy được.</summary>
+        internal static string LongName(string path)
+        {
+            string name = System.IO.Path.GetFileName(path);
+            if (name.IndexOf('~') < 0) return name;
+            try
+            {
+                var dir = new DirectoryInfo(System.IO.Path.GetDirectoryName(path) ?? ".");
+                var hit = dir.GetFileSystemInfos(name).FirstOrDefault();
+                return hit?.Name ?? name;
+            }
+            catch (Exception) { return name; }
         }
 
         internal static bool IsHidden(string path)
@@ -265,7 +286,7 @@ namespace ClaudeCAD.Plugin.Core
         public static FolderChunk ReadFile(string full, int part = 1, string sheet = null, int? page = null)
         {
             string name = System.IO.Path.GetFileName(full);
-            if (IsSkippedName(name) || IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
+            if (IsSkippedName(name) || IsSkippedName(LongName(full)) || IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
             if (!File.Exists(full)) throw new FolderException("Không có file này (đã bị xóa hoặc dời chỗ).");
             long len = new FileInfo(full).Length;
             if (len > MaxFileBytes) throw new FolderException($"File nặng {len / 1024 / 1024} MB, quá giới hạn {MaxFileBytes / 1024 / 1024} MB nên không đọc.");
@@ -639,6 +660,18 @@ namespace ClaudeCAD.Plugin.Core
         // ------------------------------------------------------------------ tìm chữ
 
         /// <summary>Tìm chữ (không phân biệt hoa thường) trong các file chữ / docx / xlsx / pdf có chữ; bỏ qua file không đọc được.</summary>
+        /// <summary>
+        /// Tìm không phân biệt hoa thường VÀ dấu tiếng Việt ("phong chay" khớp "phòng cháy", "d" khớp "đ"). Vị trí trả về là vị trí
+        /// trong chữ gốc (đ → d giữ nguyên độ dài) để cắt đoạn trích đúng chỗ. Dùng khi chỉ mục chưa lập xong (folder_search).
+        /// </summary>
+        public static int IndexOfLoose(string text, string query, int start)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(query) || start >= text.Length) return -1;
+            string D(string s) => s.Replace('đ', 'd').Replace('Đ', 'D');
+            return System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(D(text), D(query), start,
+                System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace);
+        }
+
         public static List<FolderHit> Search(string root, string query, out int filesSearched, Func<string, bool> allow = null)
         {
             filesSearched = 0;
@@ -660,7 +693,7 @@ namespace ClaudeCAD.Plugin.Core
                         if (c.Unreadable || c.ImagePath != null) break;
                         parts = c.Parts;
                         int idx = 0;
-                        while (hits.Count < MaxSearchHits && (idx = c.Text.IndexOf(query, idx, StringComparison.OrdinalIgnoreCase)) >= 0)
+                        while (hits.Count < MaxSearchHits && (idx = IndexOfLoose(c.Text, query, idx)) >= 0)
                         {
                             int a = Math.Max(0, idx - 60), z = Math.Min(c.Text.Length, idx + query.Length + 60);
                             hits.Add(new FolderHit { Path = f.Path, Part = part, Snippet = c.Text.Substring(a, z - a).Replace('\n', ' ').Replace('\r', ' ') });

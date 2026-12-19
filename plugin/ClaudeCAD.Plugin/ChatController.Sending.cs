@@ -66,6 +66,7 @@ namespace ClaudeCAD.Plugin
             UpdateNotesIndicator();
             RefreshVersions();
             if (_skillStore != null) RefreshSkills(); // this drawing's chat has its own skills
+            MigrateLegacyFolder(); // an old chat's single work folder becomes a one-folder project (here, on the UI thread)
             ShowWorkFolder(); // the work folder belongs to this chat
             SendSwitchSession();
         }
@@ -137,6 +138,19 @@ namespace ClaudeCAD.Plugin
                 }
                 if (kept < m.Images.Count)
                     Ui.AddNote($"Tin chờ đã đủ ảnh: {m.Images.Count - kept} ảnh không được kèm. Gửi tin này trước rồi thêm ảnh ở tin sau.", true);
+                // files of the later message join the queued one too, within the same per-message limits
+                int keptFiles = 0;
+                long fileBytes = _queued.Files.Sum(f => f.Bytes);
+                foreach (var f in m.Files)
+                {
+                    if (_queued.Files.Any(x => string.Equals(x.Path, f.Path, StringComparison.OrdinalIgnoreCase))) { keptFiles++; continue; }
+                    if (FileAttachments.CheckMessage(_queued.Files.Count, fileBytes, chars, f.Bytes) != null) break;
+                    _queued.Files.Add(f);
+                    fileBytes += f.Bytes;
+                    keptFiles++;
+                }
+                if (keptFiles < m.Files.Count)
+                    Ui.AddNote($"Tin chờ đã đủ file: {m.Files.Count - keptFiles} file không được kèm. Gửi tin này trước rồi đính kèm ở tin sau.", true);
             }
             Ui.SetQueued(_queued.Text);
         }
@@ -148,6 +162,7 @@ namespace ClaudeCAD.Plugin
             _queued = null;
             Ui.SetQueued(null);
             if (q != null && !string.IsNullOrWhiteSpace(q.Text)) Ui.SetInputText(q.Text);
+            if (q != null && q.Files.Count > 0) Ui.AttachFiles(q.Files.Select(f => f.Path).ToList()); // files go back to the chips too
         }
 
         private void SendComposed(ComposedMessage m)
@@ -310,6 +325,9 @@ namespace ClaudeCAD.Plugin
         private void StartTurn(Document doc, Dictionary<string, object> payload, ChatEntry userEntry, bool toAgent = true)
         {
             if (RefuseOnVersionTab(doc, null)) return;
+            // per-turn read limits start again on every turn, also "Thử lại" / auto-resend (they reuse the last payload)
+            _folderTools?.NewTurn();
+            _attachedTools?.NewTurn();
             lock (_gate)
             {
                 // two Retry() posts in one pump cycle (auto-retry timer + "Thử lại") would start the same turn twice
@@ -442,6 +460,7 @@ namespace ClaudeCAD.Plugin
                 _transcript.SessionId = null;
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
                 _transcript.Confirmed = null; // values confirmed in the old chat are asked again
+                MigrateLegacyFolder(); // an old chat's single folder becomes its project first (even with the feature off), or it would be lost
                 _transcript.WorkFolder = null; // legacy single folder; the project (ProjectId) stays for the new chat, the ticked scope does not
                 _transcript.ImageTotal = 0;
                 _transcript.AttachedFiles.Clear(); // files of the old chat are no longer readable by Claude
