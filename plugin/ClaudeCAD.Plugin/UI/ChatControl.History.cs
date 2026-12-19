@@ -130,6 +130,7 @@ namespace ClaudeCAD.Plugin.UI
             var extras = new List<string>();
             if (e.SelectionCount > 0) extras.Add($"kèm {e.SelectionCount} đối tượng");
             if (e.ImageCount > 0) extras.Add($"kèm {e.ImageCount} ảnh");
+            if (e.FileNames.Count > 0) extras.Add(e.FileNames.Count == 1 ? $"kèm file {e.FileNames[0]}" : $"kèm {e.FileNames.Count} file");
             if (e.Layers.Count > 0) extras.Add($"layer {LayerSelection.Label(e.Layers, 2)}");
             var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 3, 0, 0) };
             if (extras.Count > 0) { var x = MutedText(string.Join(" · ", extras) + "  "); x.FontSize = 11; footer.Children.Add(x); }

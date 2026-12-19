@@ -105,10 +105,10 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
-        public void TheFourSampleSkillsAreDefault()
+        public void TheSampleSkillsAreDefault()
         {
-            // 3 drawing samples + the read-only drawing check (07/12): label Default, "Sửa" opens a copy
-            Assert.Equal(new[] { "ve-kien-truc", "ve-mep", "ve-ha-tang", "kiem-tra-cau-truc-ban-ve" }, SkillStore.BuiltinNames);
+            // 3 drawing samples + the read-only drawing check (07/12) + the 3 "test lại" skills (16/12): label Default, "Sửa" opens a copy
+            Assert.Equal(new[] { "ve-kien-truc", "ve-mep", "ve-ha-tang", "kiem-tra-cau-truc-ban-ve", "test-ve-kien-truc", "test-ve-mep", "test-ve-ha-tang" }, SkillStore.BuiltinNames);
             var root = Temp();
             Write(root, "kiem-tra-cau-truc-ban-ve/SKILL.md", Good.Replace("ve-ket-cau", "kiem-tra-cau-truc-ban-ve"));
             var info = new SkillStore(root).Scan().Single();

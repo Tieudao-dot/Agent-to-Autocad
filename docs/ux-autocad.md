@@ -206,7 +206,7 @@ phụ thuộc thứ tự.
 | Khung chat – viên gạch giao diện dùng chung | `ChatControl.Parts.cs` | | Nút, nút icon, nhóm thu gọn, chữ mờ, khung ⚙, chạy trên luồng giao diện, thêm tin và cuộn |
 | Khung chat – áp cài đặt và giao diện sáng / tối | `ChatControl.Settings.cs` | | Áp cài đặt, sáng / tối, font AutoCAD, phóng chữ, danh sách mẫu lệnh |
 | Khung chat – ô nhập tin | `ChatControl.Input.cs` | | Phím Enter / Esc / lịch sử, dán, gửi, popup mẫu lệnh `/` và tên `@` |
-| Khung chat – đính kèm và chọn layer | `ChatControl.Attachments.cs` | | Chip đối tượng chọn, ảnh (chọn, kéo thả, dán, chụp vùng đang xem), chọn layer |
+| Khung chat – đính kèm và chọn layer | `ChatControl.Attachments.cs` | | Chip đối tượng chọn, ảnh (chọn, kéo thả, dán, chụp vùng đang xem), file Word / Excel / PDF / chữ (nút 📎, kéo thả, dán, chip), chọn layer |
 | Khung chat – skill và thẻ kế hoạch | `ChatControl.Skills.cs` | | Popup Skill, thẻ chung, thẻ nháp skill, thẻ kế hoạch |
 | Khung chat – đoạn chat | `ChatControl.History.cs` | ✓ | Nạp lịch sử, tin của cậu / Claude, tiến độ từng bước, dòng lệnh, ghi chú, thẻ lỗi và xác nhận |
 | Khung chat – dòng trạng thái và chế độ thu gọn | `ChatControl.Compact.cs` | | Kết nối, dòng "đang làm", tin chờ gửi, thanh hạn mức, trạng thái bận, thu gọn |

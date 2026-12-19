@@ -58,6 +58,7 @@ namespace ClaudeCAD.Plugin
             _selection = null;
             Ui.SetSelectionChip(null, false);
             Ui.LoadTranscript(_transcript, false);
+            Ui.SetChatImageCount(_transcript.ImageTotal);
             OnChatShown(); // "Nén ngay" again if this chat is still long
             Ui.SetReadOnly(_transcript.ReadOnly);
             Ui.ClearSuggestions();
@@ -124,7 +125,18 @@ namespace ClaudeCAD.Plugin
             {
                 // more ideas while waiting: one message, in the order they were typed
                 _queued.Text = _queued.Text + "\n" + m.Text;
-                _queued.Images.AddRange(m.Images);
+                // the queued message obeys the per-message limits too (10 images, 45 MB); extra pictures stay out
+                int kept = 0;
+                long chars = _queued.Images.Sum(i => (long)i.Base64.Length);
+                foreach (var img in m.Images)
+                {
+                    if (ImageLimits.CheckMessage(_queued.Images.Count, chars, img.Base64.Length) != null) break;
+                    _queued.Images.Add(img);
+                    chars += img.Base64.Length;
+                    kept++;
+                }
+                if (kept < m.Images.Count)
+                    Ui.AddNote($"Tin chờ đã đủ ảnh: {m.Images.Count - kept} ảnh không được kèm. Gửi tin này trước rồi thêm ảnh ở tin sau.", true);
             }
             Ui.SetQueued(_queued.Text);
         }
@@ -244,6 +256,7 @@ namespace ClaudeCAD.Plugin
             }
             if (m.Images.Count > 0)
                 attachments["images"] = m.Images.Select(i => (object)new Dictionary<string, object> { ["media_type"] = i.MediaType, ["data"] = i.Base64 }).ToList();
+            if (m.Files.Count > 0) AddFilesToPayload(attachments, m);
             if (attachments.Count > 0) payload["attachments"] = attachments;
             var ctx = new Dictionary<string, object>();
             if (!string.IsNullOrEmpty(_settings.Scale)) ctx["scale"] = _settings.Scale;
@@ -267,7 +280,8 @@ namespace ClaudeCAD.Plugin
             if (confirm != null) payload["confirm"] = confirm;
             if (plan != null) payload["plan"] = plan;
 
-            var entry = new ChatEntry { Role = "user", Text = m.Text, SelectionCount = selCount, ImageCount = m.Images.Count, Layers = m.Layers.ToList() };
+            NoteChatImages(m.Images.Count);
+            var entry = new ChatEntry { Role = "user", Text = m.Text, SelectionCount = selCount, ImageCount = m.Images.Count, Layers = m.Layers.ToList(), FileNames = m.Files.Select(f => f.Name).ToList() };
             _lastPayload = payload;
             _lastUserEntry = entry;
             _settings.AddHistory(m.Text);
@@ -361,7 +375,7 @@ namespace ClaudeCAD.Plugin
                 Ui.SetToolStatus("Yêu cầu trước thuộc bản vẽ khác — gõ lại yêu cầu cho bản vẽ này.");
                 return;
             }
-            var copy = new ChatEntry { Role = "user", Text = _lastUserEntry?.Text ?? "", SelectionCount = _lastUserEntry?.SelectionCount ?? 0, ImageCount = _lastUserEntry?.ImageCount ?? 0, Layers = _lastUserEntry?.Layers?.ToList() ?? new List<string>() };
+            var copy = new ChatEntry { Role = "user", Text = _lastUserEntry?.Text ?? "", SelectionCount = _lastUserEntry?.SelectionCount ?? 0, ImageCount = _lastUserEntry?.ImageCount ?? 0, FileNames = _lastUserEntry?.FileNames?.ToList() ?? new List<string>(), Layers = _lastUserEntry?.Layers?.ToList() ?? new List<string>() };
             if (!_ipc.IsConnected)
             {
                 Ui.AddErrorCard("Vẫn chưa kết nối được với trợ lý.", true);
@@ -428,6 +442,9 @@ namespace ClaudeCAD.Plugin
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
                 _transcript.Confirmed = null; // values confirmed in the old chat are asked again
                 _transcript.WorkFolder = null; // a new chat picks its work folder again
+                _transcript.ImageTotal = 0;
+                _transcript.AttachedFiles.Clear(); // files of the old chat are no longer readable by Claude
+                Ui.SetChatImageCount(0);
                 _transcript.WorkScope = null;
                 _transcript.ContextTokens = 0;
                 SaveTranscript();

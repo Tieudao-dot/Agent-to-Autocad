@@ -28,6 +28,8 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Handles touched by the turn (assistant entries).</summary>
         public List<string> Handles = new List<string>();
         public int ImageCount;
+        /// <summary>Tên các file Word / Excel / PDF đính kèm (user entries); chỉ tên, không lưu nội dung.</summary>
+        public List<string> FileNames = new List<string>();
         public int SelectionCount;
         /// <summary>Net drawing changes of the turn (assistant entries; null = none).</summary>
         public ChangeSummary Changes;
@@ -62,6 +64,13 @@ namespace ClaudeCAD.Plugin.Core
         public StandardOverrides Confirmed;
         /// <summary>Conversation size after the last turn (tokens, from the sidecar); drives the "Nén ngay" offer.</summary>
         public long ContextTokens;
+        /// <summary>Số ảnh đã vào đoạn chat này (ảnh đính kèm, capture_view, folder_read); về 0 sau "Nén ngay" / đoạn chat mới.</summary>
+        public int ImageTotal;
+        /// <summary>
+        /// File đính kèm của đoạn chat này mà Claude còn đọc được (tên → đường dẫn đầy đủ). Chỉ nằm trong bộ nhớ: không lưu
+        /// ra đĩa, mất khi đóng AutoCAD (Claude báo "đính kèm lại"); đoạn chat mới thì bỏ.
+        /// </summary>
+        public readonly Dictionary<string, string> AttachedFiles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public List<ChatEntry> Entries = new List<ChatEntry>();
 
         public static string KeyFor(string drawingPath)
@@ -103,12 +112,14 @@ namespace ClaudeCAD.Plugin.Core
                 ["work_scope"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScope.Cast<object>().ToList(),
                 ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
                 ["context_tokens"] = ContextTokens > 0 ? (object)(double)ContextTokens : null,
+                ["images_total"] = ImageTotal > 0 ? (object)(double)ImageTotal : null,
                 ["entries"] = Entries.Select(e => (object)new Dictionary<string, object>
                 {
                     ["role"] = e.Role,
                     ["text"] = e.Text,
                     ["time"] = e.Time.ToString("o", CultureInfo.InvariantCulture),
                     ["images"] = e.ImageCount,
+                    ["files"] = e.FileNames.Count > 0 ? e.FileNames.Cast<object>().ToList() : null,
                     ["selection"] = e.SelectionCount,
                     ["handles"] = e.Handles.Cast<object>().ToList(),
                     ["changes"] = e.Changes?.ToDict(),
@@ -145,6 +156,7 @@ namespace ClaudeCAD.Plugin.Core
             if (d.TryGetValue("skills", out var sk) && sk is List<object> skl) t.Skills = SkillSelection.Clean(skl.OfType<string>());
             if (d.TryGetValue("confirmed_standard", out var cs) && cs is Dictionary<string, object> csd) t.Confirmed = StandardOverrides.FromDict(csd);
             if (d.TryGetValue("context_tokens", out var ct) && ct is double ctd && ctd > 0 && ctd < 1e10) t.ContextTokens = (long)ctd;
+            if (d.TryGetValue("images_total", out var it) && it is double itd && itd > 0 && itd < 1e6) t.ImageTotal = (int)itd;
             if (d.TryGetValue("entries", out var ev) && ev is List<object> list)
             {
                 foreach (var o in list.OfType<Dictionary<string, object>>())
@@ -161,6 +173,7 @@ namespace ClaudeCAD.Plugin.Core
                     if (o.TryGetValue("changes", out var cv) && cv is Dictionary<string, object> cd) e.Changes = ChangeSummary.FromDict(cd);
                     if (o.TryGetValue("self_check", out var scv) && scv is Dictionary<string, object> scd) e.SelfCheck = SelfCheckSummary.FromDict(scd);
                     if (o.TryGetValue("layers", out var lv) && lv is List<object> ll) e.Layers = ll.OfType<string>().ToList();
+                    if (o.TryGetValue("files", out var fv) && fv is List<object> fl) e.FileNames = fl.OfType<string>().ToList();
                     if (o.TryGetValue("tools", out var tv) && tv is List<object> tl)
                         foreach (var to in tl.OfType<Dictionary<string, object>>())
                             e.Tools.Add(new ToolLogEntry { Tool = S(to, "tool"), State = S(to, "state"), Ms = (long)N(to, "ms"), Summary = S(to, "summary"), Error = S(to, "error") });
@@ -184,6 +197,7 @@ namespace ClaudeCAD.Plugin.Core
                 sb.AppendLine();
                 if (e.SelectionCount > 0) sb.AppendLine($"_Kèm {e.SelectionCount} đối tượng đang chọn_").AppendLine();
                 if (e.ImageCount > 0) sb.AppendLine($"_Kèm {e.ImageCount} ảnh_").AppendLine();
+                if (e.FileNames.Count > 0) sb.AppendLine($"_Kèm {e.FileNames.Count} file: {string.Join(", ", e.FileNames)}_").AppendLine();
                 if (e.Layers.Count > 0) sb.AppendLine($"_Layer đã chọn: {string.Join(", ", e.Layers)}_").AppendLine();
                 sb.AppendLine(e.Text);
                 sb.AppendLine();

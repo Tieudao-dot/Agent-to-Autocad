@@ -38,6 +38,7 @@ namespace ClaudeCAD.Plugin.Core
         public readonly List<string> Notes = new List<string>();
         public List<string> Sheets;   // xlsx
         public int? PageCount;        // pdf
+        public bool Whole;            // đoạn này đã là cả file (pdf: từ trang 1 tới hết); các loại khác: Parts == 1
         public bool Unreadable;       // file có thật nhưng chưa đọc được (scan…): Text là lý do, KHÔNG phải nội dung
         public string ImagePath;      // file ảnh: đường dẫn đầy đủ đã kiểm (FolderTools thu nhỏ / nén rồi gửi Claude xem)
     }
@@ -253,10 +254,18 @@ namespace ClaudeCAD.Plugin.Core
         /// </summary>
         public static FolderChunk Read(string root, string rel, int part = 1, string sheet = null, int? page = null)
         {
-            string full = Resolve(root, rel);
+            return ReadFile(Resolve(root, rel), part, sheet, page);
+        }
+
+        /// <summary>
+        /// Đọc một file đã biết đường dẫn đầy đủ (đã được kiểm: file trong thư mục làm việc qua <see cref="Resolve"/>, hoặc file
+        /// khách tự đính kèm vào tin nhắn). Cùng quy tắc tên file / dung lượng / loại file như <see cref="Read"/>.
+        /// </summary>
+        public static FolderChunk ReadFile(string full, int part = 1, string sheet = null, int? page = null)
+        {
             string name = System.IO.Path.GetFileName(full);
             if (IsSkippedName(name) || IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
-            if (!File.Exists(full)) throw new FolderException("Không có file này trong thư mục làm việc (lấy tên từ folder_list).");
+            if (!File.Exists(full)) throw new FolderException("Không có file này (đã bị xóa hoặc dời chỗ).");
             long len = new FileInfo(full).Length;
             if (len > MaxFileBytes) throw new FolderException($"File nặng {len / 1024 / 1024} MB, quá giới hạn {MaxFileBytes / 1024 / 1024} MB nên không đọc.");
             string kind = KindOf(name);
@@ -407,10 +416,14 @@ namespace ClaudeCAD.Plugin.Core
                         using (var s = ss.Open())
                             shared = XDocument.Load(s).Root.Elements(Sml + "si").Select(si => string.Concat(si.Descendants(Sml + "t").Select(t => t.Value))).ToList();
                     }
+                    var dateStyles = XlsxDateStyles(zip);
                     var sb = new StringBuilder();
-                    int rows = 0;
+                    int rows = 0, merged = 0;
                     using (var s = entry.Open())
-                        foreach (var row in XDocument.Load(s).Root.Descendants(Sml + "row"))
+                    {
+                        var sheetRoot = XDocument.Load(s).Root;
+                        merged = sheetRoot.Elements(Sml + "mergeCells").Elements(Sml + "mergeCell").Count();
+                        foreach (var row in sheetRoot.Descendants(Sml + "row"))
                         {
                             var cells = new List<string>();
                             foreach (var c in row.Elements(Sml + "c"))
@@ -420,21 +433,98 @@ namespace ClaudeCAD.Plugin.Core
                                 string v = (string)c.Element(Sml + "v") ?? string.Concat(c.Descendants(Sml + "t").Select(t => t.Value));
                                 int si;
                                 if ((string)c.Attribute("t") == "s" && int.TryParse(v, out si) && si >= 0 && si < shared.Count) v = shared[si];
+                                else if (string.IsNullOrEmpty((string)c.Attribute("t")) || (string)c.Attribute("t") == "n")
+                                {
+                                    // ô số có định dạng ngày / giờ: hiện ngày thật thay vì số serial (45000 → 15/03/2023)
+                                    int sid;
+                                    if (dateStyles.Count > 0 && int.TryParse((string)c.Attribute("s"), out sid) && dateStyles.Contains(sid)) v = SerialToDate(v);
+                                }
                                 cells.Add((v ?? "").Replace('\n', ' ').Replace('\r', ' ').Trim());
                             }
                             if (cells.All(x => x.Length == 0)) continue;
                             sb.Append(string.Join(" | ", cells)).Append('\n');
                             rows++;
                         }
+                    }
                     var chunk = Chunk(sb.ToString(), part);
                     chunk.Sheets = sheets.Select(x => x.Name).ToList();
                     chunk.Notes.Add("Sheet \"" + pick.Name + "\", " + rows + " dòng, các ô cách nhau bằng \" | \"; công thức hiện giá trị đã lưu.");
                     if (sheets.Count > 1) chunk.Notes.Add("File có " + sheets.Count + " sheet; đọc sheet khác bằng tham số sheet.");
+                    if (merged > 0) chunk.Notes.Add("Sheet có " + merged + " vùng ô gộp: giá trị nằm ở ô đầu của vùng, các ô còn lại trong vùng để trống.");
                     return chunk;
                 }
             }
             catch (InvalidDataException) { throw new FolderException("Không đọc được file Excel (file hỏng hoặc không phải .xlsx)."); }
             catch (System.Xml.XmlException) { throw new FolderException("Nội dung file Excel bị hỏng."); }
+        }
+
+        // ngày / giờ của Excel: ô lưu số serial, kiểu hiển thị nằm trong styles.xml (cellXfs → numFmtId)
+        private static readonly int[] BuiltinDateFmt = { 14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47 };
+
+        /// <summary>Chỉ số kiểu ô (thuộc tính s) có định dạng ngày / giờ.</summary>
+        private static HashSet<int> XlsxDateStyles(ZipArchive zip)
+        {
+            var set = new HashSet<int>();
+            try
+            {
+                var st = zip.GetEntry("xl/styles.xml");
+                if (st == null || st.Length > MaxEntryBytes) return set;
+                XElement root;
+                using (var s = st.Open()) root = XDocument.Load(s).Root;
+                var custom = new Dictionary<int, string>();
+                foreach (var nf in root.Elements(Sml + "numFmts").Elements(Sml + "numFmt"))
+                {
+                    int id;
+                    if (int.TryParse((string)nf.Attribute("numFmtId"), out id)) custom[id] = (string)nf.Attribute("formatCode") ?? "";
+                }
+                int i = 0;
+                foreach (var xf in root.Elements(Sml + "cellXfs").Elements(Sml + "xf"))
+                {
+                    int fid;
+                    if (int.TryParse((string)xf.Attribute("numFmtId"), out fid))
+                    {
+                        string code;
+                        if (BuiltinDateFmt.Contains(fid) || (custom.TryGetValue(fid, out code) && IsDateFormat(code))) set.Add(i);
+                    }
+                    i++;
+                }
+            }
+            catch (Exception) { set.Clear(); }   // không đọc được kiểu ô: giữ số như cũ
+            return set;
+        }
+
+        /// <summary>Mã định dạng tùy chỉnh có ký tự ngày / giờ (d m y h s) ngoài dấu nháy và ngoặc vuông.</summary>
+        public static bool IsDateFormat(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return false;
+            bool quote = false, bracket = false;
+            foreach (char ch in code)
+            {
+                if (ch == '"') { quote = !quote; continue; }
+                if (quote) continue;
+                if (ch == '[') { bracket = true; continue; }
+                if (ch == ']') { bracket = false; continue; }
+                if (bracket) continue;
+                char l = char.ToLowerInvariant(ch);
+                if (l == 'd' || l == 'm' || l == 'y' || l == 'h' || l == 's') return true;
+            }
+            return false;
+        }
+
+        /// <summary>Số serial Excel → "dd/MM/yyyy" (kèm giờ nếu có phần lẻ); không đổi được thì giữ nguyên chữ.</summary>
+        public static string SerialToDate(string v)
+        {
+            double d;
+            if (!double.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d)) return v;
+            if (d < 0 || d >= 2958466) return v;   // ngoài khoảng ngày hợp lệ của Excel
+            try
+            {
+                var dt = DateTime.FromOADate(d);
+                bool hasTime = d - Math.Floor(d) > 1e-9;
+                if (d < 1) return dt.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+                return dt.ToString(hasTime ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+            }
+            catch (Exception) { return v; }
         }
 
         private static int ColumnIndex(string r, int fallback)
@@ -478,6 +568,7 @@ namespace ClaudeCAD.Plugin.Core
                 else sb.Append(t.Length > ChunkChars ? t.Substring(0, ChunkChars) + "\n[trang dài, đã cắt]" : t).Append('\n');
             }
             c.Text = sb.ToString();
+            c.Whole = startPage == 1 && p > total;
             c.Notes.Add($"PDF {total} trang; đoạn này từ trang {startPage} đến {p - 1}." + (p <= total ? $" Đọc tiếp bằng page={p}." : " Hết file."));
             return c;
         }

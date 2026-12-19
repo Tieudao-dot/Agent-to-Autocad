@@ -16,7 +16,7 @@ Phần giao diện của palette `CLAUDECHAT` sau đợt nâng cấp. Code: `plu
 
 | # | Tính năng | Cách dùng | Ghi chú |
 | --- | --- | --- | --- |
-| 6 | Đính kèm ảnh | Nút **Ảnh**, dán **Ctrl+V** ảnh từ clipboard, hoặc kéo thả file ảnh vào palette (tối đa 5 ảnh). | Thu nhỏ còn cạnh dài 1568 px, PNG (JPEG nếu > 3.5 MB), gửi dạng image block của Agent SDK. |
+| 6 | Đính kèm ảnh | Nút **Ảnh**, dán **Ctrl+V** ảnh từ clipboard, hoặc kéo thả file ảnh vào palette (tối đa 10 ảnh mỗi tin, ≤ 45 MB; cả đoạn chat cảnh báo 60, chặn 90 ảnh). | Thu nhỏ còn cạnh dài 1568 px, PNG (JPEG 85 nếu > 7 MB, vẫn quá thì giảm chất lượng dần), gửi dạng image block của Agent SDK. Giới hạn trong `Core/ImageLimits.cs`. |
 | 7 | Dán bảng Excel | Copy vùng ô trong Excel → Ctrl+V vào ô nhập → thành bảng Markdown. | ≥ 2 hàng, ≥ 2 cột, phân cách tab. |
 | 8 | Mẫu lệnh nhanh | Gõ `/` → danh sách mẫu (`/luoi-truc`, `/mat-bang`, `/bang-toa-do`…), ↑↓ chọn, Enter chèn, giá trị đầu tiên được bôi đen để sửa. | Mẫu có sẵn: `templates/templates.json` (bundle: `Contents\templates`). Mẫu riêng: `%AppData%\ClaudeCAD\templates.json` (cùng tên thì ghi đè). Cú pháp chỗ điền: `{{nhãn=giá trị mặc định}}`. |
 | 9 | Thanh ngữ cảnh | Chọn **Tỷ lệ** (1:20 … 1:1000); skill chọn theo từng đoạn chat ở nút **Skill (N)** (v0.9.4, thay ô Chuẩn cũ). | Gửi kèm mọi tin nhắn; Claude chỉnh chiều cao chữ/dim theo tỷ lệ. Lưu trong `settings.json`. |

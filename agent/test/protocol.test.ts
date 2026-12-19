@@ -5,6 +5,7 @@ import {
   ProtocolError,
   encodeMessage,
   parsePluginMessage,
+  type UserMessage,
 } from '../src/ipc/protocol.js';
 
 describe('encodeMessage', () => {
@@ -161,5 +162,32 @@ describe('review fixes: big messages are read in linear time', () => {
   it('a timeout set above 5 minutes is kept', async () => {
     const { timeoutFor } = await import('../src/ipc/rpc.js');
     assert.equal(timeoutFor('draw_line', {}, 600_000), 600_000);
+  });
+});
+
+describe('LineDecoder: a message with up to 45 MB of images (limit 10 images / 45 MB per message)', () => {
+  it('reads a user_message of 45 MB image data (60 M base64 characters) in one piece', () => {
+    const bytes = 45_000_000;
+    const data = Buffer.alloc(bytes, 0x5a).toString('base64');
+    assert.equal(data.length, 60_000_000); // 4 × ceil(45e6 / 3): the plugin's ImageLimits.MaxBase64CharsPerMessage
+    const imgs = Array.from({ length: 10 }, () => ({ media_type: 'image/jpeg', data: data.slice(0, 6_000_000) }));
+    const line = encodeMessage({ type: 'user_message', text: 'vẽ theo ảnh', attachments: { images: imgs } });
+    assert.ok(line.length < 64 * 1024 * 1024, `line is ${line.length} chars`);
+    const d = new LineDecoder();
+    const lines: string[] = [];
+    // delivered like a pipe does: in 64 KiB chunks
+    for (let i = 0; i < line.length; i += 65536) lines.push(...d.push(line.slice(i, i + 65536)));
+    assert.equal(lines.length, 1);
+    const msg = parsePluginMessage(JSON.parse(lines[0]!));
+    assert.equal((msg as UserMessage).type, 'user_message');
+    const images = (msg as UserMessage).attachments?.images;
+    assert.equal(images?.length, 10);
+    assert.equal(images?.[9]?.data.length, 6_000_000);
+  });
+
+  it('still refuses a line over the limit (the plugin never builds one: 45 MB is the cap)', () => {
+    const d = new LineDecoder();
+    const big = 'x'.repeat(64 * 1024 * 1024 + 1);
+    assert.throws(() => d.push(big), ProtocolError);
   });
 });

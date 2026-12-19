@@ -152,6 +152,7 @@ namespace ClaudeCAD.Plugin
         private void AddFolderToPayload(Dictionary<string, object> payload)
         {
             _folderTools?.NewTurn();
+            _attachedTools?.NewTurn();
             string root = FolderGate.Enabled ? _transcript?.WorkFolder : null;
             if (root == null || FolderReader.CheckRoot(root) != null) return;
             payload["folder"] = new Dictionary<string, object> { ["name"] = Path.GetFileName(root.TrimEnd('\\', '/')) };
@@ -168,6 +169,52 @@ namespace ClaudeCAD.Plugin
                 {
                     var p = new Params(tool, msg.TryGetValue("params", out var pv) ? pv as Dictionary<string, object> : null);
                     return ToolDispatcher.Ok(id, _folderTools.Run(tool, p));
+                }
+                catch (Exception ex)
+                {
+                    Logger.Info($"tool {tool} refused / failed: {(ex is ToolException te ? te.Code : ex.GetType().Name)}");
+                    return ToolDispatcher.ErrorEnvelope(id, tool, ex);
+                }
+            });
+        }
+
+        // ---------------------------------------------------------------- file đính kèm (Word / Excel / PDF / chữ)
+
+        private AttachedFileTools _attachedTools;
+
+        /// <summary>Phần "files" của attachments: file ngắn nhúng chữ, file dài chỉ gửi tên / số trang; ghi nhớ file để tool đọc từng phần.</summary>
+        private void AddFilesToPayload(Dictionary<string, object> attachments, ComposedMessage m)
+        {
+            var reg = _transcript?.AttachedFiles;
+            foreach (var f in m.Files)
+            {
+                // a name already used by another file of this chat would let attached_read open the wrong one
+                if (reg != null && reg.TryGetValue(f.Name, out var old) && !string.Equals(old, f.Path, StringComparison.OrdinalIgnoreCase))
+                    f.Name = FileAttachments.UniqueName(f.Name, n => reg.ContainsKey(n));
+                if (reg != null) reg[f.Name] = f.Path;
+                Logger.Info($"attach file: {f.Name} ({f.Kind}, {(f.Bytes + 1023) / 1024} KB, {(f.Mode == AttachedMode.Inline ? "inline" : "tool")})");
+            }
+            attachments["files"] = m.Files.Select(f => (object)f.ToPayload()).ToList();
+        }
+
+        private AttachedFileTools AttachedTools()
+        {
+            if (_attachedTools == null) _attachedTools = new AttachedFileTools(() => _transcript?.AttachedFiles);
+            return _attachedTools;
+        }
+
+        /// <summary>Tool attached_read: ngoài luồng chính AutoCAD, chỉ đọc đúng file đã đính kèm trong đoạn chat này.</summary>
+        private Task<Dictionary<string, object>> HandleAttachedToolAsync(Dictionary<string, object> msg)
+        {
+            string id = msg.TryGetValue("id", out var idv) ? idv as string : null;
+            string tool = msg.TryGetValue("tool", out var tv) ? tv as string : null;
+            var tools = AttachedTools();
+            return Task.Run(() =>
+            {
+                try
+                {
+                    var p = new Params(tool, msg.TryGetValue("params", out var pv) ? pv as Dictionary<string, object> : null);
+                    return ToolDispatcher.Ok(id, tools.Run(tool, p));
                 }
                 catch (Exception ex)
                 {

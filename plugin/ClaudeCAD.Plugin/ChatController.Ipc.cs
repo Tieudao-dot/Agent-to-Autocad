@@ -264,8 +264,12 @@ namespace ClaudeCAD.Plugin
                     ? ToolDispatcher.Ok(msg.TryGetValue("id", out var idv) ? idv as string : null, await CheckUpdatesNowAsync().ConfigureAwait(false))
                     // work folder tools read files: off the main thread too, and refused while the feature is off
                     : FolderTools.IsFolderTool(toolName) ? await HandleFolderToolAsync(msg).ConfigureAwait(false)
+                    // files the user attached to a message: only those, independent of the work-folder gate
+                    : AttachedFileTools.IsAttachedTool(toolName) ? await HandleAttachedToolAsync(msg).ConfigureAwait(false)
                     : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
                 await _ipc.SendAsync(response).ConfigureAwait(false);
+                // capture_view / folder_read pictures stay in the conversation: they count towards the chat's images
+                if (ImageLimits.ResultHasImage(response)) NoteChatImages(1);
             }
             catch (Exception ex)
             {

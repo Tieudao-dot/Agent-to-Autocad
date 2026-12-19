@@ -25,10 +25,12 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\SkillPack.cs" Link="Core\SkillPack.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\Notice.cs" Link="Core\Notice.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\Term.cs" Link="Core\Term.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderSwitch.cs" Link="Core\FolderSwitch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\DocxToMarkdown.cs" Link="Core\DocxToMarkdown.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\MarkdownToDocx.cs" Link="Core\MarkdownToDocx.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\SkillEdit.cs" Link="Core\SkillEdit.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\Macros.cs" Link="Core\Macros.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ImageLimits.cs" Link="Core\ImageLimits.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ChatExtras.cs" Link="Core\ChatExtras.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\DrawingHistoryCore.cs" Link="Core\DrawingHistoryCore.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\Diagnostics.cs" Link="Core\Diagnostics.cs" />
@@ -48,6 +50,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\PdfText.cs" Link="Core\PdfText.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderTools.cs" Link="Core\FolderTools.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderScope.cs" Link="Core\FolderScope.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FileAttachments.cs" Link="Core\FileAttachments.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

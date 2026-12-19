@@ -43,22 +43,92 @@ namespace ClaudeCAD.Plugin.UI
             }
         }
 
+        private void BrowseFile()
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Chọn file gửi cho Claude (Word, Excel, PDF có chữ, txt)",
+                Filter = "Tài liệu (*.docx;*.xlsx;*.pdf;*.csv;*.txt;*.md)|*.docx;*.xlsx;*.pdf;*.csv;*.txt;*.md|Mọi file (*.*)|*.*",
+                Multiselect = true,
+            };
+            if (dlg.ShowDialog() != true) return;
+            AddDroppedFiles(dlg.FileNames);
+        }
+
         private void OnDrop(object sender, DragEventArgs e)
         {
             if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
-            foreach (var f in (string[])e.Data.GetData(DataFormats.FileDrop))
-            {
-                if (!ImageAttachment.IsImageFile(f)) continue;
-                try { AddImage(ImageAttachment.FromFile(f)); }
-                catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ex.Message}", true); }
-            }
+            AddDroppedFiles((string[])e.Data.GetData(DataFormats.FileDrop));
         }
+
+        /// <summary>Đính kèm file theo đường dẫn (như kéo thả); dùng cho test và lệnh tự kiểm.</summary>
+        public void AttachFiles(IEnumerable<string> paths) => AddDroppedFiles(paths);
+
+        /// <summary>Ảnh → như trước; Word / Excel / PDF / chữ → đính kèm file; loại khác báo lý do thay vì bỏ qua im lặng.</summary>
+        private void AddDroppedFiles(IEnumerable<string> paths)
+        {
+            var docs = new List<string>();
+            foreach (var f in paths)
+            {
+                if (ImageAttachment.IsImageFile(f))
+                {
+                    try { AddImage(ImageAttachment.FromFile(f)); }
+                    catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ex.Message}", true); }
+                }
+                else if (System.IO.Directory.Exists(f)) AddNote("Không đính kèm được thư mục. Chọn từng file, hoặc dùng nút 📁 nếu có.", true);
+                else docs.Add(f);
+            }
+            if (docs.Count == 0) return;
+            // reading a PDF / big workbook can take a moment: off the AutoCAD UI thread
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                foreach (var path in docs)
+                {
+                    string reject;
+                    AttachedFile af = FileAttachments.Inspect(path, out reject);
+                    string shown = System.IO.Path.GetFileName(path);
+                    Ui(() => AddFileResult(path, shown, af, reject));
+                }
+            });
+        }
+
+        private void AddFileResult(string path, string shown, AttachedFile af, string reject)
+        {
+            if (af == null) { AddNote($"Không gửi được {shown}: {reject}", true); return; }
+            string full = af.Path;
+            if (_files.Any(x => string.Equals(x.Path, full, StringComparison.OrdinalIgnoreCase))) { AddNote($"{shown} đã đính kèm rồi.", true); return; }
+            long imageChars = _images.Sum(i => (long)i.Base64.Length);
+            string why = FileAttachments.CheckMessage(_files.Count, _files.Sum(x => x.Bytes), imageChars, af.Bytes);
+            if (why != null) { AddNote(why, true); return; }
+            // same name from another folder: keep both, tell them apart for Claude
+            af.Name = FileAttachments.UniqueName(af.Name, n => _files.Any(x => string.Equals(x.Name, n, StringComparison.OrdinalIgnoreCase)));
+            _files.Add(af);
+            RefreshChips();
+            var near = FileAttachments.MessageNote(_files.Count, _files.Sum(x => x.Bytes), imageChars);
+            if (near != null) _toolStatus.Text = near;
+        }
+
+        /// <summary>Ảnh đã có trong đoạn chat này (tin trước + ảnh Tự kiểm / Thư mục làm việc); do bộ điều khiển báo.</summary>
+        private int _chatImages;
+
+        public void SetChatImageCount(int n) => Ui(() => { _chatImages = Math.Max(0, n); });
 
         private void AddImage(ImageAttachment img)
         {
-            if (_images.Count >= 5) { AddNote("Tối đa 5 ảnh mỗi tin nhắn.", true); return; }
+            // per message (10 images, 45 MB), then the whole chat (warn 60, block 90; limits in ImageLimits)
+            long chars = _images.Sum(i => (long)i.Base64.Length);
+            long shared = chars + ImageLimits.Base64Chars(_files.Sum(x => x.Bytes)); // files share the 45 MB of the message
+            string why = ImageLimits.CheckMessage(_images.Count, shared, img.Base64.Length);
+            if (why != null) { AddNote(why, true); return; }
+            int total = _chatImages + _images.Count;
+            why = ImageLimits.CheckChat(total, 1);
+            if (why != null) { AddCompactCard(why); return; } // blocked: offer "Nén ngay" with the reason
             _images.Add(img);
             RefreshChips();
+            total++;
+            if (ImageLimits.ChatLevel(total) != ImageLimits.ChatLevel(total - 1)) AddCompactCard(ImageLimits.ChatWarning(total));
+            var near = ImageLimits.MessageNote(_images.Count, shared + img.Base64.Length);
+            if (near != null) _toolStatus.Text = near;
         }
 
         private void RefreshChips()
@@ -87,7 +157,20 @@ namespace ClaudeCAD.Plugin.UI
             AddFolderChip();
             foreach (var img in _images.ToList())
             {
-                var chip = Chip($"Ảnh {img.Width}×{img.Height}", () => { _images.Remove(img); RefreshChips(); }, "✕", null, img.Thumbnail);
+                // many images: thumbnail + ✕ only (size in the tooltip), so ten of them wrap in two rows instead of five
+                bool many = _images.Count > 3;
+                var chip = Chip(many ? "" : $"Ảnh {img.Width}×{img.Height}", () => { _images.Remove(img); RefreshChips(); }, "✕", null, img.Thumbnail,
+                    many ? $"Ảnh {img.Width}×{img.Height}" : null);
+                _chips.Children.Add(chip);
+            }
+            FileAttachments.AssignModes(_files);
+            foreach (var f in _files.ToList())
+            {
+                var file = f;
+                var chip = Chip(file.ChipLabel, () => { _files.Remove(file); RefreshChips(); }, "✕", null, null,
+                    file.Mode == AttachedMode.Inline
+                        ? $"{file.Name} — nội dung được gửi kèm tin nhắn"
+                        : $"{file.Name} — file dài: Claude sẽ đọc từng phần khi cần");
                 _chips.Children.Add(chip);
             }
             _chips.Visibility = _chips.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -280,20 +363,21 @@ namespace ClaudeCAD.Plugin.UI
             RefreshChips();
         });
 
-        private UIElement Chip(string text, Action toggle, string toggleText, Action click, ImageSource thumb = null)
+        private UIElement Chip(string text, Action toggle, string toggleText, Action click, ImageSource thumb = null, string tip = null)
         {
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
             if (thumb != null) sp.Children.Add(new Image { Source = thumb, Height = 28, Margin = new Thickness(0, 0, 4, 0) });
             var t = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, FontSize = 11, MaxWidth = 260, TextTrimming = TextTrimming.CharacterEllipsis };
             Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);
             if (click != null) { t.Cursor = Cursors.Hand; t.ToolTip = "Bấm để xem trên bản vẽ"; t.MouseLeftButtonUp += (s, e) => click(); }
-            sp.Children.Add(t);
+            if (text.Length > 0) sp.Children.Add(t);
             var x = new Button { Content = toggleText, Padding = new Thickness(4, 0, 4, 0), Margin = new Thickness(4, 0, 0, 0), FontSize = 10, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Cursor = Cursors.Hand };
             Theme.Ref(x, ForegroundProperty, Theme.MutedFg);
             x.Click += (s, e) => toggle();
             sp.Children.Add(x);
             var b = new Border { Child = sp, CornerRadius = Theme.Corner, Padding = new Thickness(8, 2, 4, 2), Margin = new Thickness(0, 0, 4, 4) };
             Theme.Ref(b, Border.BackgroundProperty, Theme.ChipBg);
+            if (tip != null) b.ToolTip = tip;
             return b;
         }
 
