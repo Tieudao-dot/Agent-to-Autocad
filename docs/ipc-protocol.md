@@ -25,6 +25,7 @@ Triển khai mục 6 của spec. Nguồn: `agent/src/ipc/protocol.ts` (TypeScrip
 | `session_info`, `options`, `rate_limit`, `skills_reloaded` | — | *(v0.4–0.5)* phiên, model/effort, hạn mức, skill đang dùng. |
 | `suggestions` | `items[]`, `source` = `tool`/`sdk` | *(v0.6)* nút gợi ý bước tiếp theo. `sdk` (dự đoán của Agent SDK) đến sau `turn_end`; plugin bỏ nếu lượt mới đã bắt đầu. |
 | `plan_request` | `id`, `summary`, `steps[]` | *(v0.6)* thẻ kế hoạch Làm / Sửa kế hoạch / Bỏ. |
+| `ask_result` | `id`, `ok`, `items?` (meanings), `rules?` (rules), `error?` | *(nhánh tìm kiếm & bộ quy tắc)* trả lời `ask`; plugin kiểm lại mọi dòng quy tắc, người dùng duyệt trước khi lưu. |
 | `skill_draft` | `name`, `description`, `content` | *(v0.6)* bản nháp `SKILL.md` Claude soạn từ cuộc chat. |
 
 ## Plugin → sidecar
@@ -33,6 +34,9 @@ Triển khai mục 6 của spec. Nguồn: `agent/src/ipc/protocol.ts` (TypeScrip
 | --- | --- |
 | `{"type":"user_message","text":"...","drawing":"a.dwg"}` | Người dùng gửi chat. `drawing` (tùy chọn) là tên bản vẽ đang mở, được ghi vào đầu message cho Claude. |
 | `user_message` mở rộng | `attachments` (`selection` — *v0.8:* thêm `layers` = số đối tượng theo layer, `images`, *v0.8:* `layers` = `{names[], counts?, total?}` layer người dùng tick), `context` (`standard`, `scale`, *v0.6:* `read_only`, `notes`, `visual_check:false`, `plan_first:false`, `suggestions:false`, *v0.7:* `manual_changes` = `{text, since: "session"/"previous", modified[], erased[], added[], more?}`), `edited`, `confirm`, *v0.6:* `plan:"approved"`, *v0.9:* `turn_id` (sidecar trả lại trong `turn_end`; plugin bỏ qua `turn_end` của lượt khác). |
+| `context.rules` | *(nhánh tìm kiếm & bộ quy tắc)* `{name, text, total?}`: bộ quy tắc dự án đang bật và các quy tắc liên quan tới tin này (mỗi quy tắc một dòng, kèm nguồn). Sidecar đưa vào đầu tin cho Claude như ràng buộc khi vẽ. |
+| `{"type":"ask","id":"ask-…","kind":"meanings"\|"rules","text":"...","excerpts":[{source,text}]}` | *(nhánh tìm kiếm & bộ quy tắc)* Câu hỏi một lần ngoài đoạn chat (không vào hội thoại, không tool, 1 lượt): `meanings` = cách nói cùng nghĩa của từ khóa tìm; `rules` = bảng quy tắc đề xuất từ các điều khoản đã tích. Trả lời bằng `ask_result`. |
+| `{"type":"ask_cancel","id":"ask-…"}` | *(nhánh tìm kiếm & bộ quy tắc)* plugin bỏ chờ `ask` (đóng cửa sổ, quá 75 giây): sidecar dừng lời gọi Claude đó, không gửi `ask_result`. Mỗi loại `ask` chỉ một lời gọi một lúc (plugin chặn). |
 | `{"type":"cancel"}` | Nút Stop, hoặc bản vẽ bị đóng/đổi giữa lượt. Sidecar `interrupt()` lượt và fail mọi call đang chờ. |
 | `{"type":"new_session"}` | Nút New: đóng phiên agent, phiên mới bắt đầu ở message kế tiếp. |
 | `{"id":"req-17","ok":true,"result":{...}}` | Kết quả tool call. Tool tạo/sửa luôn trả `handles`. |

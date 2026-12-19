@@ -222,6 +222,21 @@ namespace ClaudeCAD.Core.Tests
             Assert.Contains("15/03/2023 | 16/03/2023 | 45000 | 45000", c.Text);
         }
 
+        /// <summary>Gộp nhánh tìm kiếm (19/12): chỉ mục / cửa sổ Tìm dùng chung SheetRows, ô ngày cũng phải ra ngày thật.</summary>
+        [Fact]
+        public void Xlsx_SearchIndexRowsShowDates_NotSerialNumbers()
+        {
+            string styles = "<numFmts count=\"1\"><numFmt numFmtId=\"164\" formatCode=\"dd/mm/yyyy\"/></numFmts>" +
+                            "<cellXfs count=\"4\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/><xf numFmtId=\"164\"/><xf numFmtId=\"2\"/></cellXfs>";
+            string rows = "<row r=\"3\"><c r=\"A3\" s=\"1\"><v>45000</v></c><c r=\"B3\" s=\"3\"><v>45000</v></c></row>";
+            string path = MakeXlsx("idx.xlsx", new[] { ("Lich", rows) }, styles);
+            var all = FolderReader.ReadXlsxRows(path, 100);
+            Assert.Single(all);
+            Assert.Equal("Lich", all[0].Item1);
+            Assert.Equal(3, all[0].Item2);
+            Assert.Equal("15/03/2023 | 45000", all[0].Item3);
+        }
+
         [Fact]
         public void Xlsx_MergedCells_AreNotedAsLimit()
         {

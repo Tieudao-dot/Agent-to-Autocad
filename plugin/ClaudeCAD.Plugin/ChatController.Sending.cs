@@ -275,6 +275,7 @@ namespace ClaudeCAD.Plugin
             }
             catch (Exception ex) { Logger.Warn("manual changes not collected: " + ex.Message); }
             if (manual != null) ctx["manual_changes"] = manual;
+            AddRulesToContext(ctx, m.Text); // bộ quy tắc dự án: chỉ các quy tắc liên quan (ChatController.Rules.cs)
             if (ctx.Count > 0) payload["context"] = ctx;
             if (edited) payload["edited"] = true;
             if (confirm != null) payload["confirm"] = confirm;
@@ -441,7 +442,7 @@ namespace ClaudeCAD.Plugin
                 _transcript.SessionId = null;
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
                 _transcript.Confirmed = null; // values confirmed in the old chat are asked again
-                _transcript.WorkFolder = null; // a new chat picks its work folder again
+                _transcript.WorkFolder = null; // legacy single folder; the project (ProjectId) stays for the new chat, the ticked scope does not
                 _transcript.ImageTotal = 0;
                 _transcript.AttachedFiles.Clear(); // files of the old chat are no longer readable by Claude
                 Ui.SetChatImageCount(0);
@@ -537,6 +538,7 @@ namespace ClaudeCAD.Plugin
                     _transcript?.Entries.Add(assistant);
                     Ui.EndProgress(string.IsNullOrEmpty(errorNote) && !_turnCancelled);
                     Ui.EndAssistant(assistant, wrote, canMacro);
+                    if (wrote) CheckTurnAgainstRules(handles, turnStartDoc); // bộ quy tắc: kiểm nhanh phần vừa vẽ (ChatController.Rules.cs)
                 }
                 else Ui.DiscardAssistant();
                 // an agent error without any reply (login, rate limit, crash) becomes a retry card

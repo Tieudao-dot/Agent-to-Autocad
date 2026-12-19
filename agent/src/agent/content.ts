@@ -68,6 +68,15 @@ export function contextPreamble(msg: UserMessage): string[] {
   if (msg.context?.read_only) {
     lines.push('[CHỈ XEM: người dùng bật "Chỉ xem" cho bản vẽ này — only read, measure, look (capture_view) and answer; do not call tools that change the drawing]');
   }
+  const rules = msg.context?.rules;
+  if (rules) {
+    lines.push(
+      `[Bộ quy tắc dự án đang bật: ${q(rules.name)}${rules.total ? ` (${rules.total} quy tắc; dưới đây là các quy tắc liên quan tới yêu cầu này)` : ''}. ` +
+        'These rules come from the user\'s approved project documents; treat them as constraints when drawing. Before drawing, say in one short ' +
+        'line which rules you will apply. At the end, list each applied rule as "đạt" or "chưa đạt" (and why). The plugin checks the drawn ' +
+        `objects against the measurable rules after the turn. Rules:\n${rules.text}\n]`,
+    );
+  }
   if (msg.context?.notes) lines.push(`[Ghi chú dự án của người dùng — always apply, they override generic defaults:\n${msg.context.notes}\n]`);
   if (msg.context?.visual_check === false) lines.push('[Người dùng tắt tự kiểm tra bằng ảnh: call capture_view only when asked]');
   if (msg.context?.plan_first === false) lines.push('[Người dùng tắt thẻ kế hoạch: do not call propose_plan, just do the task]');

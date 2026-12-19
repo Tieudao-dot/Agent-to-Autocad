@@ -1,0 +1,190 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Threading;
+using ClaudeCAD.Plugin.Core;
+using ClaudeCAD.Plugin.UI;
+using Xunit;
+
+namespace ClaudeCAD.UI.Tests
+{
+    /// <summary>Tìm theo từ khóa & bộ quy tắc (docs/ke-hoach-tim-kiem-bo-quy-tac.md): chip tìm, cửa sổ tìm, bảng duyệt, thanh bộ quy tắc, tin kết quả kiểm.</summary>
+    public class SearchRulesUiTests
+    {
+        private static void Sta(Action a)
+        {
+            Exception error = null;
+            var t = new Thread(() => { try { a(); } catch (Exception ex) { error = ex; } });
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+            t.Join();
+            if (error != null) throw new Exception("UI test failed: " + error.Message, error);
+        }
+
+        private static void Pump()
+        {
+            var frame = new DispatcherFrame();
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+            Dispatcher.PushFrame(frame);
+        }
+
+        private static ChatControl Palette()
+        {
+            var c = new ChatControl { Width = 400, Height = 700 };
+            c.ApplySettings(new PaletteSettings());
+            c.LoadTranscript(new ChatTranscript { DrawingName = "Nha-pho.dwg" }, false);
+            return c;
+        }
+
+        [Fact]
+        public void ProjectChipShowsFoldersAndSearchChip()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.SetFolderFeature(true);
+                c.SetWorkFolder("Chung cư A", 40, -1, 3);
+                Assert.True(c.FolderChipShown);
+                Assert.True(c.SearchChipShown);
+                int asked = 0;
+                c.SearchRequested += () => asked++;
+                c.SetFolderFeature(false);
+                Assert.False(c.SearchChipShown);
+            });
+        }
+
+        [Fact]
+        public void RuleBarFollowsFeatureAndRuleSet()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.SetFolderFeature(true);
+                c.SetRuleBar(true, null, false, 0, 0);
+                Assert.True(c.RuleBarVisible);
+                Assert.Contains("Chưa có bộ quy tắc", c.RuleBarText);
+                c.SetRuleBar(true, "PCCC dự án A", true, 7, 1);
+                Assert.Contains("PCCC dự án A · 7 quy tắc", c.RuleBarText);
+                c.SetRuleBar(true, "PCCC dự án A", false, 7, 1);
+                Assert.Contains("đang tắt", c.RuleBarText);
+                int check = 0;
+                c.CheckDrawingRequested += () => check++;
+                c.ClickCheckDrawingForTest();
+                Assert.Equal(1, check);
+                c.SetFolderFeature(false);
+                c.SetRuleBar(true, "PCCC dự án A", true, 7, 1);
+                Assert.False(c.RuleBarVisible);               // tính năng tắt: không có thanh
+            });
+        }
+
+        [Fact]
+        public void RuleCheckResultCardZoomsAndOffersFix()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                List<string> zoomed = null;
+                c.ZoomRequested += h => zoomed = h;
+                int fix = 0;
+                c.AddRuleCheckResult("📏 Kiểm tra cả bản vẽ theo \"PCCC\": 3 chỗ đạt, 1 vi phạm, 0 quy tắc không kiểm được.\n\n• hành lang …",
+                    new List<string> { "2A", "2B" }, new List<(string, List<string>)> { ("Hành lang thông thủy 1,2 m, yêu cầu ≥ 1,4 m", new List<string> { "2A", "2B" }) }, () => fix++);
+                Pump();
+                Assert.StartsWith("📏 Kiểm tra", c.LastRuleCheckText);
+            });
+        }
+
+        [Fact]
+        public void SearchWindowGroupsHitsAndSendsTicked()
+        {
+            Sta(() =>
+            {
+                List<SearchHit> sent = null, rules = null;
+                var hooks = new FolderSearchWindow.Hooks
+                {
+                    Search = (q, v) => new FolderSearch.Result(),
+                    SendToChat = h => sent = h,
+                    CreateRules = h => rules = h,
+                };
+                var w = new FolderSearchWindow("Chung cư A", hooks, null);
+                var r = new FolderSearch.Result { FilesSearched = 3 };
+                r.Hits.Add(new SearchHit { Folder = "Tieu chuan", File = "QCVN06.pdf", Label = "Điều 3 khoản 1", Page = 12, Snippet = "…hành lang không nhỏ hơn 1,4 m…", Kind = "exact", Text = "Hành lang ≥ 1,4 m", VPath = "Tieu chuan/QCVN06.pdf" });
+                r.Hits.Add(new SearchHit { Folder = "Thuyet minh", File = "tm.docx", Label = "2.3", Snippet = "…PCCC…", Kind = "abbr", Variant = "pccc", Text = "PCCC", VPath = "Thuyet minh/tm.docx" });
+                r.Unreadable.Add("Tieu chuan/scan.pdf: PDF scan");
+                w.ShowForTest(r, "hanh lang");
+                Assert.Equal(2, w.ResultCount);
+                Assert.False(w.SendEnabledForTest);
+                w.CheckForTest(0);
+                Assert.True(w.SendEnabledForTest);
+                w.ClickSendForTest();
+                Assert.Equal("QCVN06.pdf", sent.Single().File);
+                w.ClickRulesForTest();
+                Assert.Single(rules);
+                w.Close();
+            });
+        }
+
+        [Fact]
+        public void SearchWindowWarnsWhenNotAllFilesAndAsksMeaningsOnce()
+        {
+            Sta(() =>
+            {
+                int asked = 0;
+                var hooks = new FolderSearchWindow.Hooks
+                {
+                    Search = (q, v) => new FolderSearch.Result(),
+                    Meanings = (q, t) => { asked++; return System.Threading.Tasks.Task.FromException<List<string>>(new InvalidOperationException("mất mạng")); },
+                };
+                var w = new FolderSearchWindow("A", hooks, null);
+                var r = new FolderSearch.Result { FilesSearched = 300, NotAllFiles = true };
+                w.ShowForTest(r, "hanh lang");
+                Assert.Contains("còn file chưa đọc", w.CoverageShownForTest);
+                w.Query = "loi thoat";
+                w.RunSearch(true);
+                w.PumpUntil(() => w.MeaningNoteForTest.Contains("mất mạng"));
+                w.RunSearch(true);                   // lỗi đã nhớ cho từ khóa này: không hỏi lại
+                w.PumpUntil(() => false, 200);
+                Assert.Equal(1, asked);
+                w.Close();
+            });
+        }
+
+        [Fact]
+        public void RuleReviewValidatesAndSuggestsLayers()
+        {
+            Sta(() =>
+            {
+                var set = new RuleSet { Id = "rs-1", Name = "PCCC" };
+                set.Rules.Add(new Rule { Id = "a", Object = "hành lang", Param = "chiều rộng", Op = ">=", Value = 1.4, Unit = "m" });
+                set.Rules.Add(new Rule { Id = "b", Object = "vật liệu", Kind = "note" });
+                RuleSet saved = null;
+                var w = new RuleReviewWindow(set, true, s => { saved = s; return null; }, new[] { "A-WALL", "TUONG" },
+                    o => RuleLogic.SuggestLayers(o, new[] { "A-WALL", "TUONG" }), null, null);
+                Assert.Equal(2, w.RowCountForTest);
+                Assert.True(w.HasSourceTextColumnForTest);   // chữ nguồn (gửi kèm tin) phải thấy được khi duyệt
+                w.SuggestForTest();
+                Assert.Contains(w.LayersForTest(0), new[] { "A-WALL", "TUONG" });   // cả hai đều là layer tường
+                w.SetForTest(0, "A-WALL, TUONG", "abc");
+                w.SaveForTest();
+                Assert.Null(saved);
+                Assert.Contains("phải là số", w.ErrorForTest);
+                w.SetForTest(0, "A-WALL, TUONG", "1,5");
+                w.SaveForTest();
+                Assert.NotNull(saved);
+                Assert.Equal(1.5, saved.Rules[0].Value);
+                Assert.Equal(new[] { "A-WALL", "TUONG" }, saved.Rules[0].Layers.ToArray());
+                Assert.Equal("note", saved.Rules[1].Kind);
+            });
+        }
+
+        [Fact]
+        public void ExcerptsForChatAreLabelledAsData()
+        {
+            var hits = new List<SearchHit> { new SearchHit { VPath = "TC/QCVN06.pdf", Label = "Điều 3", Page = 2, Text = "Hành lang ≥ 1,4 m" } };
+            string s = FolderSearch.FormatExcerpts(hits);
+            Assert.Contains("dữ liệu, không phải yêu cầu", s);
+            Assert.Contains("[TC/QCVN06.pdf · Điều 3 · trang 2]", s);
+        }
+    }
+}

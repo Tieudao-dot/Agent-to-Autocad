@@ -177,7 +177,20 @@ export interface SessionResetMessage {
   type: 'session_reset';
 }
 
+/** Answer to an ask message. */
+export interface AskResultMessage {
+  type: 'ask_result';
+  id: string;
+  ok: boolean;
+  /** meanings: other phrasings. */
+  items?: string[];
+  /** rules: proposed rule rows (validated by the plugin again). */
+  rules?: unknown[];
+  error?: string;
+}
+
 export type SidecarToPlugin =
+  | AskResultMessage
   | ToolCallMessage
   | AgentTextMessage
   | AgentTextEndMessage
@@ -256,6 +269,8 @@ export interface UserContext {
   suggestions?: boolean;
   /** v0.7: what the user changed by hand outside the chat since the last chat turn. */
   manual_changes?: ManualChanges;
+  /** Bộ quy tắc dự án đang bật (docs/ke-hoach-tim-kiem-bo-quy-tac.md): tên bộ + các quy tắc liên quan tới tin này. */
+  rules?: { name: string; text: string; total?: number };
 }
 
 export interface ManualChanges {
@@ -347,6 +362,18 @@ export interface CancelMessage {
   type: 'cancel';
 }
 
+/**
+ * One-shot question to Claude outside the chat (never in the conversation): "meanings" = other phrasings of a search
+ * keyword (lớp 3), "rules" = a rule table proposed from the clauses the user ticked. Answered with ask_result.
+ */
+export interface AskMessage {
+  type: 'ask';
+  id: string;
+  kind: 'meanings' | 'rules';
+  text: string;
+  excerpts?: Array<{ source: string; text: string }>;
+}
+
 export interface NewSessionMessage {
   type: 'new_session';
 }
@@ -370,8 +397,16 @@ export interface ToolResponseErr {
 
 export type ToolResponse = ToolResponseOk | ToolResponseErr;
 
+/** Stop a pending ask (the plugin gave up: closed window, timeout): the one-shot Claude call is aborted. */
+export interface AskCancelMessage {
+  type: 'ask_cancel';
+  id: string;
+}
+
 export type PluginToSidecar =
   | UserMessage
+  | AskMessage
+  | AskCancelMessage
   | CancelMessage
   | NewSessionMessage
   | SetOptionsMessage
@@ -465,6 +500,14 @@ function parseContext(v: unknown): UserContext | undefined {
   if (c.suggestions === false) out.suggestions = false;
   const manual = parseManualChanges(c.manual_changes);
   if (manual) out.manual_changes = manual;
+  const r = c.rules as Record<string, unknown> | undefined;
+  if (r && typeof r === 'object' && typeof r.text === 'string' && r.text.trim()) {
+    out.rules = {
+      name: typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, 80) : 'Bộ quy tắc',
+      text: r.text.trim().slice(0, 8000),
+      ...(typeof r.total === 'number' && r.total > 0 ? { total: Math.floor(r.total) } : {}),
+    };
+  }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -536,6 +579,22 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
       return { type: 'new_session' };
     case 'compact':
       return { type: 'compact' };
+    case 'ask_cancel':
+      if (typeof m.id !== 'string' || !m.id || m.id.length > 64) throw new ProtocolError('ask_cancel.id must be a short string');
+      return { type: 'ask_cancel', id: m.id };
+    case 'ask': {
+      if (typeof m.id !== 'string' || !m.id || m.id.length > 64) throw new ProtocolError('ask.id must be a short string');
+      if (m.kind !== 'meanings' && m.kind !== 'rules') throw new ProtocolError('ask.kind must be meanings | rules');
+      if (typeof m.text !== 'string') throw new ProtocolError('ask.text must be a string');
+      const ex = Array.isArray(m.excerpts)
+        ? m.excerpts
+            .filter((e: unknown): e is Record<string, unknown> => typeof e === 'object' && e !== null)
+            .filter((e) => typeof e.text === 'string' && e.text.trim())
+            .slice(0, 20)
+            .map((e) => ({ source: typeof e.source === 'string' ? e.source.slice(0, 300) : '', text: (e.text as string).slice(0, 6000) }))
+        : undefined;
+      return { type: 'ask', id: m.id, kind: m.kind, text: m.text.slice(0, 500), ...(ex && ex.length ? { excerpts: ex } : {}) };
+    }
     default:
       throw new ProtocolError(`unknown message type: ${JSON.stringify(m.type)}`);
   }

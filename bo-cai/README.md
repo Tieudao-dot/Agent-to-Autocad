@@ -74,11 +74,18 @@ Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall** (hoặc `i
 
 ## Thư mục làm việc (đang làm, chưa phát hành)
 
-Nhánh `claude/thu-muc-lam-viec` (13/12/2026), kế hoạch `docs/ke-hoach-thu-muc-lam-viec.md`. **Mặc định TẮT** trên mọi máy;
-chủ plugin bật từng máy (trang Sheet riêng, có chữ ký số — phần của thread Bảo mật). Khi bật:
+Nhánh `claude/thu-muc-lam-viec` (13/12/2026), kế hoạch `docs/ke-hoach-thu-muc-lam-viec.md`; từ 19/12 gộp thêm nhánh thử
+"Tìm theo từ khóa & Bộ quy tắc" và đang làm "Bản vẽ gốc" theo `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md`. **Mặc định TẮT**
+trên mọi máy; chủ plugin bật từng máy (trang Sheet riêng, có chữ ký số). Bộ cài thử cho máy của chủ dự án có thể dựng với
+`-p:FolderTrialOn=true` để tự bật (chỉ khi chủ dự án yêu cầu; bộ cài thường không có cờ này). Khi bật:
 
-- Nút **📁** ở hàng nút dưới ô nhập: chọn một thư mục tài liệu cho **đoạn chat này**. Chip *"📁 tên · N file"* (✕ để bỏ,
-  bấm chip để chọn thư mục khác). Đoạn chat mới thì chọn lại; mỗi bản vẽ giữ thư mục của đoạn chat của nó.
+- Nút **📁** ở hàng nút dưới ô nhập: menu **dự án** (dự án mới, thêm / bỏ thư mục, tối đa 10 thư mục, 🔍 Tìm trong dự án).
+  Chip *"📁 tên dự án · N file"* (✕ để bỏ). Nhiều bản vẽ dùng chung một dự án; **đoạn chat mới giữ dự án** (phạm vi tick
+  thì bỏ). Đoạn chat cũ đã gắn một thư mục tự thành dự án một thư mục.
+- **🔍 Tìm trong dự án:** tìm không dấu / viết tắt / cách nói cùng nghĩa, kết quả theo điều / khoản / trang / dòng Excel,
+  bấm để mở file, tick để gửi Claude hoặc *Tạo quy tắc*.
+- **Bộ quy tắc:** Claude đề xuất quy tắc từ điều khoản đã tick (kèm nguồn), chủ dự án duyệt trong bảng; quy tắc đo được
+  (rộng, dài, bán kính, diện tích, cao chữ…) được kiểm sau lượt vẽ và bằng nút *Kiểm tra bản vẽ*.
 - **Chọn phạm vi:** bấm chip *"📁 tên · N file"* mở bảng cây thư mục: tick thư mục con (lấy cả nhánh) hoặc tick từng file
   rồi *Áp dụng*; chip thành *"📁 tên · chọn 3/40 file"*. Claude chỉ thấy và đọc được các file đã tick (plugin chặn file ngoài
   phạm vi). *Cả thư mục* bỏ giới hạn; *Chọn thư mục khác…* đổi thư mục. Phạm vi lưu theo đoạn chat; đoạn chat mới hoặc đổi

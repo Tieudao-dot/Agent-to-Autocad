@@ -143,6 +143,11 @@ export class AgentSession {
   /** Skills last sent per conversation: the "−" / "+" note survives a switch to another drawing and back. */
   private readonly skillsBySession = new Map<string, string[]>();
 
+  /** Model in use now (one-shot questions use the same one). */
+  get model(): string | undefined {
+    return this.cfg.model;
+  }
+
   constructor(private readonly cfg: SessionConfig) {
     this.defaultModel = cfg.model;
   }

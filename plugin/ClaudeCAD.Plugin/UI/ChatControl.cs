@@ -353,6 +353,10 @@ namespace ClaudeCAD.Plugin.UI
             Theme.Ref(_versionBanner, Border.BorderBrushProperty, Theme.Accent);
             DockPanel.SetDock(_versionBanner, Dock.Top);
             root.Children.Add(_versionBanner);
+            // thanh bộ quy tắc của dự án (ChatControl.Folder.cs; docs/ke-hoach-tim-kiem-bo-quy-tac.md, đợt 3)
+            _ruleBar = BuildRuleBar();
+            DockPanel.SetDock(_ruleBar, Dock.Top);
+            root.Children.Add(_ruleBar);
 
             // ---- API key editor (inline: a password box in a popup gets no keys inside a PaletteSet)
             _apiKeyPanel = BuildApiKeyPanel();
@@ -422,7 +426,7 @@ namespace ClaudeCAD.Plugin.UI
             // "Thư mục làm việc": ẩn hẳn khi tính năng tắt (FolderGate), không hiện nút bị khóa
             _folderBtn = IconButton("📁", "Thư mục — gắn thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; Claude chỉ đọc, không sửa file");
             _folderBtn.Visibility = Visibility.Collapsed;
-            _folderBtn.Click += (s, e) => BrowseFolder();
+            _folderBtn.Click += (s, e) => FolderButtonClicked();
             foreach (var b in new[] { _pickSel, _pickPt, _addImg, _addFile, _capture, _folderBtn }) { b.Margin = new Thickness(0, 0, 2, 0); left.Children.Add(b); }
             actions.Children.Add(left);
             _pickSel.Click += (s, e) => PickSelectionRequested?.Invoke();
