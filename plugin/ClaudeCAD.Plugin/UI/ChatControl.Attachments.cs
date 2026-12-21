@@ -155,6 +155,7 @@ namespace ClaudeCAD.Plugin.UI
                 _chips.Children.Add(Chip(label, () => { ClearLayerScope(); RefreshChips(); }, "✕", () => OpenLayerPanel()));
             }
             AddFolderChip();
+            AddRuleChip();
             foreach (var img in _images.ToList())
             {
                 // many images: thumbnail + ✕ only (size in the tooltip), so ten of them wrap in two rows instead of five

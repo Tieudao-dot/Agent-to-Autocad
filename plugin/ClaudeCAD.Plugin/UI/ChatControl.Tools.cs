@@ -91,9 +91,9 @@ namespace ClaudeCAD.Plugin.UI
                 if (existing.Any(x => string.Equals(x, text, StringComparison.OrdinalIgnoreCase))) continue;
                 if (existing.Count >= 4) break;
                 existing.Add(text);
-                var label = new TextBlock { Text = "→ " + text, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 300, FontSize = 12 };
+                var label = new TextBlock { Text = "→ " + text, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, MaxWidth = SuggestionMaxWidth, FontSize = 12 };
                 Theme.Ref(label, TextBlock.ForegroundProperty, Theme.Fg);
-                var b = new Button { Content = label, Tag = text, ToolTip = "Bấm để gửi: " + text + "\nChuột phải: đưa vào ô nhập để sửa trước khi gửi", Padding = new Thickness(8, 1, 8, 2), Margin = new Thickness(0, 0, 4, 4), BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+                var b = new Button { Content = label, Tag = text, ToolTip = "Bấm để gửi: " + text + "\nChuột phải: đưa vào ô nhập để sửa trước khi gửi", Padding = new Thickness(8, 1, 8, 2), Margin = new Thickness(0, 0, 4, 0), BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
                 Theme.Ref(b, BackgroundProperty, Theme.ChipBg);
                 Theme.Ref(b, BorderBrushProperty, Theme.Border);
                 b.Click += (s, e) =>
@@ -129,11 +129,11 @@ namespace ClaudeCAD.Plugin.UI
         private void PaintReadOnly()
         {
             bool on = _readOnlyBtn.IsChecked == true;
-            _readOnlyBtn.Content = on ? "🔒 Chỉ xem" : "🔓 Sửa được";
+            _readOnlyBtn.Content = on ? "🔒 Chỉ xem" : "🔓"; // FB-2: lúc sửa được chỉ còn biểu tượng; Chỉ xem vẫn hiện chữ cho dễ thấy
             _readOnlyBtn.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
             _readOnlyBtn.ToolTip = on
                 ? "Đang bật Chỉ xem: CAD chỉ đọc, đo, hỏi đáp — không sửa bản vẽ này. Bấm để cho phép sửa."
-                : "Bấm để bật Chỉ xem: CAD chỉ được đọc, đo, hỏi đáp — không sửa bản vẽ này";
+                : "🔓 Sửa được — bấm để bật Chỉ xem: CAD chỉ được đọc, đo, hỏi đáp, không sửa bản vẽ này";
             if (on)
             {
                 Theme.Ref(_readOnlyBtn, ForegroundProperty, Theme.ErrorFg);

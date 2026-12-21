@@ -104,11 +104,13 @@ palette thường. Màu và font lấy theo theme của AutoCAD; đổi theme l�
 
 | Vùng | Có gì |
 | --- | --- |
-| Hàng trên cùng | Bên trái: trạng thái kết nối và dòng mức dùng. Bên phải: ■ Dừng, ⤓ Xuất, ⊞ Chat mới, ⌄ Thu gọn, ⚙ Cài đặt |
+| Hàng trên cùng | Bên trái: trạng thái kết nối, một dòng (rê chuột xem đủ, kèm số token của lượt vừa rồi). Bên phải: ■ Dừng, ⤓ Xuất, ⊞ Chat mới, ⌄ Thu gọn, ⚙ Cài đặt |
 | Thanh hạn mức | Tự hiện khi đã dùng từ 50% hạn mức, ví dụ "Hạn mức 5 giờ · đã dùng 41%", kèm giờ làm mới |
-| Hàng thứ hai | **Tỷ lệ** (1:20 … 1:1000), ＋ Add skill, ✦ Skill, ≡ Layer, ▷ Macro, ✎ Ghi chú, ⟲ Phiên bản, nút **🔓 Sửa được / 🔒 Chỉ xem** |
+| Hàng thứ hai | **Tỷ lệ** (1:20 … 1:1000), ＋ Add skill, ✦ Skill, ≡ Layer, ▷ Macro, ✎ Ghi chú, ⟲ Phiên bản, nút **🔓** (sửa được) / **🔒 Chỉ xem**. Một hàng, không xuống dòng: palette hẹp thì hiện mũi tên ‹ › ở hai đầu để cuộn (hoặc lăn chuột trên hàng) |
+| Dòng "Đang dùng" | Dòng chữ mờ ở đầu vùng chat, ví dụ *"Đang dùng: ✦ chuan-nha-pho · 📏 PCCC (7)"*: skill và bộ quy tắc của đoạn chat. Rê chuột thì hiện rõ đủ danh sách, bấm thì mở bảng skill. Không dùng gì thì không có dòng này |
 | Vùng chat | Tin của bạn, câu trả lời của CAD, các thẻ xác nhận, kế hoạch, lỗi |
-| Ô nhập | Gõ yêu cầu. Bên dưới có 4 icon: ⬚ Chọn đối tượng, ✛ Lấy điểm, ▨ Ảnh, ⛶ Chụp, và nút **Gửi** |
+| Trên ô nhập | Tối đa 2 hàng ngang: hàng gợi ý bước tiếp (→ …) và hàng chip (đối tượng chọn, layer, 📁 dự án, 🔍 Tìm, 📏 bộ quy tắc, ảnh, file). Thiếu chỗ thì cuộn ngang bằng ‹ › hoặc lăn chuột; chữ dài cắt "…", rê chuột xem đủ |
+| Ô nhập | Gõ yêu cầu. Bên dưới có các icon: ⬚ Chọn đối tượng, ✛ Lấy điểm, ▨ Ảnh, 📎 File, ⛶ Chụp, 📁 Dự án, và nút **Gửi** |
 
 Rê chuột lên một icon để xem tooltip *"Tên — giải thích ngắn"*. Icon Macro, Phiên bản, Ghi chú đổi sang màu nhấn khi đã có
 nội dung; số lượng nằm trong tooltip.
@@ -314,7 +316,7 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   mở file (cụm từ đã chép sẵn: Ctrl+F rồi Ctrl+V); 📂 mở thư mục chứa file. Tích các đoạn rồi *Gửi cho CAD*: chỉ các đoạn
   đó được chèn vào ô nhập. Việc tìm chạy trên máy, không tốn lượt CAD. PDF scan chưa tìm được (liệt kê riêng).
 - **Bộ quy tắc**: tích các điều khoản có số, bấm *Tạo quy tắc*; CAD đề xuất bảng, cậu duyệt (sửa số, chọn layer, xóa
-  dòng) rồi *Lưu*. Thanh *"📏 Bộ quy tắc"* ở đầu khung chat để bật / tắt, đổi bộ, sửa. Khi bật: CAD nhận các quy tắc liên
+  dòng) rồi *Lưu*. Chip *"📏 <tên bộ> · n"* trong hàng chip trên ô nhập: bấm để bật / tắt, sửa, đổi bộ, kiểm tra bản vẽ. Khi bật: CAD nhận các quy tắc liên
   quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; sau lượt vẽ, plugin tự kiểm nhanh phần vừa vẽ
   theo các quy tắc đo **từng đối tượng** (rộng cửa, dài, bán kính, diện tích, chiều cao chữ) và chỉ hiện thẻ khi có vi phạm.
   Quy tắc đếm, bề rộng lối đi / khoảng thông thủy (hành lang, vế thang) cần cả bản vẽ: kiểm bằng nút *Kiểm tra bản vẽ*.
@@ -366,7 +368,7 @@ Ví dụ: trong lúc CAD vẽ mặt bằng, gõ *"thêm cửa sổ 1200 ở tư�
 | Kế hoạch nhiều bước | Việc lớn (cả mặt bằng, cả hệ MEP, khoảng trên 50 đối tượng): CAD trình thẻ **Kế hoạch** với các bước, kích thước, giả định. Chọn **Làm**, **Sửa kế hoạch** hoặc **Bỏ** |
 | Hoàn tác cả lượt | Mọi thay đổi của một lượt là một bước hoàn tác. Gõ `U` một lần, hoặc bấm **Hoàn tác lượt này** dưới câu trả lời mới nhất. Lượt chỉ hỏi / đo không chiếm bước U |
 | Phiên bản DWG | Ngay trước khi chat sửa bản vẽ, nếu bản sao gần nhất đã cũ hơn 30 phút, plugin lưu một bản sao DWG. Giữ 10 bản gần nhất. Bản vẽ đang mở không bị đụng tới |
-| Chỉ xem | Bấm **🔓 Sửa được** để chuyển thành **🔒 Chỉ xem**. CAD chỉ đọc, đo, trả lời; không sửa bản vẽ. Lưu riêng cho từng bản vẽ |
+| Chỉ xem | Bấm **🔓** (đang sửa được) để chuyển thành **🔒 Chỉ xem**. CAD chỉ đọc, đo, trả lời; không sửa bản vẽ. Lưu riêng cho từng bản vẽ |
 | Chữ trong bản vẽ không phải lệnh | Nội dung có sẵn trong bản vẽ (chữ, thuộc tính…) không bao giờ được coi là lệnh cho CAD |
 
 - Nút **Hoàn tác lượt này** tự ẩn khi bạn chạy lệnh AutoCAD khác, vì lúc đó `U` không còn đúng lượt chat.

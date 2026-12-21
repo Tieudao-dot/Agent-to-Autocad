@@ -79,6 +79,10 @@ Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall** (hoặc `i
 > *Artifacts* → `ClaudeCAD-0.9.16.2`, cần đăng nhập tài khoản có quyền repo đó). Plugin coi 0.9.16.2 như 0.9.16: không bị kéo về
 > bản cũ, vẫn nhận 0.9.17 sau này. Thử theo `docs/checklist-thu-that.md` mục R, T, U, V.
 
+Sau bộ cài thử 0.9.16.2 (21/12, chưa có trong bộ cài nào): khung chat gọi phía AI là **CAD** (tài khoản / đăng nhập / hạn mức
+vẫn ghi Claude); khung chat gọn hơn: gợi ý bước tiếp và chip mỗi thứ một hàng ngang cuộn được (‹ ›), thanh 📏 quy tắc thành
+chip 📏, thanh trên còn 2 dòng, dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat. Thử theo checklist mục W.
+
 Nhánh `claude/thu-muc-lam-viec` (13/12/2026), kế hoạch `docs/ke-hoach-thu-muc-lam-viec.md`; từ 19/12 gộp thêm nhánh thử
 "Tìm theo từ khóa & Bộ quy tắc" và đang làm "Bản vẽ gốc" theo `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md`. **Mặc định TẮT**
 trên mọi máy; chủ plugin bật từng máy (trang Sheet riêng, có chữ ký số). Bộ cài thử cho máy của chủ dự án có thể dựng với

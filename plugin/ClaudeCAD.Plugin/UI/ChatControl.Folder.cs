@@ -42,6 +42,7 @@ namespace ClaudeCAD.Plugin.UI
             _folderFeature = enabled;
             _folderBtn.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
             RefreshChips();
+            RefreshContextStrip();
         });
 
         /// <summary>Dự án của đoạn chat đang mở (null = chưa gắn); folders = số thư mục của dự án.</summary>
@@ -310,11 +311,12 @@ namespace ClaudeCAD.Plugin.UI
 
         // ================================================================= thanh bộ quy tắc (đợt 3)
 
-        private Border _ruleBar;
-        private TextBlock _ruleBarText;
-        private CheckBox _ruleBarOn;
-        private Button _ruleBarCheck, _ruleBarEdit, _ruleBarSwitch;
-        private bool _ruleBarUpdating;
+        // FB-2: thanh riêng ở đầu khung chat đổi thành chip 📏 trong hàng chip; bấm chip mở menu bật / sửa / đổi / kiểm tra.
+        private bool _ruleVisible, _ruleOn;
+        private string _ruleName;
+        private int _ruleCount, _ruleSets;
+        private string _ruleText = "";
+        private FrameworkElement _ruleChip;
 
         /// <summary>Bật / tắt bộ quy tắc đang chọn cho đoạn chat.</summary>
         public event Action<bool> RuleSetToggled;
@@ -324,55 +326,91 @@ namespace ClaudeCAD.Plugin.UI
         public event Action RuleSetEditRequested;
         public event Action CheckDrawingRequested;
 
-        private Border BuildRuleBar()
-        {
-            var row = new DockPanel { LastChildFill = true };
-            _ruleBarCheck = SmallButton("Kiểm tra bản vẽ", "Dò bản vẽ theo bộ quy tắc đang bật (đối tượng đang chọn, hoặc cả bản vẽ nếu không chọn gì)");
-            _ruleBarCheck.Click += (s, e) => CheckDrawingRequested?.Invoke();
-            _ruleBarEdit = SmallButton("Sửa", "Mở bảng duyệt quy tắc: sửa số, xóa dòng, chọn layer");
-            _ruleBarEdit.Click += (s, e) => RuleSetEditRequested?.Invoke();
-            _ruleBarSwitch = SmallButton("Đổi ▾", "Chọn bộ quy tắc khác của dự án");
-            _ruleBarSwitch.Click += (s, e) => RuleSetMenuRequested?.Invoke();
-            foreach (var b in new[] { _ruleBarCheck, _ruleBarEdit, _ruleBarSwitch }) { b.Margin = new Thickness(4, 0, 0, 0); DockPanel.SetDock(b, Dock.Right); row.Children.Add(b); }
-            _ruleBarOn = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Bật: CAD vẽ theo các quy tắc liên quan và kiểm nhanh phần vừa vẽ" };
-            _ruleBarOn.Click += (s, e) => { if (!_ruleBarUpdating) RuleSetToggled?.Invoke(_ruleBarOn.IsChecked == true); };
-            DockPanel.SetDock(_ruleBarOn, Dock.Left);
-            row.Children.Add(_ruleBarOn);
-            _ruleBarText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 11 };
-            Theme.Ref(_ruleBarText, TextBlock.ForegroundProperty, Theme.Fg);
-            row.Children.Add(_ruleBarText);
-            var b0 = new Border { Child = row, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(6, 0, 6, 4), BorderThickness = new Thickness(1), CornerRadius = Theme.Corner, Visibility = Visibility.Collapsed };
-            Theme.Ref(b0, Border.BackgroundProperty, Theme.HeaderBg);
-            Theme.Ref(b0, Border.BorderBrushProperty, Theme.Border);
-            return b0;
-        }
-
         /// <summary>
-        /// Thanh bộ quy tắc: hiện khi tính năng bật và đoạn chat có dự án. name = bộ đang chọn (null = chưa có / không dùng),
-        /// sets = số bộ của dự án, rules = số quy tắc đang bật của bộ.
+        /// Bộ quy tắc của đoạn chat: hiện khi tính năng bật và đoạn chat có dự án. name = bộ đang chọn (null = chưa có /
+        /// không dùng), sets = số bộ của dự án, rules = số quy tắc đang bật của bộ.
         /// </summary>
         public void SetRuleBar(bool visible, string name, bool on, int rules, int sets) => Ui(() =>
         {
-            _ruleBar.Visibility = visible && _folderFeature ? Visibility.Visible : Visibility.Collapsed;
-            _ruleBarUpdating = true;
-            _ruleBarOn.IsChecked = on && name != null;
-            _ruleBarOn.IsEnabled = name != null;
-            _ruleBarUpdating = false;
-            _ruleBarText.Text = name == null
+            _ruleVisible = visible;
+            _ruleName = name;
+            _ruleOn = on && name != null;
+            _ruleCount = rules;
+            _ruleSets = sets;
+            _ruleText = name == null
                 ? (sets == 0 ? "📏 Chưa có bộ quy tắc — tìm điều khoản (🔍), tích rồi bấm Tạo quy tắc" : "📏 Không dùng bộ quy tắc nào")
                 : $"📏 Bộ quy tắc: {name} · {rules} quy tắc" + (on ? "" : " (đang tắt)");
-            _ruleBarText.ToolTip = _ruleBarText.Text;
-            _ruleBarEdit.IsEnabled = name != null;
-            _ruleBarCheck.IsEnabled = name != null && on;
-            _ruleBarSwitch.Visibility = sets > 0 ? Visibility.Visible : Visibility.Collapsed;
+            RefreshChips();
+            RefreshContextStrip();
         });
 
-        public bool RuleBarVisible => _ruleBar.Visibility == Visibility.Visible;
-        public string RuleBarText => _ruleBarText.Text;
+        private bool RuleChipWanted => _ruleVisible && _folderFeature;
+
+        /// <summary>Chip 📏 (gọi từ RefreshChips, sau chip dự án và 🔍).</summary>
+        private void AddRuleChip()
+        {
+            _ruleChip = null;
+            if (!RuleChipWanted) return;
+            string label = _ruleName == null
+                ? (_ruleSets == 0 ? "📏 Chưa có quy tắc" : "📏 Không dùng quy tắc")
+                : $"📏 {_ruleName} · {_ruleCount}" + (_ruleOn ? "" : " (tắt)");
+            var t = new TextBlock { Text = label + " ▾", VerticalAlignment = VerticalAlignment.Center, FontSize = 11, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis };
+            Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);
+            var b = new Border
+            {
+                Child = t,
+                CornerRadius = Theme.Corner,
+                Padding = new Thickness(8, 2, 8, 2),
+                Margin = new Thickness(0, 0, 4, 4),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                Opacity = _ruleName != null && !_ruleOn ? 0.65 : 1,
+                ToolTip = _ruleText + "\nBấm để bật / tắt, sửa, đổi bộ quy tắc hoặc kiểm tra bản vẽ",
+            };
+            Theme.Ref(b, Border.BackgroundProperty, Theme.ChipBg);
+            b.MouseLeftButtonUp += (s, e) => OpenRuleMenu();
+            _ruleChip = b;
+            _chips.Children.Add(b);
+        }
+
+        private void OpenRuleMenu()
+        {
+            var m = new ContextMenu { PlacementTarget = _ruleChip, Placement = PlacementMode.Top };
+            if (_ruleName == null && _ruleSets == 0)
+            {
+                var find = new MenuItem { Header = "Tìm điều khoản để tạo quy tắc (🔍)…" };
+                find.Click += (s, e) => SearchRequested?.Invoke();
+                m.Items.Add(find);
+            }
+            else
+            {
+                var on = new MenuItem { Header = "Bật bộ quy tắc", IsCheckable = true, IsChecked = _ruleOn, IsEnabled = _ruleName != null,
+                    ToolTip = "Bật: CAD vẽ theo các quy tắc liên quan và kiểm nhanh phần vừa vẽ" };
+                on.Click += (s, e) => RuleSetToggled?.Invoke(on.IsChecked);
+                m.Items.Add(on);
+                var edit = new MenuItem { Header = "Sửa bộ quy tắc…", IsEnabled = _ruleName != null, ToolTip = "Mở bảng duyệt quy tắc: sửa số, xóa dòng, chọn layer" };
+                edit.Click += (s, e) => RuleSetEditRequested?.Invoke();
+                m.Items.Add(edit);
+                if (_ruleSets > 0)
+                {
+                    var sw = new MenuItem { Header = "Đổi bộ quy tắc…", ToolTip = "Chọn bộ quy tắc khác của dự án" };
+                    sw.Click += (s, e) => RuleSetMenuRequested?.Invoke();
+                    m.Items.Add(sw);
+                }
+                m.Items.Add(new Separator());
+                var check = new MenuItem { Header = "Kiểm tra bản vẽ", IsEnabled = _ruleName != null && _ruleOn,
+                    ToolTip = "Dò bản vẽ theo bộ quy tắc đang bật (đối tượng đang chọn, hoặc cả bản vẽ nếu không chọn gì)" };
+                check.Click += (s, e) => CheckDrawingRequested?.Invoke();
+                m.Items.Add(check);
+            }
+            m.IsOpen = true;
+        }
+
+        public bool RuleBarVisible => _ruleChip != null && _chips.Children.Contains(_ruleChip);
+        public string RuleBarText => _ruleText;
 
         public void ShowRuleSetMenu(List<KeyValuePair<string, string>> sets, string currentId) => Ui(() =>
         {
-            var m = new ContextMenu { PlacementTarget = _ruleBarSwitch, Placement = PlacementMode.Bottom };
+            var m = new ContextMenu { PlacementTarget = _ruleChip, Placement = PlacementMode.Top };
             foreach (var kv in sets)
             {
                 var it = new MenuItem { Header = kv.Value, IsChecked = kv.Key == currentId };

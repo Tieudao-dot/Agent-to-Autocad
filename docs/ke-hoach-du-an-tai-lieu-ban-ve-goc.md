@@ -173,7 +173,7 @@ vì thanh toán tài khoản Tieudao-dot: phải sửa trước khi phát hành.
 
 Chỉ ghi lại; **không code, không build cho tới khi chủ dự án yêu cầu rõ ràng**. Trước khi làm: báo chi phí token.
 
-### FB-1 (21/12/2026) — CHƯA LÀM. Gợi ý bước tiếp và thanh chức năng xếp ngang, cuộn ngang
+### FB-1 (21/12/2026) — ĐÃ LÀM 21/12 (gộp trong FB-2; chờ thử trên AutoCAD thật). Gợi ý bước tiếp và thanh chức năng xếp ngang, cuộn ngang
 
 Nguồn: ảnh khung chat bản thử 0.9.16.2 (chuyển từ thread QnA). Hiện các nút gợi ý bước tiếp, chip `📁 <thư mục> · N file ✕`,
 nút `🔍 Tìm trong dự án ↗` xếp dọc mỗi thứ một dòng, chiếm khoảng nửa palette.
@@ -193,7 +193,7 @@ cuộn phải thì hiện `<`, về đầu thì `<` ẩn; (3) tooltip đủ câu
 Ghi chú: gợi ý bước tiếp và chip đính kèm có từ trước tính năng Thư mục → đối chiếu thread Giao diện & UX
 (`claude/ux-autocad`) tránh sửa lệch. Kích thước nút `<` `>`: thread đề xuất, chủ dự án duyệt.
 
-### FB-2 (21/12/2026): thu gọn khung chat, dành chỗ cho vùng trò chuyện. CHƯA LÀM (chờ cậu báo "sửa")
+### FB-2 (21/12/2026): thu gọn khung chat, dành chỗ cho vùng trò chuyện. ĐÃ LÀM 21/12 (chờ thử trên AutoCAD thật, checklist W)
 
 Nguồn: ảnh khung chat bản thử 0.9.16.2. Palette hẹp: phía trên 4 dòng (trạng thái 2 dòng, thanh công cụ tự xuống dòng
 thành 2 dòng) cộng thanh 📏 quy tắc; phía dưới 3 gợi ý + chip thư mục + "Tìm trong dự án", mỗi thứ một dòng. Vùng tin nhắn
@@ -220,3 +220,9 @@ Kích thước nút `‹` `›` đề xuất: rộng 18 px, cao bằng chip (kho
 Chi phí ước tính: đọc từng đoạn của 6 file UI, viết khoảng 300–400 dòng; build net48 + net8; CI trên repo truongbk 1–2 lần
 (khoảng 25 phút mỗi lần) cho UI test. Rủi ro: thread Giao diện & UX (`claude/ux-autocad`, đang lưu trữ) cũng sửa các file
 này; khi làm phải đối chiếu nhánh đó trước để không sửa lệch nhau.
+
+Đã làm (21/12, cậu báo "làm luôn"): đủ 9 bước. Khác kế hoạch: mũi tên ‹ › nằm đè hai đầu hàng, rộng 18 px, cao bằng hàng
+(nền như thanh, viền một phía); bước 7 xử lý trong `HScrollRow` (hàng tự ẩn khi trống) nên không mở `ChatControl.Compact.cs`.
+File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, `.Tools.cs`, `.Folder.cs`, `.Attachments.cs`
+(1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
+`FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.

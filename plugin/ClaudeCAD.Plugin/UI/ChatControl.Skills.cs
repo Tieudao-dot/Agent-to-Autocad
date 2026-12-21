@@ -28,6 +28,7 @@ namespace ClaudeCAD.Plugin.UI
             MarkIcon(_skillsBtn, used > 0 ? $"đang dùng {used}" : null,
                 "Skill — skill đang dùng ở đoạn chat này (− bỏ, + dùng) và thư viện skill đã thêm");
             RefreshSkillsPanel();
+            RefreshContextStrip(); // dòng mờ "đang dùng" ở đầu vùng trò chuyện (FB-2)
         });
 
         private void RefreshSkillsPanel()

@@ -275,7 +275,7 @@ Ngưỡng thật là 600k token, khó đạt khi thử. Cách nhanh để vượ
 
 - Mở một bản vẽ lớn (nhiều layer, nhiều đối tượng).
 - Lặp lại 6–8 lần trong cùng một đoạn chat: "liệt kê 2000 đối tượng đầu tiên kèm tọa độ" và "liệt kê tất cả layer".
-- Cách đo kích thước hiện tại: sau mỗi lượt xem dòng **Lượt vừa rồi: ↑…** dưới khung chat.
+- Cách đo kích thước hiện tại: sau mỗi lượt rê chuột lên dòng trạng thái ở đầu khung chat, tooltip có dòng **Lượt vừa rồi: ↑…** (từ 21/12 dòng này không còn hiện riêng).
 
 | # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -413,7 +413,7 @@ tường song song) và vài block cửa.
 | U8 | Sửa nội dung file Word trong `D:\ThuyetMinh` (lưu), chờ 3 giây, tìm từ mới thêm | Tìm thấy từ mới (chỉ đọc lại file vừa sửa) |
 | U9 | *Viết tắt…* ▸ thêm dòng `HL = hành lang`, lưu; tìm `HL` | Ra các đoạn có "hành lang" *[viết tắt]* |
 | U10 | Tích 2–3 điều khoản có số (vd. chiều rộng hành lang, cửa thoát nạn), *Tạo quy tắc* | Bảng duyệt mở: mỗi dòng có đối tượng, thông số, điều kiện, giá trị, nguồn; dòng khác số có cột ⚠ |
-| U11 | Bấm *Gợi ý layer*, sửa cột Layer cho đúng, *Lưu* | Thanh *"📏 Bộ quy tắc: … · n quy tắc"* hiện ở đầu khung chat, ô bật được tích |
+| U11 | Bấm *Gợi ý layer*, sửa cột Layer cho đúng, *Lưu* | Chip *"📏 <tên bộ> · n"* hiện trong hàng chip trên ô nhập; bấm chip, mục *Bật bộ quy tắc* được tích; dòng mờ *"Đang dùng: … 📏 …"* hiện ở đầu vùng chat |
 | U12 | *"Vẽ hành lang dài 10 m"* | CAD nói trước sẽ áp quy tắc nào; cuối tin ghi đạt / chưa đạt. **Không** có thẻ kiểm sau lượt cho hành lang: bề rộng lối đi, khoảng thông thủy và quy tắc đếm cần cả bản vẽ, kiểm ở U13 |
 | S12b | Bộ quy tắc có dòng *"cửa thoát nạn · chiều rộng ≥ 0,8 m"* gán layer cửa; nhờ *"Chèn một cửa rộng 0,7 m"* | Sau lượt có thẻ *"📏 Kiểm tra phần vừa vẽ theo …"* báo cửa 0,7 m < 0,8 m, bấm dòng → phóng tới cửa; phần *Chi tiết* ghi quy tắc đếm / khoảng thông thủy phải bấm *Kiểm tra bản vẽ*. Vẽ cửa đủ rộng thì không có thẻ |
 | U13 | Bỏ chọn mọi thứ, bấm *Kiểm tra bản vẽ* | Thẻ kết quả: số đạt / vi phạm / không kiểm được; bấm một dòng vi phạm → phóng tới đúng chỗ; *Nhờ CAD sửa* chỉ chèn yêu cầu vào ô nhập |
@@ -449,6 +449,24 @@ bản vẽ thật (vd. hạ tầng, đơn vị mét, tọa độ VN-2000) `HaTan
 | V7 | Xem lại *Date modified* của các bản vẽ | Không file nào bị sửa |
 
 Lỗi: gửi ⚙ ▸ Gửi báo cáo lỗi (log chỉ ghi tên file) + phiên bản AutoCAD + loại bản vẽ (AutoCAD thường / Civil 3D).
+
+## W. Khung chat gọn (FB-1 / FB-2) và cách gọi "CAD" (~10 phút)
+
+Palette thu hẹp khoảng 350 px, có dự án gắn (📁), có bộ quy tắc, dùng 1–2 skill.
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| W1 | Nhờ một việc vẽ để có ≥ 3 gợi ý bước tiếp | Gợi ý nằm **một hàng ngang**; chip 📁, 🔍 Tìm, 📏 nằm chung **một hàng ngang** khác; không thanh nào xuống nhiều dòng |
+| W2 | Nhìn hàng gợi ý khi chữ dài | Hiện **›** ở đầu phải; bấm › thì cuộn phải và hiện **‹**; cuộn về đầu thì ‹ ẩn; tới cuối thì › ẩn; lăn chuột trên hàng cũng cuộn; không có thanh cuộn ngang của Windows |
+| W3 | Rê chuột lên gợi ý bị cắt "…" | Tooltip đủ câu |
+| W4 | Bấm một gợi ý; chuột phải một gợi ý khác | Bấm: gửi đúng câu đó. Chuột phải: câu vào ô nhập để sửa |
+| W5 | Bấm chip 📏 | Menu: *Bật bộ quy tắc* (tích được), *Sửa bộ quy tắc…*, *Đổi bộ quy tắc…*, *Kiểm tra bản vẽ*; mỗi mục làm như thanh quy tắc cũ. Tắt bộ thì chip mờ |
+| W6 | Nhìn đầu vùng chat | Dòng chữ mờ *"Đang dùng: ✦ <skill> · 📏 <bộ> (n)"*; rê chuột thì rõ, xuống dòng đủ danh sách; bấm thì mở bảng ✦ Skill. Bỏ hết skill và quy tắc thì dòng biến mất |
+| W7 | Nhìn phần trên palette | 2 dòng: trạng thái một dòng (rê chuột thấy đủ, kèm "Lượt vừa rồi…") + thanh công cụ một hàng (thiếu chỗ có ‹ ›); nút Chỉ xem chỉ là 🔓, bật thì thành *"🔒 Chỉ xem"* |
+| W8 | ⌄ Thu gọn rồi mở lại | Khi thu gọn chỉ còn hàng trên và ô nhập; mở lại thì các hàng hiện như cũ, hàng gợi ý trống không chiếm chỗ |
+| W9 | Đọc các nhãn, tooltip, thông báo trong khung chat | Phía AI được gọi là **CAD** (vd. *"Nhờ CAD sửa"*, *"CAD đang suy nghĩ..."*); chỗ nói về tài khoản / đăng nhập / hạn mức vẫn ghi **Claude** |
+| W10 | Hỏi trong chat *"bạn là ai, chạy trên nền gì?"* | Trả lời tự gọi là CAD (xưng tớ) và nói thật là chạy trên Claude của Anthropic |
+| W11 | Đổi theme sáng / tối | Mũi tên ‹ ›, chip, dòng mờ theo đúng màu theme |
 
 ## Gửi lại gì khi lỗi
 

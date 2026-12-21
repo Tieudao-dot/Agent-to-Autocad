@@ -119,7 +119,7 @@ namespace ClaudeCAD.Plugin.UI
         private readonly Button _send, _stop, _new, _export, _settingsBtn, _pickSel, _pickPt, _addImg, _addFile;
         private readonly TextBlock _connection, _usage, _toolStatus;
         private readonly ComboBox _scale;
-        private readonly WrapPanel _chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        private readonly RowPanel _chips = new RowPanel();
         private readonly Popup _slashPopup;
         private readonly ListBox _slashList;
         private readonly Popup _settingsPopup;
@@ -154,7 +154,7 @@ namespace ClaudeCAD.Plugin.UI
         private Button _compactBtn;
         private Button _compactLine;
         private TextBlock _compactLineText;
-        private WrapPanel _ctxBar;
+        private RowPanel _ctxBar;
         private StackPanel _leftActions;
         private Grid _middle;
         private Border _bottomBorder;
@@ -178,7 +178,7 @@ namespace ClaudeCAD.Plugin.UI
         // v0.6
         private readonly Button _capture, _macrosBtn, _notesBtn, _folderBtn;
         private readonly ToggleButton _readOnlyBtn;
-        private readonly WrapPanel _suggestions = new WrapPanel { Margin = new Thickness(0, 0, 0, 4), Visibility = Visibility.Collapsed };
+        private readonly RowPanel _suggestions = new RowPanel { Visibility = Visibility.Collapsed };
         private readonly Popup _macrosPopup, _mentionPopup;
         private readonly Border _notesPanel;
         private readonly StackPanel _macroRows = new StackPanel();
@@ -242,6 +242,11 @@ namespace ClaudeCAD.Plugin.UI
             _connection = MutedText("Đang khởi động...");
             _usage = MutedText("");
             _usage.FontSize = 11;
+            // FB-2: một dòng trạng thái; dòng "Lượt vừa rồi…" chuyển vào tooltip để dành chỗ cho vùng trò chuyện
+            _connection.TextTrimming = TextTrimming.CharacterEllipsis;
+            _connection.TextWrapping = TextWrapping.NoWrap;
+            _connection.ToolTipOpening += (s, e) => _connection.ToolTip = StatusTip();
+            _usage.Visibility = Visibility.Collapsed;
             statusStack.Children.Add(_connection);
             statusStack.Children.Add(_usage);
             top.Children.Add(statusStack);
@@ -271,7 +276,7 @@ namespace ClaudeCAD.Plugin.UI
             _usageMeter.Children.Add(track);
 
             // ---- context bar (feature 9)
-            var ctxBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 6, 4) };
+            var ctxBar = new RowPanel { VerticalAlignment = VerticalAlignment.Center };
             _ctxBar = ctxBar;
             ctxBar.Children.Add(MutedText("Tỷ lệ "));
             _scale = MakeCombo(PaletteSettings.Scales.Select(s => s == "" ? "Tự động" : s).ToArray(), 76);
@@ -296,7 +301,7 @@ namespace ClaudeCAD.Plugin.UI
             _versionsBtn = IconButton("⟲", "Phiên bản — bản sao bản vẽ trước khi chat sửa (30 phút/lần, giữ 10 bản): mở ra xem, Đóng để về bản hiện tại");
             _versionsBtn.Click += (s, e) => { RefreshVersionsPanel(); _versionsPopup.IsOpen = !_versionsPopup.IsOpen; };
             ctxBar.Children.Add(_versionsBtn);
-            _readOnlyBtn = new ToggleButton { Content = "🔓 Sửa được", ToolTip = "Chỉ xem: CAD chỉ được đọc, đo, hỏi đáp — không sửa bản vẽ này", MinWidth = 40, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(8, 2, 8, 2) };
+            _readOnlyBtn = new ToggleButton { Content = "🔓", ToolTip = "Chỉ xem: CAD chỉ được đọc, đo, hỏi đáp — không sửa bản vẽ này", MinWidth = 40, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(8, 2, 8, 2) };
             _readOnlyBtn.Checked += (s, e) => { PaintReadOnly(); if (!_suppressReadOnlyEvent) ReadOnlyToggled?.Invoke(true); };
             _readOnlyBtn.Unchecked += (s, e) => { PaintReadOnly(); if (!_suppressReadOnlyEvent) ReadOnlyToggled?.Invoke(false); };
             ctxBar.Children.Add(_readOnlyBtn);
@@ -305,7 +310,9 @@ namespace ClaudeCAD.Plugin.UI
             // The two rows above are the palette's toolbar: one strip, like a Properties category header,
             // with a thin shadow so it reads as sitting on top of the drawing.
             top.Margin = new Thickness(6, 4, 6, 2);
-            ctxBar.Margin = new Thickness(6, 0, 6, 4);
+            var ctxRow = new HScrollRow(ctxBar) { Margin = new Thickness(6, 0, 6, 4) };
+            _ctxRow = ctxRow;
+            foreach (var ch in ctxBar.Children) if (ch is FrameworkElement fe) fe.VerticalAlignment = VerticalAlignment.Center;
             _compactLineText = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 11 };
             Theme.Ref(_compactLineText, TextBlock.ForegroundProperty, Theme.Fg);
             _compactLine = new Button
@@ -325,7 +332,7 @@ namespace ClaudeCAD.Plugin.UI
             var toolbar = new StackPanel();
             toolbar.Children.Add(top);
             toolbar.Children.Add(_usageMeter);
-            toolbar.Children.Add(ctxBar);
+            toolbar.Children.Add(ctxRow);
             toolbar.Children.Add(_compactLine);
             var toolbarBorder = new Border
             {
@@ -353,10 +360,7 @@ namespace ClaudeCAD.Plugin.UI
             Theme.Ref(_versionBanner, Border.BorderBrushProperty, Theme.Accent);
             DockPanel.SetDock(_versionBanner, Dock.Top);
             root.Children.Add(_versionBanner);
-            // thanh bộ quy tắc của dự án (ChatControl.Folder.cs; docs/ke-hoach-tim-kiem-bo-quy-tac.md, đợt 3)
-            _ruleBar = BuildRuleBar();
-            DockPanel.SetDock(_ruleBar, Dock.Top);
-            root.Children.Add(_ruleBar);
+            // bộ quy tắc của dự án: chip 📏 trong hàng chip (ChatControl.Folder.cs; FB-2 thay cho thanh riêng ở đây)
 
             // ---- API key editor (inline: a password box in a popup gets no keys inside a PaletteSet)
             _apiKeyPanel = BuildApiKeyPanel();
@@ -405,10 +409,14 @@ namespace ClaudeCAD.Plugin.UI
             _queuedRow.Children.Add(_queuedText);
             DockPanel.SetDock(_queuedRow, Dock.Top);
             bottom.Children.Add(_queuedRow);
-            DockPanel.SetDock(_suggestions, Dock.Top);
-            bottom.Children.Add(_suggestions);
-            DockPanel.SetDock(_chips, Dock.Top);
-            bottom.Children.Add(_chips);
+            // FB-1 / FB-2: gợi ý bước tiếp một hàng, chip (đối tượng chọn, layer, dự án, tìm, quy tắc, ảnh, file) một hàng;
+            // thiếu chỗ thì cuộn ngang (HScrollRow), không xuống dòng
+            _suggestionRow = new HScrollRow(_suggestions) { Margin = new Thickness(0, 0, 0, 4) };
+            DockPanel.SetDock(_suggestionRow, Dock.Top);
+            bottom.Children.Add(_suggestionRow);
+            _chipRow = new HScrollRow(_chips) { Margin = new Thickness(0, 0, 0, 2) };
+            DockPanel.SetDock(_chipRow, Dock.Top);
+            bottom.Children.Add(_chipRow);
 
             var actions = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
             _send = MakeButton("Gửi", "Gửi (Enter). Shift+Enter xuống dòng, / để chọn mẫu lệnh, ↑↓ gọi lại tin đã gửi");
@@ -565,7 +573,13 @@ namespace ClaudeCAD.Plugin.UI
             // they never push the messages around
             var middle = new Grid();
             _middle = middle;
+            middle.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            middle.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            _contextStrip = BuildContextStrip();   // dòng mờ "đang dùng: skill · quy tắc" (ChatControl.Layout.cs)
+            middle.Children.Add(_contextStrip);
+            Grid.SetRow(_scroll, 1);
             middle.Children.Add(_scroll);
+            Grid.SetRowSpan(_toasts, 2);
             middle.Children.Add(_toasts);
             root.Children.Add(middle);
             Content = root;

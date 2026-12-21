@@ -403,3 +403,12 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Tài liệu: hướng dẫn sử dụng (thêm câu giải thích "CAD chạy trên Claude"), checklist, bo-cai/README, ux-autocad.
 - Linux: lõi 575/575; trợ lý 377 test, 365 pass, 0 fail, 12 skipped; build net48 + net8.0-windows 0 lỗi. CI chạy chung
   với FB-2 (một lần).
+
+## 21/12/2026: FB-1 / FB-2 khung chat gọn (nhánh `claude/thu-muc-lam-viec`)
+
+- Dưới: gợi ý bước tiếp một hàng ngang, chip (đối tượng chọn, layer, 📁, 🔍, 📏, ảnh, file) một hàng ngang, cuộn ngang
+  bằng ‹ › (chỉ hiện khi còn bị che), lăn chuột, cảm ứng; chữ gợi ý cắt "…" ở 220 px, tooltip đủ câu.
+- Thanh 📏 quy tắc ở đầu khung chat thành chip 📏 có menu (bật / sửa / đổi / kiểm tra).
+- Trên: trạng thái một dòng (tooltip kèm "Lượt vừa rồi"), thanh công cụ một hàng cuộn được, nút Chỉ xem còn 🔓.
+- Dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat, rê chuột hiện rõ đủ danh sách.
+- Linux: build net48 + net8.0-windows + UI test 0 lỗi (UI test chỉ chạy trên Windows CI). Thử thật: checklist W.
