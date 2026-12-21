@@ -423,3 +423,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Gợi ý layer theo bảng chuẩn (skill + bản vẽ gốc); sửa lỗi "cửa"/"của". Thẻ bản vẽ gốc báo lệch bộ quy tắc.
 - `CLAUDECHATSELFTEST`: mục bộ quy tắc (lưu, kiểm hành lang mẫu, xuất + đọc lại .docx / .pdf tiếng Việt).
 - `docs/spec.md` mục 8b; checklist mục X.
+- CI (repo truongbk, run 50805829945, commit 30c4f34): xanh. Lõi 597/597 (PDF tiếng Việt với Arial của Windows qua); UI 59/59;
+  trợ lý 378 test, 366 pass, 0 fail, 12 skipped; build 3 target 0 lỗi. Chưa thử trên AutoCAD thật (checklist X).
