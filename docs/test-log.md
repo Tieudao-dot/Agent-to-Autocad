@@ -432,3 +432,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   mã lấy bản mới; bộ cũ tự chép sang; lưu đè bản người khác vừa sửa thì hỏi; gắn dự án vào bản vẽ mới không tự áp dụng, chỉ
   ghi chú các bộ đang có.
 - Linux: lõi 604/604; build net48 + net8.0-windows 0 lỗi.
+- CI (repo truongbk, run 50836505976, commit 90cd305): xanh. Lõi 604/604; UI 59/59; trợ lý 378 test, 366 pass, 0 fail,
+  12 skipped; build 3 target 0 lỗi. Chưa thử trên AutoCAD thật (checklist X).
