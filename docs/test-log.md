@@ -412,3 +412,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Trên: trạng thái một dòng (tooltip kèm "Lượt vừa rồi"), thanh công cụ một hàng cuộn được, nút Chỉ xem còn 🔓.
 - Dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat, rê chuột hiện rõ đủ danh sách.
 - Linux: build net48 + net8.0-windows + UI test 0 lỗi (UI test chỉ chạy trên Windows CI). Thử thật: checklist W.
+- CI (repo truongbk/agent-to-autocad-ci, run 50800155300, commit 7fe6868, gồm cả đổi "CAD"): xanh. Lõi 575/575; UI 57/57
+  (thêm 6 `LayoutUiTests`); trợ lý 377 test, 365 pass, 0 fail, 12 skipped; build net48 / net8.0-windows / net10.0-windows 0 lỗi.
