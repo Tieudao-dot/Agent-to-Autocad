@@ -310,7 +310,7 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
 
 - **Dự án**: bấm 📁 ▸ *Dự án mới…* đặt tên rồi chọn thư mục tài liệu; *Thêm thư mục…* để thêm (tối đa 10). Đoạn chat chọn
   một dự án; nhiều bản vẽ dùng chung được một dự án. CAD chỉ đọc, không sửa file. Ngoại lệ duy nhất: thư mục
-  *Quy tắc ClaudeCAD* chứa file quy tắc (xem dưới), chỉ tạo khi bạn đồng ý.
+  *Quy tắc ClaudeCAD* chứa bộ quy tắc của dự án (xem dưới).
 - **🔍 Tìm trong dự án**: gõ từ khóa, kết quả hiện ngay khi ngừng gõ — không phân biệt dấu / hoa thường (`phong chay` ra
   "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*). Bấm Enter thì CAD gợi ý thêm cách nói
   cùng nghĩa (một lần cho mỗi từ khóa, lưu lại). Kết quả theo **điều / khoản / mục**, nhóm theo thư mục. Bấm vào kết quả để
@@ -325,12 +325,16 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
     (hiện so được chiều cao chữ) thì CAD làm theo quy tắc, có thông báo chỗ lệch, và Tự kiểm dùng số của quy tắc.
   - **Tên bộ quy tắc** sửa ở ô *Tên bộ quy tắc* trong bảng duyệt. Trùng tên bộ khác của dự án (không phân biệt hoa / dấu)
     thì hiện dòng đỏ ngay dưới ô tên, tên được chọn sẵn để gõ lại; chưa lưu.
-  - **File quy tắc:** lần đầu lưu, plugin hỏi có tạo thư mục *Quy tắc ClaudeCAD* trong thư mục đầu tiên của dự án không.
-    Đồng ý thì mỗi lần *Lưu* ghi lại 3 file cùng tên bộ: `.docx`, `.pdf`, `.md` (bảng quy tắc + nguồn), để xem, in, gửi
-    người khác. Đây là **bản xem**: sửa quy tắc trong bảng duyệt rồi Lưu; sửa tay file không đổi quy tắc. Đổi tên bộ thì
-    file tên cũ được thay. Plugin chỉ ghi / xóa đúng các file này, không đụng file khác; thư mục này không vào kết quả tìm.
+  - **Bộ quy tắc lưu trong thư mục dự án:** mỗi lần *Lưu*, bộ quy tắc được ghi vào thư mục *Quy tắc ClaudeCAD* trong thư
+    mục đầu tiên của dự án: `<tên bộ>.quytac.json` (dữ liệu plugin đọc) và `.docx`, `.pdf`, `.md` (bảng quy tắc + nguồn, để
+    xem, in, gửi người khác; sửa tay các file này không đổi quy tắc, sửa trong bảng duyệt rồi Lưu). Đổi tên bộ thì file tên cũ
+    được thay. Plugin chỉ ghi / xóa đúng các file này; thư mục không vào kết quả tìm. Máy cũng giữ một bản dự phòng: thư mục
+    không ghi được (ổ mạng mất) thì vẫn lưu, lần mở dự án sau ghi lại.
+  - **Mở bản vẽ mới / máy khác:** gắn thư mục dự án có sẵn *Quy tắc ClaudeCAD* thì plugin tự đọc các bộ quy tắc nhưng **không
+    tự áp dụng**; khung chat ghi *"📏 Dự án "…" có n bộ quy tắc: … Chưa áp dụng cho bản vẽ này"*. Muốn dùng: chip 📏 ▸
+    *Đổi bộ quy tắc…*. Hai người cùng sửa một bộ trong thư mục dùng chung: lưu đè bản người kia vừa sửa thì plugin hỏi trước.
     Bấm chip 📏 ▸ *Mở file quy tắc* (Word / PDF / Markdown), *Mở thư mục quy tắc*, *Xuất file quy tắc vào thư mục dự án*
-    (khi lần đầu chọn Không, hoặc muốn ghi lại).
+    (ghi lại).
   - *Gợi ý layer* trong bảng duyệt dùng cả bảng layer chuẩn của skill và của bản vẽ gốc (gợi ý được layer chuẩn mà bản vẽ
     chưa có); thẻ bản vẽ gốc báo thêm chỗ cỡ chữ của bản vẽ cũ trái bộ quy tắc.
 - **Kiểm tra bản vẽ**: kiểm các đối tượng đang chọn (hoặc cả bản vẽ nếu không chọn gì) theo các quy tắc "đo được" đã gán

@@ -259,7 +259,7 @@ nút xóa bộ trong plugin, nên chưa có đường xóa file theo bộ). File
 `UI/ChatControl.Folder.cs`, `SelfTest.cs`, `agent/src/agent/content.ts`, `agent/src/ipc/protocol.ts`. Test: `RuleExportTests`
 (17), `RulePriorityTests` (5), 2 UI test, 1 test trợ lý.
 
-## 12. Bộ quy tắc lưu trong thư mục dự án (FB-4, 21/12/2026). KẾ HOẠCH, CHỜ CẬU DUYỆT
+## 12. Bộ quy tắc lưu trong thư mục dự án (FB-4, 21/12/2026). ĐÃ LÀM 21/12 (chờ thử thật, checklist X)
 
 Cậu yêu cầu (21/12): bộ quy tắc tạo xong phải lưu vào thư mục con của thư mục dự án (ý A); mở bản vẽ mới, gắn thư mục dự án
 thì quy tắc tự được đọc vào nhưng **không tự áp dụng** cho bản vẽ, chỉ hiện thông báo các bộ quy tắc dự án đang có.
@@ -275,3 +275,8 @@ thì quy tắc tự được đọc vào nhưng **không tự áp dụng** cho b
 | R7 | Test + tài liệu | Lõi: đọc từ nhiều thư mục, trùng mã lấy bản mới, file hỏng bị bỏ, dự phòng khi không ghi được, chuyển bộ cũ, phát hiện bị sửa trước. UI: ghi chú bộ quy tắc khi gắn dự án. Spec 8b, hướng dẫn, checklist X (sửa X1, X6; thêm bước mở bản vẽ mới / máy khác), bo-cai/README |
 
 Chi phí ước tính: khoảng 500–700 dòng code + test, 2–3 giờ, CI trên repo truongbk 1–2 lần.
+
+Đã làm (21/12, cậu báo "Bắt đầu FB-4"): đủ R1–R7. Bỏ câu hỏi "có tạo thư mục không" và cờ `rules_folder` của FB-3. File: mới
+`Core/ProjectRules.cs`; `Core/RuleSet.cs` (giờ sửa + máy), `Core/RuleExport.cs`, `Core/WorkProject.cs`, `ChatController.Rules.cs`,
+`ChatController.Folder.cs`. Test: `ProjectRulesTests` (8). Đoạn chat mới trên cùng bản vẽ vẫn giữ bộ đang chọn (chỉ bản vẽ mới /
+gắn dự án mới là không tự áp dụng).

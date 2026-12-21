@@ -190,14 +190,5 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal(Path.Combine(@"D:\Du an", RuleExport.FolderName), RuleExport.FolderOf(new WorkProject { Id = "p", Name = "A", Folders = { @"D:\Du an", @"E:\Khac" } }));
             Assert.Null(RuleExport.FolderOf(new WorkProject { Id = "p", Name = "A" }));
         }
-
-        [Fact]
-        public void ProjectRemembersTheFolderAnswer()
-        {
-            var p = new WorkProject { Id = "p1", Name = "A", RulesFolderOk = true };
-            Assert.True(WorkProject.FromJson(JsonCodec.ParseObject(JsonCodec.Serialize(p.ToJson()))).RulesFolderOk);
-            p.RulesFolderOk = null;
-            Assert.Null(WorkProject.FromJson(JsonCodec.ParseObject(JsonCodec.Serialize(p.ToJson()))).RulesFolderOk);
-        }
     }
 }

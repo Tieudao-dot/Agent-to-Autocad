@@ -270,7 +270,7 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
 | --- | --- | --- | --- |
 | Là gì | Chuẩn vẽ chung (bảng layer, chữ theo tỷ lệ, quy trình) | Ràng buộc có số rút từ tài liệu dự án (QCVN, TCVN, thuyết minh), người dùng duyệt | Layer + cỡ chữ đọc từ bản vẽ cũ, người dùng duyệt |
 | Phạm vi | Thư viện, chọn theo đoạn chat | Một dự án (nhiều bộ, đoạn chat chọn một bộ và bật / tắt) | Một dự án |
-| Lưu | `SKILL.md` | `%AppData%\ClaudeCAD\projects\<dự án>\rules\<bộ>.json` | `…\projects\<dự án>\standard.md` |
+| Lưu | `SKILL.md` | **Thư mục dự án:** `<thư mục đầu tiên>\Quy tắc ClaudeCAD\<tên bộ>.quytac.json` (+ bản xem .docx / .pdf / .md); dự phòng `%AppData%\ClaudeCAD\projects\<dự án>\rules\<id>.json` | `%AppData%\…\projects\<dự án>\standard.md` |
 | Ưu tiên | Thứ hai | **Cao nhất** | Thấp nhất (chỉ bổ sung) |
 
 - **Một quy tắc:** đối tượng, thông số (chiều rộng, dài, khoảng cách, số lượng, bán kính, đường kính, diện tích, chiều cao chữ),
@@ -284,9 +284,14 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
   người dùng được báo chỗ lệch.
 - **Kiểm:** sau lượt vẽ, máy kiểm nhanh phần vừa vẽ theo quy tắc đo từng đối tượng; nút *Kiểm tra bản vẽ* kiểm cả bản vẽ (cả
   quy tắc đếm, khoảng thông thủy). Quy tắc cần hiểu không gian (đường thoát nạn theo lối đi) chỉ là ghi chú.
-- **File quy tắc:** thư mục `Quy tắc ClaudeCAD` trong thư mục đầu tiên của dự án, chỉ tạo khi người dùng đồng ý (hỏi một lần
-  mỗi dự án). Mỗi lần lưu ghi `<tên bộ>.docx`, `.pdf`, `.md` (bản xem; dữ liệu gốc vẫn là JSON). Đây là chỗ duy nhất plugin
-  ghi vào thư mục dự án; chỉ ghi / xóa đúng file của bộ quy tắc; thư mục này không được liệt kê, tìm hay cho AI đọc.
+- **Lưu trong thư mục dự án (FB-4):** mỗi lần Lưu ghi `<tên bộ>.quytac.json` (dữ liệu) + `.docx`, `.pdf`, `.md` (bản xem) vào
+  `Quy tắc ClaudeCAD` của thư mục đầu tiên, và một bản dự phòng trong `%AppData%`. Đọc: `*.quytac.json` trong `Quy tắc
+  ClaudeCAD` của **mọi** thư mục dự án + dự phòng; trùng mã lấy bản sửa sau cùng. Vì vậy mở bản vẽ mới, máy khác hay thư mục
+  dùng chung đều thấy bộ quy tắc. Thư mục không ghi được thì lưu tạm trên máy, lần mở dự án sau ghi lại; bộ tạo trước FB-4
+  tự chép sang thư mục. Hai người sửa cùng bộ: lưu đè bản người khác vừa sửa thì hỏi trước. Đây là chỗ duy nhất plugin ghi vào
+  thư mục dự án; chỉ ghi / xóa đúng file của bộ quy tắc; thư mục này không được liệt kê, tìm hay cho AI đọc.
+- **Không tự áp dụng khi gắn dự án:** gắn dự án vào đoạn chat chưa chọn bộ nào (bản vẽ mới) thì không bật bộ nào; khung chat chỉ
+  ghi chú các bộ dự án đang có. Người dùng chọn bộ ở chip 📏 ▸ Đổi bộ quy tắc. Tạo / sửa bộ trong đoạn chat thì bật cho đoạn chat đó.
 - **Cổng:** cùng cổng Thư mục làm việc (`FolderGate`); tắt cổng thì không có bộ quy tắc.
 
 ## 9. System prompt và quy tắc hành vi của agent

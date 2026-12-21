@@ -82,8 +82,9 @@ Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall** (hoặc `i
 Sau bộ cài thử 0.9.16.2 (21/12, chưa có trong bộ cài nào): khung chat gọi phía AI là **CAD** (tài khoản / đăng nhập / hạn mức
 vẫn ghi Claude); khung chat gọn hơn: gợi ý bước tiếp và chip mỗi thứ một hàng ngang cuộn được (‹ ›), thanh 📏 quy tắc thành
 chip 📏, thanh trên còn 2 dòng, dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat. Thử theo checklist mục W.
-Bộ quy tắc (FB-3, 21/12): thư mục **Quy tắc ClaudeCAD** trong thư mục đầu tiên của dự án (hỏi trước lần đầu; chỗ duy nhất
-plugin ghi vào thư mục dự án) chứa bản xem `.docx` / `.pdf` / `.md` của từng bộ quy tắc, ghi lại mỗi lần Lưu; tên bộ trùng
+Bộ quy tắc (FB-3 + FB-4, 21/12): **lưu trong thư mục dự án**, thư mục **Quy tắc ClaudeCAD** của thư mục đầu tiên (chỗ duy nhất
+plugin ghi vào thư mục dự án): `<tên bộ>.quytac.json` + bản xem `.docx` / `.pdf` / `.md`, ghi lại mỗi lần Lưu, dự phòng trong
+`%AppData%`; mở bản vẽ mới / máy khác gắn thư mục đó thì tự thấy các bộ quy tắc nhưng không tự áp dụng (chỉ ghi chú); tên bộ trùng
 thì báo ngay dưới ô tên; bộ quy tắc thắng skill ở cùng thông số (chiều cao chữ); gợi ý layer theo bảng layer chuẩn; thẻ bản
 vẽ gốc báo lệch bộ quy tắc; `CLAUDECHATSELFTEST` có mục bộ quy tắc. Thử theo checklist mục X.
 

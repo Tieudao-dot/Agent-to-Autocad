@@ -13,10 +13,10 @@ using UglyToad.PdfPig.Writer;
 namespace ClaudeCAD.Plugin.Core
 {
     /// <summary>
-    /// Thư mục file quy tắc trong thư mục dự án (FB-3, docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md mục 11): mỗi bộ quy tắc xuất
-    /// thành &lt;tên&gt;.md, .docx, .pdf. Đây là BẢN XEM: máy vẫn dùng dữ liệu gốc trong %AppData%, sửa trong bảng duyệt rồi
-    /// xuất lại. Plugin chỉ ghi / xóa đúng các file của bộ quy tắc (tên lưu trong <see cref="RuleSet.ExportName"/>); đây là
-    /// chỗ DUY NHẤT plugin ghi vào thư mục của người dùng, và chỉ khi người dùng đã đồng ý (<see cref="WorkProject.RulesFolderOk"/>).
+    /// Thư mục file quy tắc trong thư mục dự án (FB-3 / FB-4, docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md mục 11, 12): mỗi bộ quy
+    /// tắc có &lt;tên&gt;.quytac.json (dữ liệu, <see cref="ProjectRules"/>) và bản xem &lt;tên&gt;.md, .docx, .pdf (sửa trong bảng duyệt
+    /// rồi Lưu; sửa tay bản xem không đổi quy tắc). Plugin chỉ ghi / xóa đúng các file của bộ quy tắc (tên trong
+    /// <see cref="RuleSet.ExportName"/>); đây là chỗ DUY NHẤT plugin ghi vào thư mục của người dùng.
     /// </summary>
     public static class RuleExport
     {

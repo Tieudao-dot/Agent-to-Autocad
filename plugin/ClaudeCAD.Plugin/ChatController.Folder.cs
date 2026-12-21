@@ -232,11 +232,13 @@ namespace ClaudeCAD.Plugin
             _transcript.ProjectId = p.Id;
             _transcript.WorkFolder = null;
             _transcript.WorkScope = null;
-            _transcript.RuleSetId = p.ActiveRuleSet;
+            _transcript.RuleSetId = null;   // FB-4 R5: không tự áp dụng bộ quy tắc nào; chỉ báo các bộ dự án đang có
+            _transcript.RulesOn = false;
             SaveTranscript();
             Logger.Info("folder: project attached (" + p.Folders.Count + " folder(s))");
             ShowFolderNoticeOnce();
             ShowWorkFolder();
+            AnnounceProjectRules(p);
         }
 
         private void CreateProject(string name)
@@ -334,6 +336,7 @@ namespace ClaudeCAD.Plugin
             Logger.Info("folder attached: project has " + p.Folders.Count + " folder(s)");
             ShowFolderNoticeOnce();
             ShowWorkFolder();
+            AnnounceProjectRules(p);   // thư mục mới có sẵn "Quy tắc ClaudeCAD": báo, không tự áp dụng (FB-4 R5)
         }
 
         private void ShowFolderNoticeOnce()

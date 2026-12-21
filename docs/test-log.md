@@ -425,3 +425,10 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - `docs/spec.md` mục 8b; checklist mục X.
 - CI (repo truongbk, run 50805829945, commit 30c4f34): xanh. Lõi 597/597 (PDF tiếng Việt với Arial của Windows qua); UI 59/59;
   trợ lý 378 test, 366 pass, 0 fail, 12 skipped; build 3 target 0 lỗi. Chưa thử trên AutoCAD thật (checklist X).
+
+## 21/12/2026: FB-4 bộ quy tắc lưu trong thư mục dự án
+
+- `<thư mục đầu tiên>\Quy tắc ClaudeCAD\<tên bộ>.quytac.json` + bản xem; dự phòng `%AppData%`; đọc từ mọi thư mục dự án, trùng
+  mã lấy bản mới; bộ cũ tự chép sang; lưu đè bản người khác vừa sửa thì hỏi; gắn dự án vào bản vẽ mới không tự áp dụng, chỉ
+  ghi chú các bộ đang có.
+- Linux: lõi 604/604; build net48 + net8.0-windows 0 lỗi.

@@ -19,11 +19,6 @@ namespace ClaudeCAD.Plugin.Core
         public readonly List<string> Folders = new List<string>();
         /// <summary>Bộ quy tắc đang bật cho dự án (null = không bật bộ nào).</summary>
         public string ActiveRuleSet;
-        /// <summary>
-        /// Cho ghi file quy tắc vào thư mục "Quy tắc ClaudeCAD" trong thư mục đầu tiên của dự án (FB-3): null = chưa hỏi,
-        /// true = đồng ý, false = không.
-        /// </summary>
-        public bool? RulesFolderOk;
 
         public Dictionary<string, object> ToJson() => new Dictionary<string, object>
         {
@@ -31,7 +26,6 @@ namespace ClaudeCAD.Plugin.Core
             ["name"] = Name,
             ["folders"] = Folders.Cast<object>().ToList(),
             ["active_rule_set"] = ActiveRuleSet,
-            ["rules_folder"] = RulesFolderOk.HasValue ? (object)RulesFolderOk.Value : null,
         };
 
         public static WorkProject FromJson(Dictionary<string, object> d)
@@ -42,7 +36,6 @@ namespace ClaudeCAD.Plugin.Core
                 Id = d.TryGetValue("id", out var id) ? id as string : null,
                 Name = d.TryGetValue("name", out var n) ? n as string : null,
                 ActiveRuleSet = d.TryGetValue("active_rule_set", out var a) ? a as string : null,
-                RulesFolderOk = d.TryGetValue("rules_folder", out var rf) && rf is bool rb ? rb : (bool?)null,
             };
             if (string.IsNullOrWhiteSpace(p.Id) || !ProjectStore.IsSafeId(p.Id)) return null;
             if (string.IsNullOrWhiteSpace(p.Name)) p.Name = "Dự án";

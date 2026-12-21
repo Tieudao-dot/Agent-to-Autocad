@@ -76,11 +76,17 @@ namespace ClaudeCAD.Plugin.Core
         public string Name;
         /// <summary>Tên file (không đuôi) plugin đã xuất vào thư mục "Quy tắc ClaudeCAD" lần trước (FB-3); null = chưa xuất.</summary>
         public string ExportName;
+        /// <summary>Lần lưu cuối (UTC) và máy đã lưu (FB-4: hai người sửa cùng bộ trong thư mục dùng chung thì hỏi trước khi đè).</summary>
+        public DateTime? Updated;
+        public string UpdatedBy;
         public readonly List<Rule> Rules = new List<Rule>();
 
         public Dictionary<string, object> ToJson() => new Dictionary<string, object>
         {
-            ["id"] = Id, ["name"] = Name, ["export_name"] = ExportName, ["rules"] = Rules.Select(r => (object)r.ToJson()).ToList(),
+            ["id"] = Id, ["name"] = Name, ["export_name"] = ExportName,
+            ["updated"] = Updated.HasValue ? Updated.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture) : null,
+            ["updated_by"] = UpdatedBy,
+            ["rules"] = Rules.Select(r => (object)r.ToJson()).ToList(),
         };
 
         public static RuleSet FromJson(Dictionary<string, object> d)
@@ -90,6 +96,10 @@ namespace ClaudeCAD.Plugin.Core
             if (!ProjectStore.IsSafeId(s.Id)) return null;
             if (string.IsNullOrWhiteSpace(s.Name)) s.Name = "Bộ quy tắc";
             s.ExportName = d.TryGetValue("export_name", out var en) && en is string ens && RuleExport.IsSafeBaseName(ens) ? ens : null;
+            if (d.TryGetValue("updated", out var up) && up is string ups
+                && DateTime.TryParse(ups, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var ut))
+                s.Updated = DateTime.SpecifyKind(ut, DateTimeKind.Utc);
+            s.UpdatedBy = d.TryGetValue("updated_by", out var ub) && ub is string ubs && ubs.Length <= 64 ? ubs : null;
             if (d.TryGetValue("rules", out var rl) && rl is List<object> rows)
                 foreach (var r in rows.OfType<Dictionary<string, object>>().Take(RuleLogic.MaxRules)) { var x = Rule.FromJson(r); if (x != null) s.Rules.Add(x); }
             RuleLogic.MarkConflicts(s.Rules);
@@ -97,7 +107,10 @@ namespace ClaudeCAD.Plugin.Core
         }
     }
 
-    /// <summary>Bộ quy tắc của một dự án: &lt;thư mục dự án&gt;\rules\&lt;id&gt;.json.</summary>
+    /// <summary>
+    /// Bản dự phòng bộ quy tắc trên máy: %AppData%\ClaudeCAD\projects\&lt;id&gt;\rules\&lt;id&gt;.json. Từ FB-4 chỗ lưu chính là thư mục
+    /// dự án (<see cref="ProjectRules"/>); dùng thẳng lớp này chỉ khi không có thư mục dự án.
+    /// </summary>
     public sealed class RuleStore
     {
         private readonly string _dir;
