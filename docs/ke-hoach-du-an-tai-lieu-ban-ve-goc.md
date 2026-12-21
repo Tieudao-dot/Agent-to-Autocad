@@ -258,3 +258,20 @@ nút xóa bộ trong plugin, nên chưa có đường xóa file theo bộ). File
 `ChatController.Rules.cs`, `ChatController.BaseDrawing.cs`, `ChatController.Sending.cs` (1 dòng), `UI/RuleReviewWindow.cs`,
 `UI/ChatControl.Folder.cs`, `SelfTest.cs`, `agent/src/agent/content.ts`, `agent/src/ipc/protocol.ts`. Test: `RuleExportTests`
 (17), `RulePriorityTests` (5), 2 UI test, 1 test trợ lý.
+
+## 12. Bộ quy tắc lưu trong thư mục dự án (FB-4, 21/12/2026). KẾ HOẠCH, CHỜ CẬU DUYỆT
+
+Cậu yêu cầu (21/12): bộ quy tắc tạo xong phải lưu vào thư mục con của thư mục dự án (ý A); mở bản vẽ mới, gắn thư mục dự án
+thì quy tắc tự được đọc vào nhưng **không tự áp dụng** cho bản vẽ, chỉ hiện thông báo các bộ quy tắc dự án đang có.
+
+| # | Việc | Chi tiết |
+| --- | --- | --- |
+| R1 | Chỗ lưu chính = thư mục dự án | Mỗi bộ: `<thư mục đầu tiên>\Quy tắc ClaudeCAD\<tên bộ>.quytac.json` (dữ liệu máy đọc) + `.docx` / `.pdf` / `.md` (bản xem). Bỏ câu hỏi "có tạo thư mục không" của FB-3 |
+| R2 | Đọc từ thư mục | Bộ quy tắc của dự án = các `*.quytac.json` trong thư mục `Quy tắc ClaudeCAD` của **mọi** thư mục dự án (thêm một thư mục đã có quy tắc là có luôn) + bản dự phòng trong `%AppData%`; trùng mã thì lấy bản sửa sau cùng. File lỗi / quá 1 MB bị bỏ qua, có ghi log. Nội dung chỉ là dữ liệu (đã làm sạch trước khi gửi CAD như hiện nay) |
+| R3 | Dự phòng `%AppData%` | Mỗi lần Lưu ghi cả bản trong `%AppData%`. Thư mục dự án không ghi được (ổ mạng mất, chỉ đọc) thì vẫn lưu trên máy + báo; lần lưu sau ghi lại vào thư mục |
+| R4 | Chuyển bộ cũ | Bộ quy tắc đang chỉ có trong `%AppData%` (tạo trước FB-4) tự được ghi sang thư mục dự án ở lần mở dự án đầu tiên |
+| R5 | Không tự áp dụng khi gắn dự án | Gắn dự án vào đoạn chat chưa chọn bộ nào (bản vẽ mới, đoạn chat mới): **không** bật bộ nào. Hiện ghi chú trong khung chat: *"Dự án "X" có 2 bộ quy tắc: PCCC tầng hầm (7 quy tắc), Kết cấu (3). Chưa áp dụng cho bản vẽ này — bấm chip 📏 ▸ Đổi bộ quy tắc để chọn."* Đoạn chat cũ đã chọn bộ thì giữ nguyên. Vừa tạo / sửa bộ trong đoạn chat thì bật cho đoạn chat đó như hiện nay |
+| R6 | Hai người sửa cùng bộ (thư mục dùng chung) | Bộ quy tắc ghi thêm giờ sửa + tên máy. Lưu mà file trong thư mục đã được sửa sau lúc cậu mở bảng duyệt thì hỏi: *"Bộ này vừa được sửa trên máy Y lúc …; lưu sẽ đè bản đó. Tiếp tục?"* |
+| R7 | Test + tài liệu | Lõi: đọc từ nhiều thư mục, trùng mã lấy bản mới, file hỏng bị bỏ, dự phòng khi không ghi được, chuyển bộ cũ, phát hiện bị sửa trước. UI: ghi chú bộ quy tắc khi gắn dự án. Spec 8b, hướng dẫn, checklist X (sửa X1, X6; thêm bước mở bản vẽ mới / máy khác), bo-cai/README |
+
+Chi phí ước tính: khoảng 500–700 dòng code + test, 2–3 giờ, CI trên repo truongbk 1–2 lần.
