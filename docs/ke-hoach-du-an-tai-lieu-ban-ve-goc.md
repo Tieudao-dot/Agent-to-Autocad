@@ -168,3 +168,27 @@ báo rõ đã cắt. 13. Tắt tính năng giữa chừng: mọi tool mới bị
 Khác kế hoạch: `list_base_entities` luôn có (đọc được cả xref khách tự gắn), chỉ `attach_base_drawing` cần dự án. Chưa làm:
 so bản vẽ gốc với quy tắc kích thước trong Bộ quy tắc (G2 chỉ so với skill); xref lồng nhau. CI repo chính bị GitHub chặn
 vì thanh toán tài khoản Tieudao-dot: phải sửa trước khi phát hành. Chưa thử trên AutoCAD thật.
+
+## 10. Phản hồi chờ làm (sổ việc)
+
+Chỉ ghi lại; **không code, không build cho tới khi chủ dự án yêu cầu rõ ràng**. Trước khi làm: báo chi phí token.
+
+### FB-1 (21/12/2026) — CHƯA LÀM. Gợi ý bước tiếp và thanh chức năng xếp ngang, cuộn ngang
+
+Nguồn: ảnh khung chat bản thử 0.9.16.2 (chuyển từ thread QnA). Hiện các nút gợi ý bước tiếp, chip `📁 <thư mục> · N file ✕`,
+nút `🔍 Tìm trong dự án ↗` xếp dọc mỗi thứ một dòng, chiếm khoảng nửa palette.
+
+Yêu cầu:
+1. Gợi ý bước tiếp thành một hàng ngang.
+2. Chip thư mục, "Tìm trong dự án", chip đính kèm (ảnh / file / vùng chọn) gộp một hàng ngang; tổng tối đa 2 hàng.
+3. Cuộn ngang khi thiếu chỗ: mũi tên `<` `>` hai đầu, chỉ hiện khi còn nội dung bị che phía đó; cuộn bằng lăn chuột
+   (Shift + lăn hoặc lăn khi trỏ trên hàng) và kéo cảm ứng; không dùng thanh cuộn ngang mặc định của Windows.
+4. Chữ dài trên chip gợi ý: một dòng, cắt "…", tooltip đủ câu.
+5. Giữ chức năng: bấm gợi ý gửi đúng câu; ✕ bỏ thư mục; "Tìm trong dự án" mở như cũ.
+6. Đúng theme sáng / tối AutoCAD, cùng cỡ chữ khung chat.
+
+Tự kiểm: (1) ≥ 3 gợi ý nằm một hàng, chip thư mục + "Tìm trong dự án" một hàng khác; (2) thu hẹp palette hiện `>`, bấm
+cuộn phải thì hiện `<`, về đầu thì `<` ẩn; (3) tooltip đủ câu khi chip bị cắt; (4) bấm gợi ý gửi đúng câu.
+
+Ghi chú: gợi ý bước tiếp và chip đính kèm có từ trước tính năng Thư mục → đối chiếu thread Giao diện & UX
+(`claude/ux-autocad`) tránh sửa lệch. Kích thước nút `<` `>`: thread đề xuất, chủ dự án duyệt.
