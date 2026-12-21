@@ -74,6 +74,12 @@ Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall** (hoặc `i
 
 ## Thư mục làm việc (đang làm, chưa phát hành)
 
+> **Bộ cài thử 0.9.16.3 (21/12/2026, chỉ artifact CI, không phải bản phát hành):** gồm mọi thứ của 0.9.16.2 + cách gọi "CAD",
+> khung chat gọn (FB-1/2), bộ quy tắc (FB-3/4/5, mục lục). Tự bật Thư mục làm việc. Tải ở trang
+> https://github.com/truongbk/agent-to-autocad-ci/actions/runs/50846225606 (mục *Artifacts* → `ClaudeCAD-0.9.16.3`, cần đăng
+> nhập tài khoản có quyền repo đó; hết hạn 21/03/2027). Plugin coi 0.9.16.3 như 0.9.16. Thử theo `docs/checklist-thu-that.md`
+> mục R, T, U, V, W, X, Y.
+>
 > **Bộ cài thử 0.9.16.2 (19/12/2026, chỉ artifact CI, không phải bản phát hành):** dựng từ nhánh này + tự bật Thư mục làm việc
 > (`-p:FolderTrialOn=true`). Tải ở trang https://github.com/truongbk/agent-to-autocad-ci/actions/runs/50475408969 (mục
 > *Artifacts* → `ClaudeCAD-0.9.16.2`, cần đăng nhập tài khoản có quyền repo đó). Plugin coi 0.9.16.2 như 0.9.16: không bị kéo về
