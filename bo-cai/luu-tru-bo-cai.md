@@ -97,7 +97,7 @@ khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCA
 | Phiên bản | **0.9.16.3** (plugin coi như 0.9.16) |
 | Nguồn | Nhánh `trial/0.9.16.3` @ `924f07a` **chỉ có ở repo CI riêng tư** `truongbk/agent-to-autocad-ci` = `claude/thu-muc-lam-viec` @ `f8b4c44` của repo chính + số 0.9.16.3 + tự bật Thư mục làm việc. CI run **50846225606** |
 | Link tải | **Không có link tải trực tiếp.** Artifact `ClaudeCAD-0.9.16.3` (~348 MB) ở trang run `https://github.com/truongbk/agent-to-autocad-ci/actions/runs/50846225606` → mục **Artifacts**; chỉ tài khoản có quyền vào repo riêng tư đó mới tải được (chỉ dùng cho chủ dự án, không đưa client) |
-| Kiểm tra tệp | Bundle zip SHA-256 `7188C3CAF0D0327AAF37831690D8184090F51DE3297DD64AACE4D0FDB8742B95` (số thread Thư mục làm việc gửi). SHA-256 của `ClaudeCAD-Setup.exe`: **chưa có** |
+| Kiểm tra tệp | Bundle zip SHA-256 `7188C3CAF0D0327AAF37831690D8184090F51DE3297DD64AACE4D0FDB8742B95` (số thread Thư mục làm việc gửi). `ClaudeCAD-Setup.exe`: 143 149 830 byte · SHA-256 `6474469772306CAC3A1EEA9081DE5E565E4F1E53DF2F9E0E7CFBA98D70C5432C` (lấy từ log CI, thread lưu trữ chưa tự tải kiểm) |
 | Hạn tải | **21/03/2027** |
 | Thay bản nào | Bộ cài thử 0.9.16.2. Không thay bản phát hành nào |
 
