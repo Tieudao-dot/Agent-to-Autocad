@@ -469,6 +469,33 @@ namespace ClaudeCAD.Plugin
                 SendToChat = SendHitsToChat,
                 Meanings = SuggestMeaningsAsync,
                 CreateRules = hits => ProposeRules(pid, hits),
+                // FB-5 A3: mục lục (từ chỉ mục; file chưa lập chỉ mục thì đọc ngay), trong phạm vi tick của đoạn chat
+                Outline = vpath =>
+                {
+                    var s = folders();
+                    if (s == null) return new List<OutlineEntry>();
+                    var scope = chat?.ProjectId == pid ? chat.WorkScope : null;
+                    if (!FolderScope.Allows(FolderScope.Clean(scope), vpath)) throw new InvalidOperationException("file nằm ngoài phạm vi đã chọn cho đoạn chat");
+                    return DocOutline.Build(DocOutline.FileOf(s, vpath));
+                },
+                Files = () =>
+                {
+                    var s = folders();
+                    var list = new List<string>();
+                    if (s == null) return list;
+                    var scope = FolderScope.Clean(chat?.ProjectId == pid ? chat.WorkScope : null);
+                    foreach (var root in s.Roots)
+                    {
+                        var idx = FolderIndex.Peek(root.Full);
+                        if (idx == null) continue;
+                        foreach (var f in idx.Snapshot().Where(x => x.Status == "ok" && x.Kind != "xlsx").OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase))
+                        {
+                            string v = s.Join(root, f.Path);
+                            if (FolderScope.Allows(scope, v)) list.Add(v);
+                        }
+                    }
+                    return list;
+                },
             };
             var w = new FolderSearchWindow(p.Name, hooks, Ui.Resources);
             _searchWindow = w;

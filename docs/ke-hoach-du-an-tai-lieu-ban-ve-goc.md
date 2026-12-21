@@ -281,7 +281,7 @@ Chi phí ước tính: khoảng 500–700 dòng code + test, 2–3 giờ, CI tr�
 `ChatController.Folder.cs`. Test: `ProjectRulesTests` (8). Đoạn chat mới trên cùng bản vẽ vẫn giữ bộ đang chọn (chỉ bản vẽ mới /
 gắn dự án mới là không tự áp dụng).
 
-## 13. Mục lục tài liệu + bộ quy tắc từ chat (FB-5, 21/12/2026). KẾ HOẠCH, CHỜ CẬU DUYỆT
+## 13. Mục lục tài liệu + bộ quy tắc từ chat (FB-5, 21/12/2026). ĐÃ LÀM 21/12 (chờ thử thật, checklist Y)
 
 Cậu hỏi (21/12): sao không liệt kê được mục lục; nhờ CAD "check tài liệu, liệt kê quy tắc cần lưu ý" thì cơ chế thế nào. Hiện
 CAD chỉ có `folder_list` / `folder_search` / `folder_read` (tối đa 30 lần mỗi lượt), không có mục lục; danh sách CAD viết
@@ -298,3 +298,10 @@ trong chat không thành bộ quy tắc. Cậu chọn làm cả A và B.
 
 Chi phí ước tính: khoảng 700–900 dòng code + test, 3–4 giờ, CI trên repo truongbk 2 lần. Rủi ro: tài liệu trình bày tiêu đề lạ
 (không "Điều", không đánh số) thì mục lục nghèo — cần file thật của cậu để chỉnh (đã ghi từ 16/12).
+
+Đã làm (21/12, cậu báo "Bắt đầu FB-5"): đủ A1–A3, B1–B3. Thêm khi làm: dò câu gốc đòi **mọi con số** của câu phải có trong
+file (CAD đổi "1,4 m" thành "1,2 m" là bị ⚠), không chỉ đếm từ. Giới hạn: `propose_rule_set` tối đa 2 lần mỗi lượt, 60 dòng.
+File: mới `Core/DocOutline.cs` (+ `RuleSourceCheck`); `Core/FolderIndex.cs` (`Find`, `IndexAt`), `Core/FolderTools.cs`,
+`UI/FolderSearchWindow.cs`, `UI/ToolLabels.cs`, `ChatController.Folder.cs`, `ChatController.Rules.cs`,
+`agent/src/tools/folder.ts`, `agent/src/agent/systemPrompt.ts`. Test: `DocOutlineTests` (4), 2 test kịch bản, 1 UI test, test
+trợ lý cập nhật danh sách công cụ.

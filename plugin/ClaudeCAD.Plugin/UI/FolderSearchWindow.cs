@@ -30,6 +30,10 @@ namespace ClaudeCAD.Plugin.UI
             public Func<string, List<QueryVariant>> Expand;
             public Action<SearchHit> Open, OpenFolder, EditAbbreviations;
             public Action<List<SearchHit>> SendToChat, CreateRules;
+            /// <summary>FB-5 A3: mục lục của một file (đường dẫn ảo) → các dòng; ném lỗi = không đọc được.</summary>
+            public Func<string, List<OutlineEntry>> Outline;
+            /// <summary>Các file đã có trong chỉ mục (đường dẫn ảo), để chọn xem mục lục khi ô tìm trống.</summary>
+            public Func<List<string>> Files;
         }
 
         private readonly Hooks _h;
@@ -45,6 +49,8 @@ namespace ClaudeCAD.Plugin.UI
         private int _gen;
         private string _meaningsFor;
         private bool _meaningsAsking;
+        private FolderSearch.Result _lastResult;
+        private string _lastQuery = "";
         /// <summary>Từ khóa (đã bỏ dấu) hỏi Claude bị lỗi trong lần mở cửa sổ này: không hỏi lại mỗi lần Enter (đỡ tốn lượt).</summary>
         private readonly HashSet<string> _meaningsFailed = new HashSet<string>(StringComparer.Ordinal);
 
@@ -220,10 +226,17 @@ namespace ClaudeCAD.Plugin.UI
 
         private void Show(FolderSearch.Result r, string q)
         {
+            _lastResult = r; _lastQuery = q ?? "";
             _results.Children.Clear();
             _rows.Clear();
             RefreshStatus();
-            if (r == null) { _info.Text = q.Length == 0 ? "Gõ từ khóa, ví dụ \"lối thoát nạn\", \"PCCC\"." : "Gõ ít nhất 2 chữ."; UpdateButtons(); return; }
+            if (r == null)
+            {
+                _info.Text = q.Length == 0 ? "Gõ từ khóa, ví dụ \"lối thoát nạn\", \"PCCC\"; hoặc bấm 🗂 để xem mục lục một file." : "Gõ ít nhất 2 chữ.";
+                if (q.Length == 0) ShowFileList();
+                UpdateButtons();
+                return;
+            }
             if (r.Hits.Count == 0)
                 _results.Children.Add(Muted(r.FilesSearched == 0 ? "Chưa có file nào đọc xong để tìm." : $"Không thấy \"{q}\" trong {r.FilesSearched} file.", 13));
             foreach (var g in r.Hits.GroupBy(h => h.Folder))
@@ -264,6 +277,13 @@ namespace ClaudeCAD.Plugin.UI
             var snip = Muted(h.Snippet, 12);
             var open = new TextBlock { Text = "📂", Cursor = Cursors.Hand, ToolTip = "Mở thư mục chứa file", Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
             open.MouseLeftButtonUp += (s, e) => _h.OpenFolder?.Invoke(h);
+            if (_h.Outline != null && h.Kind != "outline")
+            {
+                var toc = new TextBlock { Text = "🗂", Cursor = Cursors.Hand, ToolTip = "Xem mục lục của file này", Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+                toc.MouseLeftButtonUp += (s, e) => ShowOutline(h.VPath, h.Folder);
+                DockPanel.SetDock(toc, Dock.Right);
+                _pendingToc = toc;
+            }
             var text = new StackPanel();
             text.Children.Add(title);
             text.Children.Add(snip);
@@ -272,9 +292,90 @@ namespace ClaudeCAD.Plugin.UI
             DockPanel.SetDock(open, Dock.Right);
             dp.Children.Add(box);
             dp.Children.Add(open);
+            if (_pendingToc != null) { dp.Children.Add(_pendingToc); _pendingToc = null; }
             dp.Children.Add(text);
             return dp;
         }
+
+        private TextBlock _pendingToc;
+
+        // ------------------------------------------------------------------ mục lục (FB-5 A3)
+
+        /// <summary>Ô tìm trống: danh sách file đã lập chỉ mục, mỗi file một nút 🗂 Mục lục.</summary>
+        private void ShowFileList()
+        {
+            if (_h.Files == null || _h.Outline == null) return;
+            List<string> files;
+            try { files = _h.Files() ?? new List<string>(); } catch (Exception) { return; }
+            if (files.Count == 0) return;
+            var head = new TextBlock { Text = "🗂 Mục lục tài liệu", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) };
+            Theme.Ref(head, TextBlock.ForegroundProperty, Theme.Fg);
+            _results.Children.Add(head);
+            foreach (var f in files.Take(200))
+            {
+                var t = new TextBlock { Text = "🗂 " + f, Cursor = Cursors.Hand, ToolTip = "Xem mục lục", Margin = new Thickness(6, 1, 0, 1), TextWrapping = TextWrapping.Wrap };
+                Theme.Ref(t, TextBlock.ForegroundProperty, Theme.LinkFg);
+                string vpath = f;
+                t.MouseLeftButtonUp += (s, e) => ShowOutline(vpath, null);
+                _results.Children.Add(t);
+            }
+        }
+
+        /// <summary>Mục lục một file: thụt lề theo cấp; tích dòng nào thì dòng đó đi theo nút Gửi cho CAD / Tạo quy tắc.</summary>
+        public void ShowOutline(string vpath, string folder)
+        {
+            if (_h.Outline == null) return;
+            List<OutlineEntry> entries;
+            try { entries = _h.Outline(vpath) ?? new List<OutlineEntry>(); }
+            catch (Exception ex) { _info.Text = "Không xem được mục lục: " + ex.Message; return; }
+            _results.Children.Clear();
+            _rows.Clear();
+            var back = new TextBlock { Text = "← Quay lại " + (_lastQuery.Length > 0 ? "kết quả tìm" : "danh sách file"), Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 0, 4) };
+            Theme.Ref(back, TextBlock.ForegroundProperty, Theme.LinkFg);
+            back.MouseLeftButtonUp += (s, e) => Show(_lastResult, _lastQuery);
+            _results.Children.Add(back);
+            var head = new TextBlock { Text = "🗂 Mục lục · " + vpath, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
+            Theme.Ref(head, TextBlock.ForegroundProperty, Theme.Fg);
+            _results.Children.Add(head);
+            OutlineShownFor = vpath;
+            if (entries.Count == 0)
+            {
+                _results.Children.Add(Muted("Không nhận được tiêu đề nào (file không có Chương / Mục / Điều / mục đánh số 3.2.1 / Heading của Word).", 12));
+                _info.Text = "0 mục";
+                UpdateButtons();
+                return;
+            }
+            foreach (var e in entries)
+            {
+                var hit = DocOutline.ToHit(e, vpath, folder ?? "");
+                var box = new CheckBox { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 6, 0), ToolTip = "Tích để gửi đoạn này cho CAD / tạo quy tắc" };
+                box.Click += (s, ev) => UpdateButtons();
+                _rows.Add((hit, box));
+                string rest = DocOutline.TitleWithoutLabel(e);
+                var t = new TextBlock { TextWrapping = TextWrapping.Wrap, Cursor = Cursors.Hand, ToolTip = Preview(e.Text) };
+                t.Inlines.Add(new System.Windows.Documents.Run(e.Label) { FontWeight = e.Level <= 1 ? FontWeights.SemiBold : FontWeights.Normal });
+                if (rest.Length > 0) t.Inlines.Add(new System.Windows.Documents.Run(" — " + rest));
+                if (e.Page > 0) t.Inlines.Add(new System.Windows.Documents.Run("  · tr. " + e.Page) { FontSize = 11 });
+                Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);
+                t.MouseLeftButtonUp += (s, ev) => _h.Open?.Invoke(hit);
+                var dp = new DockPanel { Margin = new Thickness(4 + (e.Level - 1) * 18, 1, 0, 1) };
+                DockPanel.SetDock(box, Dock.Left);
+                dp.Children.Add(box);
+                dp.Children.Add(t);
+                _results.Children.Add(dp);
+            }
+            _info.Text = $"{entries.Count} mục — bấm dòng để mở file, tích để gửi CAD / tạo quy tắc";
+            UpdateButtons();
+        }
+
+        private static string Preview(string text)
+        {
+            string t = (text ?? "").Trim();
+            return t.Length == 0 ? null : (t.Length > 600 ? t.Substring(0, 600) + "…" : t);
+        }
+
+        public string OutlineShownFor { get; private set; }
+        public int OutlineRowsForTest => _rows.Count;
 
         private List<SearchHit> Checked() => _rows.Where(r => r.box.IsChecked == true).Select(r => r.hit).ToList();
 

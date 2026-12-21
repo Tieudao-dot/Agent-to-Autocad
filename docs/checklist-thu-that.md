@@ -490,6 +490,22 @@ Dự án có ít nhất một thư mục (vd. `D:\TieuChuan`), dùng skill `ve-k
 | X11 | Chạy `CLAUDECHATSELFTEST` | Có dòng *"Bộ quy tắc: lưu, kiểm hành lang mẫu, xuất file .docx / .pdf / .md"* ✓ |
 | X12 | Thư mục dự án chỉ đọc (hoặc ổ mạng mất), Lưu bộ quy tắc | Thông báo không ghi được vào thư mục dự án, đã lưu trên máy; bộ quy tắc dùng bình thường; mở lại khi thư mục ghi được thì tự ghi vào |
 
+## Y. Mục lục tài liệu + bộ quy tắc từ chat (FB-5) (~15 phút)
+
+Dự án có 1–2 file QCVN / TCVN (Word hoặc PDF có chữ) có Chương / Điều, 1 file thuyết minh có mục 1, 1.1, 1.1.1.
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| Y1 | 🔍 Tìm trong dự án, để trống ô tìm | Có danh sách *"🗂 Mục lục tài liệu"* các file |
+| Y2 | Bấm một file QCVN | Mục lục Chương → Mục → Điều thụt lề, có trang (PDF); không có khoản; *← Quay lại danh sách file* |
+| Y3 | Tìm `hành lang`, bấm 🗂 cạnh một kết quả | Mục lục của file đó; rê chuột lên dòng thấy nội dung; bấm dòng mở file |
+| Y4 | Tích 2 dòng Điều, *Tạo quy tắc* | Bảng duyệt như khi tích kết quả tìm |
+| Y5 | File thuyết minh đánh số 1 / 1.1 / 1.1.1 | Mục lục 3 cấp |
+| Y6 | Trong chat: *"check các file tài liệu, liệt kê các quy tắc cần lưu ý"* | Bước *"Xem mục lục tài liệu"* rồi *"Đọc file"* đúng vài điều khoản (không đọc cả file); CAD liệt kê quy tắc kèm file · điều · trang; bảng duyệt mở với tên bộ gợi ý; thông báo *"CAD đề xuất n quy tắc…"* |
+| Y7 | Trong bảng duyệt | Dòng có câu gốc không có trong file (nếu CAD rút sai) có ⚠ *"không thấy câu này trong file nguồn"*; chưa Lưu thì chip 📏 chưa đổi |
+| Y8 | *Lưu* | Bộ quy tắc vào `Quy tắc ClaudeCAD` (như X1), bật cho đoạn chat |
+| Y9 | Chip 📁 tick chỉ một file, nhờ CAD xem mục lục file khác | CAD báo file nằm ngoài phạm vi |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

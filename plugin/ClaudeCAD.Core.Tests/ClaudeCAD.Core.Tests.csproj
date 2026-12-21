@@ -60,6 +60,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSet.cs" Link="Core\RuleSet.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleExport.cs" Link="Core\RuleExport.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ProjectRules.cs" Link="Core\ProjectRules.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\DocOutline.cs" Link="Core\DocOutline.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSkillConflicts.cs" Link="Core\RuleSkillConflicts.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleCheck.cs" Link="Core\RuleCheck.cs" />
   </ItemGroup>

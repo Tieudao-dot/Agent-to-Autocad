@@ -236,5 +236,39 @@ namespace ClaudeCAD.UI.Tests
                 Assert.Equal(1, exports);
             });
         }
+    
+        [Fact]
+        public void OutlineShowsIndentedHeadingsThatCanBeTickedAndSent()
+        {
+            Sta(() =>
+            {
+                List<SearchHit> sent = null, rules = null;
+                string asked = null;
+                var segs = Segmenter.Split("Chương II\nTHOÁT NẠN\nĐiều 5. Cửa thoát nạn\nRộng ≥ 0,8 m.\nĐiều 6. Hành lang\nRộng ≥ 1,4 m.\n");
+                var hooks = new FolderSearchWindow.Hooks
+                {
+                    Search = (q, v) => new FolderSearch.Result(),
+                    SendToChat = h => sent = h,
+                    CreateRules = h => rules = h,
+                    Outline = v => { asked = v; return DocOutline.Build(segs); },
+                    Files = () => new List<string> { "Tieu chuan/QCVN06.pdf" },
+                };
+                var w = new FolderSearchWindow("A", hooks, null);
+                w.ShowForTest(null, "");                                   // ô tìm trống: danh sách file có 🗂
+                w.ShowOutline("Tieu chuan/QCVN06.pdf", "Tieu chuan");
+                Assert.Equal("Tieu chuan/QCVN06.pdf", asked);
+                Assert.Equal("Tieu chuan/QCVN06.pdf", w.OutlineShownFor);
+                Assert.Equal(3, w.OutlineRowsForTest);                   // Chương II, Điều 5, Điều 6
+                w.CheckForTest(1);
+                w.ClickRulesForTest();
+                Assert.Single(rules);
+                Assert.Equal("Điều 5", rules[0].Label);
+                Assert.Contains("0,8 m", rules[0].Text);
+                Assert.Equal("Tieu chuan/QCVN06.pdf", rules[0].VPath);
+                w.ClickSendForTest();
+                Assert.Single(sent);
+                Assert.Equal("mục lục", sent[0].KindText);
+            });
+        }
     }
 }

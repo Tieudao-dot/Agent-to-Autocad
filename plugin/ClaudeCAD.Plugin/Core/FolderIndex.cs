@@ -266,7 +266,7 @@ namespace ClaudeCAD.Plugin.Core
         public double Score;
         public int Order;
 
-        public string KindText => Kind == "exact" ? "đúng chữ" : Kind == "abbr" ? "viết tắt" : Kind == "words" ? "đủ các từ" : "theo nghĩa";
+        public string KindText => Kind == "exact" ? "đúng chữ" : Kind == "abbr" ? "viết tắt" : Kind == "words" ? "đủ các từ" : Kind == "outline" ? "mục lục" : "theo nghĩa";
         public string Where => Label + (Page > 0 && !Label.StartsWith("Trang ") ? " · trang " + Page : "");
     }
 
@@ -329,6 +329,13 @@ namespace ClaudeCAD.Plugin.Core
         }
 
         public List<IndexedFile> Snapshot() { lock (_lock) return _files.Values.ToList(); }
+
+        /// <summary>File đã có trong chỉ mục (đường dẫn tương đối, không phân biệt hoa thường); null = chưa có.</summary>
+        public IndexedFile Find(string rel)
+        {
+            string k = (rel ?? "").Replace('\\', '/').TrimStart('/');
+            lock (_lock) return _files.Values.FirstOrDefault(f => string.Equals(f.Path, k, StringComparison.OrdinalIgnoreCase));
+        }
 
         /// <summary>Bắt đầu (hoặc chạy lại) cập nhật chỉ mục ở luồng nền. watch = theo dõi thay đổi của thư mục.</summary>
         public Task Start(bool watch = true)
@@ -414,12 +421,15 @@ namespace ClaudeCAD.Plugin.Core
             Raise();
         }
 
-        private IndexedFile IndexFile(FolderFile f, long ticks)
+        private IndexedFile IndexFile(FolderFile f, long ticks) => IndexAt(Root, f, ticks);
+
+        /// <summary>Đọc + cắt một file (như khi lập chỉ mục) mà không cần chỉ mục của thư mục (mục lục của file chưa lập chỉ mục).</summary>
+        public static IndexedFile IndexAt(string root, FolderFile f, long ticks)
         {
             var e = new IndexedFile { Path = f.Path, Bytes = f.Bytes, Ticks = ticks, Kind = f.Kind };
             try
             {
-                string full = FolderReader.Resolve(Root, f.Path);
+                string full = FolderReader.Resolve(root, f.Path);
                 if (f.Bytes > FolderReader.MaxFileBytes) { e.Status = "skip"; e.Note = "file trên 20 MB"; return e; }
                 switch (f.Kind)
                 {

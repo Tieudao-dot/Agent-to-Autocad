@@ -12,6 +12,8 @@ namespace ClaudeCAD.Plugin.UI
             ["folder_read"] = "Đọc file",
             ["attached_read"] = "Đọc file đính kèm",
             ["folder_search"] = "Tìm chữ trong thư mục",
+            ["folder_outline"] = "Xem mục lục tài liệu",
+            ["propose_rule_set"] = "Đề xuất bộ quy tắc",
             ["folder_cad_profile"] = "Phân tích bản vẽ",
             ["folder_cad_entities"] = "Đọc đối tượng bản vẽ gốc",
             ["folder_cad_standard"] = "Đề xuất chuẩn từ bản vẽ gốc",

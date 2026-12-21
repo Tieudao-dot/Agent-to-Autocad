@@ -278,7 +278,12 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
   kiểm; *ghi chú* = chỉ nhắc AI), nguồn (file + điều khoản) và chữ nguồn.
 - **Tạo:** tìm điều khoản trong dự án (🔍), tích, *Tạo quy tắc* → AI đề xuất bảng qua công cụ có schema chặt → người dùng duyệt
   trong bảng (sửa số, chọn layer, xóa dòng, đặt tên bộ; tên trùng bộ khác bị chặn) → *Lưu*. Cỡ chữ của thẻ bản vẽ gốc cũng
-  chuyển được thành quy tắc. Chưa duyệt thì không áp dụng.
+  chuyển được thành quy tắc. Từ chat (FB-5): người dùng nhờ "check tài liệu, liệt kê quy tắc cần lưu ý" thì AI liệt kê kèm
+  nguồn rồi gọi `propose_rule_set`; plugin kiểm từng dòng (file nguồn trong dự án / phạm vi, số, đơn vị), dò câu gốc trong
+  file (mọi con số phải có thật; không thấy thì dòng có ⚠) rồi mở cùng bảng duyệt. Chưa duyệt thì không áp dụng.
+- **Mục lục tài liệu (FB-5):** dựng từ chỉ mục (Phần / Phụ lục / Chương → Mục → Điều → 3.2.1 / Heading Word; bỏ khoản, điểm),
+  kèm trang PDF. AI có `folder_outline` (một file: đủ cây; cả dự án: vài mục cấp cao mỗi file) để đọc đúng điều khoản thay vì
+  cả file; ô 🔍 Tìm có khung *Mục lục* (🗂) để tích dòng gửi AI / tạo quy tắc.
 - **Khi vẽ:** mỗi tin chỉ gửi kèm các quy tắc liên quan (tối đa 15); AI báo trước quy tắc sẽ áp, cuối tin ghi đạt / chưa đạt.
   Quy tắc khác chuẩn skill ở cùng thông số thì quy tắc thắng: chuẩn của lượt (công cụ vẽ, Tự kiểm) dùng số của quy tắc, AI và
   người dùng được báo chỗ lệch.

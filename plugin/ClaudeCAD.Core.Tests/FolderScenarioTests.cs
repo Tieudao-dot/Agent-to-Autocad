@@ -362,5 +362,67 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal("a\nb", back.WorkScopeKey);
             Assert.Null(ChatTranscript.FromJson(new ChatTranscript { DrawingKey = "k" }.ToJson()).WorkScopeKey);
         }
+    
+        // ------------------------------------------------------------ FB-5: mục lục + bộ quy tắc từ chat
+
+        [Fact]
+        public void FB5_Outline_OfOneFileAndOfTheProject()
+        {
+            FolderGate.Set(true);
+            var r = Run("folder_outline", ("path", "TaiLieu/QuyChuan/QCVN06.docx"));
+            Assert.Equal(2, r["entries"]);
+            string toc = (string)r["outline"];
+            Assert.Contains("Điều 3 — Yêu cầu chung", toc);
+            Assert.Contains("Điều 4 — Hành lang", toc);
+            Assert.DoesNotContain("khoản", toc);                                   // khoản không vào mục lục
+            Assert.Equal(FolderTools.DataNotice, r["data_notice"]);
+            // file không có tiêu đề: báo rõ, gợi ý folder_read
+            var pdf = Run("folder_outline", ("path", "TaiLieu/ThuyetMinh.pdf"));
+            Assert.Equal(0, pdf["entries"]);
+            Assert.Contains("folder_read", (string)pdf["note"]);
+            // phạm vi tick vẫn áp dụng
+            _scope = new List<string> { "TaiLieu/ThuyetMinh.pdf" };
+            Assert.Equal("OUT_OF_SCOPE", Assert.Throws<ToolException>(() => Run("folder_outline", ("path", "TaiLieu/QuyChuan/QCVN06.docx"))).Code);
+            _scope = new List<string>();
+            // cả dự án: chỉ các file đã lập chỉ mục
+            foreach (var root in new[] { _docs, _dwgs }) FolderIndex.For(root).UpdateNow();
+            var all = Run("folder_outline");
+            var files = (List<object>)all["files"];
+            Assert.Contains(files.Cast<Dictionary<string, object>>(), f => (string)f["path"] == "TaiLieu/QuyChuan/QCVN06.docx");
+        }
+
+        [Fact]
+        public void FB5_ProposeRuleSet_ChecksRowsAndQuotesThenOpensTheReview()
+        {
+            FolderGate.Set(true);
+            string name = null; List<Rule> got = null;
+            _tools.RuleSetProposed += (n, rules) => { name = n; got = rules; };
+            object Row(string obj, double v, string path, string text) => new Dictionary<string, object>
+            {
+                ["object"] = obj, ["param"] = "chiều rộng", ["op"] = ">=", ["value"] = v, ["unit"] = "m", ["kind"] = "measure",
+                ["path"] = path, ["where"] = "Điều 4", ["text"] = text,
+            };
+            var r = Run("propose_rule_set", ("name", "PCCC tầng hầm"), ("rules", new List<object>
+            {
+                Row("hành lang thoát nạn", 1.4, "TaiLieu/QuyChuan/QCVN06.docx", "Chiều rộng hành lang thoát nạn không nhỏ hơn 1,4 m"),
+                Row("cầu thang bộ", 1.2, "TaiLieu/QuyChuan/QCVN06.docx", "Chiều rộng vế thang bộ thoát nạn không nhỏ hơn 1,2 m"),   // bịa
+                Row("cửa", 0.8, "Khac/khong-co.docx", "x"),                                                                              // ngoài dự án
+            }));
+            Assert.Equal("PCCC tầng hầm", name);
+            Assert.Equal(2, got.Count);
+            Assert.Null(got[0].Conflict);
+            Assert.Equal("TaiLieu/QuyChuan/QCVN06.docx", got[0].SourcePath);
+            Assert.Equal("TaiLieu/QuyChuan/QCVN06.docx · Điều 4", got[0].Source);
+            Assert.Contains("không thấy câu này trong file nguồn", got[1].Conflict);
+            Assert.Equal(2, r["rules"]);
+            Assert.Contains("CHƯA lưu", (string)r["status"]);
+            Assert.Single((List<object>)r["unverified"]);
+            Assert.Single((List<object>)r["dropped"]);
+            // tối đa 2 lần mỗi lượt
+            Run("propose_rule_set", ("rules", new List<object> { Row("a", 1, "TaiLieu/QuyChuan/QCVN06.docx", "Chiều rộng hành lang") }));
+            Assert.Throws<ToolException>(() => Run("propose_rule_set", ("rules", new List<object> { Row("a", 1, "TaiLieu/QuyChuan/QCVN06.docx", "x") })));
+            _tools.NewTurn();
+            Run("propose_rule_set", ("rules", new List<object> { Row("a", 1, "TaiLieu/QuyChuan/QCVN06.docx", "Chiều rộng hành lang") }));
+        }
     }
 }

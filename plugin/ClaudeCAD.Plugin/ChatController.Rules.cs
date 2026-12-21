@@ -36,6 +36,8 @@ namespace ClaudeCAD.Plugin
             ui.CheckDrawingRequested += () => Guard("rules", CheckDrawing);
             ui.RuleFilesRequested += ext => Guard("rules", () => OpenRuleFiles(ext));
             ui.RuleExportRequested += () => Guard("rules", ExportRuleSetNow);
+            // FB-5 B1: CAD đề xuất bộ quy tắc từ chat → mở bảng duyệt (chưa lưu, chưa áp dụng)
+            _folderTools.RuleSetProposed += (name, rules) => Ui.Enqueue(() => Guard("rules", () => OpenProposedRuleSet(name, rules)));
         }
 
         private readonly HashSet<string> _ruleConflictsShown = new HashSet<string>(StringComparer.Ordinal);
@@ -272,6 +274,18 @@ namespace ClaudeCAD.Plugin
                 }
                 catch (Exception ex) { Ui.ShowToast("Không tạo được quy tắc: " + ex.Message, ChatControl.ToastKind.Warning, 8); }
             });
+        }
+
+        private void OpenProposedRuleSet(string name, List<Rule> rules)
+        {
+            var p = CurrentProject();
+            if (p == null || rules == null || rules.Count == 0 || !FolderGate.Enabled) return;
+            var set = new RuleSet { Id = RuleLogic.NewId(), Name = string.IsNullOrWhiteSpace(name) ? SuggestSetName(p, null) : name.Trim() };
+            set.Rules.AddRange(rules);
+            int flagged = rules.Count(r => !string.IsNullOrEmpty(r.Conflict));
+            Ui.ShowToast($"CAD đề xuất {rules.Count} quy tắc — mở bảng duyệt; kiểm từng dòng rồi Lưu"
+                + (flagged > 0 ? $" ({flagged} dòng ⚠ cần xem kỹ)." : "."), ChatControl.ToastKind.Info, 8);
+            OpenRuleWindow(p, set, true);
         }
 
         private string SuggestSetName(WorkProject p, List<SearchHit> hits)

@@ -316,6 +316,13 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   cùng nghĩa (một lần cho mỗi từ khóa, lưu lại). Kết quả theo **điều / khoản / mục**, nhóm theo thư mục. Bấm vào kết quả để
   mở file (cụm từ đã chép sẵn: Ctrl+F rồi Ctrl+V); 📂 mở thư mục chứa file. Tích các đoạn rồi *Gửi cho CAD*: chỉ các đoạn
   đó được chèn vào ô nhập. Việc tìm chạy trên máy, không tốn lượt CAD. PDF scan chưa tìm được (liệt kê riêng).
+- **🗂 Mục lục:** trong ô Tìm, bấm 🗂 cạnh một kết quả (hoặc để trống ô tìm rồi bấm tên file) để xem mục lục của file: Chương /
+  Mục / Điều / mục đánh số 3.2.1 / tiêu đề Word, thụt lề theo cấp, kèm trang PDF. Bấm dòng để mở file, rê chuột xem nội dung,
+  tích dòng để *Gửi cho CAD* hoặc *Tạo quy tắc*. File không có tiêu đề kiểu này thì báo không có mục lục.
+- **Nhờ CAD lập quy tắc trong chat:** gõ ví dụ *"check các file tài liệu, liệt kê các quy tắc cần lưu ý"*. CAD xem mục lục, đọc
+  đúng điều khoản, liệt kê quy tắc kèm nguồn (file · điều · trang), rồi mở **bảng duyệt** bộ quy tắc. Plugin dò lại câu gốc
+  trong file: dòng nào không thấy (hoặc có số không có trong file) hiện ⚠ để bạn kiểm kỹ. Sửa / xóa / chọn layer rồi *Lưu* mới
+  lưu vào thư mục dự án; chưa Lưu thì không áp dụng.
 - **Bộ quy tắc**: tích các điều khoản có số, bấm *Tạo quy tắc*; CAD đề xuất bảng, cậu duyệt (sửa số, chọn layer, xóa
   dòng) rồi *Lưu*. Chip *"📏 <tên bộ> · n"* trong hàng chip trên ô nhập: bấm để bật / tắt, sửa, đổi bộ, kiểm tra bản vẽ. Khi bật: CAD nhận các quy tắc liên
   quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; sau lượt vẽ, plugin tự kiểm nhanh phần vừa vẽ

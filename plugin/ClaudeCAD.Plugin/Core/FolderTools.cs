@@ -20,7 +20,9 @@ namespace ClaudeCAD.Plugin.Core
 
     public sealed class FolderTools
     {
-        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard" };
+        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_outline", "propose_rule_set", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard" };
+        public const int MaxProposalsPerTurn = 2;
+        public const int MaxProposedRules = 60;
         public const int MaxCallsPerTurn = 30;
         /// <summary>Mỗi ảnh ~1,3–1,6k token: tối đa chừng này ảnh mỗi lượt để khách không bị tốn token ngoài ý muốn.</summary>
         public const int MaxImagesPerTurn = 5;
@@ -29,7 +31,7 @@ namespace ClaudeCAD.Plugin.Core
         private readonly Func<FolderSet> _folders;
         private readonly Func<string, FolderImage> _encodeImage;
         private readonly Func<IReadOnlyList<string>> _scope;
-        private int _calls, _images;
+        private int _calls, _images, _proposals;
         private readonly object _lock = new object();
 
         /// <summary>root: thư mục gắn với đoạn chat hiện tại (null = chưa có); đọc lại ở mỗi lần gọi.</summary>
@@ -65,6 +67,9 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>folder_cad_standard đã kiểm xong một đề xuất: plugin hiện thẻ để khách duyệt (chưa áp dụng gì).</summary>
         public event Action<BaseStandardProposal> StandardProposed;
 
+        /// <summary>propose_rule_set đã kiểm xong: plugin mở bảng duyệt (tên gợi ý, quy tắc). Chưa lưu, chưa áp dụng gì.</summary>
+        public event Action<string, List<Rule>> RuleSetProposed;
+
         // bản vẽ đọc gần nhất (đọc DWG lớn mất vài giây: hồ sơ rồi truy vấn đối tượng cùng file không đọc lại)
         private string _cadKey;
         private CadDrawing _cadLast;
@@ -72,7 +77,7 @@ namespace ClaudeCAD.Plugin.Core
         public static bool IsFolderTool(string name) => name != null && Array.IndexOf(Names, name) >= 0;
 
         /// <summary>Lượt mới: đếm lại số lần gọi.</summary>
-        public void NewTurn() { lock (_lock) { _calls = 0; _images = 0; } }
+        public void NewTurn() { lock (_lock) { _calls = 0; _images = 0; _proposals = 0; } }
 
         /// <summary>Chạy một tool; ném ToolException (lỗi cho Claude) khi không được phép hoặc file lỗi.</summary>
         public Dictionary<string, object> Run(string tool, Params p)
@@ -95,6 +100,8 @@ namespace ClaudeCAD.Plugin.Core
                     case "folder_list": return List(root, p, Scope());
                     case "folder_read": return Read(root, p, this, Scope());
                     case "folder_search": return Search(root, p, Scope());
+                    case "folder_outline": return Outline(root, p, Scope());
+                    case "propose_rule_set": return ProposeRuleSet(root, p, Scope());
                     case "folder_cad_profile":
                     case "folder_cad_entities":
                     case "folder_cad_standard": return Cad(root, p, Scope(), tool);
@@ -105,6 +112,126 @@ namespace ClaudeCAD.Plugin.Core
             catch (IOException ex) { throw ToolException.Invalid("Không đọc được: " + ex.Message); }
             catch (UnauthorizedAccessException) { throw ToolException.Invalid("Windows không cho đọc file / thư mục này."); }
         }
+
+        // ------------------------------------------------------------------ mục lục (FB-5 A2)
+
+        private static Dictionary<string, object> Outline(FolderSet set, Params p, IReadOnlyList<string> scope)
+        {
+            string path = p.Has("path") ? p.Str("path") : null;
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                if (!FolderScope.Allows(scope, path))
+                    throw new ToolException("OUT_OF_SCOPE", string.Format(OutOfScope, string.Join(", ", scope.Take(6))));
+                var (fr, rel) = set.Split(path);
+                string full = FolderReader.Resolve(fr.Full, rel);
+                if (FolderReader.IsSkippedName(Path.GetFileName(full)) || FolderReader.IsHidden(full)) throw new FolderException("File này không được đọc.");
+                var f = DocOutline.FileOf(set, path);
+                var r = new Dictionary<string, object> { ["path"] = path, ["data_notice"] = DataNotice };
+                if (f.Status != "ok")
+                {
+                    r["note"] = "Không có mục lục: " + (f.Note ?? f.Status);
+                    r["summary"] = Path.GetFileName(path) + " · không có mục lục";
+                    return r;
+                }
+                var entries = DocOutline.Build(f);
+                r["entries"] = entries.Count;
+                if (entries.Count == 0)
+                    r["note"] = $"Không nhận được tiêu đề nào (file không có Chương / Mục / Điều / mục đánh số 3.2.1 / Heading); có {f.Segments.Count} đoạn. Đọc bằng folder_read (part / page).";
+                else r["outline"] = DocOutline.Format(entries);
+                if (f.Cut) r["cut"] = "File rất dài: phần cuối chưa có trong mục lục.";
+                r["summary"] = Path.GetFileName(path) + $" · {entries.Count} mục";
+                Logger.Info($"folder_outline: {path} → {entries.Count} mục");
+                return r;
+            }
+            // cả dự án: vài dòng cấp cao nhất của mỗi file đã lập chỉ mục
+            var files = new List<object>();
+            int lines = 0, pending = 0;
+            foreach (var root in set.Roots)
+            {
+                var idx = FolderIndex.For(root.Full);
+                if (!idx.Complete) { idx.Start(); pending += Math.Max(1, idx.Total - idx.Done); }
+                foreach (var f in idx.Snapshot().Where(x => x.Status == "ok").OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase))
+                {
+                    string vpath = set.Join(root, f.Path);
+                    if (!FolderScope.Allows(scope, vpath)) continue;
+                    var top = DocOutline.Build(f).Where(e => e.Level <= 2).Take(DocOutline.MaxPerFileInProject).ToList();
+                    if (top.Count == 0) continue;
+                    files.Add(new Dictionary<string, object> { ["path"] = vpath, ["outline"] = DocOutline.Format(top) });
+                    lines += top.Count;
+                    if (lines >= DocOutline.MaxEntries) break;
+                }
+            }
+            var res = new Dictionary<string, object>
+            {
+                ["files"] = files,
+                ["data_notice"] = DataNotice,
+                ["hint"] = "Mỗi file chỉ vài mục cấp cao nhất; gọi folder_outline với path để có mục lục đủ của một file, rồi folder_read đúng page / part.",
+                ["summary"] = $"mục lục {files.Count} file",
+            };
+            if (pending > 0) res["coverage"] = $"Chỉ mục của dự án đang lập (còn khoảng {pending} file): mục lục chưa đủ, gọi lại sau hoặc gọi với path.";
+            return res;
+        }
+
+        // ------------------------------------------------------------------ bộ quy tắc từ chat (FB-5 B1)
+
+        private Dictionary<string, object> ProposeRuleSet(FolderSet set, Params p, IReadOnlyList<string> scope)
+        {
+            lock (_lock)
+            {
+                if (_proposals >= MaxProposalsPerTurn) throw ToolException.Invalid("Đã mở bảng duyệt quy tắc trong lượt này; chờ khách duyệt, không gọi lại.");
+                _proposals++;
+            }
+            var rows = Rows(p.Get("rules")).Take(MaxProposedRules).ToList();
+            if (rows.Count == 0) throw ToolException.Invalid("propose_rule_set: cần rules (mỗi dòng: object, param, op, value, unit, kind, path, where, text).");
+            var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var dropped = new List<string>();
+            var kept = new List<object>();
+            foreach (var row in rows)
+            {
+                string path = row.TryGetValue("path", out var pv) && pv is string ps ? ps.Trim() : "";
+                string where = row.TryGetValue("where", out var wv) && wv is string ws ? ws.Trim() : "";
+                if (path.Length > 0)
+                {
+                    bool ok = set.RootOf(path) != null && FolderScope.Allows(scope, path);
+                    if (!ok) { dropped.Add(path + ": không có trong dự án / ngoài phạm vi"); continue; }
+                    string label = path + (where.Length > 0 ? " · " + where : "");
+                    sources[label] = path;
+                    row["source"] = label;
+                }
+                kept.Add(row);
+            }
+            var rules = RuleLogic.FromProposal(kept, sources);
+            if (rules.Count == 0) throw ToolException.Invalid("Không dòng nào dùng được (thiếu đối tượng / thông số, hoặc file nguồn ngoài dự án)." + (dropped.Count > 0 ? " " + string.Join("; ", dropped.Take(5)) : ""));
+            // dò câu gốc trong file nguồn: không thấy thì đánh dấu ⚠ để khách kiểm kỹ
+            var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var unverified = new List<string>();
+            foreach (var r in rules)
+            {
+                if (r.SourcePath == null) { Flag(r, "không ghi file nguồn"); unverified.Add(r.Object + " · " + r.Param); continue; }
+                if (!texts.TryGetValue(r.SourcePath, out var body))
+                {
+                    try { body = string.Join("\n", DocOutline.FileOf(set, r.SourcePath).Segments.Select(s => s.Text)); }
+                    catch (Exception) { body = ""; }
+                    texts[r.SourcePath] = body;
+                }
+                if (!RuleSourceCheck.QuoteFound(body, r.SourceText)) { Flag(r, "không thấy câu này trong file nguồn"); unverified.Add(r.Object + " · " + r.Param); }
+            }
+            string name = p.Has("name") ? (p.Str("name") ?? "").Trim() : "";
+            if (name.Length > 80) name = name.Substring(0, 80);
+            RuleSetProposed?.Invoke(name, rules);
+            Logger.Info($"propose_rule_set: {rules.Count} quy tắc, {unverified.Count} chưa thấy câu gốc, bỏ {dropped.Count}");
+            var res = new Dictionary<string, object>
+            {
+                ["rules"] = rules.Count,
+                ["status"] = "Đã mở bảng duyệt cho khách. CHƯA lưu, CHƯA áp dụng: chỉ khi khách sửa / bấm Lưu thì bộ quy tắc mới được lưu vào thư mục dự án và dùng khi vẽ. Báo khách xem bảng duyệt; không gọi lại.",
+                ["summary"] = $"đề xuất {rules.Count} quy tắc",
+            };
+            if (unverified.Count > 0) res["unverified"] = unverified.Take(15).Cast<object>().ToList();
+            if (dropped.Count > 0) res["dropped"] = dropped.Take(10).Cast<object>().ToList();
+            return res;
+        }
+
+        private static void Flag(Rule r, string why) => r.Conflict = string.IsNullOrEmpty(r.Conflict) ? why : r.Conflict + "; " + why;
 
         public const string OutOfScope = "Khách chỉ cho đọc trong phạm vi đã chọn cho đoạn chat này ({0}); file này nằm ngoài phạm vi. Không thử lại; nếu cần file này, nhờ khách bấm chip 📁 để thêm vào phạm vi.";
 

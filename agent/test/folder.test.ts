@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { toFolderReadResult } from '../src/tools/folder.js';
 
 const bridge = { call: async () => ({ id: 'x', ok: true as const, result: {} }), status: () => {} };
-const FOLDER = ['folder_list', 'folder_read', 'folder_search', 'folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard', 'attach_base_drawing'];
+const FOLDER = ['folder_list', 'folder_read', 'folder_search', 'folder_outline', 'propose_rule_set', 'folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard', 'attach_base_drawing'];
 
 describe('work folder tools', () => {
   it('are registered only with a folder, read-only, deferred', () => {

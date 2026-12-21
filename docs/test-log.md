@@ -434,3 +434,10 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Linux: lõi 604/604; build net48 + net8.0-windows 0 lỗi.
 - CI (repo truongbk, run 50836505976, commit 90cd305): xanh. Lõi 604/604; UI 59/59; trợ lý 378 test, 366 pass, 0 fail,
   12 skipped; build 3 target 0 lỗi. Chưa thử trên AutoCAD thật (checklist X).
+
+## 21/12/2026: FB-5 mục lục tài liệu + bộ quy tắc từ chat
+
+- Mục lục từ chỉ mục (Chương / Mục / Điều / 3.2.1 / Heading, trang PDF); `folder_outline` cho CAD; khung 🗂 Mục lục trong ô Tìm.
+- `propose_rule_set`: CAD đề xuất bộ quy tắc từ chat → plugin kiểm dòng, dò câu gốc + mọi con số trong file (⚠ nếu không thấy)
+  → bảng duyệt; chỉ áp dụng khi Lưu.
+- Linux: lõi 610/610; trợ lý 378 test, 366 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.

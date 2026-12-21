@@ -87,6 +87,9 @@ plugin ghi vào thư mục dự án): `<tên bộ>.quytac.json` + bản xem `.do
 `%AppData%`; mở bản vẽ mới / máy khác gắn thư mục đó thì tự thấy các bộ quy tắc nhưng không tự áp dụng (chỉ ghi chú); tên bộ trùng
 thì báo ngay dưới ô tên; bộ quy tắc thắng skill ở cùng thông số (chiều cao chữ); gợi ý layer theo bảng layer chuẩn; thẻ bản
 vẽ gốc báo lệch bộ quy tắc; `CLAUDECHATSELFTEST` có mục bộ quy tắc. Thử theo checklist mục X.
+Mục lục tài liệu + bộ quy tắc từ chat (FB-5, 21/12): ô 🔍 Tìm có 🗂 Mục lục (Chương / Mục / Điều / 3.2.1, có trang); CAD có
+`folder_outline` để đọc đúng điều khoản và `propose_rule_set` để đề xuất bộ quy tắc từ chat (plugin dò câu gốc + số trong file,
+mở bảng duyệt; chỉ áp dụng khi Lưu). Thử theo checklist mục Y.
 
 Nhánh `claude/thu-muc-lam-viec` (13/12/2026), kế hoạch `docs/ke-hoach-thu-muc-lam-viec.md`; từ 19/12 gộp thêm nhánh thử
 "Tìm theo từ khóa & Bộ quy tắc" và đang làm "Bản vẽ gốc" theo `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md`. **Mặc định TẮT**
