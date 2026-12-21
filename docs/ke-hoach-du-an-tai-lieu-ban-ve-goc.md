@@ -280,3 +280,21 @@ Chi phí ước tính: khoảng 500–700 dòng code + test, 2–3 giờ, CI tr�
 `Core/ProjectRules.cs`; `Core/RuleSet.cs` (giờ sửa + máy), `Core/RuleExport.cs`, `Core/WorkProject.cs`, `ChatController.Rules.cs`,
 `ChatController.Folder.cs`. Test: `ProjectRulesTests` (8). Đoạn chat mới trên cùng bản vẽ vẫn giữ bộ đang chọn (chỉ bản vẽ mới /
 gắn dự án mới là không tự áp dụng).
+
+## 13. Mục lục tài liệu + bộ quy tắc từ chat (FB-5, 21/12/2026). KẾ HOẠCH, CHỜ CẬU DUYỆT
+
+Cậu hỏi (21/12): sao không liệt kê được mục lục; nhờ CAD "check tài liệu, liệt kê quy tắc cần lưu ý" thì cơ chế thế nào. Hiện
+CAD chỉ có `folder_list` / `folder_search` / `folder_read` (tối đa 30 lần mỗi lượt), không có mục lục; danh sách CAD viết
+trong chat không thành bộ quy tắc. Cậu chọn làm cả A và B.
+
+| # | Việc | Chi tiết |
+| --- | --- | --- |
+| A1 | Mục lục trong lõi | `FolderIndex.Outline(file)`: cây Chương / Mục / Phần / Phụ lục → Điều → tiêu đề đánh số (3.2.1) / tiêu đề Markdown (docx Heading), mỗi dòng: nhãn, tiêu đề ngắn, trang (PDF). Lấy từ chỉ mục có sẵn (không đọc lại file). File không có tiêu đề nào: báo "không có mục lục nhận được" + số trang / đoạn |
+| A2 | Công cụ `folder_outline` cho CAD | `folder_outline(path?)`: một file → cây đầy đủ (tối đa ~300 dòng); không có path → mỗi file vài dòng cấp cao nhất. Chỉ đọc, theo phạm vi tick, chung giới hạn 30 lần. Câu dặn CAD: tài liệu dài thì xem mục lục trước rồi `folder_read` đúng trang / phần |
+| A3 | Mục lục trong ô 🔍 Tìm | Bấm 🗂 cạnh tên file trong kết quả (hoặc ô tìm trống chọn file) → khung *Mục lục* thụt lề theo cấp; bấm một dòng → hiện đoạn đó, tích được để *Gửi cho CAD* / *Tạo quy tắc* như kết quả tìm |
+| B1 | Công cụ `propose_rule_set` cho CAD | Sau khi đọc tài liệu, CAD gửi bảng quy tắc (cùng schema chặt như nút *Tạo quy tắc*: đối tượng, thông số, điều kiện, giá trị, đơn vị, loại, file nguồn + vị trí + câu gốc). Plugin kiểm lại từng dòng (đơn vị, số), **dò câu gốc trong file nguồn**: không thấy thì dòng có ⚠ "không thấy câu này trong file". Rồi mở **bảng duyệt** (tên bộ gợi ý, cậu sửa / xóa / chọn layer) → *Lưu* vào thư mục dự án như FB-4. Chưa Lưu thì không áp dụng. Không có dự án / tính năng tắt: công cụ từ chối |
+| B2 | Câu dặn CAD | Khi người dùng nhờ liệt kê / lập quy tắc từ tài liệu: liệt kê trong chat kèm nguồn, rồi gọi `propose_rule_set` một lần (không tự lưu, không tự áp dụng); nói người dùng duyệt bảng |
+| B3 | Test + tài liệu | Lõi: mục lục từ docx / pdf / md / văn bản QCVN mẫu, không tiêu đề, giới hạn dòng; kiểm dòng đề xuất + dò câu gốc. Trợ lý: hai công cụ mới (chỉ có khi có dự án, parity với plugin). UI: khung mục lục, bảng duyệt mở từ chat có ⚠. Hướng dẫn, checklist mục Y, spec 8b, bo-cai/README |
+
+Chi phí ước tính: khoảng 700–900 dòng code + test, 3–4 giờ, CI trên repo truongbk 2 lần. Rủi ro: tài liệu trình bày tiêu đề lạ
+(không "Điều", không đánh số) thì mục lục nghèo — cần file thật của cậu để chỉnh (đã ghi từ 16/12).
