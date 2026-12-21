@@ -226,3 +226,27 @@ này; khi làm phải đối chiếu nhánh đó trước để không sửa l�
 File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, `.Tools.cs`, `.Folder.cs`, `.Attachments.cs`
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
+
+## 11. Bộ quy tắc: cải tiến 21/12/2026 (FB-3). KẾ HOẠCH, CHỜ CẬU DUYỆT
+
+Cậu chọn (21/12): việc 1, 2, 3, 4, 5 trong bảng rà bộ quy tắc, và thêm **thư mục file quy tắc trong thư mục dự án**. Đã
+chốt: plugin được ghi vào **đúng một thư mục con** của dự án (mọi file khác vẫn chỉ đọc); file trong đó là **bản xem** (máy
+vẫn dùng dữ liệu gốc trong `%AppData%`, sửa trong bảng duyệt); xuất **cả .md, .docx, .pdf**.
+
+| # | Việc | Chi tiết | File chính |
+| --- | --- | --- | --- |
+| Q1 | Quy tắc dự án thắng skill | Câu dặn AI kèm bộ quy tắc: cùng đối tượng + thông số thì theo quy tắc dự án, không theo chuẩn skill, và nói rõ chỗ lệch. Plugin tự so quy tắc "chữ cao" với bảng chữ theo tỷ lệ của skill (tỷ lệ in đang chọn); lệch thì gửi kèm dòng "Lệch skill: …" và hiện một thông báo | `agent/src/agent/content.ts`, `ChatController.Rules.cs`, mới `Core/RuleSkillConflicts.cs` |
+| Q2 | Gợi ý layer dùng bảng layer chuẩn | *Gợi ý layer* trong bảng duyệt dùng thêm bảng layer chuẩn (skill + chuẩn từ bản vẽ gốc `standard.md`): tên layer → "dùng cho"; layer có trong chuẩn và có trong bản vẽ được xếp trước | `Core/RuleSet.cs` (`SuggestLayers`), `ChatController.Rules.cs` |
+| Q3 | Bản vẽ gốc so với bộ quy tắc | Thẻ "Chuẩn từ bản vẽ gốc" thêm mục "Lệch bộ quy tắc": cỡ chữ trong bản vẽ gốc (đổi ra mm giấy theo tỷ lệ) trái quy tắc "chữ cao" của bộ đang bật | `Core/ProjectStandard.cs`, `ChatController.BaseDrawing.cs` |
+| Q4 | Tự kiểm có mục bộ quy tắc | `CLAUDECHATSELFTEST` thêm: lưu / đọc bộ quy tắc trong thư mục tạm, kiểm một hình mẫu theo quy tắc, xuất 3 file rồi đọc lại (.docx bằng bộ đọc thư mục, .pdf bằng PdfPig, có chữ tiếng Việt) | `SelfTest.cs` |
+| Q5 | Spec | `docs/spec.md` thêm mục "Bộ quy tắc dự án": chỗ lưu, trường, tạo / duyệt, vẽ, kiểm, quan hệ với skill và bản vẽ gốc, thư mục file quy tắc | docs |
+| Q6 | **Thư mục file quy tắc** | Thư mục `Quy tắc ClaudeCAD` trong **thư mục đầu tiên** của dự án. Lần đầu lưu bộ quy tắc của dự án: hỏi cậu một lần (Đồng ý / Không, nhớ theo dự án). Mỗi lần *Lưu* trong bảng duyệt: ghi `<tên bộ>.md`, `.docx`, `.pdf` (tiêu đề, dự án, ngày, bảng quy tắc: đối tượng, thông số, điều kiện, giá trị, đơn vị, layer, loại, nguồn, chữ nguồn; dòng cuối "Bản xem do ClaudeCAD tạo, sửa trong bảng duyệt"). Đổi tên bộ thì xóa 3 file tên cũ; xóa bộ thì xóa 3 file của nó. **Chỉ ghi / xóa đúng các file plugin đã tạo** (ghi tên trong dữ liệu bộ quy tắc), không đụng file khác. Thư mục này không vào chỉ mục tìm / không cho AI đọc (tránh quy tắc lặp lại chính nó). Ghi lỗi (ổ mạng mất, chỉ đọc) thì bộ quy tắc vẫn lưu trong `%AppData%`, báo một dòng | mới `Core/RuleExport.cs` (md, docx tự viết bằng zip; pdf bằng PdfPig + phông Arial / Segoe UI của Windows), `ChatController.Rules.cs`, `Core/FolderReader.cs` (bỏ qua thư mục này) |
+| Q7 | Tên bộ quy tắc sửa được, báo trùng | Ô tên trong bảng duyệt (đã có) kiểm khi *Lưu*: trùng tên bộ khác của dự án (không phân biệt hoa / dấu) hoặc trùng tên file sau khi bỏ ký tự cấm → dòng đỏ ngay dưới ô tên "Trùng tên với bộ "…" — sửa tên rồi Lưu", ô tên được chọn sẵn để gõ lại, không lưu | `UI/RuleReviewWindow.cs`, `ChatController.Rules.cs` |
+| Q8 | Mở file từ khung chat | Menu chip 📏 thêm: *Mở thư mục quy tắc*, *Mở file quy tắc ▸ .docx / .pdf / .md* (mở bằng chương trình mặc định) | `UI/ChatControl.Folder.cs`, `ChatController.Rules.cs` |
+| Q9 | Test + tài liệu | Lõi: xuất 3 dạng rồi đọc lại (tiếng Việt), đặt tên file an toàn, chỉ xóa file của mình, kiểm trùng tên, lệch skill, gợi ý layer theo chuẩn, lệch bản vẽ gốc. UI: dòng báo trùng tên. Trợ lý: câu ưu tiên. Checklist mục X, hướng dẫn sử dụng, bo-cai/README, ux-autocad | tests, docs |
+
+Đổi nguyên tắc: tài liệu tính năng ghi rõ "Thư mục làm việc chỉ đọc, **trừ** thư mục `Quy tắc ClaudeCAD` do plugin tạo
+khi cậu đồng ý". Rủi ro: PDF tiếng Việt cần phông có sẵn trên Windows (không có thì bỏ PDF, báo một dòng); thư mục dự án trên
+ổ mạng / Drive có thể chậm hoặc chỉ đọc.
+
+Chi phí ước tính: khoảng 900–1 200 dòng code + test, 3–4 giờ làm, CI trên repo truongbk 2 lần (khoảng 12 phút mỗi lần).
