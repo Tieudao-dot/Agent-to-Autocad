@@ -197,7 +197,7 @@ namespace ClaudeCAD.UI.Tests
                     new VersionInfo { Id = "v-1", Time = new DateTime(2026, 11, 6, 14, 2, 0), Label = "Vẽ mặt bằng tầng 1 nhà phố 5x20m", Bytes = 3_100_000 },
                 });
                 light.ShowVersionBanner("Đang xem phiên bản lúc 14:02 06/11 của Nha-pho.dwg — trước lượt \"Vẽ mặt bằng tầng 1\". Chỉ xem: sửa ở đây không ảnh hưởng bản vẽ thật.");
-                light.AddNote("✎ Bản vẽ đã được sửa ngoài khung chat từ lần chat trước: sửa 12, xóa 3, thêm 40 — Claude sẽ đọc lại các đối tượng này trước khi làm.");
+                light.AddNote("✎ Bản vẽ đã được sửa ngoài khung chat từ lần chat trước: sửa 12, xóa 3, thêm 40 — CAD sẽ đọc lại các đối tượng này trước khi làm.");
                 light.ShowNotes("Cao độ ±0.000 = +3.200\nTường bao 220, tường ngăn 110", "Bản vẽ tầng 1", @"D:\DuAn\ClaudeCAD-ghichu.md");
                 Shot(light, "palette-v06-light");
             });
@@ -835,7 +835,7 @@ namespace ClaudeCAD.UI.Tests
 
                 // error + sign-in cards: glyph + plain text, no red card
                 c.EndAssistant(new ChatEntry { Role = "assistant", Text = "Tớ tìm thấy các đối tượng cần xóa trên layer A-TEMP." }, false, false);
-                c.AddErrorCard("AutoCAD đang bận, Claude chưa vẽ được. Có thể một lệnh hoặc hộp thoại đang mở — bấm Esc trong AutoCAD rồi thử lại.", true);
+                c.AddErrorCard("AutoCAD đang bận, CAD chưa vẽ được. Có thể một lệnh hoặc hộp thoại đang mở — bấm Esc trong AutoCAD rồi thử lại.", true);
                 c.AddLoginCard("Phiên đăng nhập Claude đã hết hạn. Yêu cầu vừa rồi chưa được thực hiện.");
                 Shot(c, "shell-loi");
 

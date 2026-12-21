@@ -134,7 +134,7 @@ namespace ClaudeCAD.Core.Tests
             Assert.Null(f.Text);
             FileAttachments.AssignModes(new[] { f });
             Assert.Equal(AttachedMode.Tool, f.Mode);
-            Assert.Contains("Claude sẽ đọc từng phần", f.ChipLabel);
+            Assert.Contains("CAD sẽ đọc từng phần", f.ChipLabel);
         }
 
         [Fact]

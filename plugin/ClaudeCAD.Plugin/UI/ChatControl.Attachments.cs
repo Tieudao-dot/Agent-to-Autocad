@@ -47,7 +47,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Chọn file gửi cho Claude (Word, Excel, PDF có chữ, txt)",
+                Title = "Chọn file gửi cho CAD (Word, Excel, PDF có chữ, txt)",
                 Filter = "Tài liệu (*.docx;*.xlsx;*.pdf;*.csv;*.txt;*.md)|*.docx;*.xlsx;*.pdf;*.csv;*.txt;*.md|Mọi file (*.*)|*.*",
                 Multiselect = true,
             };
@@ -170,7 +170,7 @@ namespace ClaudeCAD.Plugin.UI
                 var chip = Chip(file.ChipLabel, () => { _files.Remove(file); RefreshChips(); }, "✕", null, null,
                     file.Mode == AttachedMode.Inline
                         ? $"{file.Name} — nội dung được gửi kèm tin nhắn"
-                        : $"{file.Name} — file dài: Claude sẽ đọc từng phần khi cần");
+                        : $"{file.Name} — file dài: CAD sẽ đọc từng phần khi cần");
                 _chips.Children.Add(chip);
             }
             _chips.Visibility = _chips.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -312,7 +312,7 @@ namespace ClaudeCAD.Plugin.UI
                 var content = new StackPanel { Orientation = Orientation.Horizontal };
                 content.Children.Add(swatch);
                 content.Children.Add(label);
-                var check = new CheckBox { Content = content, ToolTip = "Chọn layer này để gửi kèm tin nhắn (Claude chỉ sửa trong phạm vi layer đã chọn)", IsChecked = _layerPicked.Contains(name), VerticalAlignment = VerticalAlignment.Center };
+                var check = new CheckBox { Content = content, ToolTip = "Chọn layer này để gửi kèm tin nhắn (CAD chỉ sửa trong phạm vi layer đã chọn)", IsChecked = _layerPicked.Contains(name), VerticalAlignment = VerticalAlignment.Center };
                 check.Checked += (s, e) => { _layerPicked.Add(name); UpdateLayerInfo(); };
                 check.Unchecked += (s, e) => { _layerPicked.Remove(name); UpdateLayerInfo(); };
                 line.Children.Add(check);

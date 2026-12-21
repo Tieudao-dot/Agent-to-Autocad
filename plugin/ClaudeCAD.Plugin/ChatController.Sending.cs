@@ -102,8 +102,8 @@ namespace ClaudeCAD.Plugin
                 : _ipc.IsConnected ? StatusTray.State.Ready : StatusTray.State.Offline, attention);
             if (!_settings.Notify || _palette.InView) return;
             string text = attention != null
-                ? "Claude " + attention + "."
-                : "Claude đã xong: " + (MarkdownLite.ToPlainText(assistant?.Text ?? "").Split('\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() ?? "xem kết quả trong khung chat.");
+                ? "CAD " + attention + "."
+                : "CAD đã xong: " + (MarkdownLite.ToPlainText(assistant?.Text ?? "").Split('\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() ?? "xem kết quả trong khung chat.");
             if (text.Length > 140) text = text.Substring(0, 140).TrimEnd() + "…";
             StatusTray.Bubble("ClaudeCAD", text);
         }
@@ -306,7 +306,7 @@ namespace ClaudeCAD.Plugin
             if (manualShort != null)
             {
                 var since = (manual.TryGetValue("since", out var sv) ? sv as string : "") == "previous" ? "từ lần chat trước" : "từ lượt chat trước";
-                var note = $"✎ Bản vẽ đã được sửa ngoài khung chat {since}: {manualShort} — Claude sẽ đọc lại các đối tượng này trước khi làm.";
+                var note = $"✎ Bản vẽ đã được sửa ngoài khung chat {since}: {manualShort} — CAD sẽ đọc lại các đối tượng này trước khi làm.";
                 Ui.AddNote(note);
                 _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = note });
             }
@@ -374,7 +374,7 @@ namespace ClaudeCAD.Plugin
             _turnAsked = false;
             _trayAttention = null;
             StatusTray.Set(StatusTray.State.Busy);
-            Ui.SetToolStatus(toAgent ? "Claude đang suy nghĩ..." : "Đang chạy macro...");
+            Ui.SetToolStatus(toAgent ? "CAD đang suy nghĩ..." : "Đang chạy macro...");
             Ui.BeginAssistant();
             if (!toAgent) return;
             _ipc.SendAsync(payload).ContinueWith(t =>

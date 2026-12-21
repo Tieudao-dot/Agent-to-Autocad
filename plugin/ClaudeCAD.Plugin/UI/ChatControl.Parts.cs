@@ -241,9 +241,9 @@ namespace ClaudeCAD.Plugin.UI
             _model = MakeCombo(PaletteSettings.Models.Select(PaletteSettings.ModelLabel).ToArray(), double.NaN);
             Row(work, "Model", _model, "Model Claude dùng cho các lượt sau; mặc định là model của trợ lý");
             _effort = MakeCombo(new[] { "Mặc định", "low — nhanh", "medium", "high", "xhigh — kỹ nhất" }, double.NaN);
-            Row(work, "Mức suy nghĩ", _effort, "Càng cao Claude càng cân nhắc kỹ nhưng chậm và tốn token hơn");
-            _visualCheck = CheckRow(work, "Tự kiểm tra bằng ảnh", "Claude chụp vùng vừa vẽ (capture_view) để tự soát lỗi; tốn thêm ít token cho mỗi ảnh");
-            _planFirst = CheckRow(work, "Kế hoạch trước việc lớn", "Thẻ kế hoạch có nút Làm / Sửa kế hoạch trước khi Claude vẽ việc nhiều bước");
+            Row(work, "Mức suy nghĩ", _effort, "Càng cao CAD càng cân nhắc kỹ nhưng chậm và tốn token hơn");
+            _visualCheck = CheckRow(work, "Tự kiểm tra bằng ảnh", "CAD chụp vùng vừa vẽ (capture_view) để tự soát lỗi; tốn thêm ít token cho mỗi ảnh");
+            _planFirst = CheckRow(work, "Kế hoạch trước việc lớn", "Thẻ kế hoạch có nút Làm / Sửa kế hoạch trước khi CAD vẽ việc nhiều bước");
             _suggestCheck = CheckRow(work, "Gợi ý bước tiếp theo", "2–3 nút gợi ý dưới câu trả lời; bấm là gửi");
             p.Children.Add(new Category("CÁCH CLAUDE LÀM VIỆC", work).Root);
 

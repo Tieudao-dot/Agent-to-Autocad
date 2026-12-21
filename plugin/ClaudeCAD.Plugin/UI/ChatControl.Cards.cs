@@ -270,7 +270,7 @@ namespace ClaudeCAD.Plugin.UI
             // 3. first request
             bool ready = activated && signedIn;
             var s3 = WelcomeStep(3, ready ? "now" : "later", "Thử một yêu cầu mẫu",
-                $"\"{WelcomeExample}\" — Claude vẽ ngay trên bản vẽ đang mở; hoàn tác bằng 1 lần U.", false);
+                $"\"{WelcomeExample}\" — CAD vẽ ngay trên bản vẽ đang mở; hoàn tác bằng 1 lần U.", false);
             var row3 = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
             if (ready)
             {

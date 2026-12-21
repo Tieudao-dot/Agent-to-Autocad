@@ -62,7 +62,7 @@ namespace ClaudeCAD.Plugin.UI
             var dock = new DockPanel { Margin = new Thickness(10) };
             var top = new StackPanel();
             var row = new DockPanel();
-            var go = Btn("Tìm", "Tìm cả cách nói cùng nghĩa (hỏi Claude một lần, lưu lại cho lần sau)");
+            var go = Btn("Tìm", "Tìm cả cách nói cùng nghĩa (hỏi CAD một lần, lưu lại cho lần sau)");
             go.Click += (s, e) => RunSearch(true);
             DockPanel.SetDock(go, Dock.Right);
             row.Children.Add(go);
@@ -81,9 +81,9 @@ namespace ClaudeCAD.Plugin.UI
             dock.Children.Add(top);
 
             var bottom = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-            _send = Btn("Gửi cho Claude", "Chèn các đoạn đã tích vào ô nhập tin (chỉ những đoạn này được gửi)");
+            _send = Btn("Gửi cho CAD", "Chèn các đoạn đã tích vào ô nhập tin (chỉ những đoạn này được gửi)");
             _send.Click += (s, e) => { var c = Checked(); if (c.Count > 0) _h.SendToChat?.Invoke(c); };
-            _rules = Btn("Tạo quy tắc", "Claude đề xuất bảng quy tắc từ các điều khoản đã tích; cậu duyệt rồi mới lưu");
+            _rules = Btn("Tạo quy tắc", "CAD đề xuất bảng quy tắc từ các điều khoản đã tích; cậu duyệt rồi mới lưu");
             _rules.Click += (s, e) => { var c = Checked(); if (c.Count > 0) _h.CreateRules?.Invoke(c); };
             _rules.Visibility = _h.CreateRules == null ? Visibility.Collapsed : Visibility.Visible;
             var abbr = Btn("Viết tắt…", "Sửa từ điển viết tắt (PCCC = phòng cháy chữa cháy…)");
@@ -185,7 +185,7 @@ namespace ClaudeCAD.Plugin.UI
             _cts?.Cancel();
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
-            _meaningNote.Text = "Đang hỏi Claude cách nói cùng nghĩa…";
+            _meaningNote.Text = "Đang hỏi CAD cách nói cùng nghĩa…";
             _meaningsAsking = true;
             Task<List<string>> ask;
             try { ask = _h.Meanings(q, token); }
@@ -197,7 +197,7 @@ namespace ClaudeCAD.Plugin.UI
                 if (t.IsCanceled || t.IsFaulted || t.Result == null)
                 {
                     _meaningsFailed.Add(TextMatch.Fold(q));
-                    _meaningNote.Text = (t.Exception?.GetBaseException().Message ?? "Không hỏi được Claude") + " — đang tìm không dấu + viết tắt (mở lại cửa sổ để hỏi lại).";
+                    _meaningNote.Text = (t.Exception?.GetBaseException().Message ?? "Không hỏi được CAD") + " — đang tìm không dấu + viết tắt (mở lại cửa sổ để hỏi lại).";
                     return;
                 }
                 _meaningsFor = q;
@@ -210,7 +210,7 @@ namespace ClaudeCAD.Plugin.UI
                     _meaningBoxes[m] = cb;
                     _meanings.Children.Add(cb);
                 }
-                _meaningNote.Text = _meaningBoxes.Count == 0 ? "Claude không gợi ý thêm cách nói nào." : "Cách nói cùng nghĩa (Claude gợi ý; bỏ tích cách không muốn):";
+                _meaningNote.Text = _meaningBoxes.Count == 0 ? "CAD không gợi ý thêm cách nói nào." : "Cách nói cùng nghĩa (CAD gợi ý; bỏ tích cách không muốn):";
                 RunSearch(false);
             }));
         }
@@ -251,7 +251,7 @@ namespace ClaudeCAD.Plugin.UI
 
         private UIElement Row(SearchHit h)
         {
-            var box = new CheckBox { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 3, 6, 0), ToolTip = "Tích để gửi đoạn này cho Claude / tạo quy tắc" };
+            var box = new CheckBox { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 3, 6, 0), ToolTip = "Tích để gửi đoạn này cho CAD / tạo quy tắc" };
             box.Click += (s, e) => UpdateButtons();
             _rows.Add((h, box));
             var title = new TextBlock { TextWrapping = TextWrapping.Wrap, Cursor = Cursors.Hand, ToolTip = "Bấm để mở file (cụm từ được chép sẵn để Ctrl+F)" };
@@ -282,7 +282,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             int n = _rows.Count(r => r.box.IsChecked == true);
             _send.IsEnabled = _rules.IsEnabled = n > 0;
-            _send.Content = n > 0 ? $"Gửi cho Claude ({n})" : "Gửi cho Claude";
+            _send.Content = n > 0 ? $"Gửi cho CAD ({n})" : "Gửi cho CAD";
             _rules.Content = n > 0 ? $"Tạo quy tắc ({n})" : "Tạo quy tắc";
         }
 

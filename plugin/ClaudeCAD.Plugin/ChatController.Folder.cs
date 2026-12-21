@@ -23,9 +23,9 @@ namespace ClaudeCAD.Plugin
         private string _searchProject;
 
         public const string FolderNotice =
-            "📁 Nội dung các file Claude đọc trong thư mục này sẽ được gửi tới Claude để trả lời. Claude chỉ đọc, không sửa, không xóa file. " +
+            "📁 Nội dung các file CAD đọc trong thư mục này sẽ được gửi tới Claude để trả lời. CAD chỉ đọc, không sửa, không xóa file. " +
             "File ẩn, file chứa khóa / mật khẩu (.env, .pem, .key, .pfx…) và file trên 20 MB không được đọc. " +
-            "Ô 🔍 Tìm trong dự án dò trên máy, không gửi gì cho Claude cho tới khi cậu tích đoạn và bấm Gửi.";
+            "Ô 🔍 Tìm trong dự án dò trên máy, không gửi gì cho CAD cho tới khi cậu tích đoạn và bấm Gửi.";
 
         public static string AbbreviationsFile =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClaudeCAD", "viet-tat.txt");
@@ -213,7 +213,7 @@ namespace ClaudeCAD.Plugin
         private bool BusyRefused(string what)
         {
             if (!_busy) return false;
-            Ui.ShowToast("Claude đang làm, chờ xong lượt rồi " + what + ".", ChatControl.ToastKind.Info);
+            Ui.ShowToast("CAD đang làm, chờ xong lượt rồi " + what + ".", ChatControl.ToastKind.Info);
             return true;
         }
 
@@ -505,7 +505,7 @@ namespace ClaudeCAD.Plugin
             if (broken > 0) sb.Append($" · {broken} thư mục không mở được");
             if (scan > 0) sb.Append($" · {scan} PDF scan chưa tìm được");
             if (err > 0) sb.Append($" · {err} file lỗi");
-            sb.Append(" · tìm trên máy, không tốn lượt Claude");
+            sb.Append(" · tìm trên máy, không tốn lượt CAD");
             return sb.ToString();
         }
 

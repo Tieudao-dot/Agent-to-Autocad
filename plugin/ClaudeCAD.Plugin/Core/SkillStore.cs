@@ -140,7 +140,7 @@ namespace ClaudeCAD.Plugin.Core
                 else if (key == "description") desc = value;
             }
             if (string.IsNullOrWhiteSpace(desc))
-                return (name, null, "Thiếu dòng description (mô tả khi nào dùng skill) — Claude dựa vào dòng này để biết lúc nào nạp skill.");
+                return (name, null, "Thiếu dòng description (mô tả khi nào dùng skill) — CAD dựa vào dòng này để biết lúc nào nạp skill.");
             if (desc.Length < 20) return (name, desc, "Dòng description quá ngắn: hãy viết rõ khi nào dùng skill và các từ khóa (ít nhất 20 ký tự).");
             if (desc.Length > MaxDescription) return (name, desc, $"Dòng description dài {desc.Length} ký tự, tối đa {MaxDescription}.");
             return (name, desc, null);

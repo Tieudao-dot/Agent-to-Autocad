@@ -52,7 +52,7 @@ namespace ClaudeCAD.Plugin.UI
             _folderFiles = files;
             _folderInScope = inScope;
             _folderBtn.ToolTip = _folderName == null
-                ? "Dự án — gắn các thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; Claude chỉ đọc, không sửa file"
+                ? "Dự án — gắn các thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; CAD chỉ đọc, không sửa file"
                 : $"Dự án — đang gắn \"{_folderName}\"; bấm để thêm thư mục, đổi dự án";
             RefreshChips();
         });
@@ -74,7 +74,7 @@ namespace ClaudeCAD.Plugin.UI
                 ? $"📁 {_folderName}{dirs} · chọn {_folderInScope}/{_folderFiles}{more} file"
                 : $"📁 {_folderName}{dirs} · {_folderFiles}{more} file";
             var chip = Chip(label, () => FolderRemoveRequested?.Invoke(), "✕", () => FolderPickerRequested?.Invoke());
-            if (chip is FrameworkElement fe) fe.ToolTip = "Bấm để chọn thư mục con / file Claude được đọc trong đoạn chat này. ✕ để bỏ dự án khỏi đoạn chat (dự án vẫn giữ)";
+            if (chip is FrameworkElement fe) fe.ToolTip = "Bấm để chọn thư mục con / file CAD được đọc trong đoạn chat này. ✕ để bỏ dự án khỏi đoạn chat (dự án vẫn giữ)";
             _chips.Children.Add(chip);
             var find = Chip("🔍 Tìm trong dự án", () => SearchRequested?.Invoke(), "↗", () => SearchRequested?.Invoke());
             if (find is FrameworkElement ff) ff.ToolTip = "Tìm theo từ khóa trong mọi thư mục của dự án (không dấu, viết tắt, cách nói cùng nghĩa); kết quả theo điều / khoản";
@@ -156,7 +156,7 @@ namespace ClaudeCAD.Plugin.UI
             if (!_folderFeature) return;
             using (var dlg = new System.Windows.Forms.FolderBrowserDialog
             {
-                Description = "Chọn thư mục tài liệu cho dự án (Claude chỉ đọc, không sửa file)",
+                Description = "Chọn thư mục tài liệu cho dự án (CAD chỉ đọc, không sửa file)",
                 ShowNewFolderButton = false,
             })
             {
@@ -220,16 +220,16 @@ namespace ClaudeCAD.Plugin.UI
             }
             foreach (var n in folders.Values.Select(v => v.node).OrderByDescending(n => n.Path.Length)) n.Box.IsChecked = FolderState(n);
 
-            var head = new TextBlock { Text = $"Claude được đọc file nào trong \"{folderName}\"?", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+            var head = new TextBlock { Text = $"CAD được đọc file nào trong \"{folderName}\"?", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
             Theme.Ref(head, TextBlock.ForegroundProperty, Theme.Fg);
             var hint = MutedText("Tick thư mục con để lấy cả nhánh, hoặc tick từng file. Lưu cho đoạn chat này; đoạn chat mới đọc lại cả dự án.");
             hint.TextWrapping = TextWrapping.Wrap;
             hint.FontSize = 11;
             _pickInfo = MutedText("");
             _pickInfo.FontSize = 11;
-            _pickApply = SmallButton("Áp dụng", "Claude chỉ được đọc các file đã tick trong đoạn chat này");
+            _pickApply = SmallButton("Áp dụng", "CAD chỉ được đọc các file đã tick trong đoạn chat này");
             _pickApply.Click += (s, e) => ApplyFolderPicker();
-            var all = SmallButton("Cả thư mục", "Bỏ giới hạn: Claude đọc được mọi file trong thư mục");
+            var all = SmallButton("Cả thư mục", "Bỏ giới hạn: CAD đọc được mọi file trong thư mục");
             all.Click += (s, e) => { _folderPopup.IsOpen = false; FolderScopeChosen?.Invoke(new List<string>()); };
             var other = SmallButton("Thêm thư mục…", "Thêm một thư mục tài liệu vào dự án (phạm vi đã chọn bị bỏ)");
             other.Click += (s, e) => { _folderPopup.IsOpen = false; BrowseFolder(); };
@@ -334,7 +334,7 @@ namespace ClaudeCAD.Plugin.UI
             _ruleBarSwitch = SmallButton("Đổi ▾", "Chọn bộ quy tắc khác của dự án");
             _ruleBarSwitch.Click += (s, e) => RuleSetMenuRequested?.Invoke();
             foreach (var b in new[] { _ruleBarCheck, _ruleBarEdit, _ruleBarSwitch }) { b.Margin = new Thickness(4, 0, 0, 0); DockPanel.SetDock(b, Dock.Right); row.Children.Add(b); }
-            _ruleBarOn = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Bật: Claude vẽ theo các quy tắc liên quan và kiểm nhanh phần vừa vẽ" };
+            _ruleBarOn = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), ToolTip = "Bật: CAD vẽ theo các quy tắc liên quan và kiểm nhanh phần vừa vẽ" };
             _ruleBarOn.Click += (s, e) => { if (!_ruleBarUpdating) RuleSetToggled?.Invoke(_ruleBarOn.IsChecked == true); };
             DockPanel.SetDock(_ruleBarOn, Dock.Left);
             row.Children.Add(_ruleBarOn);
@@ -433,7 +433,7 @@ namespace ClaudeCAD.Plugin.UI
             }
             if (askFix != null)
             {
-                var f = SmallButton("Nhờ Claude sửa", "Chèn yêu cầu sửa các vi phạm vào ô nhập; cậu xem rồi mới gửi");
+                var f = SmallButton("Nhờ CAD sửa", "Chèn yêu cầu sửa các vi phạm vào ô nhập; cậu xem rồi mới gửi");
                 f.Click += (s, e) => askFix();
                 buttons.Children.Add(f);
             }

@@ -290,7 +290,7 @@ namespace ClaudeCAD.Plugin.UI
                 _actions.Children.Add(copy);
                 if (canSaveMacro)
                 {
-                    var save = SmallButton("💾 Lưu macro", "Lưu các thao tác vẽ của lượt này để chạy lại sau mà không cần Claude (không tốn token)");
+                    var save = SmallButton("💾 Lưu macro", "Lưu các thao tác vẽ của lượt này để chạy lại sau mà không cần CAD (không tốn token)");
                     save.Click += (s, a) =>
                     {
                         save.IsEnabled = false;

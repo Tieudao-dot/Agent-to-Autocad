@@ -208,7 +208,7 @@ namespace ClaudeCAD.Plugin.Core
             sb.AppendLine();
             foreach (var e in Entries)
             {
-                string who = e.Role == "user" ? "Người dùng" : e.Role == "assistant" ? "Claude" : e.Role == "error" ? "Lỗi" : "Ghi chú";
+                string who = e.Role == "user" ? "Người dùng" : e.Role == "assistant" ? "CAD" : e.Role == "error" ? "Lỗi" : "Ghi chú";
                 sb.Append("## ").Append(who).Append(" · ").AppendLine(e.Time.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
                 sb.AppendLine();
                 if (e.SelectionCount > 0) sb.AppendLine($"_Kèm {e.SelectionCount} đối tượng đang chọn_").AppendLine();

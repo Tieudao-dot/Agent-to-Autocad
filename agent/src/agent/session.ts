@@ -412,7 +412,7 @@ export class AgentSession {
    */
   compact(): void {
     const fail = (error: string) => this.cfg.emit({ type: 'compact_end', ok: false, error });
-    if (this.turnActive || this.compacting) return fail('Claude đang làm, chờ lượt xong rồi nén.');
+    if (this.turnActive || this.compacting) return fail('CAD đang làm, chờ lượt xong rồi nén.');
     if (!this.q && !this.sessionId) return fail('Chưa có hội thoại để nén.');
     try {
       this.ensureStarted();
@@ -648,7 +648,7 @@ export class AgentSession {
             type: 'compact_end', ok,
             ...(this.compactPre !== undefined ? { pre_tokens: this.compactPre } : {}),
             ...(this.compactPost !== undefined ? { post_tokens: this.compactPost } : {}),
-            ...(ok ? {} : { error: typeof (msg as { result?: unknown }).result === 'string' && (msg as { result: string }).result.trim() ? (msg as { result: string }).result.trim().slice(0, 300) : 'Claude không nén được hội thoại; lịch sử giữ nguyên.' }),
+            ...(ok ? {} : { error: typeof (msg as { result?: unknown }).result === 'string' && (msg as { result: string }).result.trim() ? (msg as { result: string }).result.trim().slice(0, 300) : 'CAD không nén được hội thoại; lịch sử giữ nguyên.' }),
           });
           return;
         }

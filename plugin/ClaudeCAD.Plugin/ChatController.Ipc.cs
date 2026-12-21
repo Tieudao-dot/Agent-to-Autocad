@@ -192,7 +192,7 @@ namespace ClaudeCAD.Plugin
                     {
                         var names = msg.TryGetValue("skills", out var sk) && sk is List<object> sl ? sl.OfType<string>().ToList() : new List<string>();
                         Logger.Info("sidecar skills: " + string.Join(", ", names));
-                        Ui.SetToolStatus($"Claude sẽ dùng {names.Count} skill: {string.Join(", ", names)}");
+                        Ui.SetToolStatus($"CAD sẽ dùng {names.Count} skill: {string.Join(", ", names)}");
                         break;
                     }
                 case "session_reset":

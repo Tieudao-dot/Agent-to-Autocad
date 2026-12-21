@@ -44,7 +44,7 @@ namespace ClaudeCAD.Plugin.UI
                 AddNote("Chào cậu! Gõ yêu cầu bằng tiếng Việt, ví dụ \"vẽ lưới trục 5x4 bước 4000\". Gõ / để chọn mẫu lệnh, Enter để gửi.");
                 return;
             }
-            AddNote($"Lịch sử chat của {(string.IsNullOrEmpty(t.DrawingName) ? "bản vẽ này" : t.DrawingName)} — {t.Entries.Count} mục. Claude vẫn nhớ ngữ cảnh cuộc chat.");
+            AddNote($"Lịch sử chat của {(string.IsNullOrEmpty(t.DrawingName) ? "bản vẽ này" : t.DrawingName)} — {t.Entries.Count} mục. CAD vẫn nhớ ngữ cảnh cuộc chat.");
             if (from > 0) AppendMessage(MoreButton(t, from));
             foreach (var e in t.Entries.Skip(from)) RenderEntry(e);
             if (_lastAssistant != null) _lastAssistant.SetUndo(canUndoLast);
@@ -293,7 +293,7 @@ namespace ClaudeCAD.Plugin.UI
             var stack = new StackPanel();
             stack.Children.Add(IconLine("ⓘ", Theme.WarnFg, text));
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            var b = SmallButton("Nén ngay", "Tóm tắt phần hội thoại cũ để mỗi tin sau tốn ít token hơn. Khung chat vẫn hiện đủ lịch sử; Claude chỉ còn nhớ bản tóm tắt (thông số đã chọn vẫn giữ).");
+            var b = SmallButton("Nén ngay", "Tóm tắt phần hội thoại cũ để mỗi tin sau tốn ít token hơn. Khung chat vẫn hiện đủ lịch sử; CAD chỉ còn nhớ bản tóm tắt (thông số đã chọn vẫn giữ).");
             b.Click += (s, e) => { b.IsEnabled = false; CompactRequested?.Invoke(); };
             row.Children.Add(b);
             stack.Children.Add(row);
@@ -384,7 +384,7 @@ namespace ClaudeCAD.Plugin.UI
             }
 
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            var yes = new Button { Content = "Đồng ý", ToolTip = "Cho Claude làm việc vừa nêu; trước khi sửa plugin lưu một phiên bản (hoàn tác được bằng 1 lần U)", Padding = new Thickness(14, 3, 14, 3), Margin = new Thickness(0, 0, 6, 0), FontWeight = FontWeights.SemiBold };
+            var yes = new Button { Content = "Đồng ý", ToolTip = "Cho CAD làm việc vừa nêu; trước khi sửa plugin lưu một phiên bản (hoàn tác được bằng 1 lần U)", Padding = new Thickness(14, 3, 14, 3), Margin = new Thickness(0, 0, 6, 0), FontWeight = FontWeights.SemiBold };
             Theme.Ref(yes, BackgroundProperty, Theme.PressBg);
             Theme.Ref(yes, ForegroundProperty, Theme.AccentFg);
             Theme.Ref(yes, BorderBrushProperty, Theme.Accent);

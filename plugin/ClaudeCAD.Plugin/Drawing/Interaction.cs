@@ -97,7 +97,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var doc = AcApp.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
-            var opts = new PromptSelectionOptions { MessageForAdding = "\nChọn đối tượng gửi cho Claude (Enter để xong): " };
+            var opts = new PromptSelectionOptions { MessageForAdding = "\nChọn đối tượng gửi cho CAD (Enter để xong): " };
             var res = ed.GetSelection(opts);
             if (res.Status != PromptStatus.OK || res.Value == null) return;
             var sel = Describe(doc, res.Value.GetObjectIds(), PickDescribeLimit);
@@ -115,7 +115,7 @@ namespace ClaudeCAD.Plugin.Drawing
             Point3d? lastUcs = null;
             while (true)
             {
-                var o = new PromptPointOptions(pts.Count == 0 ? "\nChọn điểm cho Claude: " : "\nĐiểm tiếp theo (Enter để xong): ") { AllowNone = true };
+                var o = new PromptPointOptions(pts.Count == 0 ? "\nChọn điểm cho CAD: " : "\nĐiểm tiếp theo (Enter để xong): ") { AllowNone = true };
                 if (lastUcs.HasValue) { o.UseBasePoint = true; o.BasePoint = lastUcs.Value; } // BasePoint is in UCS
                 var r = ed.GetPoint(o);
                 if (r.Status != PromptStatus.OK) break;

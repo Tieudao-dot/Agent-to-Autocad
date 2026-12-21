@@ -73,8 +73,8 @@ namespace ClaudeCAD.Plugin.UI
             nameRow.Children.Add(_name);
             top.Children.Add(nameRow);
             top.Children.Add(Muted(isNew
-                ? "Claude đề xuất từ các điều khoản cậu tích. Kiểm từng dòng: sửa số, chọn layer áp dụng (cột Layer, cách nhau bằng dấu phẩy), xóa dòng không dùng. " +
-                  "Chỉ dòng \"đo được\" có layer mới được máy tự kiểm; \"ghi chú\" chỉ nhắc Claude khi vẽ. Chưa lưu thì chưa áp dụng."
+                ? "CAD đề xuất từ các điều khoản cậu tích. Kiểm từng dòng: sửa số, chọn layer áp dụng (cột Layer, cách nhau bằng dấu phẩy), xóa dòng không dùng. " +
+                  "Chỉ dòng \"đo được\" có layer mới được máy tự kiểm; \"ghi chú\" chỉ nhắc CAD khi vẽ. Chưa lưu thì chưa áp dụng."
                 : "Sửa số, chọn layer, bật / tắt từng quy tắc. Lưu để áp dụng cho vẽ và kiểm tra bản vẽ."));
             if (_layers.Count > 0) top.Children.Add(Muted("Layer trong bản vẽ: " + string.Join(", ", _layers.Take(40)) + (_layers.Count > 40 ? " …" : "")));
             DockPanel.SetDock(top, Dock.Top);

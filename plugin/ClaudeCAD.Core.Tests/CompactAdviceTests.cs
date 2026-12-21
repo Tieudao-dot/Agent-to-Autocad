@@ -44,7 +44,7 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal("Cuộc trò chuyện đã dài (~650k token), mỗi tin sẽ tốn nhiều hơn. Nén lại để tiết kiệm?", CompactAdvice.OfferText(650_400));
             Assert.Equal("Đã nén: 650k → 4k token", CompactAdvice.DoneText(650_000, 4_200));
             Assert.Equal("Đã nén: còn 900 token", CompactAdvice.DoneText(null, 900));
-            Assert.Contains("Lịch sử chat giữ nguyên", CompactAdvice.FailText("Claude đang làm."));
+            Assert.Contains("Lịch sử chat giữ nguyên", CompactAdvice.FailText("CAD đang làm."));
         }
 
         [Fact]

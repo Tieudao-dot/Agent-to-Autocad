@@ -43,7 +43,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 string d = Detail;
                 string head = "📄 " + Name + (d.Length > 0 ? " · " + d : "");
-                return Mode == AttachedMode.Tool ? head + " · Claude sẽ đọc từng phần" : head;
+                return Mode == AttachedMode.Tool ? head + " · CAD sẽ đọc từng phần" : head;
             }
         }
 

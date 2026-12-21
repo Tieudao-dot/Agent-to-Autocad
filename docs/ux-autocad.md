@@ -99,7 +99,7 @@ Nút ⌄ trên thanh công cụ co palette lại tại chỗ: chỉ còn hàng c
   AutoCAD (AutoCAD quản kích thước cột neo), ô nhập chuyển lên sát thanh công cụ.
 - Trạng thái thu gọn không lưu qua lần mở AutoCAD sau (theo lựa chọn của chủ plugin).
 
-## 8. Gửi thêm ý khi Claude đang làm
+## 8. Gửi thêm ý khi CAD đang làm
 
 Tin gõ lúc Claude bận được **xếp hàng** ở plugin và gửi khi lượt kết thúc sạch; nó không chen vào giữa lượt.
 Lý do: sidecar và cổng xác nhận tính "một tin = một lượt" (đếm đối tượng bị ảnh hưởng, câu đồng ý/từ chối,
@@ -110,7 +110,7 @@ tự trả lời hộ một câu hỏi xác nhận.
 ## 9. Hàng icon dưới ô nhập (màn A1)
 Bốn nút đính kèm dưới ô nhập dùng cùng `IconButton` với thanh công cụ: ⬚ Chọn đối tượng, ✛ Lấy điểm,
 ▨ Ảnh, ⛶ Chụp. Tooltip theo mẫu "Tên — giải thích ngắn". Nút **Gửi** vẫn là nút chữ, vì đó là hành động chính
-và nhãn của nó đổi thành "Gửi thêm" khi Claude đang làm. Các glyph có trong font Segoe UI Symbol của Windows;
+và nhãn của nó đổi thành "Gửi thêm" khi CAD đang làm. Các glyph có trong font Segoe UI Symbol của Windows;
 nếu máy nào hiện ô vuông trống thì ghi vào test-log UX-18.
 
 ## 10. Thẻ "Bắt đầu" (màn C)

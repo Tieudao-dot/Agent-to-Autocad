@@ -54,7 +54,7 @@ namespace ClaudeCAD.Plugin
             prop = null;
             project = null;
             if (!FolderGate.Enabled) { Ui.ShowToast("Tính năng Thư mục làm việc đang tắt trên máy này.", ChatControl.ToastKind.Warning); return false; }
-            if (!_baseProposals.TryGetValue(id, out var e)) { Ui.ShowToast("Đề xuất này đã cũ (AutoCAD đã mở lại): nhờ Claude đọc lại bản vẽ gốc.", ChatControl.ToastKind.Warning); return false; }
+            if (!_baseProposals.TryGetValue(id, out var e)) { Ui.ShowToast("Đề xuất này đã cũ (AutoCAD đã mở lại): nhờ CAD đọc lại bản vẽ gốc.", ChatControl.ToastKind.Warning); return false; }
             project = string.IsNullOrEmpty(e.projectId) ? null : _projects.Get(e.projectId);
             if (project == null) { Ui.ShowToast("Không còn dự án của đề xuất này.", ChatControl.ToastKind.Warning); return false; }
             prop = e.prop;

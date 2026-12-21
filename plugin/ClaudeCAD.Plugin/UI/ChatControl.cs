@@ -287,7 +287,7 @@ namespace ClaudeCAD.Plugin.UI
             _layersBtn = IconButton("≡", "Layer — chọn layer để chat chỉnh sửa (đổi màu, nét, khóa… hoặc sửa đối tượng trên layer)");
             _layersBtn.Click += (s, e) => ToggleLayerPanel();
             ctxBar.Children.Insert(ctxBar.Children.IndexOf(_addSkill), _layersBtn);
-            _macrosBtn = IconButton("▷", "Macro — chạy lại các lượt vẽ đã lưu, không cần Claude (không tốn token)");
+            _macrosBtn = IconButton("▷", "Macro — chạy lại các lượt vẽ đã lưu, không cần CAD (không tốn token)");
             _macrosBtn.Click += (s, e) => { RefreshMacrosPanel(); _macrosPopup.IsOpen = !_macrosPopup.IsOpen; };
             ctxBar.Children.Add(_macrosBtn);
             _notesBtn = IconButton("✎", "Ghi chú dự án — gửi kèm mọi tin nhắn (cao độ, chiều dày tường, khung tên…)");
@@ -296,7 +296,7 @@ namespace ClaudeCAD.Plugin.UI
             _versionsBtn = IconButton("⟲", "Phiên bản — bản sao bản vẽ trước khi chat sửa (30 phút/lần, giữ 10 bản): mở ra xem, Đóng để về bản hiện tại");
             _versionsBtn.Click += (s, e) => { RefreshVersionsPanel(); _versionsPopup.IsOpen = !_versionsPopup.IsOpen; };
             ctxBar.Children.Add(_versionsBtn);
-            _readOnlyBtn = new ToggleButton { Content = "🔓 Sửa được", ToolTip = "Chỉ xem: Claude chỉ được đọc, đo, hỏi đáp — không sửa bản vẽ này", MinWidth = 40, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(8, 2, 8, 2) };
+            _readOnlyBtn = new ToggleButton { Content = "🔓 Sửa được", ToolTip = "Chỉ xem: CAD chỉ được đọc, đo, hỏi đáp — không sửa bản vẽ này", MinWidth = 40, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(8, 2, 8, 2) };
             _readOnlyBtn.Checked += (s, e) => { PaintReadOnly(); if (!_suppressReadOnlyEvent) ReadOnlyToggled?.Invoke(true); };
             _readOnlyBtn.Unchecked += (s, e) => { PaintReadOnly(); if (!_suppressReadOnlyEvent) ReadOnlyToggled?.Invoke(false); };
             ctxBar.Children.Add(_readOnlyBtn);
@@ -388,7 +388,7 @@ namespace ClaudeCAD.Plugin.UI
             _busyLine.FontSize = 11;
             _busyLine.Margin = new Thickness(0, 0, 0, 3);
             _busyLine.Visibility = Visibility.Collapsed;
-            _busyLine.ToolTip = "Lượt đang chạy: thời gian đã trôi qua và số thao tác Claude đã làm trên bản vẽ. Esc trong ô nhập hoặc ■ để dừng";
+            _busyLine.ToolTip = "Lượt đang chạy: thời gian đã trôi qua và số thao tác CAD đã làm trên bản vẽ. Esc trong ô nhập hoặc ■ để dừng";
             DockPanel.SetDock(_busyLine, Dock.Top);
             bottom.Children.Add(_busyLine);
             _busyTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -421,10 +421,10 @@ namespace ClaudeCAD.Plugin.UI
             _pickPt = IconButton("✛", "Lấy điểm — bấm điểm trên bản vẽ để chèn tọa độ vào tin nhắn (Enter để xong)");
             _addImg = IconButton("▨", "Ảnh — đính kèm ảnh phác thảo / ảnh scan (hoặc dán Ctrl+V, kéo thả vào khung chat)");
             _addFile = IconButton("📎", "File — đính kèm file Word (.docx), Excel (.xlsx), PDF có chữ, .csv / .txt / .md vào tin nhắn này (hoặc dán file đã copy, kéo thả vào khung chat)");
-            _capture = IconButton("⛶", "Chụp — chụp vùng bản vẽ đang xem gửi kèm, để chỉ cho Claude \"chỗ này sai\"");
+            _capture = IconButton("⛶", "Chụp — chụp vùng bản vẽ đang xem gửi kèm, để chỉ cho CAD \"chỗ này sai\"");
             _capture.Click += (s, e) => CaptureScreenRequested?.Invoke();
             // "Thư mục làm việc": ẩn hẳn khi tính năng tắt (FolderGate), không hiện nút bị khóa
-            _folderBtn = IconButton("📁", "Thư mục — gắn thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; Claude chỉ đọc, không sửa file");
+            _folderBtn = IconButton("📁", "Thư mục — gắn thư mục tài liệu (Word, Excel, PDF có chữ, txt) cho đoạn chat này; CAD chỉ đọc, không sửa file");
             _folderBtn.Visibility = Visibility.Collapsed;
             _folderBtn.Click += (s, e) => FolderButtonClicked();
             foreach (var b in new[] { _pickSel, _pickPt, _addImg, _addFile, _capture, _folderBtn }) { b.Margin = new Thickness(0, 0, 2, 0); left.Children.Add(b); }
@@ -504,7 +504,7 @@ namespace ClaudeCAD.Plugin.UI
             macrosFolder.Click += (s, e) => OpenMacrosFolderRequested?.Invoke();
             DockPanel.SetDock(macrosFolder, Dock.Right);
             macrosHead.Children.Add(macrosFolder);
-            var macrosTitle = new TextBlock { Text = "Macro — chạy lại không cần Claude", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            var macrosTitle = new TextBlock { Text = "Macro — chạy lại không cần CAD", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             Theme.Ref(macrosTitle, TextBlock.ForegroundProperty, Theme.Fg);
             macrosHead.Children.Add(macrosTitle);
             var macrosStack = new StackPanel { Margin = new Thickness(10), Width = 340 };

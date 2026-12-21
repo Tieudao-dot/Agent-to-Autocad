@@ -161,7 +161,7 @@ namespace ClaudeCAD.Plugin
                         RefreshSkills();
                         ReloadSkillsInAgent();
                         if (DateTime.UtcNow >= _quietSkillReloadUntil)
-                            Ui.ShowToast("Skill đã thay đổi — Claude dùng bản mới từ tin nhắn tiếp theo.", ChatControl.ToastKind.Info);
+                            Ui.ShowToast("Skill đã thay đổi — CAD dùng bản mới từ tin nhắn tiếp theo.", ChatControl.ToastKind.Info);
                     }), null, System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
                 try { _skillDebounce.Change(1500, System.Threading.Timeout.Infinite); }
                 catch (ObjectDisposedException) { }
@@ -287,7 +287,7 @@ namespace ClaudeCAD.Plugin
                             break;
                         default:
                             added.Add(r.Name);
-                            Ui.AddNote("✓ " + r.Message + " Đã dùng trong đoạn chat này; Claude áp dụng từ tin nhắn tiếp theo (vẫn nhớ cuộc chat).");
+                            Ui.AddNote("✓ " + r.Message + " Đã dùng trong đoạn chat này; CAD áp dụng từ tin nhắn tiếp theo (vẫn nhớ cuộc chat).");
                             if (r.Warning != null)
                                 Ui.AddErrorCard($"Skill \"{r.Name}\": plugin không đọc được bảng chuẩn, nên chưa tự áp chuẩn và tự kiểm theo bảng này. {r.Warning}\n\nSửa bằng nút Sửa trong danh sách Skill (định dạng bảng: xem skill mẫu ve-kien-truc).", false);
                             break;
@@ -472,7 +472,7 @@ namespace ClaudeCAD.Plugin
                 catch (Exception ex) { Ui.AddErrorCard($"Không lưu được vào skill \"{session.Target}\": {ex.Message}", false); return; }
                 RefreshSkills();
                 ReloadSkillsInAgent();
-                Ui.AddNote($"✓ Đã lưu bản sửa vào skill \"{session.Target}\"; Claude dùng bản mới từ tin nhắn tiếp theo." + (r.Dropped != null ? $" Phần bị bỏ khi chuyển từ Word: {r.Dropped}." : ""));
+                Ui.AddNote($"✓ Đã lưu bản sửa vào skill \"{session.Target}\"; CAD dùng bản mới từ tin nhắn tiếp theo." + (r.Dropped != null ? $" Phần bị bỏ khi chuyển từ Word: {r.Dropped}." : ""));
                 return;
             }
             if (!_editPromptOpen.Add(session.WorkFile)) return; // one popup at a time per working copy

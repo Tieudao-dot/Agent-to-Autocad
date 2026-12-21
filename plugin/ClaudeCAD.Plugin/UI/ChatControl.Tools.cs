@@ -132,8 +132,8 @@ namespace ClaudeCAD.Plugin.UI
             _readOnlyBtn.Content = on ? "🔒 Chỉ xem" : "🔓 Sửa được";
             _readOnlyBtn.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
             _readOnlyBtn.ToolTip = on
-                ? "Đang bật Chỉ xem: Claude chỉ đọc, đo, hỏi đáp — không sửa bản vẽ này. Bấm để cho phép sửa."
-                : "Bấm để bật Chỉ xem: Claude chỉ được đọc, đo, hỏi đáp — không sửa bản vẽ này";
+                ? "Đang bật Chỉ xem: CAD chỉ đọc, đo, hỏi đáp — không sửa bản vẽ này. Bấm để cho phép sửa."
+                : "Bấm để bật Chỉ xem: CAD chỉ được đọc, đo, hỏi đáp — không sửa bản vẽ này";
             if (on)
             {
                 Theme.Ref(_readOnlyBtn, ForegroundProperty, Theme.ErrorFg);
@@ -240,7 +240,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             _macros = macros ?? new List<Macro>();
             MarkIcon(_macrosBtn, _macros.Count > 0 ? $"đã lưu {_macros.Count}" : null,
-                "Macro — chạy lại các lượt vẽ đã lưu, không cần Claude (không tốn token)");
+                "Macro — chạy lại các lượt vẽ đã lưu, không cần CAD (không tốn token)");
             RefreshMacrosPanel();
         });
 
@@ -249,7 +249,7 @@ namespace ClaudeCAD.Plugin.UI
             _macroRows.Children.Clear();
             if (_macros.Count == 0)
             {
-                var t = MutedText("Chưa có macro. Sau một lượt vẽ ưng ý, bấm \"Lưu macro\" dưới câu trả lời của Claude.");
+                var t = MutedText("Chưa có macro. Sau một lượt vẽ ưng ý, bấm \"Lưu macro\" dưới câu trả lời của CAD.");
                 t.TextWrapping = TextWrapping.Wrap;
                 _macroRows.Children.Add(t);
                 return;

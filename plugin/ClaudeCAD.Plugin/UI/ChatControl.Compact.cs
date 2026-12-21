@@ -129,7 +129,7 @@ namespace ClaudeCAD.Plugin.UI
                 return;
             }
             var oneLine = text.Replace("\r", " ").Replace("\n", " ").Trim();
-            _queuedText.Text = "⏳ Chờ gửi khi Claude xong lượt này: " + oneLine;
+            _queuedText.Text = "⏳ Chờ gửi khi CAD xong lượt này: " + oneLine;
             _queuedRow.ToolTip = "Tin này tự gửi ngay khi lượt đang chạy kết thúc:\n" + text;
             _queuedRow.Visibility = Visibility.Visible;
         });
@@ -175,7 +175,7 @@ namespace ClaudeCAD.Plugin.UI
             _send.IsEnabled = !_viewingVersion;
             _send.Content = busy ? "Gửi thêm" : "Gửi";
             _send.ToolTip = busy
-                ? "Gửi thêm ý — xếp hàng, tự gửi ngay khi Claude xong lượt này (Enter). Bấm ■ để dừng lượt đang chạy"
+                ? "Gửi thêm ý — xếp hàng, tự gửi ngay khi CAD xong lượt này (Enter). Bấm ■ để dừng lượt đang chạy"
                 : "Gửi (Enter). Shift+Enter xuống dòng, / để chọn mẫu lệnh, ↑↓ gọi lại tin đã gửi";
             _stop.IsEnabled = busy;
             if (busy)

@@ -388,3 +388,18 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | 2026-11-05 | Phase 1d: 72 tool; `npm test` 42/42 (danh mục 72 tool khớp handler C#, schema hợp lệ); `dotnet build` plugin 0 warning | ✅ |
 | 2026-11-05 | Phase 1c: `npm test` 42/42 (thêm chốt xác nhận: đếm đối tượng bị ảnh hưởng kể cả trong batch, nhận diện câu xác nhận/từ chối tiếng Việt); `dotnet test` 34/34 (thêm giao điểm, fillet, chamfer); build plugin | ✅ |
 | 2026-11-05 | Phase 1b: `dotnet test` 29/29 (thêm Geometry: hình chữ nhật, đa giác, cung 3 điểm, revcloud, lineweight, hướng) ; `dotnet build` plugin | ✅ |
+
+## 21/12/2026: đổi cách gọi phía AI trong khung chat thành "CAD" (nhánh `claude/thu-muc-lam-viec`)
+
+Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là "CAD" thay cho "Claude".
+- Đổi 93 chỗ trong chuỗi hiển thị (plugin 89, trợ lý 4 + câu dặn AI). Câu dặn AI: tự gọi mình là "CAD", khi được hỏi thẳng
+  chạy trên nền gì thì trả lời thật là Claude của Anthropic.
+- Cố ý giữ 60 chỗ: tài khoản / đăng nhập / đăng xuất Claude, gói Claude Pro / Max, hạn mức và giới hạn sử dụng Claude, máy
+  chủ / phiên / tiến trình Claude, lỗi từ dịch vụ, "Claude login", câu báo dữ liệu thư mục "được gửi tới Claude" (đúng sự
+  thật về nơi dữ liệu đi). Giữ tên sản phẩm ClaudeCAD, Claude Code, claude.ai, tên lệnh, namespace, log. Không đổi chữ
+  trong lịch sử chat đã lưu.
+- Test chặn lùi `agent/test/aiName.test.ts`: dò mọi chuỗi trong `plugin/ClaudeCAD.Plugin` và `agent/src` (trừ `dev/`).
+- Sửa test theo chữ mới: FileAttachmentsTests, CompactAdviceTests, FileAttachUiTests, PaletteUiTests (chữ mẫu).
+- Tài liệu: hướng dẫn sử dụng (thêm câu giải thích "CAD chạy trên Claude"), checklist, bo-cai/README, ux-autocad.
+- Linux: lõi 575/575; trợ lý 377 test, 365 pass, 0 fail, 12 skipped; build net48 + net8.0-windows 0 lỗi. CI chạy chung
+  với FB-2 (một lần).

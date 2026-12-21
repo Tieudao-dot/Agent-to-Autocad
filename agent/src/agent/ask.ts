@@ -70,14 +70,14 @@ async function runOnce(cfg: AskConfig, system: string, prompt: string): Promise<
       }
       if (msg.type === 'result') {
         if (msg.subtype === 'success' && typeof msg.result === 'string' && msg.result.trim()) text = msg.result;
-        else if (msg.subtype !== 'success') throw new Error('Claude không trả lời được (' + (msg.subtype ?? 'lỗi') + ')');
+        else if (msg.subtype !== 'success') throw new Error('CAD không trả lời được (' + (msg.subtype ?? 'lỗi') + ')');
         break;
       }
     }
     return text;
   } catch (e) {
     if (cfg.signal?.aborted) throw new Error('đã hủy');
-    if (abort.signal.aborted) throw new Error('Claude trả lời quá lâu (mạng chậm hoặc mất mạng)');
+    if (abort.signal.aborted) throw new Error('CAD trả lời quá lâu (mạng chậm hoặc mất mạng)');
     throw e;
   } finally {
     clearTimeout(timer);
@@ -120,7 +120,7 @@ export async function answerAsk(msg: AskMessage, cfg: AskConfig): Promise<AskRes
     if (msg.kind === 'meanings') {
       const text = await runOnce(cfg, MEANINGS_PROMPT, `Từ khóa: ${JSON.stringify(msg.text)}`);
       const arr = extractJsonArray(text);
-      if (!arr) return { type: 'ask_result', id: msg.id, ok: false, error: 'Claude trả lời không đúng dạng' };
+      if (!arr) return { type: 'ask_result', id: msg.id, ok: false, error: 'CAD trả lời không đúng dạng' };
       return { type: 'ask_result', id: msg.id, ok: true, items: cleanMeanings(arr, msg.text) };
     }
     const ex = msg.excerpts ?? [];
@@ -128,7 +128,7 @@ export async function answerAsk(msg: AskMessage, cfg: AskConfig): Promise<AskRes
     const body = ex.map((e) => `[${e.source}]\n${e.text}`).join('\n\n');
     const text = await runOnce(cfg, RULES_PROMPT, `Các điều khoản người dùng đã chọn:\n\n${body}`);
     const arr = extractJsonArray(text);
-    if (!arr) return { type: 'ask_result', id: msg.id, ok: false, error: 'Claude trả lời không đúng dạng bảng' };
+    if (!arr) return { type: 'ask_result', id: msg.id, ok: false, error: 'CAD trả lời không đúng dạng bảng' };
     return { type: 'ask_result', id: msg.id, ok: true, rules: arr.filter((r) => typeof r === 'object' && r !== null).slice(0, 60) };
   } catch (e) {
     cfg.log(`ask ${msg.kind} failed: ${(e as Error).message}`);

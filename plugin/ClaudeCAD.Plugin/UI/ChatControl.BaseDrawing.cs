@@ -34,7 +34,7 @@ namespace ClaudeCAD.Plugin.UI
                 if (warn) Theme.Ref(b, TextBlock.ForegroundProperty, Theme.WarnFg);
                 stack.Children.Add(b);
             }
-            Line($"{layers.Count} layer · {texts.Count} cỡ chữ. Màu / nét lấy từ bản vẽ; \"dùng cho\" do Claude diễn giải, cậu kiểm lại.");
+            Line($"{layers.Count} layer · {texts.Count} cỡ chữ. Màu / nét lấy từ bản vẽ; \"dùng cho\" do CAD diễn giải, cậu kiểm lại.");
             foreach (var l in layers.Take(8)) Line("• " + l);
             if (layers.Count > 8) Line($"• … và {layers.Count - 8} layer khác (bấm Xem bảng)");
             foreach (var x in texts.Take(6)) Line("• " + x);

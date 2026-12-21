@@ -121,7 +121,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             var sb = new StringBuilder();
             sb.Append("# Chuẩn dự án rút từ bản vẽ gốc ").Append(p.File).Append("\n\n");
-            sb.Append("> Màu / linetype / lineweight lấy từ bản vẽ; cột \"Nội dung\" do Claude diễn giải, chủ dự án đã duyệt. Skill (tài liệu quy tắc) thắng khi khác.\n\n");
+            sb.Append("> Màu / linetype / lineweight lấy từ bản vẽ; cột \"Nội dung\" do CAD diễn giải, chủ dự án đã duyệt. Skill (tài liệu quy tắc) thắng khi khác.\n\n");
             if (p.Layers.Count > 0)
             {
                 sb.Append("## Bảng layer chuẩn\n\n| Layer | Nội dung | Màu | Linetype | Lineweight |\n| --- | --- | --- | --- | --- |\n");

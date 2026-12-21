@@ -108,7 +108,7 @@ namespace ClaudeCAD.Plugin
             if (!Activation.IsAllowed) throw new InvalidOperationException("Máy chưa kích hoạt");
             if (!_ipc.IsConnected) throw new InvalidOperationException("Trợ lý chưa sẵn sàng (chưa kết nối)");
             string id = "ask-" + Guid.NewGuid().ToString("N").Substring(0, 12);
-            if (!_askInFlight.TryAdd(kind, id)) throw new InvalidOperationException("Đang chờ Claude trả lời lần trước");
+            if (!_askInFlight.TryAdd(kind, id)) throw new InvalidOperationException("Đang chờ CAD trả lời lần trước");
             var tcs = new TaskCompletionSource<Dictionary<string, object>>(TaskCreationOptions.RunContinuationsAsynchronously);
             _asks[id] = tcs;
             bool answered = false;
@@ -120,11 +120,11 @@ namespace ClaudeCAD.Plugin
                 using (token.Register(() => tcs.TrySetCanceled()))
                 {
                     var done = await Task.WhenAny(tcs.Task, Task.Delay(TimeSpan.FromSeconds(AskTimeoutSeconds))).ConfigureAwait(false);
-                    if (done != tcs.Task) throw new TimeoutException("Claude trả lời quá lâu (mạng chậm hoặc mất mạng)");
+                    if (done != tcs.Task) throw new TimeoutException("CAD trả lời quá lâu (mạng chậm hoặc mất mạng)");
                     var r = await tcs.Task.ConfigureAwait(false);
                     answered = true;
                     if (!(r.TryGetValue("ok", out var ok) && ok is bool b && b))
-                        throw new InvalidOperationException(r.TryGetValue("error", out var e) && e is string es && es.Length > 0 ? es : "Claude không trả lời được");
+                        throw new InvalidOperationException(r.TryGetValue("error", out var e) && e is string es && es.Length > 0 ? es : "CAD không trả lời được");
                     return r;
                 }
             }
@@ -151,7 +151,7 @@ namespace ClaudeCAD.Plugin
             Dictionary<string, object> r;
             try { r = await AskAsync("meanings", keyword, null, token).ConfigureAwait(false); }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { throw new InvalidOperationException("Không hỏi được Claude: " + ex.Message, ex); }
+            catch (Exception ex) { throw new InvalidOperationException("Không hỏi được CAD: " + ex.Message, ex); }
             var items = (r.TryGetValue("items", out var it) && it is List<object> l ? l.OfType<string>() : Enumerable.Empty<string>()).Take(10).ToList();
             cache[key] = items;
             SaveMeaningsCache(cache);
@@ -196,7 +196,7 @@ namespace ClaudeCAD.Plugin
             if (!FolderGate.Enabled) return;
             var p = _projects.Get(projectId);
             if (p == null || hits == null || hits.Count == 0) return;
-            if (AskBusy("rules")) { Ui.ShowToast("Đang chờ Claude đề xuất quy tắc lần trước, chờ xong rồi bấm lại.", ChatControl.ToastKind.Info); return; }
+            if (AskBusy("rules")) { Ui.ShowToast("Đang chờ CAD đề xuất quy tắc lần trước, chờ xong rồi bấm lại.", ChatControl.ToastKind.Info); return; }
             if (!RequireActivation()) return;
             var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var excerpts = new List<Dictionary<string, object>>();
@@ -206,7 +206,7 @@ namespace ClaudeCAD.Plugin
                 sources[label] = h.VPath;
                 excerpts.Add(new Dictionary<string, object> { ["source"] = label, ["text"] = h.Text ?? "" });
             }
-            Ui.ShowToast($"Đang nhờ Claude đề xuất quy tắc từ {excerpts.Count} điều khoản…", ChatControl.ToastKind.Info, 6);
+            Ui.ShowToast($"Đang nhờ CAD đề xuất quy tắc từ {excerpts.Count} điều khoản…", ChatControl.ToastKind.Info, 6);
             Task.Run(async () =>
             {
                 try
@@ -215,7 +215,7 @@ namespace ClaudeCAD.Plugin
                     var rows = r.TryGetValue("rules", out var rl) && rl is List<object> l ? l : new List<object>();
                     var rules = RuleLogic.FromProposal(rows, sources);
                     Logger.Info($"rules proposed: {rules.Count}");
-                    if (rules.Count == 0) { Ui.ShowToast("Claude không rút được quy tắc nào từ các điều khoản này.", ChatControl.ToastKind.Warning, 6); return; }
+                    if (rules.Count == 0) { Ui.ShowToast("CAD không rút được quy tắc nào từ các điều khoản này.", ChatControl.ToastKind.Warning, 6); return; }
                     var set = new RuleSet { Id = RuleLogic.NewId(), Name = SuggestSetName(p, hits) };
                     set.Rules.AddRange(rules);
                     OpenRuleWindow(p, set, true);
@@ -328,7 +328,7 @@ namespace ClaudeCAD.Plugin
         {
             var set = ActiveRuleSet();
             if (set == null) { Ui.ShowToast("Chưa bật bộ quy tắc nào.", ChatControl.ToastKind.Info); return; }
-            if (_busy) { Ui.ShowToast("Claude đang làm, chờ xong lượt rồi kiểm.", ChatControl.ToastKind.Info); return; }
+            if (_busy) { Ui.ShowToast("CAD đang làm, chờ xong lượt rồi kiểm.", ChatControl.ToastKind.Info); return; }
             MainThread.Post(() =>
             {
                 List<string> picked = null;

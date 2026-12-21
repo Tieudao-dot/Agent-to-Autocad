@@ -6,8 +6,11 @@ Tài liệu dành cho người dùng AutoCAD: cài đặt, kích hoạt, cách r
 ## 1. ClaudeCAD là gì
 
 ClaudeCAD thêm một khung chat vào AutoCAD. Bạn gõ yêu cầu bằng tiếng Việt, ví dụ *"vẽ mặt bằng phòng 4×6 m, tường 220,
-cửa đi 900"*. Claude đọc bản vẽ đang mở rồi vẽ, sửa, đo hoặc trả lời ngay trên bản vẽ đó. Mọi thay đổi của một lượt chat
+cửa đi 900"*. CAD đọc bản vẽ đang mở rồi vẽ, sửa, đo hoặc trả lời ngay trên bản vẽ đó. Mọi thay đổi của một lượt chat
 gộp thành một bước hoàn tác: gõ `U` một lần là bản vẽ quay lại như trước lượt đó.
+
+Trong khung chat, trợ lý AI được gọi là **CAD**. Bên dưới, CAD chạy trên Claude của Anthropic, nên cần tài khoản Claude
+hoặc API key Anthropic (mục 2.3, mục 7).
 
 **Cần có:**
 
@@ -104,7 +107,7 @@ palette thường. Màu và font lấy theo theme của AutoCAD; đổi theme l�
 | Hàng trên cùng | Bên trái: trạng thái kết nối và dòng mức dùng. Bên phải: ■ Dừng, ⤓ Xuất, ⊞ Chat mới, ⌄ Thu gọn, ⚙ Cài đặt |
 | Thanh hạn mức | Tự hiện khi đã dùng từ 50% hạn mức, ví dụ "Hạn mức 5 giờ · đã dùng 41%", kèm giờ làm mới |
 | Hàng thứ hai | **Tỷ lệ** (1:20 … 1:1000), ＋ Add skill, ✦ Skill, ≡ Layer, ▷ Macro, ✎ Ghi chú, ⟲ Phiên bản, nút **🔓 Sửa được / 🔒 Chỉ xem** |
-| Vùng chat | Tin của bạn, câu trả lời của Claude, các thẻ xác nhận, kế hoạch, lỗi |
+| Vùng chat | Tin của bạn, câu trả lời của CAD, các thẻ xác nhận, kế hoạch, lỗi |
 | Ô nhập | Gõ yêu cầu. Bên dưới có 4 icon: ⬚ Chọn đối tượng, ✛ Lấy điểm, ▨ Ảnh, ⛶ Chụp, và nút **Gửi** |
 
 Rê chuột lên một icon để xem tooltip *"Tên — giải thích ngắn"*. Icon Macro, Phiên bản, Ghi chú đổi sang màu nhấn khi đã có
@@ -116,30 +119,30 @@ nội dung; số lượng nằm trong tooltip.
 | --- | --- |
 | Xám mờ | Chưa kết nối |
 | Bình thường | Sẵn sàng |
-| Có chấm xanh | Claude đang làm |
+| Có chấm xanh | CAD đang làm |
 | Có chấm vàng | Cần bạn xem: chờ xác nhận, kế hoạch chờ duyệt, chưa đăng nhập, lượt bị lỗi, hết hạn mức |
 
-Khung chat đang đóng hoặc tự ẩn mà Claude làm xong thì icon hiện bong bóng *"Claude đã xong: …"* có link **Mở khung chat**.
+Khung chat đang đóng hoặc tự ẩn mà CAD làm xong thì icon hiện bong bóng *"CAD đã xong: …"* có link **Mở khung chat**.
 Tắt bong bóng: ⚙ ▸ **Báo khi lượt xong**.
 
 ### Mỗi bản vẽ một cuộc chat
 
-Chuyển bản vẽ là chuyển cuộc chat. Mở lại AutoCAD, cuộc chat vẫn còn và Claude nhớ ngữ cảnh. Bản vẽ chưa lưu (Drawing1…)
+Chuyển bản vẽ là chuyển cuộc chat. Mở lại AutoCAD, cuộc chat vẫn còn và CAD nhớ ngữ cảnh. Bản vẽ chưa lưu (Drawing1…)
 không giữ lịch sử chat cho lần mở sau, nên lưu file DWG trước khi chat. ⊞ **Chat mới** mở đoạn chat mới cho bản vẽ; đoạn cũ
 vẫn xem lại được.
 
-**Nén hội thoại.** Cuộc chat càng dài thì mỗi tin càng tốn token, vì Claude đọc lại cả cuộc chat. Khi cuộc chat vượt
+**Nén hội thoại.** Cuộc chat càng dài thì mỗi tin càng tốn token, vì CAD đọc lại cả cuộc chat. Khi cuộc chat vượt
 khoảng 600k token, sau lượt đó khung chat hiện dòng *"Cuộc trò chuyện đã dài (~…k token)… Nén lại để tiết kiệm?"* kèm
 nút **Nén ngay**.
 
-- Bấm nút thì Claude tóm tắt phần cũ, thường dưới một phút. Trong lúc nén, ô nhập bị khóa.
+- Bấm nút thì CAD tóm tắt phần cũ, thường dưới một phút. Trong lúc nén, ô nhập bị khóa.
 - Xong, khung chat báo *"Đã nén: …k → …k token"*.
-- Khung chat vẫn hiện đủ lịch sử. Claude chỉ còn nhớ bản tóm tắt: việc đang làm, thông số đã chọn, layer / style đã tạo.
+- Khung chat vẫn hiện đủ lịch sử. CAD chỉ còn nhớ bản tóm tắt: việc đang làm, thông số đã chọn, layer / style đã tạo.
 - Không muốn nén thì bỏ qua; thông báo không lặp lại ở mỗi lượt.
 
 ## 4. Cách ra yêu cầu hiệu quả
 
-Claude làm tốt nhất khi yêu cầu nói rõ: **vẽ gì, kích thước bao nhiêu, ở đâu, layer nào**.
+CAD làm tốt nhất khi yêu cầu nói rõ: **vẽ gì, kích thước bao nhiêu, ở đâu, layer nào**.
 
 | Chưa tốt | Tốt hơn |
 | --- | --- |
@@ -151,36 +154,36 @@ Claude làm tốt nhất khi yêu cầu nói rõ: **vẽ gì, kích thước bao
 
 Mẹo:
 
-- **Đơn vị:** ghi số theo mm ("tường 220", "dài 3000"). Claude đọc được đơn vị của bản vẽ, nhưng nói rõ vẫn chắc hơn.
-- **Layer:** nói rõ tên layer, hoặc dùng skill của công ty để Claude tự chọn layer đúng chuẩn (mục 5.6).
-- **Tỷ lệ:** chọn **Tỷ lệ** in ở hàng thứ hai. Claude chỉnh chiều cao chữ và kích thước (Dim) theo tỷ lệ đó.
+- **Đơn vị:** ghi số theo mm ("tường 220", "dài 3000"). CAD đọc được đơn vị của bản vẽ, nhưng nói rõ vẫn chắc hơn.
+- **Layer:** nói rõ tên layer, hoặc dùng skill của công ty để CAD tự chọn layer đúng chuẩn (mục 5.6).
+- **Tỷ lệ:** chọn **Tỷ lệ** in ở hàng thứ hai. CAD chỉnh chiều cao chữ và kích thước (Dim) theo tỷ lệ đó.
 - **Chỉ đúng chỗ:** chọn đối tượng, lấy điểm hoặc chụp vùng đang xem, thay vì tả vị trí bằng lời.
-- **Việc lớn:** Claude trình kế hoạch trước. Đọc kỹ các bước và kích thước, sửa nếu cần rồi mới bấm **Làm**.
+- **Việc lớn:** CAD trình kế hoạch trước. Đọc kỹ các bước và kích thước, sửa nếu cần rồi mới bấm **Làm**.
 - **Hỏi trước khi làm:** "bản vẽ có bao nhiêu đối tượng?", "đo diện tích phòng này". Câu hỏi chỉ đọc không sửa bản vẽ.
 - Thuật ngữ AutoCAD giữ tiếng Anh vẫn được: Layer, Block, Hatch, Dim, Polyline, Xref.
-- Câu mơ hồ thì Claude hỏi lại một câu; bạn trả lời ngắn để Claude làm tiếp.
+- Câu mơ hồ thì CAD hỏi lại một câu; bạn trả lời ngắn để CAD làm tiếp.
 - **Enter** để gửi, **Shift+Enter** để xuống dòng, **↑ / ↓** trong ô nhập để gọi lại tin đã gửi.
 
 ## 5. Tính năng chính
 
 ### 5.1 Vẽ, sửa, đo
 
-Claude vẽ đường, polyline, cung; ghi chữ, kích thước, hatch; tạo block, layer, style; fillet / chamfer, di chuyển, xoay,
-sao chép, xóa; zoom. Claude cũng đọc layer, đối tượng, đơn vị, rồi đo và đếm.
+CAD vẽ đường, polyline, cung; ghi chữ, kích thước, hatch; tạo block, layer, style; fillet / chamfer, di chuyển, xoay,
+sao chép, xóa; zoom. CAD cũng đọc layer, đối tượng, đơn vị, rồi đo và đếm.
 Ví dụ: *"Vẽ lưới trục 5x4 bước 4000"*, *"Đếm số block cửa đi trên layer A-DOOR"*.
 
 Dưới mỗi câu trả lời có:
 
 - **Xem kết quả (N)**: zoom tới và tô sáng phần vừa vẽ / sửa. Link tên đối tượng trong câu trả lời cũng bấm được.
 - **Thay đổi: Thêm · Sửa · Xóa**: tách theo layer; bấm một dòng để zoom và tô sáng.
-- **Tự kiểm ✓ / ✗**: kết quả Claude đo lại bản vẽ trước khi báo xong (khe hở ở đầu nét, polyline chưa đóng, đối tượng
+- **Tự kiểm ✓ / ✗**: kết quả CAD đo lại bản vẽ trước khi báo xong (khe hở ở đầu nét, polyline chưa đóng, đối tượng
   trùng, cung cửa không chạm, sai layer / thuộc tính / chiều cao chữ theo skill, chữ đè, thiếu / thừa…). Lỗi an toàn đã
   tự sửa; còn lỗi thì thẻ ghi ✗, bấm **Chọn đối tượng lỗi** để xem trong bản vẽ. Một lần U vẫn hoàn tác cả lượt.
-- **Thao tác (N)**: từng thao tác Claude đã làm, thời gian, lỗi nếu có.
+- **Thao tác (N)**: từng thao tác CAD đã làm, thời gian, lỗi nếu có.
 - Nút gợi ý bước tiếp theo (ví dụ "Ghi kích thước các phòng"): bấm là gửi; chuột phải để sửa trước khi gửi.
 
-Claude biết phần bạn sửa tay giữa các lượt: khung chat hiện dòng *"✎ Bản vẽ đã được sửa ngoài khung chat…"* và Claude đọc
-lại các đối tượng đó trước khi làm tiếp. Sau việc vẽ lớn, Claude có thể tự chụp vùng vừa vẽ để soát lỗi (chữ đè, ký hiệu
+CAD biết phần bạn sửa tay giữa các lượt: khung chat hiện dòng *"✎ Bản vẽ đã được sửa ngoài khung chat…"* và CAD đọc
+lại các đối tượng đó trước khi làm tiếp. Sau việc vẽ lớn, CAD có thể tự chụp vùng vừa vẽ để soát lỗi (chữ đè, ký hiệu
 lệch) rồi sửa. Tắt: ⚙ ▸ **Tự kiểm tra bằng ảnh**.
 
 Khi đoạn chat dùng skill có **bảng layer chuẩn**, công cụ vẽ chỉ cho vẽ trên các layer của bảng. Layer `0` và layer
@@ -188,7 +191,7 @@ ngoài bảng bị từ chối, trừ khi bạn tự nêu tên layer đó trong 
 có thì plugin tự tạo đúng màu / nét / lineweight. Chữ không ghi chiều cao lấy theo bảng chữ của skill × tỷ lệ in trên
 thanh ngữ cảnh.
 
-Ngoài vẽ / sửa cơ bản, có thể nhờ Claude:
+Ngoài vẽ / sửa cơ bản, có thể nhờ CAD:
 
 - kéo giãn, cắt đứt, nối dài, căn chỉnh, chép thuộc tính, đưa hatch ra sau chữ, dọn nét trùng;
 - hatch một vùng kín chỉ bằng một điểm bên trong;
@@ -223,15 +226,15 @@ Ví dụ: *"Chuyển các đối tượng đang chọn sang layer @A-DOOR"*.
 - ▨ **Ảnh**: đính kèm ảnh phác thảo, ảnh scan. Cũng dán được bằng **Ctrl+V** hoặc kéo thả file ảnh vào khung chat. Tối đa
   10 ảnh mỗi tin (tổng dữ liệu ảnh ≤ 45 MB); ảnh lớn bao nhiêu cũng nhận, plugin tự thu nhỏ và nén. Một đoạn chat
   tối đa 90 ảnh (từ 60 ảnh có nhắc, bấm **Nén ngay** để dọn ảnh cũ).
-- ⛶ **Chụp**: gửi kèm vùng bản vẽ đang xem, để chỉ cho Claude "chỗ này sai".
-- **Bảng Excel**: copy vùng ô trong Excel → Ctrl+V vào ô nhập → thành bảng gửi cho Claude.
+- ⛶ **Chụp**: gửi kèm vùng bản vẽ đang xem, để chỉ cho CAD "chỗ này sai".
+- **Bảng Excel**: copy vùng ô trong Excel → Ctrl+V vào ô nhập → thành bảng gửi cho CAD.
 
 Ví dụ: đính ảnh phác tay → *"Vẽ lại mặt bằng theo ảnh này, tường 220, cửa đi 900"*.
 
 ### 5.5 Chọn layer được sửa
 
 ≡ **Layer** mở danh sách mọi layer của bản vẽ: lọc theo tên, màu, số đối tượng, trạng thái (tắt / đóng băng / khóa). Tick
-layer cần sửa → **Dùng layer đã chọn** → chip *"Layer: …"* được gửi kèm tin nhắn tiếp theo. Claude hiểu theo câu:
+layer cần sửa → **Dùng layer đã chọn** → chip *"Layer: …"* được gửi kèm tin nhắn tiếp theo. CAD hiểu theo câu:
 
 - "đổi màu sang đỏ", "khóa lại", "tắt đi", "đổi tên thành…" → sửa **thuộc tính của layer**;
 - "tăng chiều cao chữ lên 300", "dời sang phải 500", "xóa hết" → sửa **các đối tượng trên layer** (quá 20 đối tượng thì
@@ -239,25 +242,25 @@ layer cần sửa → **Dùng layer đã chọn** → chip *"Layer: …"* đư�
 
 ### 5.6 Skill — chuẩn vẽ của công ty
 
-Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy cách, quy trình. Claude vẽ theo skill đang dùng.
+Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy cách, quy trình. CAD vẽ theo skill đang dùng.
 
 - Có sẵn 7 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
   cao độ, cống, bảng tọa độ), và `kiem-tra-cau-truc-ban-ve` (rà soát / audit cấu trúc file rồi báo cáo: layout, xref,
   layer, block, style, đối tượng lạc, layer 0, chính tả tên tờ; chỉ đọc, không sửa), cùng 3 skill **test lại**
   `test-ve-kien-truc`, `test-ve-mep`, `test-ve-ha-tang`: vẽ xong, bật skill test cùng skill vẽ tương ứng rồi gõ "test lại
-  bản vẽ" — Claude đo lại theo chuẩn, chỉ báo không tự sửa, và gửi báo cáo các phần đã test về khung chat. Skill mẫu nằm
+  bản vẽ" — CAD đo lại theo chuẩn, chỉ báo không tự sửa, và gửi báo cáo các phần đã test về khung chat. Skill mẫu nằm
   trong thư viện nhưng
   **không tự dùng**: bấm + khi cần.
-  Số liệu trong skill mẫu là số mẫu: trước lần vẽ đầu tiên trong đoạn chat, Claude hỏi lại các thông số chính (tỷ lệ in,
+  Số liệu trong skill mẫu là số mẫu: trước lần vẽ đầu tiên trong đoạn chat, CAD hỏi lại các thông số chính (tỷ lệ in,
   tường, layer, chữ, dim…) kèm giá trị mẫu. Trả lời "ok" để dùng hết giá trị mẫu, hoặc chỉ ghi dòng cần đổi (vd. "2: 200/100").
-  Đã trả lời rồi thì Claude dùng tiếp cho cả đoạn chat, không hỏi lại. Giá trị cậu đổi so với bảng của skill (cỡ chữ,
+  Đã trả lời rồi thì CAD dùng tiếp cho cả đoạn chat, không hỏi lại. Giá trị cậu đổi so với bảng của skill (cỡ chữ,
   chữ kích thước, layer…) được ghi lại cho đoạn chat (bước *Lưu thông số đã xác nhận*): công cụ vẽ và Tự kiểm dùng số
-  đó thay cho bảng mẫu, nên không báo lệch. Mở lại đoạn chat vẫn còn; bấm **Đoạn chat mới** thì Claude hỏi lại. Layer mới
-  ngoài bảng chỉ được nhận khi cậu gõ đúng tên layer đó. Muốn Claude vẽ luôn không hỏi: bấm **Sửa** skill,
+  đó thay cho bảng mẫu, nên không báo lệch. Mở lại đoạn chat vẫn còn; bấm **Đoạn chat mới** thì CAD hỏi lại. Layer mới
+  ngoài bảng chỉ được nhận khi cậu gõ đúng tên layer đó. Muốn CAD vẽ luôn không hỏi: bấm **Sửa** skill,
   ghi đúng chuẩn của cậu vào các bảng rồi xóa bước 2 ở mục "Quy trình chuẩn bị".
 - ✦ **Skill (N)**: phần *Đang dùng* (nút **−** để bỏ) và *Thư viện* (nút **+** để dùng). Cạnh tên mỗi skill có nhãn
   **Admin** (chủ plugin gửi) / **Default** (mẫu kèm plugin) / **You** (của cậu). **⌄** mở khung xem nội dung skill ngay trong danh sách: chỉ xem, có
-  thanh cuộn, định dạng như câu trả lời của Claude. **Sửa** mở skill theo cách đã chọn. Bấm **▾** để chọn cách mở:
+  thanh cuộn, định dạng như câu trả lời của CAD. **Sửa** mở skill theo cách đã chọn. Bấm **▾** để chọn cách mở:
   ứng dụng mặc định, **Chọn ứng dụng khác…** hoặc **Word**.
   - Skill You: lưu là ghi vào skill đó.
   - Skill Default / Admin: plugin mở bản sao, bản gốc giữ nguyên. Lưu xong, plugin hỏi **Tên + Mô tả** để tạo skill
@@ -281,13 +284,13 @@ description: Chuẩn vẽ kết cấu của công ty - layer S-*, dầm, cột, 
 ```
 
 - `name`: chữ thường không dấu, số, gạch nối. Bỏ trống thì plugin lấy theo tên file.
-- `description` (bắt buộc, 20–1024 ký tự): ghi rõ **khi nào dùng** skill và các từ khóa. Claude dựa vào dòng này để chọn.
+- `description` (bắt buộc, 20–1024 ký tự): ghi rõ **khi nào dùng** skill và các từ khóa. CAD dựa vào dòng này để chọn.
 - Phần thân: bảng layer, chiều cao chữ, quy cách. Nên có mục *"Quy trình chuẩn bị"*: xem thông tin bản vẽ và danh sách
-  layer trước, tạo layer / style còn thiếu theo chuẩn, rồi mới vẽ. Để Claude ít lỗi vặt, thêm các mục *"Danh mục trước
+  layer trước, tạo layer / style còn thiếu theo chuẩn, rồi mới vẽ. Để CAD ít lỗi vặt, thêm các mục *"Danh mục trước
   khi vẽ"*, *"Kiểm tra trước khi báo xong"* (lệnh đo cụ thể cho layer, điểm khớp, chữ, thiếu / thừa) và *"Lỗi hay gặp"*.
   Danh sách mục đầy đủ ở `skills/README.md`; mở skill mẫu `ve-kien-truc` để tham khảo.
 - Chia sẻ file cho đồng nghiệp; mỗi người thêm bằng ＋ Add skill. Trùng tên skill đã có thì plugin hỏi có thay không.
-- Gõ *"tạo skill từ cuộc chat này"*: Claude soạn bản nháp, có nút **Xem / sửa** và **Thêm vào plugin**.
+- Gõ *"tạo skill từ cuộc chat này"*: CAD soạn bản nháp, có nút **Xem / sửa** và **Thêm vào plugin**.
 - Bỏ hẳn một skill khỏi thư viện: xóa thư mục mang tên skill đó trong
   `%AppData%\Autodesk\ApplicationPlugins\ClaudeCAD.bundle\Contents\skills\`.
 
@@ -295,7 +298,7 @@ description: Chuẩn vẽ kết cấu của công ty - layer S-*, dầm, cột, 
 
 ✎ **Ghi chú** mở hai ô: **Dự án** (dùng chung cho mọi bản vẽ trong cùng thư mục, lưu thành file `ClaudeCAD-ghichu.md`
 cạnh file DWG; cần lưu bản vẽ trước) và **Riêng bản vẽ này**. Ghi chú được gửi kèm mọi tin nhắn, tối đa 4000 ký tự mỗi ô.
-Khi ghi chú và skill mâu thuẫn, Claude theo ghi chú.
+Khi ghi chú và skill mâu thuẫn, CAD theo ghi chú.
 
 Ví dụ: *"Tường ngoài 220, tường trong 110. Cao độ sàn tầng 1 là ±0.000. Chữ tên phòng cao 300."*
 
@@ -304,26 +307,26 @@ Ví dụ: *"Tường ngoài 220, tường trong 110. Cao độ sàn tầng 1 là
 Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Thư mục làm việc được bật).
 
 - **Dự án**: bấm 📁 ▸ *Dự án mới…* đặt tên rồi chọn thư mục tài liệu; *Thêm thư mục…* để thêm (tối đa 10). Đoạn chat chọn
-  một dự án; nhiều bản vẽ dùng chung được một dự án. Claude chỉ đọc, không sửa file.
+  một dự án; nhiều bản vẽ dùng chung được một dự án. CAD chỉ đọc, không sửa file.
 - **🔍 Tìm trong dự án**: gõ từ khóa, kết quả hiện ngay khi ngừng gõ — không phân biệt dấu / hoa thường (`phong chay` ra
-  "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*). Bấm Enter thì Claude gợi ý thêm cách nói
+  "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*). Bấm Enter thì CAD gợi ý thêm cách nói
   cùng nghĩa (một lần cho mỗi từ khóa, lưu lại). Kết quả theo **điều / khoản / mục**, nhóm theo thư mục. Bấm vào kết quả để
-  mở file (cụm từ đã chép sẵn: Ctrl+F rồi Ctrl+V); 📂 mở thư mục chứa file. Tích các đoạn rồi *Gửi cho Claude*: chỉ các đoạn
-  đó được chèn vào ô nhập. Việc tìm chạy trên máy, không tốn lượt Claude. PDF scan chưa tìm được (liệt kê riêng).
-- **Bộ quy tắc**: tích các điều khoản có số, bấm *Tạo quy tắc*; Claude đề xuất bảng, cậu duyệt (sửa số, chọn layer, xóa
-  dòng) rồi *Lưu*. Thanh *"📏 Bộ quy tắc"* ở đầu khung chat để bật / tắt, đổi bộ, sửa. Khi bật: Claude nhận các quy tắc liên
+  mở file (cụm từ đã chép sẵn: Ctrl+F rồi Ctrl+V); 📂 mở thư mục chứa file. Tích các đoạn rồi *Gửi cho CAD*: chỉ các đoạn
+  đó được chèn vào ô nhập. Việc tìm chạy trên máy, không tốn lượt CAD. PDF scan chưa tìm được (liệt kê riêng).
+- **Bộ quy tắc**: tích các điều khoản có số, bấm *Tạo quy tắc*; CAD đề xuất bảng, cậu duyệt (sửa số, chọn layer, xóa
+  dòng) rồi *Lưu*. Thanh *"📏 Bộ quy tắc"* ở đầu khung chat để bật / tắt, đổi bộ, sửa. Khi bật: CAD nhận các quy tắc liên
   quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; sau lượt vẽ, plugin tự kiểm nhanh phần vừa vẽ
   theo các quy tắc đo **từng đối tượng** (rộng cửa, dài, bán kính, diện tích, chiều cao chữ) và chỉ hiện thẻ khi có vi phạm.
   Quy tắc đếm, bề rộng lối đi / khoảng thông thủy (hành lang, vế thang) cần cả bản vẽ: kiểm bằng nút *Kiểm tra bản vẽ*.
 - **Kiểm tra bản vẽ**: kiểm các đối tượng đang chọn (hoặc cả bản vẽ nếu không chọn gì) theo các quy tắc "đo được" đã gán
   layer: kích thước một đối tượng (rộng / dài / bán kính / diện tích), chiều cao chữ, số lượng trên layer, khoảng thông thủy
-  giữa hai đường song song (hành lang, vế thang). Bấm dòng vi phạm để phóng tới; *Nhờ Claude sửa* chỉ chèn yêu cầu vào ô nhập.
+  giữa hai đường song song (hành lang, vế thang). Bấm dòng vi phạm để phóng tới; *Nhờ CAD sửa* chỉ chèn yêu cầu vào ô nhập.
   Kết quả do máy đo, vẫn cần cậu kiểm lại.
 
-### 5.8 Macro — chạy lại không cần Claude
+### 5.8 Macro — chạy lại không cần CAD
 
 Sau một lượt vẽ ưng ý, bấm **💾 Lưu macro** dưới câu trả lời và đặt tên. Mở ▷ **Macro**: **▶ Chạy** (vẽ lại đúng tọa độ
-cũ), **📍 Tại điểm** (chọn điểm chèn, macro được dời tới đó), **Xóa**, **Mở thư mục**. Macro chạy không cần Claude nên
+cũ), **📍 Tại điểm** (chọn điểm chèn, macro được dời tới đó), **Xóa**, **Mở thư mục**. Macro chạy không cần CAD nên
 không tốn hạn mức. Một lần `U` hoàn tác cả macro. Macro không chạy khi bật Chỉ xem.
 
 Ví dụ: lưu macro "ký hiệu trục" một lần, sau đó chèn ở nhiều vị trí bằng **📍 Tại điểm**.
@@ -333,21 +336,21 @@ Ví dụ: lưu macro "ký hiệu trục" một lần, sau đó chèn ở nhiều
 Bấm **⌄** để palette co lại, chỉ còn hàng công cụ và ô nhập một dòng; Enter là gửi.
 
 - Lượt xong hiện dòng *"✓ Đã xong: … · bấm để xem"* (lỗi thì *"⊗ …"*). Bấm dòng đó hoặc **⌃** để mở rộng; đoạn chat còn nguyên.
-- Khi Claude cần bạn quyết (xác nhận, kế hoạch, đăng nhập, kích hoạt), palette tự mở rộng.
+- Khi CAD cần bạn quyết (xác nhận, kế hoạch, đăng nhập, kích hoạt), palette tự mở rộng.
 - Trạng thái thu gọn không được nhớ cho lần mở AutoCAD sau.
 
 ### 5.10 Theo dõi tiến độ, gửi thêm ý, dừng
 
-- **Tiến độ:** khi Claude đang làm, khung chat hiện dòng *"● Đang làm · 1 phút 12 giây · 5 thao tác — Esc để dừng"* và
+- **Tiến độ:** khi CAD đang làm, khung chat hiện dòng *"● Đang làm · 1 phút 12 giây · 5 thao tác — Esc để dừng"* và
   danh sách bước: ✓ xong, ● đang chạy, ⚠ lỗi. Đã bấm **Làm** trên thẻ kế hoạch thì thấy *"Bước 3/7: …"*, kèm ○ cho bước
   chưa làm.
-- **Gửi thêm ý:** cứ gõ rồi Enter (nút Gửi đổi thành **Gửi thêm**). Tin chờ ở hàng *"⏳ Chờ gửi khi Claude xong lượt
-  này…"* (có nút **Bỏ**) và tự gửi khi lượt xong. Claude không đọc tin này giữa chừng. Nếu lượt bị lỗi, bị dừng, hết hạn
-  mức hoặc Claude đang hỏi "đồng ý?", chữ được trả về ô nhập để bạn tự quyết.
+- **Gửi thêm ý:** cứ gõ rồi Enter (nút Gửi đổi thành **Gửi thêm**). Tin chờ ở hàng *"⏳ Chờ gửi khi CAD xong lượt
+  này…"* (có nút **Bỏ**) và tự gửi khi lượt xong. CAD không đọc tin này giữa chừng. Nếu lượt bị lỗi, bị dừng, hết hạn
+  mức hoặc CAD đang hỏi "đồng ý?", chữ được trả về ô nhập để bạn tự quyết.
 - **Dừng:** nhấn **Esc** khi con trỏ đang ở ô nhập, hoặc bấm **■**. Esc trong bản vẽ vẫn là Esc của AutoCAD. Phần đã vẽ
   xong vẫn giữ; gõ `U` một lần nếu muốn bỏ.
 
-Ví dụ: trong lúc Claude vẽ mặt bằng, gõ *"thêm cửa sổ 1200 ở tường phía nam"* rồi Enter.
+Ví dụ: trong lúc CAD vẽ mặt bằng, gõ *"thêm cửa sổ 1200 ở tường phía nam"* rồi Enter.
 
 ### 5.11 Tiện ích khác
 
@@ -359,15 +362,15 @@ Ví dụ: trong lúc Claude vẽ mặt bằng, gõ *"thêm cửa sổ 1200 ở t
 
 | Cơ chế | Cách hoạt động |
 | --- | --- |
-| Thẻ xác nhận | Trước khi xóa theo điều kiện hoặc sửa hơn 20 đối tượng, Claude dừng lại hỏi. Thẻ ghi to số đối tượng bị ảnh hưởng. **⌖ Xem trên bản vẽ** chọn sẵn các đối tượng đó để bạn nhìn. Bấm **Đồng ý** hoặc **Hủy** |
-| Kế hoạch nhiều bước | Việc lớn (cả mặt bằng, cả hệ MEP, khoảng trên 50 đối tượng): Claude trình thẻ **Kế hoạch** với các bước, kích thước, giả định. Chọn **Làm**, **Sửa kế hoạch** hoặc **Bỏ** |
+| Thẻ xác nhận | Trước khi xóa theo điều kiện hoặc sửa hơn 20 đối tượng, CAD dừng lại hỏi. Thẻ ghi to số đối tượng bị ảnh hưởng. **⌖ Xem trên bản vẽ** chọn sẵn các đối tượng đó để bạn nhìn. Bấm **Đồng ý** hoặc **Hủy** |
+| Kế hoạch nhiều bước | Việc lớn (cả mặt bằng, cả hệ MEP, khoảng trên 50 đối tượng): CAD trình thẻ **Kế hoạch** với các bước, kích thước, giả định. Chọn **Làm**, **Sửa kế hoạch** hoặc **Bỏ** |
 | Hoàn tác cả lượt | Mọi thay đổi của một lượt là một bước hoàn tác. Gõ `U` một lần, hoặc bấm **Hoàn tác lượt này** dưới câu trả lời mới nhất. Lượt chỉ hỏi / đo không chiếm bước U |
 | Phiên bản DWG | Ngay trước khi chat sửa bản vẽ, nếu bản sao gần nhất đã cũ hơn 30 phút, plugin lưu một bản sao DWG. Giữ 10 bản gần nhất. Bản vẽ đang mở không bị đụng tới |
-| Chỉ xem | Bấm **🔓 Sửa được** để chuyển thành **🔒 Chỉ xem**. Claude chỉ đọc, đo, trả lời; không sửa bản vẽ. Lưu riêng cho từng bản vẽ |
-| Chữ trong bản vẽ không phải lệnh | Nội dung có sẵn trong bản vẽ (chữ, thuộc tính…) không bao giờ được coi là lệnh cho Claude |
+| Chỉ xem | Bấm **🔓 Sửa được** để chuyển thành **🔒 Chỉ xem**. CAD chỉ đọc, đo, trả lời; không sửa bản vẽ. Lưu riêng cho từng bản vẽ |
+| Chữ trong bản vẽ không phải lệnh | Nội dung có sẵn trong bản vẽ (chữ, thuộc tính…) không bao giờ được coi là lệnh cho CAD |
 
 - Nút **Hoàn tác lượt này** tự ẩn khi bạn chạy lệnh AutoCAD khác, vì lúc đó `U` không còn đúng lượt chat.
-- Thẻ kế hoạch tắt được ở ⚙ ▸ **Cách Claude làm việc** ▸ **Kế hoạch trước việc lớn**. Nên để bật.
+- Thẻ kế hoạch tắt được ở ⚙ ▸ **Cách CAD làm việc** ▸ **Kế hoạch trước việc lớn**. Nên để bật.
 
 **Xem phiên bản cũ.** ⟲ **Phiên bản** → **Xem**: bản sao mở trong một tab chỉ xem, ô chat bị khóa trong lúc xem. Bấm
 **Đóng — về bản hiện tại** để quay lại. Phiên bản chỉ được lưu khi **chat** sửa bản vẽ (sửa tay không tạo phiên bản) và
@@ -378,10 +381,10 @@ không có cho bản vẽ chưa lưu (Drawing1…). Bật / tắt: ⚙ ▸ **An 
 1. Lưu file DWG trước khi giao việc lớn, để có phiên bản dự phòng và giữ lịch sử chat.
 2. Sau mỗi lượt, xem dòng **Thay đổi** và bấm **Xem kết quả** để kiểm tra đúng chỗ, đúng layer.
 3. Đọc kỹ thẻ xác nhận: số đối tượng có hợp lý không. Chưa chắc thì bấm **⌖ Xem trên bản vẽ**.
-4. Kiểm tra lại các kích thước quan trọng bằng lệnh đo của AutoCAD, hoặc nhờ Claude đo lại.
+4. Kiểm tra lại các kích thước quan trọng bằng lệnh đo của AutoCAD, hoặc nhờ CAD đo lại.
 5. Thấy sai thì `U` ngay, trước khi chạy lệnh khác.
 6. Chỉ cần hỏi đáp trên bản vẽ quan trọng thì bật **Chỉ xem**.
-7. Claude có thể nhầm. Bạn vẫn là người kiểm tra và chịu trách nhiệm cuối cùng với bản vẽ.
+7. CAD có thể nhầm. Bạn vẫn là người kiểm tra và chịu trách nhiệm cuối cùng với bản vẽ.
 
 ## 7. Tài khoản và hạn mức
 
@@ -410,8 +413,8 @@ không có cho bản vẽ chưa lưu (Drawing1…). Bật / tắt: ⚙ ▸ **An 
 - **Dùng API key**: dán API key Anthropic (tạo ở console.anthropic.com, trả theo lượng dùng). Key được lưu mã hóa cho riêng
   tài khoản Windows của bạn và được ưu tiên hơn tài khoản Claude. **Xóa key đã lưu** để quay về tài khoản Claude.
 
-Plugin chỉ dùng được tài khoản Claude hoặc API key Anthropic. Chọn model và **Mức suy nghĩ** ở ⚙ ▸ **Cách Claude làm
-việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn và tốn hạn mức hơn.
+Plugin chỉ dùng được tài khoản Claude hoặc API key Anthropic. Chọn model và **Mức suy nghĩ** ở ⚙ ▸ **Cách CAD làm
+việc**: mức càng cao thì CAD cân nhắc càng kỹ, nhưng chậm hơn và tốn hạn mức hơn.
 
 ## 8. Cập nhật và gỡ cài đặt
 
@@ -424,7 +427,7 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
     file vừa tải; bộ cài sẽ nhắc đóng AutoCAD.
   - **Để sau**: ẩn thẻ tới lần mở AutoCAD sau. Thẻ hiện lại mỗi lần mở AutoCAD tới khi máy chạy đúng bản.
   - Có máy chỉ thấy thẻ không có nút, hoặc không thấy gì: đó là lựa chọn của chủ plugin.
-- **Hỏi ngay** (từ bản kế tiếp): hỏi Claude *"có bản cập nhật mới không?"*, hoặc bấm ⚙ ▸ **Trợ giúp** ▸ **⟳ Kiểm tra cập
+- **Hỏi ngay** (từ bản kế tiếp): hỏi CAD *"có bản cập nhật mới không?"*, hoặc bấm ⚙ ▸ **Trợ giúp** ▸ **⟳ Kiểm tra cập
   nhật**. Plugin hỏi chủ plugin và trang phát hành ngay lúc đó, hiện lại thẻ cập nhật (kể cả thẻ đã bấm *Để sau*) và trả lời
   đúng như thẻ. Máy cũng nhận ngay thay đổi chủ plugin vừa làm (khóa, thời hạn, tin nhắn). Tối đa 1 lần mỗi phút.
 - **Tin nhắn từ chủ plugin** (thẻ ✉): chủ plugin gửi riêng cho máy bạn, hiện một lần. Bấm **Đã đọc** để ẩn.
@@ -457,7 +460,7 @@ việc**: mức càng cao thì Claude cân nhắc càng kỹ, nhưng chậm hơn
 | Trợ lý không phản hồi, icon xám, đứng mãi ở "Đang khởi động..." | Kiểm tra mạng. Gõ `CLAUDECHATRESTART` để khởi động lại trợ lý, rồi gửi lại yêu cầu (hoặc bấm **Thử lại** trên thẻ lỗi) |
 | Hết hạn mức | Chờ giờ làm mới (**Tự gửi lại lúc …**) hoặc **Dùng API key**. Xem mục 7 |
 | Kết quả sai | Gõ `U` một lần hoặc bấm **Hoàn tác lượt này**, rồi nói lại rõ hơn (kích thước, layer, vị trí). Hoặc bấm **Sửa** trên tin nhắn cuối: plugin tự hoàn tác lượt trước rồi gửi lại. Đã lỡ chạy nhiều lệnh khác: xem bản cũ ở ⟲ **Phiên bản** |
-| Claude không theo đúng chuẩn công ty | Mở ✦ **Skill**, kiểm tra skill đúng đang ở phần *Đang dùng*, bỏ skill không liên quan. Vẫn lẫn chuẩn cũ thì bấm ⊞ **Chat mới** |
+| CAD không theo đúng chuẩn công ty | Mở ✦ **Skill**, kiểm tra skill đúng đang ở phần *Đang dùng*, bỏ skill không liên quan. Vẫn lẫn chuẩn cũ thì bấm ⊞ **Chat mới** |
 | ⟲ Phiên bản trống | Bản vẽ chưa lưu (Drawing1), mới chỉ sửa tay, hoặc tính năng đang tắt ở ⚙ ▸ **An toàn bản vẽ** |
 | Mở lại AutoCAD thì mất lịch sử chat | Bản vẽ chưa lưu không giữ lịch sử. Lưu bản vẽ thành file DWG trước khi chat |
 | Icon trên khung chat hiện ô vuông trống | Rê chuột để xem tooltip tên nút. Báo người hỗ trợ kèm ảnh chụp |
@@ -491,14 +494,14 @@ Biên bản theo dõi sửa tay không ghi gì vào file DWG và tự xóa sau 9
 vẽ** (mặc định tắt), plugin lưu thêm thư mục ẩn `.claudecad` cạnh file DWG, để máy khác có cài plugin cũng biết bản vẽ đã
 được sửa tay.
 
-**Gửi cho Claude qua mạng.** Chỉ nội dung yêu cầu và dữ liệu bản vẽ cần cho lượt đó được gửi tới Claude:
+**Gửi cho CAD qua mạng.** Chỉ nội dung yêu cầu và dữ liệu bản vẽ cần cho lượt đó được gửi tới Claude:
 
 - câu bạn gõ, cùng ảnh bạn đính kèm hoặc vùng bạn chụp;
-- dữ liệu bản vẽ Claude cần đọc cho lượt đó: thông tin bản vẽ, layer, đối tượng đang chọn, tóm tắt phần bạn sửa tay;
+- dữ liệu bản vẽ CAD cần đọc cho lượt đó: thông tin bản vẽ, layer, đối tượng đang chọn, tóm tắt phần bạn sửa tay;
 - ghi chú dự án, skill đang dùng, tỷ lệ đang chọn;
-- ảnh vùng vừa vẽ mà Claude tự chụp để soát lỗi (khi bật **Tự kiểm tra bằng ảnh**).
+- ảnh vùng vừa vẽ mà CAD tự chụp để soát lỗi (khi bật **Tự kiểm tra bằng ảnh**).
 
-Chế độ Chỉ xem chỉ ngăn sửa bản vẽ; Claude vẫn đọc dữ liệu bản vẽ để trả lời.
+Chế độ Chỉ xem chỉ ngăn sửa bản vẽ; CAD vẫn đọc dữ liệu bản vẽ để trả lời.
 
 **Chủ plugin thấy gì.** Để quản lý giấy phép, chủ plugin thấy: tên máy, tên người dùng Windows, mã máy, lần cuối dùng,
 phiên bản plugin.
@@ -514,7 +517,7 @@ phiên bản plugin.
 | `CLAUDECHATSELFTEST` | Tự kiểm tra; báo cáo ✓ / ✗ mở trong Notepad |
 | `CLAUDECHATLOG` | Mở thư mục log |
 | `U` | Hoàn tác cả lượt chat gần nhất (hoặc cả một lần chạy macro) |
-| Enter / Shift+Enter | Gửi (khi Claude đang làm: Gửi thêm) / xuống dòng |
+| Enter / Shift+Enter | Gửi (khi CAD đang làm: Gửi thêm) / xuống dòng |
 | Esc (con trỏ ở ô nhập) | Dừng lượt đang chạy |
 | ↑ / ↓ trong ô nhập | Gọi lại tin đã gửi |
 | `/` · `@` | Chọn mẫu lệnh · chèn tên layer, block, kiểu chữ, kiểu kích thước, layout |

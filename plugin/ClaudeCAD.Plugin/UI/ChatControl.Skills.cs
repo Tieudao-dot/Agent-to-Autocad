@@ -103,7 +103,7 @@ namespace ClaudeCAD.Plugin.UI
             var how = SkillEditMode == "word" ? "bằng Word" : SkillEditMode == "openwith" ? "bằng ứng dụng cậu chọn" : "bằng ứng dụng mặc định";
             var edit = SmallButton("Sửa", (k.Builtin || k.Admin
                 ? $"Mở bản sao {how} để sửa; lưu xong plugin hỏi tên + mô tả để tạo skill mới (nhãn You), bản gốc giữ nguyên"
-                : $"Mở {how} để sửa; lưu file là Claude dùng bản mới từ tin nhắn tiếp theo") + ". Bấm ▾ để chọn cách mở khác.");
+                : $"Mở {how} để sửa; lưu file là CAD dùng bản mới từ tin nhắn tiếp theo") + ". Bấm ▾ để chọn cách mở khác.");
             edit.Click += (s, e) => SkillEditRequested?.Invoke(name, null);
             edit.Margin = new Thickness(0);
             buttons.Children.Add(edit);
@@ -264,8 +264,8 @@ namespace ClaudeCAD.Plugin.UI
                 stack.Children.Add(st);
             }
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            var go = new Button { Content = "Làm", Padding = new Thickness(14, 2, 14, 2), Margin = new Thickness(0, 0, 6, 0), FontWeight = FontWeights.SemiBold, ToolTip = "Claude thực hiện đúng kế hoạch này" };
-            var edit = new Button { Content = "Sửa kế hoạch", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 0), ToolTip = "Gõ điều cần đổi, Claude lập lại kế hoạch" };
+            var go = new Button { Content = "Làm", Padding = new Thickness(14, 2, 14, 2), Margin = new Thickness(0, 0, 6, 0), FontWeight = FontWeights.SemiBold, ToolTip = "CAD thực hiện đúng kế hoạch này" };
+            var edit = new Button { Content = "Sửa kế hoạch", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 0), ToolTip = "Gõ điều cần đổi, CAD lập lại kế hoạch" };
             var drop = new Button { Content = "Bỏ", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Không làm" };
             var answer = MutedText("");
             void Done(string kind, string label)

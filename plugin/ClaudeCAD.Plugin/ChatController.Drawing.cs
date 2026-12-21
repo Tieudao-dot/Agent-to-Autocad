@@ -104,8 +104,8 @@ namespace ClaudeCAD.Plugin
             SaveTranscript();
             var name = string.IsNullOrEmpty(_transcript.DrawingName) ? "bản vẽ này" : _transcript.DrawingName;
             Ui.AddNote(on
-                ? $"🔒 Đã bật Chỉ xem cho {name}: Claude chỉ đọc, đo, hỏi đáp — mọi lệnh sửa bản vẽ đều bị chặn."
-                : $"🔓 Đã tắt Chỉ xem: Claude được sửa {name}.");
+                ? $"🔒 Đã bật Chỉ xem cho {name}: CAD chỉ đọc, đo, hỏi đáp — mọi lệnh sửa bản vẽ đều bị chặn."
+                : $"🔓 Đã tắt Chỉ xem: CAD được sửa {name}.");
         }
 
         private string DrawingPathOf(Document d)
@@ -144,7 +144,7 @@ namespace ClaudeCAD.Plugin
                 SaveTranscript();
             }
             UpdateNotesIndicator();
-            Ui.ShowToast("Đã lưu ghi chú — Claude nhận kèm từ tin nhắn tiếp theo.", ChatControl.ToastKind.Success);
+            Ui.ShowToast("Đã lưu ghi chú — CAD nhận kèm từ tin nhắn tiếp theo.", ChatControl.ToastKind.Success);
         }
 
         private string NotesFor(Document doc) =>

@@ -70,7 +70,7 @@ namespace ClaudeCAD.Plugin
             lock (_gate) running = _busy;
             if (running || _compacting)
             {
-                Ui.ShowToast("Claude đang làm, chờ lượt xong rồi nén.", ChatControl.ToastKind.Info);
+                Ui.ShowToast("CAD đang làm, chờ lượt xong rồi nén.", ChatControl.ToastKind.Info);
                 Ui.SetCompacting(false);
                 return;
             }

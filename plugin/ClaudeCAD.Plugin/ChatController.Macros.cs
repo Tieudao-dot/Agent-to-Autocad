@@ -49,7 +49,7 @@ namespace ClaudeCAD.Plugin
             try { _macroStore.Save(m); }
             catch (Exception ex) { Ui.AddErrorCard("Không lưu được macro: " + ex.Message, false); return; }
             var external = MacroLogic.ExternalHandles(m);
-            Ui.AddNote($"✓ Đã lưu macro \"{m.Name}\" ({MacroLogic.Describe(m)}). Bấm Macro ▸ ▶ Chạy để vẽ lại mà không cần Claude"
+            Ui.AddNote($"✓ Đã lưu macro \"{m.Name}\" ({MacroLogic.Describe(m)}). Bấm Macro ▸ ▶ Chạy để vẽ lại mà không cần CAD"
                 + (m.BasePoint != null ? ", hoặc 📍 Tại điểm để đặt ở chỗ khác." : ".")
                 + (external.Count > 0 ? $" Lưu ý: macro dùng {external.Count} đối tượng có sẵn trong bản vẽ này; ở bản vẽ khác các lệnh đó sẽ báo lỗi." : ""));
             Ui.SetMacros(_macroStore.List());
@@ -218,7 +218,7 @@ namespace ClaudeCAD.Plugin
                     + (failed > 0 ? $", {failed} lỗi (lỗi đầu: {firstError})" : "")
                     + moved
                     + (_macroCancel ? " — đã dừng giữa chừng" : "")
-                    + ". Không dùng Claude, không tốn token. Gõ U một lần nếu cậu muốn hoàn tác cả macro.";
+                    + ". Không dùng CAD, không tốn token. Gõ U một lần nếu cậu muốn hoàn tác cả macro.";
                 if (_busy && _turnSeq == seq)
                 {
                     lock (_gate) { _assistantText.Append(text); }
@@ -356,7 +356,7 @@ namespace ClaudeCAD.Plugin
         {
             var slug = SkillStore.Slugify(name);
             if (slug.Length == 0) slug = "skill-moi";
-            if (string.IsNullOrWhiteSpace(content)) { Ui.AddNote("Claude gửi bản nháp skill trống.", true); return; }
+            if (string.IsNullOrWhiteSpace(content)) { Ui.AddNote("CAD gửi bản nháp skill trống.", true); return; }
             var dir = Path.Combine(SkillDraftsRoot, slug);
             Directory.CreateDirectory(dir);
             var file = Path.Combine(dir, "SKILL.md");
@@ -389,10 +389,10 @@ namespace ClaudeCAD.Plugin
                     break;
                 case "edit":
                     Ui.SetInputText("Sửa kế hoạch: ");
-                    Ui.SetToolStatus("Gõ điều cần đổi trong kế hoạch rồi gửi — Claude lập lại kế hoạch.");
+                    Ui.SetToolStatus("Gõ điều cần đổi trong kế hoạch rồi gửi — CAD lập lại kế hoạch.");
                     break;
                 default:
-                    Ui.AddNote("Đã bỏ kế hoạch — Claude không làm gì thêm.");
+                    Ui.AddNote("Đã bỏ kế hoạch — CAD không làm gì thêm.");
                     _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "Người dùng bỏ kế hoạch." });
                     SaveTranscript();
                     break;
