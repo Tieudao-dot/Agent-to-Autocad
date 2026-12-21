@@ -192,3 +192,31 @@ cuộn phải thì hiện `<`, về đầu thì `<` ẩn; (3) tooltip đủ câu
 
 Ghi chú: gợi ý bước tiếp và chip đính kèm có từ trước tính năng Thư mục → đối chiếu thread Giao diện & UX
 (`claude/ux-autocad`) tránh sửa lệch. Kích thước nút `<` `>`: thread đề xuất, chủ dự án duyệt.
+
+### FB-2 (21/12/2026): thu gọn khung chat, dành chỗ cho vùng trò chuyện. CHƯA LÀM (chờ cậu báo "sửa")
+
+Nguồn: ảnh khung chat bản thử 0.9.16.2. Palette hẹp: phía trên 4 dòng (trạng thái 2 dòng, thanh công cụ tự xuống dòng
+thành 2 dòng) cộng thanh 📏 quy tắc; phía dưới 3 gợi ý + chip thư mục + "Tìm trong dự án", mỗi thứ một dòng. Vùng tin nhắn
+chỉ còn vài dòng. Cậu đã chọn: phía dưới làm theo phương án A của FB-1; phía trên thu gọn; skill và quy tắc đang dùng hiện
+thành dòng mờ ở đầu vùng trò chuyện, rê chuột mới hiện rõ. Cậu đã cho mở các file: ChatControl.Tools.cs, ChatControl.Folder.cs,
+ChatControl.Attachments.cs, ChatControl.Parts.cs, ChatControl.Skills.cs (chỉ hàm `SetSkills`).
+
+Kế hoạch (FB-1 gộp vào đây):
+
+| # | Việc | File |
+| --- | --- | --- |
+| 1 | Viên gạch mới `HScrollRow`: một hàng ngang không xuống dòng, ẩn thanh cuộn Windows; mũi tên `‹` `›` ở hai đầu, chỉ hiện khi còn nội dung bị che phía đó; bấm thì cuộn khoảng 80% bề rộng; lăn chuột trên hàng (có hay không Shift) cuộn ngang; kéo cảm ứng (`PanningMode`). Hàng tự ẩn khi không có nội dung | `UI/HScrollRow.cs` (file mới) |
+| 2 | **Dưới, hàng 1, gợi ý bước tiếp:** `_suggestions` đổi từ WrapPanel sang hàng ngang trong `HScrollRow`; mỗi gợi ý một dòng, cắt "…" ở khoảng 220 px, tooltip đủ câu; bấm gửi đúng câu, chuột phải đưa vào ô nhập (giữ như cũ) | `ChatControl.cs`, `ChatControl.Tools.cs` |
+| 3 | **Dưới, hàng 2, chip:** `_chips` cũng thành hàng ngang cuộn được, gồm chip đối tượng chọn, layer, 📁 dự án ✕, 🔍 Tìm, **📏 quy tắc**, ảnh, file | `ChatControl.cs`, `ChatControl.Attachments.cs` |
+| 4 | **Chip 📏 thay thanh quy tắc ở trên:** chữ "📏 PCCC · 7" (mờ khi đang tắt, "📏 Chưa có quy tắc" khi chưa có). Bấm mở menu: ☑ Bật quy tắc · Sửa… · Đổi bộ quy tắc ▸ · Kiểm tra bản vẽ. Bỏ thanh `_ruleBar`; giữ nguyên sự kiện cho bộ điều khiển và các hàm cho test (`RuleBarVisible`, `RuleBarText`, `ClickCheckDrawingForTest`) | `ChatControl.Folder.cs`, `ChatControl.cs` |
+| 5 | **Trên, thu gọn còn 2 dòng một hàng:** dòng 1 là trạng thái một dòng (cắt "…") cùng ■ ⤓ ⊞ ⌄ ⚙; dòng "Lượt vừa rồi…" chuyển vào tooltip của dòng trạng thái. Dòng 2 là thanh công cụ (Tỷ lệ, ≡, ＋, ✦, ▷, ✎, ⟲, Sửa được) đặt trong `HScrollRow`, không xuống dòng; nút "🔓 Sửa được" rút còn biểu tượng 🔓, khi bật Chỉ xem vẫn hiện "🔒 Chỉ xem" cho dễ thấy. Hạn mức vẫn chỉ hiện khi có số | `ChatControl.cs`, `ChatControl.Tools.cs` |
+| 6 | **Dòng mờ "đang dùng" ở đầu vùng trò chuyện:** một dòng mờ (khoảng 45%), ví dụ "✦ chuan-nha-pho, mep-ha-tang · 📏 PCCC dự án A (7)". Rê chuột thì rõ hẳn và xuống dòng hiện đủ danh sách; bấm phần skill mở bảng ✦. Ẩn khi không dùng skill hay quy tắc nào. Cập nhật mỗi khi bật / bỏ skill (gọi từ `SetSkills`) và đổi bộ quy tắc | `ChatControl.cs`, `ChatControl.Skills.cs` (1 dòng), `ChatControl.Folder.cs` |
+| 7 | Chế độ thu gọn ⌄: hai hàng mới và dòng mờ ẩn / hiện đúng; sửa luôn lỗi cũ là khi mở rộng lại, hàng gợi ý trống vẫn chiếm chỗ | `ChatControl.Compact.cs` (cần hỏi mở) hoặc xử lý trong `HScrollRow` (tự ẩn khi trống) |
+| 8 | Test: sửa `ImageLimitUiTests` (10 ảnh nằm một hàng cuộn được, thay cho xuống 2–3 dòng); `SearchRulesUiTests.RuleBarFollowsFeatureAndRuleSet` chạy với chip 📏; thêm test UI: mũi tên hiện / ẩn theo vị trí cuộn, tooltip gợi ý, dòng mờ cập nhật theo skill / quy tắc, tổng chiều cao phần trên + dưới ở bề rộng 360 px nhỏ hơn hẳn trước | `ClaudeCAD.UI.Tests` |
+| 9 | Tài liệu: `docs/ux-autocad.md` (bố cục mới, thêm `HScrollRow.cs` vào bảng §15), `docs/checklist-thu-that.md` (bước tự kiểm của FB-1 và FB-2), `bo-cai/README.md`, `docs/test-log.md` | docs |
+
+Kích thước nút `‹` `›` đề xuất: rộng 18 px, cao bằng chip (khoảng 22 px), chữ 12, nền chip, đặt đè lên mép hàng; cậu duyệt khi làm.
+
+Chi phí ước tính: đọc từng đoạn của 6 file UI, viết khoảng 300–400 dòng; build net48 + net8; CI trên repo truongbk 1–2 lần
+(khoảng 25 phút mỗi lần) cho UI test. Rủi ro: thread Giao diện & UX (`claude/ux-autocad`, đang lưu trữ) cũng sửa các file
+này; khi làm phải đối chiếu nhánh đó trước để không sửa lệch nhau.
