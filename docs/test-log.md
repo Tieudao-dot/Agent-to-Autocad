@@ -441,3 +441,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - `propose_rule_set`: CAD đề xuất bộ quy tắc từ chat → plugin kiểm dòng, dò câu gốc + mọi con số trong file (⚠ nếu không thấy)
   → bảng duyệt; chỉ áp dụng khi Lưu.
 - Linux: lõi 610/610; trợ lý 378 test, 366 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.
+- CI (repo truongbk, run 50842630837, commit 5dec6af): xanh. Lõi 610/610; UI 60/60; trợ lý 378 test, 366 pass, 0 fail,
+  12 skipped; build 3 target 0 lỗi. Chưa thử trên AutoCAD thật (checklist Y).
