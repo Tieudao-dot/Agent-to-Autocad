@@ -186,5 +186,55 @@ namespace ClaudeCAD.UI.Tests
             Assert.Contains("dữ liệu, không phải yêu cầu", s);
             Assert.Contains("[TC/QCVN06.pdf · Điều 3 · trang 2]", s);
         }
+    
+        [Fact]
+        public void DuplicateRuleSetNameIsShownUnderTheNameBoxAndNotSaved()
+        {
+            Sta(() =>
+            {
+                var set = new RuleSet { Id = "new1", Name = "PCCC tầng hầm" };
+                set.Rules.Add(new Rule { Id = "a", Object = "hành lang", Param = "chiều rộng", Op = ">=", Value = 1.4, Unit = "m" });
+                var existing = new[] { new RuleSet { Id = "old", Name = "PCCC tầng hầm" } };
+                int saves = 0;
+                var w = new RuleReviewWindow(set, true, s => { saves++; return null; }, new[] { "A-WALL" }, o => new List<string>(), null, null);
+                w.NameCheck = name => { var d = RuleExport.DuplicateOf(existing, set.Id, name); return d == null ? null : RuleExport.DuplicateMessage(d); };
+                w.SaveForTest();
+                Assert.Equal(0, saves);
+                Assert.Contains("Trùng tên với bộ quy tắc \"PCCC tầng hầm\"", w.NameErrorForTest);
+                Assert.True(w.NameSelectedForTest);                       // ô tên chọn sẵn để gõ lại
+                w.SetNameForTest("PCCC tầng hầm 2");
+                Assert.Null(w.NameErrorForTest);                          // gõ lại thì dòng báo ẩn
+                w.SaveForTest();
+                Assert.Equal(1, saves);
+
+                // lỗi tên do bộ điều khiển trả về (kiểm lại lúc lưu) cũng hiện dưới ô tên
+                var w2 = new RuleReviewWindow(set, false, s => RuleReviewWindow.NameErrorPrefix + "Trùng tên với bộ quy tắc \"X\"", new string[0], o => new List<string>(), null, null);
+                w2.SaveForTest();
+                Assert.Contains("\"X\"", w2.NameErrorForTest);
+            });
+        }
+
+        [Fact]
+        public void RuleChipMenuHasRuleFileItems()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.SetFolderFeature(true);
+                c.SetRuleBar(true, null, false, 0, 1);
+                Assert.Contains("Mở file quy tắc (mờ)", c.RuleMenuItemsForTest());
+                Assert.Contains("Xuất file quy tắc vào thư mục dự án (mờ)", c.RuleMenuItemsForTest());
+                c.SetRuleBar(true, "PCCC", true, 3, 1);
+                var items = c.RuleMenuItemsForTest();
+                Assert.Equal(new[] { "Mở file quy tắc", "Mở thư mục quy tắc", "Xuất file quy tắc vào thư mục dự án" }, items);
+                string asked = "-"; int exports = 0;
+                c.RuleFilesRequested += ext => asked = ext;
+                c.RuleExportRequested += () => exports++;
+                c.RaiseRuleFilesForTest(".pdf");
+                Assert.Equal(".pdf", asked);
+                c.RaiseRuleExportForTest();
+                Assert.Equal(1, exports);
+            });
+        }
     }
 }

@@ -42,6 +42,9 @@ namespace ClaudeCAD.Plugin.UI
         private readonly DataGrid _grid;
         private readonly TextBox _name;
         private readonly TextBlock _error;
+        private readonly TextBlock _nameError;
+        /// <summary>FB-3: tên → câu báo trùng (null = được); kiểm khi Lưu, trùng thì không lưu, chọn sẵn ô tên để sửa.</summary>
+        public Func<string, string> NameCheck;
         private readonly Func<RuleSet, string> _save;
         private readonly IReadOnlyList<string> _layers;
         private readonly Func<string, List<string>> _suggest;
@@ -72,6 +75,10 @@ namespace ClaudeCAD.Plugin.UI
             _name = new TextBox { Text = set.Name ?? "", Name = "RuleSetName", Padding = new Thickness(3) };
             nameRow.Children.Add(_name);
             top.Children.Add(nameRow);
+            _nameError = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2), Visibility = Visibility.Collapsed, FontWeight = FontWeights.SemiBold };
+            Theme.Ref(_nameError, TextBlock.ForegroundProperty, Theme.ErrorFg);
+            top.Children.Add(_nameError);
+            _name.TextChanged += (s, e) => _nameError.Visibility = Visibility.Collapsed;
             top.Children.Add(Muted(isNew
                 ? "CAD đề xuất từ các điều khoản cậu tích. Kiểm từng dòng: sửa số, chọn layer áp dụng (cột Layer, cách nhau bằng dấu phẩy), xóa dòng không dùng. " +
                   "Chỉ dòng \"đo được\" có layer mới được máy tự kiểm; \"ghi chú\" chỉ nhắc CAD khi vẽ. Chưa lưu thì chưa áp dụng."
@@ -217,8 +224,11 @@ namespace ClaudeCAD.Plugin.UI
             var rules = FromRows(_rows, out var err);
             if (rules == null) { _error.Text = err; return; }
             var set = new RuleSet { Id = _set.Id, Name = string.IsNullOrWhiteSpace(_name.Text) ? "Bộ quy tắc" : _name.Text.Trim() };
+            var dup = NameCheck?.Invoke(set.Name);
+            if (dup != null) { ShowNameError(dup); return; }
             set.Rules.AddRange(rules);
             var why = _save(set);
+            if (why != null && why.StartsWith(NameErrorPrefix, StringComparison.Ordinal)) { ShowNameError(why.Substring(NameErrorPrefix.Length)); return; }
             if (why != null) { _error.Text = why; return; }
             Saved = true;
             Close();
@@ -226,11 +236,25 @@ namespace ClaudeCAD.Plugin.UI
 
         public bool Saved { get; private set; }
 
+        /// <summary>Lỗi lưu bắt đầu bằng chữ này = lỗi về tên: hiện dưới ô tên thay cho dòng lỗi chung.</summary>
+        public const string NameErrorPrefix = "name:";
+
+        private void ShowNameError(string message)
+        {
+            _nameError.Text = "⚠ " + message;
+            _nameError.Visibility = Visibility.Visible;
+            _name.Focus();
+            _name.SelectAll();
+        }
+
         // test
         public int RowCountForTest => _rows.Count;
         public void SetForTest(int row, string layers, string value) { _rows[row].Layers = layers; if (value != null) _rows[row].Value = value; }
         public void SaveForTest() => Save();
         public string ErrorForTest => _error.Text;
+        public string NameErrorForTest => _nameError.Visibility == Visibility.Visible ? _nameError.Text : null;
+        public void SetNameForTest(string name) => _name.Text = name;
+        public bool NameSelectedForTest => _name.SelectionLength == _name.Text.Length && _name.Text.Length > 0;
         public void SuggestForTest() => SuggestAll();
         public string LayersForTest(int row) => _rows[row].Layers;
         public bool HasSourceTextColumnForTest => _grid.Columns.Any(c => (c.Header as string) == "Chữ nguồn");

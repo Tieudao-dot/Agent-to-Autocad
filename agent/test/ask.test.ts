@@ -93,4 +93,16 @@ describe('context.rules', () => {
     const none = parsePluginMessage({ type: 'user_message', text: 'x', context: { rules: { name: 'a', text: '  ' } } }) as UserMessage;
     assert.equal(none.context?.rules, undefined);
   });
+
+  it('FB-3: project rules beat the skill; conflicts found by the plugin are passed on', () => {
+    const m = parsePluginMessage({
+      type: 'user_message', text: 'ghi chú', context: { rules: { name: 'PCCC', text: '- Chữ ghi chú: chiều cao chữ ≥ 3 mm', conflicts: 'Quy tắc "Chữ ghi chú" khác ve-kien-truc: "Ghi chú" 2,5 mm → 3 mm.' } },
+    }) as UserMessage;
+    const pre = contextPreamble(m).join('\n');
+    assert.match(pre, /Priority: these project rules > the skill's standard > the base drawing standard/);
+    assert.match(pre, /follow the rule/);
+    assert.match(pre, /Bộ quy tắc khác chuẩn của skill[\s\S]*2,5 mm → 3 mm/);
+    const plain = contextPreamble(parsePluginMessage({ type: 'user_message', text: 'x', context: { rules: { name: 'a', text: '- r' } } }) as UserMessage).join('\n');
+    assert.doesNotMatch(plain, /khác chuẩn của skill/);
+  });
 });

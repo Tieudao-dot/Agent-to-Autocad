@@ -414,3 +414,12 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Linux: build net48 + net8.0-windows + UI test 0 lỗi (UI test chỉ chạy trên Windows CI). Thử thật: checklist W.
 - CI (repo truongbk/agent-to-autocad-ci, run 50800155300, commit 7fe6868, gồm cả đổi "CAD"): xanh. Lõi 575/575; UI 57/57
   (thêm 6 `LayoutUiTests`); trợ lý 377 test, 365 pass, 0 fail, 12 skipped; build net48 / net8.0-windows / net10.0-windows 0 lỗi.
+
+## 21/12/2026: FB-3 bộ quy tắc (nhánh `claude/thu-muc-lam-viec`)
+
+- Thư mục `Quy tắc ClaudeCAD` (hỏi trước, chỗ duy nhất plugin ghi vào thư mục dự án): bản xem .docx / .pdf / .md mỗi bộ,
+  ghi lại khi Lưu, đổi tên thì thay file cũ; báo trùng tên dưới ô tên; menu chip 📏 mở file / thư mục / xuất lại.
+- Quy tắc thắng skill (chiều cao chữ, chữ kích thước): chuẩn của lượt và Tự kiểm dùng số quy tắc, có thông báo lệch.
+- Gợi ý layer theo bảng chuẩn (skill + bản vẽ gốc); sửa lỗi "cửa"/"của". Thẻ bản vẽ gốc báo lệch bộ quy tắc.
+- `CLAUDECHATSELFTEST`: mục bộ quy tắc (lưu, kiểm hành lang mẫu, xuất + đọc lại .docx / .pdf tiếng Việt).
+- `docs/spec.md` mục 8b; checklist mục X.

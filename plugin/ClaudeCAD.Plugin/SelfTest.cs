@@ -175,6 +175,31 @@ namespace ClaudeCAD.Plugin
                 return new SelfTestRules.Verdict(ok, ok ? detail : "đọc sai: " + detail);
             });
 
+            // FB-3: bộ quy tắc dự án — lưu / đọc lại, kiểm một hành lang mẫu theo quy tắc, xuất bản xem .docx / .pdf / .md rồi đọc lại
+            Check("Bộ quy tắc: lưu, kiểm hành lang mẫu, xuất file .docx / .pdf / .md", () =>
+            {
+                string proj = Path.Combine(dir, "du-an-thu");
+                var set = new RuleSet { Id = RuleLogic.NewId(), Name = "Quy tắc tự kiểm" };
+                var rule = new Rule { Id = RuleLogic.NewId(), Object = "hành lang thoát nạn", Param = "chiều rộng", Op = ">=", Value = 1.4, Unit = "m", Source = "tự kiểm" };
+                rule.Layers.Add("A-WALL");
+                set.Rules.Add(rule);
+                var store = new RuleStore(proj);
+                store.Save(set);
+                bool stored = store.Get(set.Id)?.Rules.Count == 1;
+                VShape L(string h, double y) => new VShape { Handle = h, Layer = "A-WALL", Type = "LINE", Pts = { new[] { 0.0, y }, new[] { 10000.0, y } }, Min = new[] { 0.0, y }, Max = new[] { 10000.0, y } };
+                var rep = RuleCheck.Run(new[] { L("1", 0), L("2", 200), L("3", 1400), L("4", 1600) }, set.Rules);
+                bool caught = rep.Violations.Count == 1 && Math.Abs(rep.Violations[0].Measured - 1200) < 1;
+                string folder = Path.Combine(proj, RuleExport.FolderName);
+                var res = RuleExport.Write(folder, set, "Dự án thử", DateTime.Now, RuleExport.FindFont());
+                string docx = RuleExport.FileOf(folder, res.BaseName, ".docx"), pdf = RuleExport.FileOf(folder, res.BaseName, ".pdf");
+                bool docOk = docx != null && FolderReader.ReadFile(docx).Text.Contains("hành lang thoát nạn");
+                bool pdfOk = pdf != null && FolderReader.ReadFile(pdf).Text.Contains("thoát");
+                bool ok = stored && caught && docOk && pdfOk && RuleExport.FileOf(folder, res.BaseName, ".md") != null;
+                string detail = $"lưu {(stored ? "được" : "LỖI")}, hành lang 1,2 m < 1,4 m {(caught ? "bị bắt" : "KHÔNG bị bắt")}, " +
+                                $".docx {(docOk ? "đọc lại đúng" : "LỖI")}, .pdf {(pdfOk ? "đọc lại đúng tiếng Việt" : "LỖI" + (res.Note != null ? " (" + res.Note + ")" : ""))}";
+                return new SelfTestRules.Verdict(ok, detail);
+            });
+
             // "Bản vẽ gốc" G3: nền đơn vị mét gắn vào bản vẽ thử (mm) → tỷ lệ 1000; bắt điểm vào đường trong nền ra đúng tọa độ mm
             Check("Gắn bản vẽ gốc làm nền + bắt điểm trong nền (xref, đổi mét → mm)", () =>
             {

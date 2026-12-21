@@ -184,6 +184,7 @@ namespace ClaudeCAD.Plugin.Core
             if (n.StartsWith(".")) return true;                       // .env, .git, .ssh, file ẩn kiểu Unix
             if (n.StartsWith("~$")) return true;                      // file khóa tạm của Office
             if (n == "thumbs.db" || n == "desktop.ini") return true;
+            if (RuleExport.IsFolderName(name)) return true;          // file quy tắc plugin tự xuất (FB-3): không đọc lại chính nó
             if (n.StartsWith("id_rsa") || n.StartsWith("id_ed25519") || n.StartsWith("id_ecdsa") || n.StartsWith("id_dsa")) return true;
             if (n.Contains(".env.") || n.EndsWith(".env")) return true;
             string ext = System.IO.Path.GetExtension(n);

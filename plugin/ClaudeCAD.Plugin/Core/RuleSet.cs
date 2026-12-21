@@ -74,11 +74,13 @@ namespace ClaudeCAD.Plugin.Core
     {
         public string Id;
         public string Name;
+        /// <summary>Tên file (không đuôi) plugin đã xuất vào thư mục "Quy tắc ClaudeCAD" lần trước (FB-3); null = chưa xuất.</summary>
+        public string ExportName;
         public readonly List<Rule> Rules = new List<Rule>();
 
         public Dictionary<string, object> ToJson() => new Dictionary<string, object>
         {
-            ["id"] = Id, ["name"] = Name, ["rules"] = Rules.Select(r => (object)r.ToJson()).ToList(),
+            ["id"] = Id, ["name"] = Name, ["export_name"] = ExportName, ["rules"] = Rules.Select(r => (object)r.ToJson()).ToList(),
         };
 
         public static RuleSet FromJson(Dictionary<string, object> d)
@@ -87,6 +89,7 @@ namespace ClaudeCAD.Plugin.Core
             var s = new RuleSet { Id = d.TryGetValue("id", out var id) ? id as string : null, Name = d.TryGetValue("name", out var n) ? n as string : null };
             if (!ProjectStore.IsSafeId(s.Id)) return null;
             if (string.IsNullOrWhiteSpace(s.Name)) s.Name = "Bộ quy tắc";
+            s.ExportName = d.TryGetValue("export_name", out var en) && en is string ens && RuleExport.IsSafeBaseName(ens) ? ens : null;
             if (d.TryGetValue("rules", out var rl) && rl is List<object> rows)
                 foreach (var r in rows.OfType<Dictionary<string, object>>().Take(RuleLogic.MaxRules)) { var x = Rule.FromJson(r); if (x != null) s.Rules.Add(x); }
             RuleLogic.MarkConflicts(s.Rules);
@@ -302,14 +305,17 @@ namespace ClaudeCAD.Plugin.Core
                 int s = 0;
                 string obj = TextMatch.Fold(r.Object);
                 if (obj.Length > 0 && msg.Contains(" " + obj + " ")) s += 5;
-                else foreach (var w in obj.Split(' ').Where(w => w.Length >= 3 && !StopWords.Contains(w))) if (msg.Contains(" " + w + " ")) s += 1;
+                else foreach (var w in obj.Split(' ').Where(w => w.Length >= 3 && !FoldedStopWords.Contains(w))) if (msg.Contains(" " + w + " ")) s += 1;
                 foreach (var l in r.Layers) { var fl = TextMatch.Fold(l); if (lay.Contains(fl) || msg.Contains(" " + fl + " ")) s += 4; }
                 if (s > 0) scored.Add((r, s));
             }
             return scored.OrderByDescending(x => x.s).Take(max).Select(x => x.r).ToList();
         }
 
-        private static readonly HashSet<string> StopWords = new HashSet<string> { "cua", "cac", "cho", "trong", "voi", "phai", "khong", "toi", "thieu", "nhat" };
+        // so trên chữ CÒN DẤU: "của" là từ thừa nhưng "cửa" là đối tượng (bỏ dấu thì cả hai thành "cua")
+        private static readonly HashSet<string> StopWords = new HashSet<string> { "của", "các", "cho", "trong", "với", "phải", "không", "tối", "thiểu", "nhất" };
+        // dạng bỏ dấu cho chỗ chỉ có chữ bỏ dấu; không có "cua" (trùng "cửa")
+        private static readonly HashSet<string> FoldedStopWords = new HashSet<string>(StopWords.Select(TextMatch.Fold).Where(w => w != "cua"));
 
         /// <summary>Chữ gửi kèm tin cho Claude (mỗi quy tắc một dòng, kèm nguồn).</summary>
         public static string FormatForClaude(IEnumerable<Rule> rules)
@@ -330,14 +336,20 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>
         /// Gợi ý layer cho đối tượng của quy tắc (khớp layer): điểm theo từ chung sau khi bỏ dấu, viết tắt (từ điển) và bảng
         /// layer chuẩn (tên layer → ý nghĩa). Trả về tối đa 3 layer, tốt nhất trước; rỗng = không đoán được.
+        /// FB-3 Q2: layer của bảng chuẩn (skill + bản vẽ gốc) cũng được gợi ý dù bản vẽ chưa có (CAD tạo theo chuẩn khi vẽ);
+        /// layer vừa có trong chuẩn vừa có trong bản vẽ được cộng điểm.
         /// </summary>
         public static List<string> SuggestLayers(string obj, IEnumerable<string> drawingLayers, IDictionary<string, string> layerMeanings = null, Abbreviations ab = null)
         {
-            var words = new HashSet<string>(TextMatch.Fold(obj).Split(' ').Where(w => w.Length >= 2 && !StopWords.Contains(w)));
+            var words = new HashSet<string>((obj ?? "").ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormC)
+                .Split(new[] { ' ', ',', ';', '/', '(', ')' }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(w => !StopWords.Contains(w)).Select(w => TextMatch.Fold(w)).Where(w => w.Length >= 2));
             if (ab != null) foreach (var v in ab.Expand(obj)) foreach (var w in v.Folded.Split(' ')) if (w.Length >= 2) words.Add(w);
             foreach (var kv in Synonyms) if (words.Contains(kv.Key)) foreach (var w in kv.Value) words.Add(w);
             var res = new List<(string l, double s)>();
-            foreach (var l in drawingLayers ?? Enumerable.Empty<string>())
+            var inDrawing = new HashSet<string>(drawingLayers ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            var candidates = inDrawing.Concat((layerMeanings?.Keys ?? Enumerable.Empty<string>()).Where(k => !inDrawing.Contains(k))).ToList();
+            foreach (var l in candidates)
             {
                 string fl = TextMatch.Fold(l.Replace('_', ' ').Replace('-', ' '));
                 var lw = fl.Split(' ').Where(w => w.Length > 0).ToList();
@@ -347,7 +359,8 @@ namespace ClaudeCAD.Plugin.Core
                 string joined = fl.Replace(" ", "");
                 foreach (var w in words.Where(w => w.Length >= 4)) if (joined.Contains(w) && !lw.Contains(w)) s += 1.5;
                 if (layerMeanings != null && layerMeanings.TryGetValue(l, out var meaning))
-                    foreach (var w in TextMatch.Fold(meaning).Split(' ')) if (words.Contains(w) && w.Length >= 3) s += 1;
+                    foreach (var w in TextMatch.Fold(meaning ?? "").Split(' ')) if (words.Contains(w) && w.Length >= 3) s += 1;
+                if (s > 0 && layerMeanings != null && layerMeanings.ContainsKey(l) && inDrawing.Contains(l)) s += 0.5;
                 if (s > 0) res.Add((l, s));
             }
             return res.OrderByDescending(x => x.s).ThenBy(x => x.l.Length).Take(3).Select(x => x.l).ToList();

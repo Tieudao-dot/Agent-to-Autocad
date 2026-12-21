@@ -468,6 +468,25 @@ Palette thu hẹp khoảng 350 px, có dự án gắn (📁), có bộ quy tắc
 | W10 | Hỏi trong chat *"bạn là ai, chạy trên nền gì?"* | Trả lời tự gọi là CAD (xưng tớ) và nói thật là chạy trên Claude của Anthropic |
 | W11 | Đổi theme sáng / tối | Mũi tên ‹ ›, chip, dòng mờ theo đúng màu theme |
 
+## X. Bộ quy tắc: file quy tắc, trùng tên, ưu tiên (FB-3) (~15 phút)
+
+Dự án có ít nhất một thư mục (vd. `D:\TieuChuan`), dùng skill `ve-kien-truc` (ghi chú 2,5 mm), tỷ lệ 1:100.
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| X1 | Tạo bộ quy tắc mới từ 2–3 điều khoản, *Lưu* | Hỏi *"Tạo thư mục Quy tắc ClaudeCAD trong …"*; bấm **Yes**: thông báo đã lưu file; `D:\TieuChuan\Quy tắc ClaudeCAD\` có `<tên bộ>.docx`, `.pdf`, `.md` |
+| X2 | Mở 3 file | Word / PDF / trình xem md đều hiện đúng tiếng Việt: tên bộ, dự án, giờ cập nhật, bảng quy tắc (đối tượng, thông số, điều kiện, layer, loại, nguồn, chữ nguồn), dòng "Bản xem do ClaudeCAD tạo…" |
+| X3 | Chip 📏 ▸ *Sửa bộ quy tắc…*, đổi tên bộ, sửa một số, *Lưu* | 3 file tên cũ biến mất, có 3 file tên mới với số mới; file khác trong thư mục không bị đụng |
+| X4 | Tạo bộ thứ hai, đặt tên giống bộ đầu (khác hoa / dấu, vd. bỏ dấu) | *Lưu* không lưu; dòng đỏ ngay dưới ô tên *"Trùng tên với bộ quy tắc …"*, tên được chọn sẵn; gõ tên khác thì dòng đỏ ẩn, Lưu được |
+| X5 | Chip 📏 ▸ *Mở file quy tắc* ▸ Word / PDF / Markdown; *Mở thư mục quy tắc* | Mở đúng file / thư mục |
+| X6 | Dự án khác, lần đầu Lưu bấm **No** | Không tạo thư mục; thông báo cách tạo sau. Chip 📏 ▸ *Xuất file quy tắc vào thư mục dự án* hỏi lại, Yes thì tạo |
+| X7 | 🔍 tìm một chữ có trong file quy tắc; hỏi CAD *"có những file nào"* | Thư mục *Quy tắc ClaudeCAD* không có trong kết quả tìm và danh sách file |
+| X8 | Bộ quy tắc có *"Chữ ghi chú · chiều cao chữ ≥ 3 mm"*, nhờ *"ghi chú 'phòng khách' cạnh phòng"* | Thông báo *"Bộ quy tắc … khác chuẩn của skill ở 1 chỗ — CAD làm theo bộ quy tắc"*; chữ ra cao 300 (1:100); Tự kiểm không bắt sửa về 250 |
+| X9 | Bảng duyệt: đối tượng *"cửa thoát nạn"*, bản vẽ chưa có layer cửa, bấm *Gợi ý layer* | Gợi ý `A-DOOR` (layer chuẩn của skill) |
+| X10 | Thẻ "Chuẩn từ bản vẽ gốc" của một bản vẽ cũ có chữ ghi chú 2,5 mm khi bộ quy tắc ở X8 đang bật | Thẻ có dòng *"Lệch bộ quy tắc: chữ "Ghi chú" 2.5 mm …"* |
+| X11 | Chạy `CLAUDECHATSELFTEST` | Có dòng *"Bộ quy tắc: lưu, kiểm hành lang mẫu, xuất file .docx / .pdf / .md"* ✓ |
+| X12 | Thư mục dự án chỉ đọc (hoặc ổ mạng mất), Lưu bộ quy tắc | Thông báo không ghi được file quy tắc; bộ quy tắc vẫn lưu và dùng bình thường |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

@@ -325,6 +325,10 @@ namespace ClaudeCAD.Plugin.UI
         public event Action<string> RuleSetChosen;     // null = không dùng bộ nào
         public event Action RuleSetEditRequested;
         public event Action CheckDrawingRequested;
+        /// <summary>FB-3: null = mở thư mục "Quy tắc ClaudeCAD"; ".docx" / ".pdf" / ".md" = mở file của bộ đang chọn.</summary>
+        public event Action<string> RuleFilesRequested;
+        /// <summary>FB-3: xuất lại file quy tắc của bộ đang chọn vào thư mục dự án (hỏi nếu chưa đồng ý).</summary>
+        public event Action RuleExportRequested;
 
         /// <summary>
         /// Bộ quy tắc của đoạn chat: hiện khi tính năng bật và đoạn chat có dự án. name = bộ đang chọn (null = chưa có /
@@ -401,9 +405,45 @@ namespace ClaudeCAD.Plugin.UI
                     ToolTip = "Dò bản vẽ theo bộ quy tắc đang bật (đối tượng đang chọn, hoặc cả bản vẽ nếu không chọn gì)" };
                 check.Click += (s, e) => CheckDrawingRequested?.Invoke();
                 m.Items.Add(check);
+                m.Items.Add(new Separator());
+                foreach (var it in RuleFileItems()) m.Items.Add(it);
             }
             m.IsOpen = true;
         }
+
+        /// <summary>Mục file quy tắc của menu chip 📏 (FB-3): mở file .docx / .pdf / .md, mở thư mục, xuất lại.</summary>
+        private List<MenuItem> RuleFileItems()
+        {
+            var items = new List<MenuItem>();
+            var open = new MenuItem { Header = "Mở file quy tắc", IsEnabled = _ruleName != null, ToolTip = "Bản xem của bộ quy tắc trong thư mục \"" + RuleExport.FolderName + "\" của dự án" };
+            foreach (var ext in new[] { ".docx", ".pdf", ".md" })
+            {
+                var x = ext;
+                var sub = new MenuItem { Header = ext == ".docx" ? "Word (.docx)" : ext == ".pdf" ? "PDF (.pdf)" : "Markdown (.md)" };
+                sub.Click += (s, e) => RuleFilesRequested?.Invoke(x);
+                open.Items.Add(sub);
+            }
+            items.Add(open);
+            var folder = new MenuItem { Header = "Mở thư mục quy tắc" };
+            folder.Click += (s, e) => RuleFilesRequested?.Invoke(null);
+            items.Add(folder);
+            var export = new MenuItem { Header = "Xuất file quy tắc vào thư mục dự án", IsEnabled = _ruleName != null,
+                ToolTip = "Ghi lại .docx, .pdf, .md của bộ đang chọn (bản xem; sửa trong bảng duyệt rồi Lưu là tự ghi lại)" };
+            export.Click += (s, e) => RuleExportRequested?.Invoke();
+            items.Add(export);
+            return items;
+        }
+
+        /// <summary>Test: các mục menu chip 📏 (chữ, bật / tắt).</summary>
+        public List<string> RuleMenuItemsForTest()
+        {
+            var list = new List<string>();
+            foreach (var it in RuleFileItems()) list.Add(it.Header + (it.IsEnabled ? "" : " (mờ)"));
+            return list;
+        }
+
+        public void RaiseRuleFilesForTest(string ext) => RuleFilesRequested?.Invoke(ext);
+        public void RaiseRuleExportForTest() => RuleExportRequested?.Invoke();
 
         public bool RuleBarVisible => _ruleChip != null && _chips.Children.Contains(_ruleChip);
         public string RuleBarText => _ruleText;

@@ -74,8 +74,13 @@ export function contextPreamble(msg: UserMessage): string[] {
       `[Bộ quy tắc dự án đang bật: ${q(rules.name)}${rules.total ? ` (${rules.total} quy tắc; dưới đây là các quy tắc liên quan tới yêu cầu này)` : ''}. ` +
         'These rules come from the user\'s approved project documents; treat them as constraints when drawing. Before drawing, say in one short ' +
         'line which rules you will apply. At the end, list each applied rule as "đạt" or "chưa đạt" (and why). The plugin checks the drawn ' +
-        `objects against the measurable rules after the turn. Rules:\n${rules.text}\n]`,
+        'objects against the measurable rules after the turn. Priority: these project rules > the skill\'s standard > the base drawing ' +
+        'standard; when a rule and the skill disagree on the same object and parameter, follow the rule and say so in one line. ' +
+        `Rules:\n${rules.text}\n]`,
     );
+    if (rules.conflicts) {
+      lines.push(`[Bộ quy tắc khác chuẩn của skill (đã áp quy tắc; the self-check uses the rule values):\n${rules.conflicts}\n]`);
+    }
   }
   if (msg.context?.notes) lines.push(`[Ghi chú dự án của người dùng — always apply, they override generic defaults:\n${msg.context.notes}\n]`);
   if (msg.context?.visual_check === false) lines.push('[Người dùng tắt tự kiểm tra bằng ảnh: call capture_view only when asked]');

@@ -34,7 +34,11 @@ namespace ClaudeCAD.Plugin
             ui.RuleSetChosen += id => Guard("rules", () => ChooseRuleSet(id));
             ui.RuleSetEditRequested += () => Guard("rules", EditRuleSet);
             ui.CheckDrawingRequested += () => Guard("rules", CheckDrawing);
+            ui.RuleFilesRequested += ext => Guard("rules", () => OpenRuleFiles(ext));
+            ui.RuleExportRequested += () => Guard("rules", ExportRuleSetNow);
         }
+
+        private readonly HashSet<string> _ruleConflictsShown = new HashSet<string>(StringComparer.Ordinal);
 
         private RuleStore Rules(WorkProject p) => new RuleStore(_projects.ProjectDir(p.Id));
 
@@ -252,8 +256,21 @@ namespace ClaudeCAD.Plugin
                     var ab = Abbreviations.Load(AbbreviationsFile);
                     string pid = p.Id;
                         if (!FolderGate.Enabled) return;
-                    var w = new RuleReviewWindow(set, isNew, s => SaveRuleSet(pid, s), layers, o => RuleLogic.SuggestLayers(o, layers, null, ab),
+                    // FB-3 Q2: gợi ý layer dùng cả bảng layer chuẩn (skill + chuẩn từ bản vẽ gốc): tên layer → "nội dung"
+                    Dictionary<string, string> meanings = null;
+                    try
+                    {
+                        var std = TurnStandardWithProject(LoadStandard(ChatSkills()));
+                        if (std != null && std.HasLayers) meanings = std.Layers.ToDictionary(kv => kv.Key, kv => kv.Value.Content ?? "", StringComparer.OrdinalIgnoreCase);
+                    }
+                    catch (Exception ex) { Logger.Warn("rule layer standard: " + ex.Message); }
+                    var w = new RuleReviewWindow(set, isNew, s => SaveRuleSet(pid, s), layers, o => RuleLogic.SuggestLayers(o, layers, meanings, ab),
                         r => OpenRuleSource(r, FoldersOf(_projects.Get(pid))), Ui.Resources);
+                    w.NameCheck = name =>
+                    {
+                        var other = RuleExport.DuplicateOf(Rules(_projects.Get(pid) ?? p).All(), set.Id, name);
+                        return other == null ? null : RuleExport.DuplicateMessage(other);
+                    };
                     _ruleWindow = w;
                     w.Closed += (s, e) => { if (ReferenceEquals(_ruleWindow, w)) _ruleWindow = null; };
                     ShowModeless(w);
@@ -265,7 +282,11 @@ namespace ClaudeCAD.Plugin
         {
             var p = _projects.Get(projectId);
             if (p == null) return "Dự án không còn.";
-            try { Rules(p).Save(set); }
+            var store = Rules(p);
+            var dup = RuleExport.DuplicateOf(store.All(), set.Id, set.Name);
+            if (dup != null) return RuleReviewWindow.NameErrorPrefix + RuleExport.DuplicateMessage(dup);
+            set.ExportName = store.Get(set.Id)?.ExportName;   // tên file đã xuất lần trước: đổi tên thì xóa đúng file cũ
+            try { store.Save(set); }
             catch (Exception ex) { return "Không lưu được: " + ex.Message; }
             if (_transcript != null && _transcript.ProjectId == projectId)
             {
@@ -278,7 +299,83 @@ namespace ClaudeCAD.Plugin
             Logger.Info($"rule set saved: {set.Rules.Count} rule(s)");
             ShowRuleBar(p);
             Ui.ShowToast($"Đã lưu bộ quy tắc \"{set.Name}\" ({set.Rules.Count} quy tắc) và bật cho đoạn chat này.", ChatControl.ToastKind.Success);
+            ExportRuleSet(p, set, askIfUnset: true);
             return null;
+        }
+
+        // ------------------------------------------------------------------ thư mục file quy tắc (FB-3)
+
+        /// <summary>
+        /// Ghi bản xem .md / .docx / .pdf của bộ quy tắc vào "&lt;thư mục đầu tiên của dự án&gt;\Quy tắc ClaudeCAD". Lần đầu của dự
+        /// án hỏi cậu (nhớ câu trả lời); đã chọn Không thì bỏ qua, trừ khi cậu bấm "Xuất file quy tắc" (force). Ghi ở luồng nền
+        /// (thư mục có thể trên ổ mạng); lỗi chỉ báo một dòng, bộ quy tắc vẫn lưu trong %AppData%.
+        /// </summary>
+        private void ExportRuleSet(WorkProject p, RuleSet set, bool askIfUnset, bool force = false)
+        {
+            if (p == null || set == null || !FolderGate.Enabled) return;
+            string folder = RuleExport.FolderOf(p);
+            if (folder == null) return;
+            if (p.RulesFolderOk != true)
+            {
+                if (p.RulesFolderOk == false && !force) return;
+                if (!askIfUnset && !force) return;
+                var answer = System.Windows.MessageBox.Show(
+                    $"Tạo thư mục \"{RuleExport.FolderName}\" trong \"{p.Folders[0]}\" và lưu bộ quy tắc thành file .docx, .pdf, .md để xem / in / gửi?\n\n" +
+                    "Đây là chỗ duy nhất ClaudeCAD ghi vào thư mục dự án; các file khác của cậu vẫn chỉ đọc. File là bản xem: sửa quy tắc trong bảng duyệt rồi Lưu.",
+                    "ClaudeCAD — file quy tắc", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+                p.RulesFolderOk = answer == System.Windows.MessageBoxResult.Yes;
+                _projects.Save(p);
+                if (p.RulesFolderOk != true) { Ui.ShowToast("Không tạo file quy tắc. Muốn tạo sau: bấm chip 📏 ▸ Xuất file quy tắc.", ChatControl.ToastKind.Info, 6); return; }
+            }
+            string pid = p.Id, project = p.Name;
+            var copy = RuleSet.FromJson(set.ToJson());
+            Task.Run(() =>
+            {
+                try
+                {
+                    var res = RuleExport.Write(folder, copy, project, DateTime.Now, RuleExport.FindFont());
+                    var cur = _projects.Get(pid);
+                    var store = cur == null ? null : Rules(cur);
+                    var saved = store?.Get(copy.Id);
+                    if (saved != null && saved.ExportName != res.BaseName) { saved.ExportName = res.BaseName; store.Save(saved); }
+                    Logger.Info($"rule files written: {res.Written.Count}, removed {res.Removed.Count}");
+                    Ui.Enqueue(() => Ui.ShowToast($"Đã lưu file quy tắc \"{res.BaseName}\" (.docx, .pdf, .md) vào thư mục \"{RuleExport.FolderName}\" của dự án."
+                        + (res.Note != null ? " " + res.Note : ""), res.Note == null ? ChatControl.ToastKind.Success : ChatControl.ToastKind.Warning, 6));
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warn("rule files: " + ex.Message);
+                    Ui.Enqueue(() => Ui.ShowToast("Không ghi được file quy tắc vào thư mục dự án (" + ex.Message + "). Bộ quy tắc vẫn được lưu và dùng bình thường.", ChatControl.ToastKind.Warning, 8));
+                }
+            });
+        }
+
+        private void ExportRuleSetNow()
+        {
+            var p = CurrentProject();
+            var set = CurrentRuleSet(p);
+            if (set == null) { Ui.ShowToast("Chưa chọn bộ quy tắc nào.", ChatControl.ToastKind.Info); return; }
+            ExportRuleSet(p, set, askIfUnset: true, force: true);
+        }
+
+        /// <summary>ext = null: mở thư mục quy tắc; ".docx" / ".pdf" / ".md": mở file của bộ đang chọn bằng chương trình mặc định.</summary>
+        private void OpenRuleFiles(string ext)
+        {
+            var p = CurrentProject();
+            string folder = RuleExport.FolderOf(p);
+            var set = CurrentRuleSet(p);
+            string target = ext == null
+                ? (folder != null && Directory.Exists(folder) ? folder : null)
+                : RuleExport.FileOf(folder, set?.ExportName, ext);
+            if (target == null)
+            {
+                Ui.ShowToast(p?.RulesFolderOk == true
+                    ? "Chưa có file quy tắc: bấm chip 📏 ▸ Xuất file quy tắc."
+                    : "Chưa tạo thư mục file quy tắc: bấm chip 📏 ▸ Xuất file quy tắc.", ChatControl.ToastKind.Info, 6);
+                return;
+            }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true }); }
+            catch (Exception ex) { Ui.ShowToast("Không mở được: " + ex.Message, ChatControl.ToastKind.Error); }
         }
 
         private void OpenRuleSource(Rule r, FolderSet set)
@@ -298,8 +395,20 @@ namespace ClaudeCAD.Plugin
                 if (set == null) return;
                 var rel = RuleLogic.Relevant(set, text);
                 if (rel.Count == 0) return;
-                ctx["rules"] = new Dictionary<string, object> { ["name"] = set.Name, ["text"] = RuleLogic.FormatForClaude(rel), ["total"] = set.Rules.Count(r => r.Enabled) };
-                Logger.Info($"rules sent with message: {rel.Count}/{set.Rules.Count}");
+                var rules = new Dictionary<string, object> { ["name"] = set.Name, ["text"] = RuleLogic.FormatForClaude(rel), ["total"] = set.Rules.Count(r => r.Enabled) };
+                // FB-3 Q1: chỗ bộ quy tắc khác chuẩn của skill (quy tắc thắng); báo cậu một lần mỗi đoạn chat
+                var conflicts = new List<string>();
+                RuleSkillConflicts.Apply(TurnStandardWithProject(LoadStandard(ChatSkills())), set.Rules, conflicts);
+                if (conflicts.Count > 0)
+                {
+                    rules["conflicts"] = string.Join("\n", conflicts);
+                    string key = (_transcript?.SessionId ?? _transcript?.DrawingKey ?? "") + "|" + set.Id + "|" + string.Join("|", conflicts);
+                    if (_ruleConflictsShown.Add(key))
+                        Ui.ShowToast($"Bộ quy tắc \"{set.Name}\" khác chuẩn của skill ở {conflicts.Count} chỗ — CAD làm theo bộ quy tắc. "
+                            + conflicts[0] + (conflicts.Count > 1 ? $" (và {conflicts.Count - 1} chỗ khác)" : ""), ChatControl.ToastKind.Info, 10);
+                }
+                ctx["rules"] = rules;
+                Logger.Info($"rules sent with message: {rel.Count}/{set.Rules.Count}, conflicts with skill {conflicts.Count}");
             }
             catch (Exception ex) { Logger.Warn("rules context: " + ex.Message); }
         }

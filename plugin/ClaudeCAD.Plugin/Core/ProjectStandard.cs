@@ -164,6 +164,27 @@ namespace ClaudeCAD.Plugin.Core
             return res;
         }
 
+        /// <summary>
+        /// FB-3 Q3: cỡ chữ của bản vẽ gốc (mm trên giấy) trái quy tắc "chiều cao chữ" của bộ quy tắc đang bật. Khớp quy tắc với
+        /// cỡ chữ theo loại chữ (bỏ chữ "chữ", so chứa nhau) hoặc theo layer chung.
+        /// </summary>
+        public static List<string> RuleDifferences(BaseStandardProposal p, IEnumerable<Rule> rules)
+        {
+            var res = new List<string>();
+            if (p == null || rules == null) return res;
+            foreach (var r in rules.Where(r => r.Enabled && r.Value.HasValue && RuleLogic.ParamKey(r.Param) == "text_height"))
+                foreach (var t in p.Texts)
+                {
+                    var tl = t.Layers.Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries);
+                    bool match = RuleSkillConflicts.SameKind(t.Purpose, r.Object) || r.Layers.Any(l => tl.Contains(l, StringComparer.OrdinalIgnoreCase));
+                    if (!match || RuleSkillConflicts.Satisfies(r, t.PaperMm)) continue;
+                    if (res.Count < RuleSkillConflicts.MaxConflicts)
+                        res.Add($"Lệch bộ quy tắc: chữ \"{t.Purpose}\" {Num(t.PaperMm)} mm trên giấy, quy tắc \"{r.Object} · {r.Param} {RuleLogic.Condition(r)}\""
+                            + (string.IsNullOrEmpty(r.Source) ? "" : $" ({r.Source})") + " — khi vẽ tiếp, CAD theo bộ quy tắc.");
+                }
+            return res;
+        }
+
         public static string FilePath(string projectDir) => Path.Combine(projectDir, FileName);
 
         /// <summary>Chuẩn dự án đã lưu (null = chưa có / lỗi đọc).</summary>

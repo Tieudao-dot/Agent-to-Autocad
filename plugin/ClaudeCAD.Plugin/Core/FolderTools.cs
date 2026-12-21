@@ -59,6 +59,8 @@ namespace ClaudeCAD.Plugin.Core
 
         /// <summary>Chuẩn của skill đang dùng trong đoạn chat (để so lệch); null = không có.</summary>
         public Func<DrawingStandard> SkillStandard { get; set; }
+        /// <summary>Quy tắc của bộ quy tắc đang bật (FB-3 Q3: thẻ bản vẽ gốc báo chỗ lệch bộ quy tắc); null = không có.</summary>
+        public Func<IEnumerable<Rule>> ActiveRules { get; set; }
 
         /// <summary>folder_cad_standard đã kiểm xong một đề xuất: plugin hiện thẻ để khách duyệt (chưa áp dụng gì).</summary>
         public event Action<BaseStandardProposal> StandardProposed;
@@ -285,6 +287,7 @@ namespace ClaudeCAD.Plugin.Core
             DrawingStandard skill = null;
             try { skill = SkillStandard?.Invoke(); } catch (Exception) { }
             var prop = ProjectStandard.Propose(d, layers, texts, scale, skill);
+            try { prop.Differences.AddRange(ProjectStandard.RuleDifferences(prop, ActiveRules?.Invoke())); } catch (Exception) { }
             if (prop.Layers.Count == 0 && prop.Texts.Count == 0)
                 throw ToolException.Invalid("Không layer / cỡ chữ nào khớp bản vẽ: " + string.Join("; ", prop.Rejected.Take(8)) + ". Lấy tên và chiều cao từ folder_cad_profile.");
             StandardProposed?.Invoke(prop);

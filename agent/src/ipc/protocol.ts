@@ -270,7 +270,7 @@ export interface UserContext {
   /** v0.7: what the user changed by hand outside the chat since the last chat turn. */
   manual_changes?: ManualChanges;
   /** Bộ quy tắc dự án đang bật (docs/ke-hoach-tim-kiem-bo-quy-tac.md): tên bộ + các quy tắc liên quan tới tin này. */
-  rules?: { name: string; text: string; total?: number };
+  rules?: { name: string; text: string; total?: number; conflicts?: string };
 }
 
 export interface ManualChanges {
@@ -506,6 +506,7 @@ function parseContext(v: unknown): UserContext | undefined {
       name: typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, 80) : 'Bộ quy tắc',
       text: r.text.trim().slice(0, 8000),
       ...(typeof r.total === 'number' && r.total > 0 ? { total: Math.floor(r.total) } : {}),
+      ...(typeof r.conflicts === 'string' && r.conflicts.trim() ? { conflicts: r.conflicts.trim().slice(0, 3000) } : {}),
     };
   }
   return Object.keys(out).length > 0 ? out : undefined;

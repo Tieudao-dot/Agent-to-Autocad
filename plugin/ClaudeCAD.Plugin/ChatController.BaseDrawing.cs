@@ -21,6 +21,7 @@ namespace ClaudeCAD.Plugin
         private void InitBaseDrawing(ChatControl ui)
         {
             _folderTools.SkillStandard = () => _turnSkillOnlyStandard ?? LoadStandard(ChatSkills());
+            _folderTools.ActiveRules = () => ActiveRuleSet()?.Rules;   // FB-3 Q3: thẻ bản vẽ gốc so cả với bộ quy tắc
             _folderTools.StandardProposed += OnBaseStandardProposed;
             ui.BaseStandardApplyRequested += id => Guard("base standard", () => ApplyBaseStandard(id));
             ui.BaseStandardRulesRequested += id => Guard("base rules", () => BaseStandardToRules(id));

@@ -261,6 +261,34 @@ Tạo sẵn 3 skill mẫu (nội dung là khung để người dùng điền chu
 
 Yêu cầu triển khai: sidecar load toàn bộ skill trong `skills/` lúc khởi động; thêm skill mới = tạo thư mục mới + restart phiên chat, không build lại gì. Trong mỗi SKILL.md mẫu phải có mục "Quy trình chuẩn bị" nhắc Claude luôn gọi `get_drawing_info` + `list_layers` trước, tạo layer/style còn thiếu theo bảng chuẩn, rồi mới vẽ.
 
+## 8b. Bộ quy tắc dự án
+
+Bộ quy tắc là phần **riêng**, không gộp vào skill (thêm 16–21/12/2026 cùng tính năng Thư mục làm việc / Dự án; kế hoạch
+chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md` mục 11).
+
+| | Skill | Bộ quy tắc dự án | Chuẩn từ bản vẽ gốc |
+| --- | --- | --- | --- |
+| Là gì | Chuẩn vẽ chung (bảng layer, chữ theo tỷ lệ, quy trình) | Ràng buộc có số rút từ tài liệu dự án (QCVN, TCVN, thuyết minh), người dùng duyệt | Layer + cỡ chữ đọc từ bản vẽ cũ, người dùng duyệt |
+| Phạm vi | Thư viện, chọn theo đoạn chat | Một dự án (nhiều bộ, đoạn chat chọn một bộ và bật / tắt) | Một dự án |
+| Lưu | `SKILL.md` | `%AppData%\ClaudeCAD\projects\<dự án>\rules\<bộ>.json` | `…\projects\<dự án>\standard.md` |
+| Ưu tiên | Thứ hai | **Cao nhất** | Thấp nhất (chỉ bổ sung) |
+
+- **Một quy tắc:** đối tượng, thông số (chiều rộng, dài, khoảng cách, số lượng, bán kính, đường kính, diện tích, chiều cao chữ),
+  điều kiện (≥, ≤, =, trong khoảng) + giá trị + đơn vị (m, cm, mm, m², cái), phạm vi, layer áp dụng, loại (*đo được* = máy tự
+  kiểm; *ghi chú* = chỉ nhắc AI), nguồn (file + điều khoản) và chữ nguồn.
+- **Tạo:** tìm điều khoản trong dự án (🔍), tích, *Tạo quy tắc* → AI đề xuất bảng qua công cụ có schema chặt → người dùng duyệt
+  trong bảng (sửa số, chọn layer, xóa dòng, đặt tên bộ; tên trùng bộ khác bị chặn) → *Lưu*. Cỡ chữ của thẻ bản vẽ gốc cũng
+  chuyển được thành quy tắc. Chưa duyệt thì không áp dụng.
+- **Khi vẽ:** mỗi tin chỉ gửi kèm các quy tắc liên quan (tối đa 15); AI báo trước quy tắc sẽ áp, cuối tin ghi đạt / chưa đạt.
+  Quy tắc khác chuẩn skill ở cùng thông số thì quy tắc thắng: chuẩn của lượt (công cụ vẽ, Tự kiểm) dùng số của quy tắc, AI và
+  người dùng được báo chỗ lệch.
+- **Kiểm:** sau lượt vẽ, máy kiểm nhanh phần vừa vẽ theo quy tắc đo từng đối tượng; nút *Kiểm tra bản vẽ* kiểm cả bản vẽ (cả
+  quy tắc đếm, khoảng thông thủy). Quy tắc cần hiểu không gian (đường thoát nạn theo lối đi) chỉ là ghi chú.
+- **File quy tắc:** thư mục `Quy tắc ClaudeCAD` trong thư mục đầu tiên của dự án, chỉ tạo khi người dùng đồng ý (hỏi một lần
+  mỗi dự án). Mỗi lần lưu ghi `<tên bộ>.docx`, `.pdf`, `.md` (bản xem; dữ liệu gốc vẫn là JSON). Đây là chỗ duy nhất plugin
+  ghi vào thư mục dự án; chỉ ghi / xóa đúng file của bộ quy tắc; thư mục này không được liệt kê, tìm hay cho AI đọc.
+- **Cổng:** cùng cổng Thư mục làm việc (`FolderGate`); tắt cổng thì không có bộ quy tắc.
+
 ## 9. System prompt và quy tắc hành vi của agent
 
 System prompt của sidecar phải quy định:

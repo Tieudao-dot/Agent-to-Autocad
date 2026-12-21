@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-## 11. Bộ quy tắc: cải tiến 21/12/2026 (FB-3). KẾ HOẠCH, CHỜ CẬU DUYỆT
+## 11. Bộ quy tắc: cải tiến 21/12/2026 (FB-3). ĐÃ LÀM 21/12 (chờ thử trên AutoCAD thật, checklist mục X)
 
 Cậu chọn (21/12): việc 1, 2, 3, 4, 5 trong bảng rà bộ quy tắc, và thêm **thư mục file quy tắc trong thư mục dự án**. Đã
 chốt: plugin được ghi vào **đúng một thư mục con** của dự án (mọi file khác vẫn chỉ đọc); file trong đó là **bản xem** (máy
@@ -250,3 +250,11 @@ khi cậu đồng ý". Rủi ro: PDF tiếng Việt cần phông có sẵn trên
 ổ mạng / Drive có thể chậm hoặc chỉ đọc.
 
 Chi phí ước tính: khoảng 900–1 200 dòng code + test, 3–4 giờ làm, CI trên repo truongbk 2 lần (khoảng 12 phút mỗi lần).
+
+Đã làm (21/12, cậu báo "Bắt đầu FB-3"): đủ Q1–Q9. Thêm ngoài kế hoạch: sửa lỗi cũ trong gợi ý layer ("cửa" bỏ dấu trùng
+"của" nằm trong danh sách từ thừa nên đối tượng "cửa …" không bao giờ được gợi ý layer cửa). Chưa làm: xóa bộ quy tắc (chưa có
+nút xóa bộ trong plugin, nên chưa có đường xóa file theo bộ). File: mới `Core/RuleExport.cs`, `Core/RuleSkillConflicts.cs`;
+`Core/RuleSet.cs`, `Core/WorkProject.cs`, `Core/ProjectStandard.cs`, `Core/FolderTools.cs`, `Core/FolderReader.cs`,
+`ChatController.Rules.cs`, `ChatController.BaseDrawing.cs`, `ChatController.Sending.cs` (1 dòng), `UI/RuleReviewWindow.cs`,
+`UI/ChatControl.Folder.cs`, `SelfTest.cs`, `agent/src/agent/content.ts`, `agent/src/ipc/protocol.ts`. Test: `RuleExportTests`
+(17), `RulePriorityTests` (5), 2 UI test, 1 test trợ lý.

@@ -309,7 +309,8 @@ Ví dụ: *"Tường ngoài 220, tường trong 110. Cao độ sàn tầng 1 là
 Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Thư mục làm việc được bật).
 
 - **Dự án**: bấm 📁 ▸ *Dự án mới…* đặt tên rồi chọn thư mục tài liệu; *Thêm thư mục…* để thêm (tối đa 10). Đoạn chat chọn
-  một dự án; nhiều bản vẽ dùng chung được một dự án. CAD chỉ đọc, không sửa file.
+  một dự án; nhiều bản vẽ dùng chung được một dự án. CAD chỉ đọc, không sửa file. Ngoại lệ duy nhất: thư mục
+  *Quy tắc ClaudeCAD* chứa file quy tắc (xem dưới), chỉ tạo khi bạn đồng ý.
 - **🔍 Tìm trong dự án**: gõ từ khóa, kết quả hiện ngay khi ngừng gõ — không phân biệt dấu / hoa thường (`phong chay` ra
   "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*). Bấm Enter thì CAD gợi ý thêm cách nói
   cùng nghĩa (một lần cho mỗi từ khóa, lưu lại). Kết quả theo **điều / khoản / mục**, nhóm theo thư mục. Bấm vào kết quả để
@@ -320,6 +321,18 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; sau lượt vẽ, plugin tự kiểm nhanh phần vừa vẽ
   theo các quy tắc đo **từng đối tượng** (rộng cửa, dài, bán kính, diện tích, chiều cao chữ) và chỉ hiện thẻ khi có vi phạm.
   Quy tắc đếm, bề rộng lối đi / khoảng thông thủy (hành lang, vế thang) cần cả bản vẽ: kiểm bằng nút *Kiểm tra bản vẽ*.
+  - **Thứ tự ưu tiên:** bộ quy tắc dự án > skill > chuẩn từ bản vẽ gốc. Quy tắc và skill nói khác nhau ở cùng một thông số
+    (hiện so được chiều cao chữ) thì CAD làm theo quy tắc, có thông báo chỗ lệch, và Tự kiểm dùng số của quy tắc.
+  - **Tên bộ quy tắc** sửa ở ô *Tên bộ quy tắc* trong bảng duyệt. Trùng tên bộ khác của dự án (không phân biệt hoa / dấu)
+    thì hiện dòng đỏ ngay dưới ô tên, tên được chọn sẵn để gõ lại; chưa lưu.
+  - **File quy tắc:** lần đầu lưu, plugin hỏi có tạo thư mục *Quy tắc ClaudeCAD* trong thư mục đầu tiên của dự án không.
+    Đồng ý thì mỗi lần *Lưu* ghi lại 3 file cùng tên bộ: `.docx`, `.pdf`, `.md` (bảng quy tắc + nguồn), để xem, in, gửi
+    người khác. Đây là **bản xem**: sửa quy tắc trong bảng duyệt rồi Lưu; sửa tay file không đổi quy tắc. Đổi tên bộ thì
+    file tên cũ được thay. Plugin chỉ ghi / xóa đúng các file này, không đụng file khác; thư mục này không vào kết quả tìm.
+    Bấm chip 📏 ▸ *Mở file quy tắc* (Word / PDF / Markdown), *Mở thư mục quy tắc*, *Xuất file quy tắc vào thư mục dự án*
+    (khi lần đầu chọn Không, hoặc muốn ghi lại).
+  - *Gợi ý layer* trong bảng duyệt dùng cả bảng layer chuẩn của skill và của bản vẽ gốc (gợi ý được layer chuẩn mà bản vẽ
+    chưa có); thẻ bản vẽ gốc báo thêm chỗ cỡ chữ của bản vẽ cũ trái bộ quy tắc.
 - **Kiểm tra bản vẽ**: kiểm các đối tượng đang chọn (hoặc cả bản vẽ nếu không chọn gì) theo các quy tắc "đo được" đã gán
   layer: kích thước một đối tượng (rộng / dài / bán kính / diện tích), chiều cao chữ, số lượng trên layer, khoảng thông thủy
   giữa hai đường song song (hành lang, vế thang). Bấm dòng vi phạm để phóng tới; *Nhờ CAD sửa* chỉ chèn yêu cầu vào ô nhập.
