@@ -508,3 +508,10 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Nhánh `trial/0.9.16.5` @c3f7bcb (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @a49f17d + số 0.9.16.5 + `FolderTrialOn=true`.
 - Run 51013524934 xanh: lõi 707/707, UI 70/70, trợ lý 396 pass / 0 fail / 12 skipped, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.5` (~348 MB, hết hạn
   22/03/2027). Setup.exe 143211619 byte, SHA-256 1CA2764861D1396B2920A9736A956006C26B8D5C0D28C0709AE6D366E8E0DA7D.
+
+## 22/12/2026: FB-12 (lịch sử đi theo bản vẽ), FB-13 (thêm bộ quy tắc từ file)
+
+- CI FB-12 (run 51054760174, commit 35e6c31): XANH. Lõi 714/714, UI 71/71, trợ lý 397 pass / 0 fail / 12 skipped.
+- CI FB-13 (run 51056238853, commit 69d628f, gồm cả FB-12): XANH. Lõi 727/727, UI 72/72, trợ lý 397 pass / 0 fail / 12 skipped.
+- Test mới `RuleImportTests`, `RuleSetsCard_UseReviewRestore_AndExplainsWhenEmpty`. Đổi kỳ vọng `ProjectRulesTests` theo tên menu mới.
+- Chưa thử trên AutoCAD thật: checklist AF, AG.
