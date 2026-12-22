@@ -227,6 +227,22 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-16 (22/12/2026): trang (layout) mới không gán máy in, chỉ in / xuất PDF khi cậu yêu cầu. CHỜ CẬU DUYỆT, chưa code
+
+Nguồn: thread QnA chuyển (bên đó gọi là FB-14). Kiểm lại code: `create_layout` chỉ gán `DWG To PDF.pc3` khi AI truyền khổ giấy hoặc máy in (không phải mọi
+lần như QnA ghi); không truyền thì trang lấy máy in mặc định của AutoCAD, máy đó cũng có thể là PDF. Vì vậy phải đặt rõ None ở cả hai trường hợp.
+
+| # | Kế hoạch |
+| --- | --- |
+| 1 | Tạo trang: đặt máy in = None; chỉ đặt khổ giấy khi cậu nói. Chép từ trang có sẵn (`copy_from`) thì giữ thiết lập của trang đó |
+| 2 | Hướng dẫn cho CAD: tạo trang, sắp viewport, khung tên không phải yêu cầu in |
+| 3 | Chốt ở plugin: tin của cậu không có ý in / xuất PDF thì `plot_pdf` bị từ chối, CAD hỏi bằng popup; cậu đồng ý mới in |
+| 4 | Lúc in mới chọn `DWG To PDF.pc3` hoặc máy in cậu nói, báo đường dẫn file |
+| 5 | Tạo trang xong ghi "Trang mới chưa gán máy in; bảo tớ khi cần in / xuất PDF" |
+
+Cần thử thật: khổ giấy (A1, A3) đặt được khi máy in là None tới mức nào, vì danh sách khổ giấy của AutoCAD phụ thuộc máy in.
+Token ước (không phải số đo): 80.000–120.000; CI 1 lần.
+
 ### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. ĐỢT 1 ĐÃ CODE 22/12 (chờ thử thật, checklist AI); đợt 2 đến 5 chờ duyệt
 
 Nguồn: thread QnA chuyển. Nguyên văn: `docs/spec-kiem-tra-ban-ve.md`. Đã đối chiếu code: đang có dung sai 0,5 % (`RuleCheck.Tolerance`), sau lượt vẽ
