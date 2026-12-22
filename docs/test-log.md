@@ -523,3 +523,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - CI FB-16 (run 51064714586, commit 08f2a5b, gồm cả hai phần trên): XANH. Lõi 764/764, UI 77/77, trợ lý 401 pass / 0 fail / 12 skipped.
 - Đổi kỳ vọng trong `RuleTests` vì yêu cầu mới: bỏ dung sai 0,5 %, bỏ chế độ kiểm nhanh phần vừa vẽ.
 - Chưa thử trên AutoCAD thật: checklist AH, AI, AK (cùng AF, AG).
+
+## 22/12/2026: bộ cài thử 0.9.16.6 (chỉ artifact CI)
+
+- Nhánh `trial/0.9.16.6` @c6e1a84 (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @77fa8e2 + số 0.9.16.6 + `FolderTrialOn=true`.
+- Run 51067398106 xanh: lõi 764/764, UI 77/77, trợ lý 401 pass / 0 fail / 12 skipped, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.6` (id 17550109054,
+  ~348 MB, hết hạn 22/03/2027). Setup.exe 143288286 byte, SHA-256 A550F5F9776FB892E6CC9D94C386FDB8F19555C28BF53D6B757820489458F50F.
