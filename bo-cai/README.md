@@ -101,6 +101,8 @@ Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall** (hoặc `i
 
 Chi tiết từng tính năng: [`docs/palette-features.md`](../docs/palette-features.md). Danh sách cần thử trên AutoCAD thật: [`docs/test-log.md`](../docs/test-log.md).
 
+**Tải bộ cài thử từ GitHub Actions (CI):** mỗi lượt CI Windows có 2 artifact. `BoCai-ClaudeCAD-Setup-<số bản>.exe` là bộ cài, tải về là file .exe chạy thẳng (SHA-256 in ở dòng "Installer:" trong log và phần tóm tắt của lượt chạy). `ClaudeCAD-<số bản>` là một file zip ~340 MB gói đủ zip cập nhật, bộ cài, `latest.json`, `install.ps1`: phải giải nén, chạy thẳng file zip này sẽ báo "This app can't run on your PC". Phát hành trên Releases không đổi.
+
 Sổ lưu trữ các bộ cài đã build (nguồn, link, hạn tải, trạng thái, cách cài từng bản): [`bo-cai/luu-tru-bo-cai.md`](luu-tru-bo-cai.md).
 
 ## Giới hạn ảnh khung chat (phát hành trong 0.9.16)

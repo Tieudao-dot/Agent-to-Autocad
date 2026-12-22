@@ -15,7 +15,7 @@ Bộ ca riêng cho chữ/Dim của 3 skill vẽ theo từng tỷ lệ (kiến tr
 | Cần có | Ghi chú |
 | --- | --- |
 | Máy Windows có AutoCAD bản đầy đủ (không phải LT), đã đóng AutoCAD | Tốt nhất là máy **chưa từng cài** ClaudeCAD; nếu đã cài thì bước A1–A3 ghi "đã kích hoạt từ trước" |
-| `ClaudeCAD-Setup.exe` của bộ cài thử | Lấy từ lượt CI của nhánh gộp (mục Artifacts) |
+| `ClaudeCAD-Setup.exe` của bộ cài thử | Lượt CI của nhánh gộp, mục Artifacts: tải artifact **`BoCai-ClaudeCAD-Setup-<số bản>.exe`** (file .exe chạy thẳng, không phải zip). Artifact `ClaudeCAD-<số bản>` là một file zip gói đủ (zip cập nhật, bộ cài, `latest.json`, `install.ps1`): giải nén rồi mới chạy, đừng chạy thẳng file zip. SHA-256 in ở dòng "Installer:" trong log CI và ở phần tóm tắt của lượt chạy |
 | Tài khoản Claude Pro / Max (hoặc API key) | Để đăng nhập ở bước B2 |
 | Chủ plugin mở sẵn Gmail + Google Sheet "Thiết bị" | Chỉ cần cho phần A |
 
