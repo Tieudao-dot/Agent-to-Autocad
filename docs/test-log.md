@@ -467,3 +467,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Bộ quy tắc > bản vẽ gốc > câu chat > skill; thẻ hỏi trước khi gửi; `confirm_rule_deviation` khóa lệnh vẽ; câu chung vẫn kèm quy tắc.
 - Test đổi kỳ vọng theo yêu cầu mới: `WithProject_…` (skill thắng → bản vẽ gốc thắng), câu ưu tiên trong `ask.test.ts`.
 - Linux: lõi 647/647; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.
+- CI (repo truongbk, run 50975306703, commit 7596f01): XANH. Lõi 647/647; UI 62/62; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; PDF
+  net48 PASS; dựng được bộ cài (không đánh số thử, không phát). Chưa thử trên AutoCAD thật (checklist Z).
