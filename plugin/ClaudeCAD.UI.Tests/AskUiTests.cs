@@ -179,5 +179,36 @@ namespace ClaudeCAD.UI.Tests
                 Assert.DoesNotContain(All<Button>(c), b => b.Tag as string == "old-chat");
             });
         }
+
+        [Fact]
+        public void RuleSetsCard_UseReviewRestore_AndExplainsWhenEmpty()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                var chosen = new List<string>(); string restored = null; int import = 0;
+                c.RuleSetChosen += chosen.Add;
+                c.RuleViewRestoreRequested += f => restored = f;
+                c.RuleFileImportRequested += () => import++;
+                Assert.Equal("Thêm bộ quy tắc từ file…", c.RuleAddItemsForTest()[0]);
+                c.AddRuleSetsCard("A", "D:\\TC\\Quy tắc ClaudeCAD", new List<(string, string, int, string)> { ("1", "PCCC", 7, null), ("2", "Kết cấu", 3, "máy khác") }, null,
+                    new List<string> { "D:\\TC\\cu.md" }, new List<string> { "tc.pdf" }, new List<string>()); Pump();
+                Assert.True(Has(c, "có 2 bộ quy tắc") && Has(c, "tc.pdf") && Has(c, "máy khác tạo hoặc sửa"));
+                Button B(string t) => All<Button>(c).Last(b => b.Content as string == t);
+                Click(B("Dùng"));
+                Assert.False(B("Đang dùng").IsEnabled);
+                Click(B("Xem lại và dùng"));
+                Assert.True(B("Xem lại và dùng").IsEnabled);                 // chưa duyệt thì chưa coi là đang dùng
+                Assert.Equal(new[] { "1", "2" }, chosen.ToArray());
+                Click(B("Khôi phục"));
+                Assert.EndsWith("cu.md", restored);
+                c.ClearHistory();
+                c.AddRuleSetsCard("B", "D:\\B\\Quy tắc ClaudeCAD", new List<(string, string, int, string)>(), null, new List<string>(), new List<string>(), new List<string>()); Pump();
+                Assert.True(Has(c, "chưa có bộ quy tắc nào") && Has(c, ".quytac.json"));
+                Click(B("Thêm bộ quy tắc từ file…"));
+                Assert.Equal(1, import);
+                Assert.NotNull(B("Quét lại thư mục quy tắc"));
+            });
+        }
     }
 }

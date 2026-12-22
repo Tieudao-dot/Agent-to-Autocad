@@ -460,7 +460,7 @@ Palette thu hẹp khoảng 350 px, có dự án gắn (📁), có bộ quy tắc
 | W2 | Nhìn hàng gợi ý khi chữ dài | Hiện **›** ở đầu phải; bấm › thì cuộn phải và hiện **‹**; cuộn về đầu thì ‹ ẩn; tới cuối thì › ẩn; lăn chuột trên hàng cũng cuộn; không có thanh cuộn ngang của Windows |
 | W3 | Rê chuột lên gợi ý bị cắt "…" | Tooltip đủ câu |
 | W4 | Bấm một gợi ý; chuột phải một gợi ý khác | Bấm: gửi đúng câu đó. Chuột phải: câu vào ô nhập để sửa |
-| W5 | Bấm chip 📏 | Menu: *Bật bộ quy tắc* (tích được), *Sửa bộ quy tắc…*, *Đổi bộ quy tắc…*, *Kiểm tra bản vẽ*; mỗi mục làm như thanh quy tắc cũ. Tắt bộ thì chip mờ |
+| W5 | Bấm chip 📏 | Menu: *Bật bộ quy tắc* (tích được), *Sửa bộ quy tắc…*, *Chọn bộ quy tắc cho bản vẽ này…*, *Kiểm tra bản vẽ*; mỗi mục làm như thanh quy tắc cũ. Tắt bộ thì chip mờ |
 | W6 | Nhìn đầu vùng chat | Dòng chữ mờ *"Đang dùng: ✦ <skill> · 📏 <bộ> (n)"*; rê chuột thì rõ, xuống dòng đủ danh sách; bấm thì mở bảng ✦ Skill. Bỏ hết skill và quy tắc thì dòng biến mất |
 | W7 | Nhìn phần trên palette | 2 dòng: trạng thái một dòng (rê chuột thấy đủ, kèm "Lượt vừa rồi…") + thanh công cụ một hàng (thiếu chỗ có ‹ ›); nút Chỉ xem chỉ là 🔓, bật thì thành *"🔒 Chỉ xem"* |
 | W8 | ⌄ Thu gọn rồi mở lại | Khi thu gọn chỉ còn hàng trên và ô nhập; mở lại thì các hàng hiện như cũ, hàng gợi ý trống không chiếm chỗ |
@@ -479,7 +479,7 @@ Dự án có ít nhất một thư mục (vd. `D:\TieuChuan`), dùng skill `ve-k
 | X3 | Chip 📏 ▸ *Sửa bộ quy tắc…*, đổi tên bộ, sửa một số, *Lưu* | 3 file tên cũ biến mất, có 3 file tên mới với số mới; file khác trong thư mục không bị đụng |
 | X4 | Tạo bộ thứ hai, đặt tên giống bộ đầu (khác hoa / dấu, vd. bỏ dấu) | *Lưu* không lưu; dòng đỏ ngay dưới ô tên *"Trùng tên với bộ quy tắc …"*, tên được chọn sẵn; gõ tên khác thì dòng đỏ ẩn, Lưu được |
 | X5 | Chip 📏 ▸ *Mở file quy tắc* ▸ Word / PDF / Markdown; *Mở thư mục quy tắc* | Mở đúng file / thư mục |
-| X6 | Mở **bản vẽ mới**, bấm 📁 ▸ *Chọn thư mục…* đúng `D:\TieuChuan` (hoặc chọn dự án cũ) | Ghi chú *"📏 Dự án … có n bộ quy tắc: … Chưa áp dụng cho bản vẽ này…"*; chip *"📏 Không dùng quy tắc"*; không có dòng mờ quy tắc. Chip 📏 ▸ *Đổi bộ quy tắc…* chọn một bộ thì áp dụng |
+| X6 | Mở **bản vẽ mới**, bấm 📁 ▸ *Chọn thư mục…* đúng `D:\TieuChuan` (hoặc chọn dự án cũ) | Thẻ *"📏 Dự án … có n bộ quy tắc: … Chưa áp dụng cho bản vẽ này…"*; chip *"📏 Không dùng quy tắc"*; không có dòng mờ quy tắc. Chip 📏 ▸ *Chọn bộ quy tắc cho bản vẽ này…* chọn một bộ thì áp dụng |
 | X6b | Máy khác (hoặc đổi tên `%AppData%\ClaudeCAD\projects` để giả lập), gắn cùng thư mục | Như X6: thấy đủ bộ quy tắc |
 | X6c | Hai máy cùng mở bảng duyệt một bộ trong thư mục dùng chung; máy A Lưu, máy B sửa rồi Lưu | Máy B hỏi *"… vừa được sửa trên máy A lúc …; Lưu sẽ đè bản đó. Tiếp tục?"*; No thì chưa lưu |
 | X6d | Bộ quy tắc tạo bằng bản plugin trước (chỉ có trong `%AppData%`), mở dự án bằng bản mới | Thông báo *"Đã chép n bộ quy tắc vào thư mục…"*; có file trong `Quy tắc ClaudeCAD` |
@@ -601,6 +601,18 @@ Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 | AF4 | Đóng A, chuyển A.dwg sang thư mục khác, mở | Thẻ hỏi dùng lại lịch sử; chọn thì hiện đủ |
 | AF5 | Gõ `CLAUDECHATHISTORY` | Danh sách đoạn chat của bản vẽ chưa lưu; đoạn chat cậu từng bị mất có trong đó không? |
 | AF6 | Mở lại bản vẽ đã chat, không đổi gì | Còn nguyên |
+
+## AG. Thêm bộ quy tắc từ file, thẻ chọn bộ (FB-13) (~15 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AG1 | Gắn dự án chưa có bộ quy tắc, bấm chip 📏 | Menu có *Thêm bộ quy tắc từ file…*, *Tìm điều khoản…*, *Nhờ CAD lập…*, *Tải file Excel mẫu…*, *Quét lại…* và dòng ghi nơi lưu | |
+| AG2 | *Tải file Excel mẫu…*, mở bằng Excel, sửa 2 dòng, lưu, đóng; *Thêm bộ quy tắc từ file…* chọn file đó | Excel mở không báo lỗi; bảng duyệt mở ngay, đúng số và đơn vị, không gọi AI; Lưu thì chip hiện tên bộ | |
+| AG3 | Trong Excel xóa đơn vị một dòng, ghi "1.200" ở dòng khác, thêm lại | Hai dòng đó là ghi chú, giữ nguyên chữ | |
+| AG4 | *Thêm bộ quy tắc từ file…* chọn một file tiêu chuẩn Word / PDF trong dự án | Ô nhập có sẵn câu nhờ đọc file, chưa gửi; bấm Gửi thì CAD đọc và đề xuất bảng | |
+| AG5 | Chọn file nằm ngoài thư mục dự án (văn bản) | Báo cần chép file vào thư mục dự án | |
+| AG6 | Mở bản vẽ mới, gắn dự án có 2 bộ | Thẻ có nút *Dùng* cho từng bộ, chưa bộ nào bật; bấm một nút thì chip đổi theo | |
+| AG7 | Đổi tên tạm một file `.quytac.json` ra chỗ khác, xóa bộ đó trên máy, *Quét lại thư mục quy tắc* | Bản xem có nút *Khôi phục*, bấm thì mở bảng duyệt | |
 
 ## Gửi lại gì khi lỗi
 

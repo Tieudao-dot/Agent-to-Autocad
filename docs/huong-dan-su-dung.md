@@ -341,10 +341,21 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
     được thay. Plugin chỉ ghi / xóa đúng các file này; thư mục không vào kết quả tìm. Máy cũng giữ một bản dự phòng: thư mục
     không ghi được (ổ mạng mất) thì vẫn lưu, lần mở dự án sau ghi lại.
   - **Mở bản vẽ mới / máy khác:** gắn thư mục dự án có sẵn *Quy tắc ClaudeCAD* thì plugin tự đọc các bộ quy tắc nhưng **không
-    tự áp dụng**; khung chat ghi *"📏 Dự án "…" có n bộ quy tắc: … Chưa áp dụng cho bản vẽ này"*. Muốn dùng: chip 📏 ▸
-    *Đổi bộ quy tắc…*. Hai người cùng sửa một bộ trong thư mục dùng chung: lưu đè bản người kia vừa sửa thì plugin hỏi trước.
+    tự áp dụng**; khung chat hiện thẻ *"📏 Dự án "…" có n bộ quy tắc"*, mỗi bộ một nút *Dùng*. Chọn sau: chip 📏 ▸
+    *Chọn bộ quy tắc cho bản vẽ này…*. Hai người cùng sửa một bộ trong thư mục dùng chung: lưu đè bản người kia vừa sửa thì plugin hỏi trước.
+  - **Gắn bộ quy tắc cho bản vẽ, từng bước:**
+    1. Bấm 📁, chọn thư mục dự án. Đúng thì chip 📁 hiện tên dự án.
+    2. Dự án đã có bộ quy tắc: thẻ "📏 Dự án … có n bộ quy tắc" hiện ra, bấm *Dùng* ở bộ cần theo. Đúng thì chip ghi *📏 <tên bộ>*.
+    3. Chưa có bộ nào: bấm chip 📏, chọn một cách:
+       *Thêm bộ quy tắc từ file…*, *Tìm điều khoản để tạo quy tắc (🔍)…* hoặc *Nhờ CAD lập từ tài liệu dự án*.
+    4. Xem bảng duyệt, sửa chỗ sai, bấm *Lưu*.
+  - **Thêm từ file:** Excel / Word / csv có bảng với cột *Đối tượng, Thông số, Điều kiện, Giá trị, Đơn vị* (thêm được *Đến, Layer, Phạm vi, Nguồn,
+    Chữ nguồn*) thì vào thẳng bảng duyệt, không tốn token; lấy file đúng cột ở *Tải file Excel mẫu…*. Dòng thiếu đơn vị hoặc số khó hiểu
+    (vd. "1.200") thành ghi chú để bạn sửa. File tiêu chuẩn dạng văn bản: plugin soạn sẵn câu nhờ CAD đọc, bạn bấm *Gửi* (có tốn token).
+  - **File bạn tự đặt vào thư mục *Quy tắc ClaudeCAD*** không tự thành bộ quy tắc. Bấm *Quét lại thư mục quy tắc* để thấy file nào chưa dùng được;
+    bản xem `.md` / `.docx` cũ của plugin thì có nút *Khôi phục*.
   - **Bộ do máy khác sửa / chưa duyệt trên máy này:** chip ghi *"📏 … · ⚠ xem lại"* và có thông báo tên máy + giờ sửa. Bộ đó
-    **chưa được dùng** khi vẽ hay kiểm cho tới khi bạn bấm chip 📏 ▸ *Sửa bộ quy tắc…*, xem bảng rồi *Lưu* (không sửa gì thì chỉ
+    **chưa được dùng** khi vẽ hay kiểm cho tới khi bạn bấm chip 📏 ▸ *Xem lại và dùng…* (hoặc nút cùng tên trên thẻ), xem bảng rồi *Lưu* (không sửa gì thì chỉ
     ghi nhận đã duyệt, không ghi lại thư mục chung). Plugin ghi vào thư mục quy tắc mà không hỏi trước; nếu trong đó đã có file
     cùng tên không phải của bộ (bạn tự đặt) thì file đó được giữ nguyên, bộ quy tắc ghi thành *"<tên> (2)"*.
     Bấm chip 📏 ▸ *Mở file quy tắc* (Word / PDF / Markdown), *Mở thư mục quy tắc*, *Xuất file quy tắc vào thư mục dự án*

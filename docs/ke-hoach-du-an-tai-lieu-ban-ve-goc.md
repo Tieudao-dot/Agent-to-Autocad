@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-13 (22/12/2026): thêm bộ quy tắc từ file, dễ thấy cách gắn bộ quy tắc. CHỜ CẬU DUYỆT, chưa code
+### FB-13 (22/12/2026): thêm bộ quy tắc từ file, dễ thấy cách gắn bộ quy tắc. ĐÃ CODE 22/12 (chờ thử thật, checklist AG)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-11). Hiện plugin chỉ nhận `<tên>.quytac.json` do chính nó tạo; file tiêu chuẩn Word / Excel / PDF cậu tự
 đặt vào thư mục dự án không thành bộ quy tắc và plugin không nói rõ điều đó.
@@ -547,3 +547,13 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 - Phiên bản bản vẽ (nút Phiên bản): đi theo khi file bị dời; Save As không chép (khác kế hoạch, tránh nhân đôi tới 10 file DWG), bản cũ vẫn giữ.
 - Ghi lịch sử lỗi: báo một lần trong khung chat, và báo khi ghi lại được.
 - Không xử lý: máy khác hoặc tài khoản Windows khác (lịch sử nằm trên từng máy).
+
+## 23. FB-13: thêm bộ quy tắc từ file, thẻ chọn bộ (22/12/2026)
+
+- `Core/RuleImport.cs` (đọc bảng, file mẫu, tìm bản xem mồ côi), `ChatController.RuleImport.cs`, `UI/ChatControl.RuleSets.cs` (mục menu, thẻ).
+- File có bảng đúng cột (Excel, csv, bảng trong Word / Markdown): không gọi AI, vào bảng duyệt; Lưu mới thành bộ quy tắc. Cột bắt buộc: Đối tượng,
+  Thông số, và Điều kiện hoặc Giá trị. Điều kiện viết gộp ("≥ 1,4 m", "từ 1 đến 2 m") hay tách cột đều được.
+- Không đọc chắc số (thiếu đơn vị, đơn vị lạ, "1.200" không rõ 1200 hay 1,2, không rõ ≥ hay ≤): dòng đó thành ghi chú, giữ nguyên chữ, không đoán.
+- File văn bản: điền sẵn câu nhờ CAD đọc vào ô nhập; người dùng bấm Gửi mới tốn token. File ngoài dự án hoặc trong `Quy tắc ClaudeCAD`: báo cần
+  chép đi đâu. PDF scan: báo không đọc được.
+- Gắn dự án: thẻ thay cho dòng ghi chú; vẫn không tự bật bộ nào. Bộ từ máy khác có nút *Xem lại và dùng* mở bảng duyệt.

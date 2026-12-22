@@ -221,6 +221,8 @@ phụ thuộc thứ tự.
 | Khung chat – thẻ hỏi khi trái quy tắc | `ChatControl.Deviation.cs` | | Thêm 22/12 (FB-6): thẻ yêu cầu / quy tắc / nguồn với 2 nút *Vẽ theo quy tắc*, *Vẽ theo yêu cầu* |
 | Khung chat – mở cửa sổ lớn | `ChatControl.Expand.cs` | | Thêm 22/12 (FB-9): nút ⤢ của thẻ / câu trả lời, thông báo dài |
 | Khung chat – dùng lại đoạn chat cũ | `ChatControl.OldChats.cs` | | Thêm 22/12 (FB-12): thẻ chọn đoạn chat cũ |
+| Khung chat – thẻ chọn bộ quy tắc | `ChatControl.RuleSets.cs` | | Thêm 22/12 (FB-13): mục thêm bộ quy tắc trong menu 📏, thẻ "Dự án có n bộ quy tắc" |
+| Bộ điều khiển – thêm quy tắc từ file | `ChatController.RuleImport.cs` | | Thêm 22/12 (FB-13): đọc file, quét lại, file mẫu |
 | Khung chat – popup hỏi | `ChatControl.Ask.cs` | | Thêm 22/12 (FB-10): câu đang chờ, thanh mở lại popup, thẻ câu hỏi của CAD |
 | Popup hỏi | `AskWindow.cs` | | Thêm 22/12 (FB-10): nội dung một câu |
 | Cửa sổ lớn | `CardWindow.cs` | | Thêm 22/12 (FB-9): cửa sổ dùng chung, đổi cỡ chữ, nhớ vị trí |

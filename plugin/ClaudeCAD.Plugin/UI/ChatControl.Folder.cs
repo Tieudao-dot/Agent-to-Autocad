@@ -345,7 +345,7 @@ namespace ClaudeCAD.Plugin.UI
             _ruleCount = rules;
             _ruleSets = sets;
             _ruleText = name == null
-                ? (sets == 0 ? "📏 Chưa có bộ quy tắc — tìm điều khoản (🔍), tích rồi bấm Tạo quy tắc" : "📏 Không dùng bộ quy tắc nào")
+                ? (sets == 0 ? "📏 Chưa có bộ quy tắc — bấm để thêm từ file, tìm điều khoản hoặc quét lại" : "📏 Không dùng bộ quy tắc nào")
                 : review != null ? $"📏 Bộ quy tắc: {name} · ⚠ cần xem lại — {review}"
                 : $"📏 Bộ quy tắc: {name} · {rules} quy tắc" + (on ? "" : " (đang tắt)");
             RefreshChips();
@@ -386,12 +386,18 @@ namespace ClaudeCAD.Plugin.UI
             var m = new ContextMenu { PlacementTarget = _ruleChip, Placement = PlacementMode.Top };
             if (_ruleName == null && _ruleSets == 0)
             {
-                var find = new MenuItem { Header = "Tìm điều khoản để tạo quy tắc (🔍)…" };
-                find.Click += (s, e) => SearchRequested?.Invoke();
-                m.Items.Add(find);
+                foreach (var it in RuleAddItems()) m.Items.Add(it);
+                m.Items.Add(new Separator());
+                m.Items.Add(new MenuItem { Header = "Bộ quy tắc nằm ở: <thư mục dự án>\\" + RuleExport.FolderName + "\\*" + ProjectRules.DataExtension, IsEnabled = false });
             }
             else
             {
+                if (_ruleReview != null)
+                {
+                    var review = new MenuItem { Header = "Xem lại và dùng \"" + _ruleName + "\"…", FontWeight = FontWeights.SemiBold, ToolTip = "Bộ này do máy khác tạo hoặc sửa: xem bảng rồi Lưu thì mới được dùng" };
+                    review.Click += (s, e) => RuleSetEditRequested?.Invoke();
+                    m.Items.Add(review);
+                }
                 var on = new MenuItem { Header = "Bật bộ quy tắc", IsCheckable = true, IsChecked = _ruleOn, IsEnabled = _ruleName != null,
                     ToolTip = "Bật: CAD vẽ theo các quy tắc liên quan và kiểm nhanh phần vừa vẽ" };
                 on.Click += (s, e) => RuleSetToggled?.Invoke(on.IsChecked);
@@ -401,7 +407,7 @@ namespace ClaudeCAD.Plugin.UI
                 m.Items.Add(edit);
                 if (_ruleSets > 0)
                 {
-                    var sw = new MenuItem { Header = "Đổi bộ quy tắc…", ToolTip = "Chọn bộ quy tắc khác của dự án" };
+                    var sw = new MenuItem { Header = "Chọn bộ quy tắc cho bản vẽ này…", ToolTip = "Chọn bộ quy tắc khác của dự án" };
                     sw.Click += (s, e) => RuleSetMenuRequested?.Invoke();
                     m.Items.Add(sw);
                 }
@@ -412,6 +418,8 @@ namespace ClaudeCAD.Plugin.UI
                 m.Items.Add(check);
                 m.Items.Add(new Separator());
                 foreach (var it in RuleFileItems()) m.Items.Add(it);
+                m.Items.Add(new Separator());
+                foreach (var it in RuleAddItems()) m.Items.Add(it);
             }
             m.IsOpen = true;
         }

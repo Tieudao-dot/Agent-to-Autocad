@@ -201,7 +201,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             if (sets == null || sets.Count == 0) return null;
             string list = string.Join(", ", sets.Take(8).Select(s => $"{s.Name} ({s.Rules.Count(r => r.Enabled)} quy tắc{(s.ReviewReason != null ? ", chưa duyệt trên máy này" : "")})")) + (sets.Count > 8 ? $" và {sets.Count - 8} bộ khác" : "");
-            return $"📏 Dự án \"{projectName}\" có {sets.Count} bộ quy tắc: {list}. Chưa áp dụng cho bản vẽ này — bấm chip 📏 ▸ Đổi bộ quy tắc… để chọn.";
+            return $"📏 Dự án \"{projectName}\" có {sets.Count} bộ quy tắc: {list}. Chưa áp dụng cho bản vẽ này — bấm chip 📏 ▸ Chọn bộ quy tắc cho bản vẽ này… để chọn.";
         }
     }
 }

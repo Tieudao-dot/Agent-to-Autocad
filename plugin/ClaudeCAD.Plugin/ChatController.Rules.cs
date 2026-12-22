@@ -36,6 +36,7 @@ namespace ClaudeCAD.Plugin
             ui.CheckDrawingRequested += () => Guard("rules", CheckDrawing);
             ui.RuleFilesRequested += ext => Guard("rules", () => OpenRuleFiles(ext));
             ui.RuleExportRequested += () => Guard("rules", ExportRuleSetNow);
+            InitRuleImport(ui);   // FB-13
             // FB-5 B1: CAD đề xuất bộ quy tắc từ chat → mở bảng duyệt (chưa lưu, chưa áp dụng)
             _folderTools.RuleSetProposed += (name, rules) => Ui.Enqueue(() => Guard("rules", () => OpenProposedRuleSet(name, rules)));
         }
@@ -81,12 +82,7 @@ namespace ClaudeCAD.Plugin
         private void AnnounceProjectRules(WorkProject p)
         {
             if (p == null || _transcript == null || !string.IsNullOrEmpty(_transcript.RuleSetId)) return;
-            try
-            {
-                var note = ProjectRules.Announcement(p.Name, Rules(p).All());
-                if (note != null) Ui.AddNote(note);
-            }
-            catch (Exception ex) { Logger.Warn("rules announce: " + ex.Message); }
+            ScanRules(false);   // FB-13: thẻ có nút "Dùng" cho từng bộ
         }
 
         /// <summary>Bộ quy tắc đang chọn của đoạn chat (null = không dùng).</summary>
@@ -106,7 +102,7 @@ namespace ClaudeCAD.Plugin
             {
                 // máy khác vừa sửa / chưa duyệt trên máy này: không gửi kèm, không kiểm cho tới khi cậu xem lại (rà code 22/12)
                 if (_ruleReviewShown.Add(set.Id + "|" + RuleSet.ContentHash(set)))
-                    Ui.Enqueue(() => Ui.ShowToast(set.ReviewReason + " Chưa dùng bộ này khi vẽ / kiểm: bấm chip 📏 ▸ Sửa bộ quy tắc… để xem rồi Lưu.", ChatControl.ToastKind.Warning, 12));
+                    Ui.Enqueue(() => Ui.ShowToast(set.ReviewReason + " Chưa dùng bộ này khi vẽ / kiểm: bấm chip 📏 ▸ Xem lại và dùng.", ChatControl.ToastKind.Warning, 12));
                 return null;
             }
             return set;

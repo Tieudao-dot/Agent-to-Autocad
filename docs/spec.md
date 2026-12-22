@@ -317,7 +317,9 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
   (người dùng tự đặt, hay của bộ khác) thì bộ được ghi thành `<tên> (2)`, `(3)`…; "của bộ" = tên plugin đã ghi lần trước hoặc
   `<tên>.quytac.json` mang đúng mã bộ.
 - **Không tự áp dụng khi gắn dự án:** gắn dự án vào đoạn chat chưa chọn bộ nào (bản vẽ mới) thì không bật bộ nào; khung chat chỉ
-  ghi chú các bộ dự án đang có. Người dùng chọn bộ ở chip 📏 ▸ Đổi bộ quy tắc. Tạo / sửa bộ trong đoạn chat thì bật cho đoạn chat đó.
+  hiện thẻ các bộ dự án đang có, mỗi bộ một nút Dùng. Chọn sau ở chip 📏 ▸ Chọn bộ quy tắc cho bản vẽ này. Tạo / sửa bộ trong đoạn chat thì bật cho đoạn chat đó.
+- **Thêm từ file:** bảng đúng cột thì đọc thẳng vào bảng duyệt (không AI); số, đơn vị không chắc thành ghi chú. Văn bản thì soạn sẵn câu nhờ AI đọc,
+  người dùng tự gửi. Mọi đường đều qua bảng duyệt, không có bộ nào tự bật.
 - **Cổng:** cùng cổng Thư mục làm việc (`FolderGate`); tắt cổng thì không có bộ quy tắc.
 
 ## 9. System prompt và quy tắc hành vi của agent
