@@ -469,3 +469,10 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Linux: lõi 647/647; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.
 - CI (repo truongbk, run 50975306703, commit 7596f01): XANH. Lõi 647/647; UI 62/62; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; PDF
   net48 PASS; dựng được bộ cài (không đánh số thử, không phát). Chưa thử trên AutoCAD thật (checklist Z).
+
+## 22/12/2026: bộ cài thử 0.9.16.4 (chỉ artifact CI)
+
+- Nhánh `trial/0.9.16.4` @e3f7414 (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @0571a97 + số 0.9.16.4 + `FolderTrialOn=true`.
+- Run 50977002152 xanh: lõi 647/647, UI 62/62, trợ lý 367 pass / 0 fail / 12 skipped, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.4`
+  (~348 MB, hết hạn 22/03/2027). Setup.exe 143169668 byte, SHA-256
+  5621CA74BBED9F4D19FE1098D50CAD1D52989E94CA3D87F4C90C6FBEDDE9444D.

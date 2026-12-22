@@ -74,6 +74,12 @@ Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall** (hoặc `i
 
 ## Thư mục làm việc (đang làm, chưa phát hành)
 
+> **Bộ cài thử 0.9.16.4 (22/12/2026, chỉ artifact CI, không phải bản phát hành; thay 0.9.16.3):** gồm mọi thứ của 0.9.16.3 + FB-6
+> (thứ tự ưu tiên mới, hỏi trước khi vẽ trái quy tắc) + bảo vệ bộ quy tắc trong thư mục dùng chung. Tự bật Thư mục làm việc. Tải ở
+> https://github.com/truongbk/agent-to-autocad-ci/actions/runs/50977002152 (mục *Artifacts* → `ClaudeCAD-0.9.16.4`, cần đăng nhập
+> tài khoản có quyền repo đó; hết hạn 22/03/2027). Plugin coi 0.9.16.4 như 0.9.16. Thử theo `docs/checklist-thu-that.md` mục Z trước,
+> rồi W, X, Y và R, T, U, V.
+>
 > **Bộ cài thử 0.9.16.3 (21/12/2026, chỉ artifact CI, không phải bản phát hành):** gồm mọi thứ của 0.9.16.2 + cách gọi "CAD",
 > khung chat gọn (FB-1/2), bộ quy tắc (FB-3/4/5, mục lục). Tự bật Thư mục làm việc. Tải ở trang
 > https://github.com/truongbk/agent-to-autocad-ci/actions/runs/50846225606 (mục *Artifacts* → `ClaudeCAD-0.9.16.3`, cần đăng
@@ -96,7 +102,7 @@ vẽ gốc báo lệch bộ quy tắc; `CLAUDECHATSELFTEST` có mục bộ quy t
 Mục lục tài liệu + bộ quy tắc từ chat (FB-5, 21/12): ô 🔍 Tìm có 🗂 Mục lục (Chương / Mục / Điều / 3.2.1, có trang); CAD có
 `folder_outline` để đọc đúng điều khoản và `propose_rule_set` để đề xuất bộ quy tắc từ chat (plugin dò câu gốc + số trong file,
 mở bảng duyệt; chỉ áp dụng khi Lưu). Thử theo checklist mục Y.
-Chưa có trong bộ cài thử 0.9.16.3 (22/12): (1) bộ quy tắc trong thư mục dùng chung bị máy khác sửa phải xem lại trước khi dùng,
+Có từ bộ cài thử 0.9.16.4 (22/12): (1) bộ quy tắc trong thư mục dùng chung bị máy khác sửa phải xem lại trước khi dùng,
 không ghi đè file trùng tên của bạn; (2) FB-6: thứ tự **bộ quy tắc > bản vẽ gốc > câu chat > skill** và thẻ hỏi trước khi vẽ
 trái quy tắc / bản vẽ gốc. Thử theo checklist X6e, X6f và mục Z.
 
