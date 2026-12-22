@@ -227,6 +227,26 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-9 (22/12/2026): nút ⤢ mở thẻ trong cửa sổ lớn. CHỜ CẬU DUYỆT, chưa code
+
+Nguồn: thread QnA chuyển (bên đó gọi là FB-7; số này đã dùng cho việc thêm loại file). Palette hẹp nên thẻ và bảng dài khó đọc.
+
+Yêu cầu: thẻ kế hoạch, bộ quy tắc, chuẩn bản vẽ gốc, kết quả Kiểm tra bản vẽ, đề xuất skill, câu trả lời có bảng hoặc cao quá nửa khung chat có
+icon ⤢. Bấm mở cửa sổ lớn: đổi kích thước, phóng toàn màn hình, bảng cuộn ngang / dọc, Ctrl + lăn hoặc A− / A+ đổi cỡ chữ, theo theme, copy được
+chữ, đóng bằng ✕ / Esc, nhớ vị trí và kích thước. Nút hành động dùng được trong cửa sổ, hai nơi cập nhật cùng nhau. Không chặn AutoCAD; mỗi thẻ
+một cửa sổ, bấm lại thì đưa lên trước.
+
+| # | Kế hoạch | File |
+| --- | --- | --- |
+| 1 | Cửa sổ dùng chung `CardWindow` (không chặn AutoCAD, nhớ vị trí, cỡ chữ, theme) | mới |
+| 2 | ⤢ cho thẻ: CHUYỂN chính thẻ đang có sang cửa sổ, chỗ cũ hiện dòng "Đang mở ở cửa sổ lớn"; đóng thì trả về. Chỉ có một thẻ thật nên nút bấm và trạng thái không thể lệch nhau, khác "hai nơi cùng hiện" ở yêu cầu 4 | mới + các file thẻ |
+| 3 | Câu trả lời: dựng lại từ chữ gốc trong cửa sổ, bảng đủ cột có cuộn ngang; đang trả lời dở thì cập nhật theo | file câu trả lời |
+| 4 | Bảng 📋 rà soát (FB-8) cũng có ⤢. Bảng duyệt quy tắc đã là cửa sổ riêng: chỉ thêm phóng to và cỡ chữ | file lịch sử, `RuleReviewWindow` |
+| 5 | UI test (mở, bấm nút trong cửa sổ, đóng, một thẻ một cửa sổ, đổi theme), tài liệu, CI | tests, docs |
+
+File khung chat cần cậu cho mở: ChatControl.AssistantView, .Skills, .History, .BaseDrawing, .Folder. Trước khi sửa phải đối chiếu nhánh `claude/ux-autocad`.
+Chi phí ước (không phải số đo): khoảng 150.000–250.000 token, phần lớn là đọc các file khung chat; CI Windows 1–2 lần, khoảng 12 phút mỗi lần.
+
 ### FB-8 (22/12/2026): rà soát phải qua mọi file, không bỏ sót theo cảm tính. ĐÃ LÀM 22/12 (chờ thử thật, checklist AB)
 
 Yêu cầu của cậu: đọc kỹ, bắt buộc xem hết file trong thư mục, file không xem / không xem được phải báo rõ lý do. Cậu chọn: đọc trọn khi rà
