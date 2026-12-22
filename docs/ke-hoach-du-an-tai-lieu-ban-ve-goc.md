@@ -227,6 +227,27 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. CHỜ CẬU DUYỆT TỪNG ĐỢT, chưa code
+
+Nguồn: thread QnA chuyển. Nguyên văn: `docs/spec-kiem-tra-ban-ve.md`. Đã đối chiếu code: đang có dung sai 0,5 % (`RuleCheck.Tolerance`), sau lượt vẽ
+chỉ kiểm phần vừa vẽ và chỉ quy tắc theo từng đối tượng, giới hạn 60 000 đối tượng, hook Tự kiểm tối đa 2 vòng sửa. Cần FB-14 trước.
+
+| Đợt | Nội dung | Token ước (không phải số đo) |
+| --- | --- | --- |
+| 1 | Bỏ dung sai; kiểm đủ quy tắc trước khi báo xong; popup Sửa tất cả / Chọn từng cái / Giữ nguyên; kiểm lại; mây đỏ `CLAUDECAD-KIEMTRA` | 300.000–400.000 |
+| 2 | Bảng khớp đối tượng với layer / block: AI đoán, popup xác nhận, lưu theo dự án | 250.000–350.000 |
+| 3 | Block lồng nhau, xref, layout; kiểm khi in / lưu | 300.000–400.000 |
+| 4 | Khoảng cách giữa đối tượng; mật độ theo diện tích | 250.000–350.000 |
+| 5 | Đường đi thực / thoát nạn: rủi ro cao, cần bản vẽ thật của cậu | 400.000–600.000 |
+
+Điểm cần kiểm khi làm: AutoCAD có cho hủy lệnh lưu từ popup không (đợt 3); kiểm cả bản vẽ trước mỗi lần báo xong có chậm không (đợt 1).
+
+### FB-14 (22/12/2026): popup 2 phần cho mọi câu hỏi, xác nhận và thông báo làm xong. CHỜ CẬU DUYỆT, chưa code
+
+Nguồn: thread QnA chuyển (bên đó gọi là FB-12). Nguyên văn: `docs/spec-kiem-tra-ban-ve.md`. Dùng lại cửa sổ của FB-9 và FB-10: trên là giải thích
+(cuộn được, có ⤢), dưới là câu hỏi + nút, luôn thấy. Popup làm xong chờ bấm Đóng hoặc Esc. Ba đề xuất QnA chưa hỏi cậu: gộp popup làm xong liên tiếp,
+popup câu hỏi luôn nằm trên, ô tắt popup làm xong trong ⚙. Token ước: 200.000–300.000; CI 1–2 lần.
+
 ### FB-13 (22/12/2026): thêm bộ quy tắc từ file, dễ thấy cách gắn bộ quy tắc. ĐÃ CODE 22/12 (chờ thử thật, checklist AG)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-11). Hiện plugin chỉ nhận `<tên>.quytac.json` do chính nó tạo; file tiêu chuẩn Word / Excel / PDF cậu tự
