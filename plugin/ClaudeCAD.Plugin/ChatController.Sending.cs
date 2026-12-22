@@ -362,6 +362,8 @@ namespace ClaudeCAD.Plugin
                 _turnDb = doc?.Database;
                 _turnStartDoc = doc;
                 _turnLabel = userEntry?.Text ?? "";
+                _turnAgreed = _agreedNext ?? "";
+                _agreedNext = null;
                 _versionChecked = false;
                 _turnSuggestions.Clear();
                 _transcript?.Entries.Add(userEntry);
@@ -432,7 +434,7 @@ namespace ClaudeCAD.Plugin
         private void AnswerConfirm(string id, bool yes)
         {
             if (_busy) { _pendingConfirm = (id, yes); return; } // the card arrived before the turn ended
-            MainThread.Post(() => Send(new ComposedMessage { Text = yes ? "Đồng ý" : "Không, hủy thao tác đó." }, false, yes ? "yes" : "no"));
+            MainThread.Post(() => { if (yes) Agreed(id); Send(new ComposedMessage { Text = yes ? "Đồng ý" : "Không, hủy thao tác đó." }, false, yes ? "yes" : "no"); });
         }
 
         private void Cancel()

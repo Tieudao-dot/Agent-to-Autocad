@@ -385,7 +385,7 @@ namespace ClaudeCAD.Plugin
             {
                 case "go":
                     lock (_gate) _progressSteps = _planSteps.TryGetValue(id, out var approved) ? approved : null;
-                    MainThread.Post(SendPlanGo);
+                    MainThread.Post(() => { Agreed(id); SendPlanGo(); });
                     break;
                 case "edit":
                     _fixDiscuss = _fixProposed != null;

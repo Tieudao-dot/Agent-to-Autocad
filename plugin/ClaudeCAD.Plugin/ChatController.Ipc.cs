@@ -123,6 +123,7 @@ namespace ClaudeCAD.Plugin
                         int? count = msg.TryGetValue("count", out var cv) && cv is double cd ? (int)cd : (int?)null;
                         var hs = msg.TryGetValue("handles", out var hv) && hv is List<object> hl ? hl.OfType<string>().ToList() : null;
                         _turnAsked = true;
+                        lock (_gate) _cardTexts[id] = text;
                         Ui.AddConfirmCard(id, text, count, hs);
                         if (hs != null && hs.Count > 0) MainThread.Post(() => Guard("confirm details", () => Ui.SetConfirmDetails(id, DescribeObjects(hs))));
                         _trayAttention = "cần cậu xác nhận";
@@ -226,7 +227,7 @@ namespace ClaudeCAD.Plugin
                         string summary = msg.TryGetValue("summary", out var sv) ? sv as string : "";
                         var steps = msg.TryGetValue("steps", out var stv) && stv is List<object> sl ? sl.OfType<string>().ToList() : new List<string>();
                         _turnAsked = _turnPlanned = true;
-                        lock (_gate) _planSteps[id] = steps;
+                        lock (_gate) { _planSteps[id] = steps; _cardTexts[id] = summary + "\n" + string.Join("\n", steps); }
                         Ui.AddPlanCard(id, summary, steps);
                         _trayAttention = "có kế hoạch chờ cậu duyệt";
                         Ui.Enqueue(() => _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "Kế hoạch: " + summary + (steps.Count > 0 ? "\n" + string.Join("\n", steps.Select((x, i) => $"{i + 1}. {x}")) : "") }));

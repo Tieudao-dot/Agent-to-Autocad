@@ -46,6 +46,15 @@ namespace ClaudeCAD.Plugin
             ? "the user has not approved how to fix the rule violations yet. Do not change the drawing in this turn: call propose_plan with the fix of each violation, then end your turn."
             : null;
 
+        /// <summary>FB-16: tin của lượt yêu cầu in / xuất PDF, hoặc thẻ người dùng vừa đồng ý nói rõ là in. Macro: người dùng tự bấm chạy.</summary>
+        public bool PrintAsked => _macroRunning || PrintIntent.Asked(_turnLabel) || PrintIntent.Asked(_turnAgreed);
+
+        private string _turnAgreed = "", _agreedNext;    // nội dung thẻ xác nhận / kế hoạch vừa được đồng ý
+        private readonly Dictionary<string, string> _cardTexts = new Dictionary<string, string>();
+
+        /// <summary>Chỉ gọi khi người dùng bấm đồng ý trên thẻ id.</summary>
+        private void Agreed(string id) { lock (_gate) _agreedNext = _cardTexts.TryGetValue(id ?? "", out var t) ? t : null; }
+
         public void RecordCall(string tool, Dictionary<string, object> parameters, object result) => _recorder.Record(tool, parameters, result);
 
         public IReadOnlyDictionary<string, string> TurnChanges()

@@ -59,7 +59,7 @@ namespace ClaudeCAD.Plugin.Drawing
             RegisterStyles(d);
             RegisterView(d, host);
             // phase 2
-            RegisterLayouts(d);
+            RegisterLayouts(d, host);
             RegisterXrefs(d);
             RegisterTrimExtend(d);
             // v0.6: Claude looks at the drawing

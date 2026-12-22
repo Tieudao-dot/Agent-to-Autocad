@@ -73,6 +73,8 @@ namespace ClaudeCAD.Plugin.Drawing
         int UndoableTurns { get; }
         /// <summary>U commands needed for the last n turns (marks of rule violations are an extra step).</summary>
         int UndoSteps(int turns);
+        /// <summary>The user asked for a print / PDF in this turn (their message, or a card they agreed to).</summary>
+        bool PrintAsked { get; }
         /// <summary>Why writes are refused when it is not "Chỉ xem"; null = the usual message.</summary>
         string ReadOnlyReason { get; }
     }

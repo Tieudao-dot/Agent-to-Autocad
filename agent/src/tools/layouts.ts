@@ -15,7 +15,8 @@ export function layoutTools(b: ToolBridge): AnyTool[] {
       { readOnly: true }),
 
     cadTool(b, 'create_layout',
-      'Create a new layout (tab), optionally copying an existing one (copy_from) and setting device/media (default DWG To PDF.pc3 + ISO A3 full bleed). ' +
+      'Create a new layout (tab), optionally copying an existing one (copy_from keeps its page setup). The new sheet gets NO printer: pass media only when the user named a ' +
+        'paper size, device only when they asked to print on a named printer. Creating or arranging a sheet is not a request to print. ' +
         'To draw a title block on it, pass "layout": "<name>" to any draw/add/insert tool (coordinates in sheet mm).',
       {
         name: z.string().min(1),
@@ -60,8 +61,9 @@ export function layoutTools(b: ToolBridge): AnyTool[] {
     }),
 
     cadTool(b, 'plot_pdf',
-      'Plot a layout (or "Model") to a PDF file with DWG To PDF.pc3 (foreground plot). Only when the user asks for a PDF / print. ' +
-        'Defaults: current layout, A3 full bleed, monochrome.ctb, scale "fit", area "layout" (Model: "extents"), output next to the drawing as ' +
+      'Plot a layout (or "Model") to a PDF file with DWG To PDF.pc3 (foreground plot). Only when the user asks for a PDF / print in this message (refused otherwise): creating a ' +
+        'sheet, viewports or a title block, or "chuẩn bị để in", is not such a request. Not sure: ask with request_confirmation first. Tell the user the full output path. ' +
+        'Defaults: current layout, the paper size of the sheet (unknown: A3 full bleed), monochrome.ctb, scale "fit", area "layout" (Model: "extents"), output next to the drawing as ' +
         '<drawing>-<layout>.pdf. area "window" needs window_p1/window_p2. Returns the output path.',
       {
         layout: z.string().optional(),
