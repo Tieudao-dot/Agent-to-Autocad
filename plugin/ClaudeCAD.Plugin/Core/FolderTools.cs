@@ -20,7 +20,7 @@ namespace ClaudeCAD.Plugin.Core
 
     public sealed class FolderTools
     {
-        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_outline", "propose_rule_set", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard" };
+        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_outline", "propose_rule_set", "confirm_rule_deviation", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard" };
         public const int MaxProposalsPerTurn = 2;
         public const int MaxProposedRules = 60;
         public const int MaxCallsPerTurn = 30;
@@ -67,6 +67,12 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>folder_cad_standard đã kiểm xong một đề xuất: plugin hiện thẻ để khách duyệt (chưa áp dụng gì).</summary>
         public event Action<BaseStandardProposal> StandardProposed;
 
+        /// <summary>
+        /// confirm_rule_deviation (FB-6 P4): plugin hiện thẻ "Vẽ theo quy tắc / Vẽ theo yêu cầu" và khóa lệnh vẽ tới hết lượt.
+        /// Trả null = đã hiện thẻ; khác null = lý do không hỏi (nói cho AI).
+        /// </summary>
+        public Func<List<RequestConflict>, string> DeviationAsked { get; set; }
+
         /// <summary>propose_rule_set đã kiểm xong: plugin mở bảng duyệt (tên gợi ý, quy tắc). Chưa lưu, chưa áp dụng gì.</summary>
         public event Action<string, List<Rule>> RuleSetProposed;
 
@@ -87,6 +93,7 @@ namespace ClaudeCAD.Plugin.Core
             var root = _folders();
             if (root == null || root.IsEmpty)
                 throw new ToolException("FOLDER_OFF", "Đoạn chat này chưa có thư mục làm việc. Nhờ khách bấm 📁 Thư mục để gắn thư mục, đừng thử lại.");
+            if (tool == "confirm_rule_deviation") return ConfirmDeviation(p);   // không tính vào giới hạn đọc: hỏi được cả khi đã đọc nhiều
             lock (_lock)
             {
                 if (_calls >= MaxCallsPerTurn)
@@ -170,6 +177,28 @@ namespace ClaudeCAD.Plugin.Core
             };
             if (pending > 0) res["coverage"] = $"Chỉ mục của dự án đang lập (còn khoảng {pending} file): mục lục chưa đủ, gọi lại sau hoặc gọi với path.";
             return res;
+        }
+
+        // ------------------------------------------------------------------ hỏi khi yêu cầu trái quy tắc (FB-6 P4)
+
+        private Dictionary<string, object> ConfirmDeviation(Params p)
+        {
+            string S(Dictionary<string, object> d, string k, int n) { string v = d.TryGetValue(k, out var x) && x is string s ? RuleLogic.Clean(s) : ""; return v.Length > n ? v.Substring(0, n) : v; }
+            var items = Rows(p.Get("items")).Select(d => new RequestConflict
+            {
+                Kind = S(d, "kind", 10) == "base" ? "base" : "rule", Object = S(d, "object", 60), Param = S(d, "param", 40),
+                Requested = S(d, "requested", 60), Required = S(d, "required", 80), Source = S(d, "source", 160),
+                PaperMm = d.TryGetValue("paper_mm", out var mm) && mm is double v && v > 0 && v < 100 ? v : (double?)null,
+                Layer = S(d, "layer", 100).Length > 0 ? S(d, "layer", 100) : null,
+            }).Where(c => c.Object.Length > 0 && c.Requested.Length > 0 && c.Required.Length > 0).Take(RequestConflicts.Max).ToList();
+            if (items.Count == 0) throw ToolException.Invalid("confirm_rule_deviation: cần items (object, param, requested, required, source).");
+            string refused = DeviationAsked == null ? "Không hiện được thẻ hỏi." : DeviationAsked(items);
+            if (refused != null) throw ToolException.Invalid(refused);
+            return new Dictionary<string, object>
+            {
+                ["status"] = "Đã hiện thẻ cho khách chọn. CHƯA vẽ: dừng ở đây, kết thúc lượt; lựa chọn của khách đến ở tin sau.",
+                ["summary"] = items[0].Object + ": " + items[0].Requested + " ↔ " + items[0].Required,
+            };
         }
 
         // ------------------------------------------------------------------ bộ quy tắc từ chat (FB-5 B1)

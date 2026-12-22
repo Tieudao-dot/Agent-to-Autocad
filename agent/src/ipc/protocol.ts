@@ -270,7 +270,11 @@ export interface UserContext {
   /** v0.7: what the user changed by hand outside the chat since the last chat turn. */
   manual_changes?: ManualChanges;
   /** Bộ quy tắc dự án đang bật (docs/ke-hoach-tim-kiem-bo-quy-tac.md): tên bộ + các quy tắc liên quan tới tin này. */
-  rules?: { name: string; text: string; total?: number; conflicts?: string };
+  rules?: { name: string; text: string; total?: number; conflicts?: string; others?: string };
+  /** Project standard taken from the base drawing (layers, text sizes), approved by the user. */
+  base_standard?: string;
+  /** The user's choice on the card shown because the request contradicts a project rule / the base drawing (this message only). */
+  deviation?: { choice: 'rule' | 'request'; items: string[] };
 }
 
 export interface ManualChanges {
@@ -507,7 +511,14 @@ function parseContext(v: unknown): UserContext | undefined {
       text: r.text.trim().slice(0, 8000),
       ...(typeof r.total === 'number' && r.total > 0 ? { total: Math.floor(r.total) } : {}),
       ...(typeof r.conflicts === 'string' && r.conflicts.trim() ? { conflicts: r.conflicts.trim().slice(0, 3000) } : {}),
+      ...(typeof r.others === 'string' && r.others.trim() ? { others: r.others.trim().slice(0, 1000) } : {}),
     };
+  }
+  if (typeof c.base_standard === 'string' && c.base_standard.trim()) out.base_standard = c.base_standard.trim().slice(0, 4000);
+  const dev = c.deviation as Record<string, unknown> | undefined;
+  if (dev && typeof dev === 'object' && (dev.choice === 'rule' || dev.choice === 'request') && Array.isArray(dev.items)) {
+    const items = dev.items.filter((x): x is string => typeof x === 'string' && x.trim() !== '').slice(0, 6).map((x) => x.trim().slice(0, 400));
+    if (items.length > 0) out.deviation = { choice: dev.choice, items };
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }

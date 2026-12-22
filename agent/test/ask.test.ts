@@ -1,4 +1,5 @@
 /** Tìm theo từ khóa & bộ quy tắc: câu hỏi một lần ngoài đoạn chat (ask), quy tắc trong tin (context.rules). */
+import { SYSTEM_PROMPT } from '../src/agent/systemPrompt.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
@@ -99,10 +100,24 @@ describe('context.rules', () => {
       type: 'user_message', text: 'ghi chú', context: { rules: { name: 'PCCC', text: '- Chữ ghi chú: chiều cao chữ ≥ 3 mm', conflicts: 'Quy tắc "Chữ ghi chú" khác ve-kien-truc: "Ghi chú" 2,5 mm → 3 mm.' } },
     }) as UserMessage;
     const pre = contextPreamble(m).join('\n');
-    assert.match(pre, /Priority: these project rules > the skill's standard > the base drawing standard/);
-    assert.match(pre, /follow the rule/);
+    assert.match(pre, /Priority: these project rules > the base drawing standard > the user's request > the skill/);
+    assert.match(pre, /confirm_rule_deviation/);
     assert.match(pre, /Bộ quy tắc khác chuẩn của skill[\s\S]*2,5 mm → 3 mm/);
     const plain = contextPreamble(parsePluginMessage({ type: 'user_message', text: 'x', context: { rules: { name: 'a', text: '- r' } } }) as UserMessage).join('\n');
     assert.doesNotMatch(plain, /khác chuẩn của skill/);
+  });
+
+  it('FB-6: base drawing standard, other rules and the choice on the card reach the preamble', () => {
+    const pre = (context: Record<string, unknown>) => contextPreamble(parsePluginMessage({ type: 'user_message', text: 'vẽ hành lang rộng 1,2 m', context }) as UserMessage).join('\n');
+    const items = ['hành lang · chiều rộng: yêu cầu 1,2 m, quy tắc ≥ 1,4 m'];
+    const asked = pre({ deviation: { choice: 'request', items } });
+    assert.match(asked, /VẼ THEO YÊU CẦU[\s\S]*do not ask again[\s\S]*yêu cầu 1,2 m, quy tắc ≥ 1,4 m/);
+    const rule = pre({ deviation: { choice: 'rule', items } });
+    assert.match(rule, /VẼ THEO QUY TẮC/);
+    assert.doesNotMatch(rule, /VẼ THEO YÊU CẦU/);
+    assert.match(pre({ base_standard: '- layer KT-TUONG: tường' }), /Chuẩn từ bản vẽ gốc[\s\S]*wins over the skill[\s\S]*KT-TUONG/);
+    assert.match(pre({ rules: { name: 'a', text: '- r', others: 'vật liệu' } }), /còn có quy tắc về: vật liệu/);
+    for (const bad of [{ choice: 'x', items }, { choice: 'rule', items: [] }, { choice: 'rule' }, 'rule']) assert.doesNotMatch(pre({ deviation: bad }), /Người dùng đã chọn/);
+    assert.match(SYSTEM_PROMPT, /1\. active project rules[\s\S]*2\. the project's base drawing standard[\s\S]*3\. the user's request[\s\S]*4\. skills/);
   });
 });

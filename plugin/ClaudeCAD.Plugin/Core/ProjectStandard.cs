@@ -38,7 +38,7 @@ namespace ClaudeCAD.Plugin.Core
         public readonly List<BaseText> Texts = new List<BaseText>();
         /// <summary>Tên / cỡ Claude gửi nhưng không có trong file (bị bỏ, không vào chuẩn).</summary>
         public readonly List<string> Rejected = new List<string>();
-        /// <summary>Chỗ bản vẽ gốc lệch chuẩn của skill đang dùng (skill thắng khi áp dụng).</summary>
+        /// <summary>Chỗ bản vẽ gốc lệch chuẩn của skill đang dùng (FB-6: bản vẽ gốc thắng skill khi áp dụng).</summary>
         public readonly List<string> Differences = new List<string>();
         public string Markdown = "";
     }
@@ -46,7 +46,7 @@ namespace ClaudeCAD.Plugin.Core
     /// <summary>
     /// "Bản vẽ gốc" G2 (docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md): hồ sơ bản vẽ → chuẩn dự án. Chuẩn lưu ở
     /// &lt;thư mục dự án&gt;\standard.md theo đúng định dạng bảng mà <see cref="DrawingStandard.Parse"/> đọc, nên công cụ vẽ, chữ
-    /// tự lấy chiều cao và Tự kiểm dùng được ngay. Khi gộp với skill: skill (tài liệu quy tắc) thắng, chuẩn dự án chỉ bổ sung.
+    /// tự lấy chiều cao và Tự kiểm dùng được ngay. Khi gộp với skill: chuẩn dự án thắng, skill lấp chỗ thiếu (FB-6).
     /// </summary>
     public static class ProjectStandard
     {
@@ -121,7 +121,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             var sb = new StringBuilder();
             sb.Append("# Chuẩn dự án rút từ bản vẽ gốc ").Append(p.File).Append("\n\n");
-            sb.Append("> Màu / linetype / lineweight lấy từ bản vẽ; cột \"Nội dung\" do CAD diễn giải, chủ dự án đã duyệt. Skill (tài liệu quy tắc) thắng khi khác.\n\n");
+            sb.Append("> Màu / linetype / lineweight lấy từ bản vẽ; cột \"Nội dung\" do CAD diễn giải, chủ dự án đã duyệt. Bộ quy tắc > chuẩn này > skill.\n\n");
             if (p.Layers.Count > 0)
             {
                 sb.Append("## Bảng layer chuẩn\n\n| Layer | Nội dung | Màu | Linetype | Lineweight |\n| --- | --- | --- | --- | --- |\n");
@@ -185,6 +185,46 @@ namespace ClaudeCAD.Plugin.Core
             return res;
         }
 
+        /// <summary>
+        /// Chuẩn của lượt theo thứ tự FB-6: bộ quy tắc &gt; bản vẽ gốc &gt; giá trị người dùng chốt trong chat &gt; skill. deviation = chỗ
+        /// người dùng vừa chọn "vẽ theo yêu cầu" cho RIÊNG lượt này: nhận thêm cỡ chữ / layer đó để Tự kiểm không bắt sửa ngược.
+        /// </summary>
+        public static DrawingStandard Effective(DrawingStandard skill, DrawingStandard project, StandardOverrides chat, IEnumerable<Rule> rules, IEnumerable<RequestConflict> deviation = null)
+        {
+            var std = WithProject(StandardOverrides.Apply(WithProject(skill, project), chat), project);
+            std = RuleSkillConflicts.Apply(std, rules);
+            var dev = (deviation ?? Enumerable.Empty<RequestConflict>()).Where(d => d.PaperMm.HasValue || d.Layer != null).ToList();
+            if (std == null || dev.Count == 0) return std;
+            var r = new DrawingStandard { DimTextMm = std.DimTextMm, GapMm = std.GapMm };
+            foreach (var kv in std.Layers) r.Layers[kv.Key] = kv.Value;
+            r.Texts.AddRange(std.Texts);
+            r.Sources.AddRange(std.Sources);
+            foreach (var d in dev)
+            {
+                if (d.Layer != null && r.HasLayers && !r.Layers.ContainsKey(d.Layer)) r.Layers[d.Layer] = new LayerStandard { Name = d.Layer, Content = d.Object };
+                if (d.PaperMm is double mm)
+                {
+                    if (TextMatch.Fold(d.Object).Contains("kich thuoc")) r.DimTextMm = mm;
+                    else if (r.HasTexts) r.Texts.Add(new TextStandard { Label = d.Object, PaperMm = mm });
+                }
+            }
+            return r;
+        }
+
+        /// <summary>Bảng chuẩn dự án gọn cho AI (tin gửi kèm): layer → dùng cho, cỡ chữ trên giấy.</summary>
+        public static string ForPrompt(DrawingStandard p, int maxChars = 3000)
+        {
+            if (p == null || p.IsEmpty) return null;
+            var sb = new StringBuilder();
+            foreach (var l in p.Layers.Values)
+                sb.Append("- layer ").Append(RuleLogic.Clean(l.Name)).Append(": ").Append(RuleLogic.Clean(l.Content ?? "")).Append(l.Color.HasValue ? $" · màu {l.Color}" : "")
+                  .Append(string.IsNullOrEmpty(l.Linetype) ? "" : " · " + RuleLogic.Clean(l.Linetype)).Append('\n');
+            foreach (var t in p.Texts) sb.Append("- chữ ").Append(RuleLogic.Clean(t.Label)).Append(": ").Append(Num(t.PaperMm)).Append(" mm trên giấy\n");
+            if (p.DimTextMm is double d) sb.Append("- chữ kích thước: ").Append(Num(d)).Append(" mm trên giấy\n");
+            string s = sb.ToString().TrimEnd();
+            return s.Length <= maxChars ? s : s.Substring(0, s.LastIndexOf('\n', maxChars)) + "\n- … (bảng còn dài)";
+        }
+
         public static string FilePath(string projectDir) => Path.Combine(projectDir, FileName);
 
         /// <summary>Chuẩn dự án đã lưu (null = chưa có / lỗi đọc).</summary>
@@ -206,12 +246,28 @@ namespace ClaudeCAD.Plugin.Core
             SafeFile.WriteAllText(FilePath(projectDir), markdown);
         }
 
-        /// <summary>Gộp vào lượt: skill trước (thắng khi trùng), chuẩn dự án sau (chỉ bổ sung layer / cỡ chữ skill không có).</summary>
+        /// <summary>
+        /// Gộp vào lượt (FB-6): chuẩn dự án (bản vẽ gốc) thắng skill ở cùng layer / cùng loại chữ; skill chỉ lấp layer, loại chữ và
+        /// ô (màu, nét) mà bản vẽ gốc không có. Bộ quy tắc áp sau, thắng cả hai (<see cref="RuleSkillConflicts"/>).
+        /// </summary>
         public static DrawingStandard WithProject(DrawingStandard skill, DrawingStandard project)
         {
             if (project == null) return skill;
             if (skill == null) return project;
-            var m = DrawingStandard.Merge(new[] { skill, project });
+            var m = new DrawingStandard { DimTextMm = project.DimTextMm ?? skill.DimTextMm, GapMm = project.GapMm ?? skill.GapMm };
+            foreach (var kv in project.Layers)
+            {
+                skill.Layers.TryGetValue(kv.Key, out var s);
+                m.Layers[kv.Key] = new LayerStandard
+                {
+                    Name = kv.Value.Name, Content = string.IsNullOrEmpty(kv.Value.Content) ? s?.Content : kv.Value.Content, Color = kv.Value.Color ?? s?.Color,
+                    Linetype = string.IsNullOrEmpty(kv.Value.Linetype) ? s?.Linetype : kv.Value.Linetype, Lineweight = kv.Value.Lineweight ?? s?.Lineweight,
+                };
+            }
+            foreach (var kv in skill.Layers) if (!m.Layers.ContainsKey(kv.Key)) m.Layers[kv.Key] = kv.Value;
+            m.Texts.AddRange(project.Texts);
+            m.Texts.AddRange(skill.Texts.Where(t => !project.Texts.Any(p => RuleSkillConflicts.SameKind(p.Label, t.Label))));
+            m.Sources.AddRange(project.Sources.Concat(skill.Sources));
             return m.IsEmpty ? null : m;
         }
 

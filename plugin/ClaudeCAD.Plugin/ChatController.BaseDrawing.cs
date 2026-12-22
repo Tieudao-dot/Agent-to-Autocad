@@ -28,17 +28,8 @@ namespace ClaudeCAD.Plugin
             ui.BaseStandardViewRequested += id => Guard("base view", () => ViewBaseStandard(id));
         }
 
-        /// <summary>Chuẩn của lượt: skill (thắng) + chuẩn dự án của đoạn chat (bổ sung). Gọi lúc bắt đầu lượt.</summary>
-        private DrawingStandard TurnStandardWithProject(DrawingStandard skill)
-        {
-            _turnSkillOnlyStandard = skill;
-            if (!FolderGate.Enabled) return skill;
-            var p = CurrentProject();
-            if (p == null) return skill;
-            var project = ProjectStandard.Load(_projects.ProjectDir(p.Id));
-            if (project != null) Logger.Info($"project standard: {project.Layers.Count} layer(s), {project.Texts.Count} text size(s)");
-            return ProjectStandard.WithProject(skill, project);
-        }
+        /// <summary>Chuẩn gộp skill + bản vẽ gốc của dự án (bản vẽ gốc thắng, FB-6): gợi ý layer, so lệch bộ quy tắc.</summary>
+        private DrawingStandard TurnStandardWithProject(DrawingStandard skill) => ProjectStandard.WithProject(skill, LoadProjectStandard());
 
         private void OnBaseStandardProposed(BaseStandardProposal prop)
         {

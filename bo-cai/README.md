@@ -96,6 +96,9 @@ vẽ gốc báo lệch bộ quy tắc; `CLAUDECHATSELFTEST` có mục bộ quy t
 Mục lục tài liệu + bộ quy tắc từ chat (FB-5, 21/12): ô 🔍 Tìm có 🗂 Mục lục (Chương / Mục / Điều / 3.2.1, có trang); CAD có
 `folder_outline` để đọc đúng điều khoản và `propose_rule_set` để đề xuất bộ quy tắc từ chat (plugin dò câu gốc + số trong file,
 mở bảng duyệt; chỉ áp dụng khi Lưu). Thử theo checklist mục Y.
+Chưa có trong bộ cài thử 0.9.16.3 (22/12): (1) bộ quy tắc trong thư mục dùng chung bị máy khác sửa phải xem lại trước khi dùng,
+không ghi đè file trùng tên của bạn; (2) FB-6: thứ tự **bộ quy tắc > bản vẽ gốc > câu chat > skill** và thẻ hỏi trước khi vẽ
+trái quy tắc / bản vẽ gốc. Thử theo checklist X6e, X6f và mục Z.
 
 Nhánh `claude/thu-muc-lam-viec` (13/12/2026), kế hoạch `docs/ke-hoach-thu-muc-lam-viec.md`; từ 19/12 gộp thêm nhánh thử
 "Tìm theo từ khóa & Bộ quy tắc" và đang làm "Bản vẽ gốc" theo `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md`. **Mặc định TẮT**

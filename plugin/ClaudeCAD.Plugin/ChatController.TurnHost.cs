@@ -71,7 +71,7 @@ namespace ClaudeCAD.Plugin
         {
             var t = _transcript ?? throw ToolException.Invalid("set_chat_standard: no chat is open for this drawing.");
             t.Confirmed = overrides == null || overrides.IsEmpty ? null : overrides;
-            _turnStandard = StandardOverrides.Apply(_turnSkillStandard, t.Confirmed);
+            ApplyChatStandard();
             SaveTranscript();
         }
 

@@ -53,8 +53,11 @@ namespace ClaudeCAD.Plugin.Drawing
             }
             var merged = (reset || host.ChatOverrides == null ? new StandardOverrides() : host.ChatOverrides).With(update);
             var ignored = new List<string>();
-            var std = StandardOverrides.Apply(skill, merged, ignored);
+            StandardOverrides.Apply(skill, merged, ignored);
             host.SetChatOverrides(merged);
+            var std = host.Standard;   // sau khi bộ quy tắc và bản vẽ gốc đã thắng câu chat (FB-6)
+            foreach (var t in merged.Texts.Where(t => std != null && std.HasTexts && !std.Texts.Any(x => Math.Abs(x.PaperMm - t.PaperMm) < 0.01)))
+                ignored.Add($"{t.Label} {t.PaperMm.ToString("0.###", CultureInfo.InvariantCulture)} mm: bộ quy tắc / bản vẽ gốc của dự án quy định cỡ khác (xem standard); muốn khác phải hỏi bằng confirm_rule_deviation");
 
             var r = new Dictionary<string, object> { ["saved"] = merged.Summary() };
             if (ignored.Count > 0)

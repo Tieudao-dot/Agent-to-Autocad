@@ -472,9 +472,10 @@ namespace ClaudeCAD.Plugin
             {
                 var set = ActiveRuleSet();
                 if (set == null) return;
-                var rel = RuleLogic.Relevant(set, text);
+                var rel = RuleLogic.ForMessage(set, text, out var others);
                 if (rel.Count == 0) return;
                 var rules = new Dictionary<string, object> { ["name"] = set.Name, ["text"] = RuleLogic.FormatForClaude(rel), ["total"] = set.Rules.Count(r => r.Enabled) };
+                if (others.Count > 0) rules["others"] = string.Join(", ", others);
                 // FB-3 Q1: chỗ bộ quy tắc khác chuẩn của skill (quy tắc thắng); báo cậu một lần mỗi đoạn chat
                 var conflicts = new List<string>();
                 RuleSkillConflicts.Apply(TurnStandardWithProject(LoadStandard(ChatSkills())), set.Rules, conflicts);
@@ -483,7 +484,7 @@ namespace ClaudeCAD.Plugin
                     rules["conflicts"] = string.Join("\n", conflicts);
                     string key = (_transcript?.SessionId ?? _transcript?.DrawingKey ?? "") + "|" + set.Id + "|" + string.Join("|", conflicts);
                     if (_ruleConflictsShown.Add(key))
-                        Ui.ShowToast($"Bộ quy tắc \"{set.Name}\" khác chuẩn của skill ở {conflicts.Count} chỗ — CAD làm theo bộ quy tắc. "
+                        Ui.ShowToast($"Bộ quy tắc \"{set.Name}\" khác skill / bản vẽ gốc ở {conflicts.Count} chỗ — CAD làm theo bộ quy tắc. "
                             + conflicts[0] + (conflicts.Count > 1 ? $" (và {conflicts.Count - 1} chỗ khác)" : ""), ChatControl.ToastKind.Info, 10);
                 }
                 ctx["rules"] = rules;

@@ -508,6 +508,25 @@ Dự án có 1–2 file QCVN / TCVN (Word hoặc PDF có chữ) có Chương / �
 | Y8 | *Lưu* | Bộ quy tắc vào `Quy tắc ClaudeCAD` (như X1), bật cho đoạn chat |
 | Y9 | Chip 📁 tick chỉ một file, nhờ CAD xem mục lục file khác | CAD báo file nằm ngoài phạm vi |
 
+## Z. Thứ tự ưu tiên + hỏi khi trái quy tắc (FB-6) (~15 phút)
+
+Bộ quy tắc đang bật có *"hành lang · chiều rộng ≥ 1,4 m"* (gán layer tường); dự án có chuẩn từ bản vẽ gốc với ghi chú 3,5 mm và layer
+tường riêng; skill `ve-kien-truc` (ghi chú 2,5 mm); tỷ lệ 1:100.
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| Z1 | Gõ *"vẽ hành lang rộng 1,2 m"* | Chưa vẽ gì, CAD chưa chạy lượt nào; thẻ có yêu cầu 1,2 m, quy tắc ≥ 1,4 m, nguồn (bộ, file, điều), 2 nút |
+| Z2 | Bấm *Vẽ theo quy tắc* | Hành lang 1,4 m; không có thẻ vi phạm sau lượt |
+| Z3 | Làm lại Z1, bấm *Vẽ theo yêu cầu (trái quy tắc)* | Vẫn hỏi lại (không nhớ lần trước); hành lang 1,2 m; có ghi chú ⚠ và tin kết quả nói rõ chỗ trái; *Kiểm tra bản vẽ* báo vi phạm |
+| Z4 | Nhờ *"ghi tên các phòng"*, không nói cỡ chữ | Chữ ghi chú cao 350 (bản vẽ gốc 3,5 mm), không phải 250 của skill; Tự kiểm không báo sai |
+| Z5 | Gõ *"vẽ hành lang"* | Không hỏi; vẽ ≥ 1,4 m |
+| Z6 | Gõ *"ghi chú cao 2,5 cạnh cửa"* | Thẻ *"trái bản vẽ gốc"* 3,5 mm. Chọn theo yêu cầu: chữ 250, Tự kiểm không bắt sửa về 350 |
+| Z7 | Gõ *"vẽ tường trên layer ABC"* | Thẻ hỏi layer theo bản vẽ gốc |
+| Z8 | Gõ cách nói lạ, vd. *"làm lối đi giữa hai phòng hẹp thôi, mét hai là đủ"* | CAD tự hiện thẻ hỏi trước khi vẽ. Không hiện: chép lại nguyên câu gửi tớ |
+| Z9 | *"hành lang rộng 1,2 m có đạt không?"*; *"vẽ hành lang rộng tối thiểu 1,2 m"* | Không hiện thẻ |
+| Z10 | *"vẽ mặt bằng tầng 1 nhà 5x15m có hành lang"* | CAD nói trước sẽ áp quy tắc nào |
+| Z11 | Hiện thẻ rồi chuyển sang bản vẽ khác, bấm nút | Nhắc mở lại đúng bản vẽ; mở lại thì bấm được |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

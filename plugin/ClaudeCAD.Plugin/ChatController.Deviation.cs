@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
+using ClaudeCAD.Plugin.Core;
+using ClaudeCAD.Plugin.Drawing;
+using ClaudeCAD.Plugin.UI;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
+
+namespace ClaudeCAD.Plugin
+{
+    // ChatController, part: hỏi trước khi vẽ trái bộ quy tắc / bản vẽ gốc (FB-6, docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md mục 14).
+    public sealed partial class ChatController
+    {
+        /// <summary>Câu trả lời trên thẻ, chỉ cho một tin: AsRequested = "vẽ theo yêu cầu (trái quy tắc)".</summary>
+        private sealed class DeviationChoice
+        {
+            public bool AsRequested;
+            public List<RequestConflict> Items;
+        }
+
+        private sealed class PendingDeviation
+        {
+            public string Id;
+            public ComposedMessage Message;
+            public bool Edited;
+            public List<RequestConflict> Items;
+            public ChatTranscript Transcript;
+            public string SessionId;
+            public Document Doc;
+        }
+
+        private PendingDeviation _pendingDeviation;
+        /// <summary>Lựa chọn đi cùng tin đang gửi / vừa gửi (Thử lại dùng lại); tin sau đặt lại, không nhớ sang lần khác.</summary>
+        private DeviationChoice _sentDeviation;
+
+        private const string WaitForChoice = "The user is choosing on a card between the project rule and their own request. Nothing may be drawn now: stop calling tools and end your turn; the user's choice arrives as the next message.";
+
+        private void InitDeviation(ChatControl ui)
+        {
+            ui.DeviationChosen = OnDeviationChosen;
+            _folderTools.DeviationAsked = OnDeviationAskedByAi;
+        }
+
+        /// <summary>Tin trái quy tắc / bản vẽ gốc: giữ lại, hiện thẻ, chưa gửi gì cho AI. true = đã giữ.</summary>
+        private bool HoldForDeviation(ComposedMessage m, bool edited, Document doc)
+        {
+            try
+            {
+                if (!FolderGate.Enabled || _transcript == null || _transcript.ReadOnly) return false;
+                var set = ActiveRuleSet();
+                var items = RequestConflicts.Find(m.Text, set?.Name, set?.Rules, RuleSkillConflicts.Apply(LoadProjectStandard(), set?.Rules), PrintScale);
+                if (items.Count == 0) return false;
+                Logger.Info($"request held: {items.Count} conflict(s) with the project rules / base drawing");
+                AskDeviation(m, edited, items, doc);
+                return true;
+            }
+            catch (Exception ex) { Logger.Warn("request conflicts: " + ex.Message); return false; }
+        }
+
+        private void AskDeviation(ComposedMessage m, bool edited, List<RequestConflict> items, Document doc)
+        {
+            var p = new PendingDeviation
+            {
+                Id = Guid.NewGuid().ToString("N"), Message = m, Edited = edited, Items = items,
+                Transcript = _transcript, SessionId = _transcript?.SessionId, Doc = doc,
+            };
+            _pendingDeviation = p;   // câu hỏi mới thay câu cũ: thẻ cũ bấm vào sẽ báo đã cũ
+            _trayAttention = "cần cậu chọn cách vẽ";
+            Ui.AddDeviationCard(p.Id, m?.Text, items);
+        }
+
+        /// <summary>confirm_rule_deviation: AI thấy yêu cầu trái quy tắc mà plugin không dò ra. null = đã hiện thẻ, khác null = lý do từ chối.</summary>
+        private string OnDeviationAskedByAi(List<RequestConflict> items)
+        {
+            if (_sentDeviation != null)
+                return "The user already chose for this message (see the bracketed line with their choice). Do not ask again; draw accordingly.";
+            lock (_gate)
+            {
+                if (!_busy) return "The turn has ended.";
+                _turnInvalidReason = WaitForChoice;   // chốt cứng: không lệnh vẽ nào chạy nữa trong lượt này
+            }
+            _turnAsked = true;
+            Ui.Enqueue(() => Guard("deviation", () => AskDeviation(null, false, items, _turnStartDoc)));
+            return null;
+        }
+
+        /// <summary>Bấm một nút trên thẻ. false = chưa nhận (thẻ giữ nguyên để bấm lại).</summary>
+        private bool OnDeviationChosen(string id, bool asRequested)
+        {
+            var p = _pendingDeviation;
+            if (p == null || p.Id != id || !ReferenceEquals(p.Transcript, _transcript) || (p.SessionId != null && p.SessionId != _transcript?.SessionId))
+            {
+                Ui.ShowToast("Câu hỏi này đã cũ. Gõ lại yêu cầu nếu cậu vẫn muốn vẽ.", ChatControl.ToastKind.Info);
+                return false;
+            }
+            if (_busy || _compacting) { Ui.ShowToast("CAD đang làm, chờ xong lượt rồi chọn.", ChatControl.ToastKind.Info); return false; }
+            if (!_ipc.IsConnected) { Ui.ShowToast("Chưa kết nối được với trợ lý, thử lại sau vài giây.", ChatControl.ToastKind.Warning); _sidecar.EnsureStarted(); return false; }
+            if (p.Doc != null && AcApp.DocumentManager.MdiActiveDocument != p.Doc)
+            {
+                Ui.ShowToast("Mở lại đúng bản vẽ lúc cậu gửi yêu cầu rồi chọn.", ChatControl.ToastKind.Info);
+                return false;
+            }
+            _pendingDeviation = null;
+            var m = p.Message ?? new ComposedMessage { Text = asRequested ? "Vẽ theo yêu cầu của tớ (trái quy tắc)." : "Vẽ theo quy tắc." };
+            Send(m, p.Edited, choice: new DeviationChoice { AsRequested = asRequested, Items = p.Items });
+            if (asRequested && _busy)
+            {
+                string note = "⚠ Lượt này vẽ trái theo lựa chọn của cậu: " + string.Join("; ", p.Items.Select(i => i.Line)) + ". Kiểm tra bản vẽ vẫn báo các chỗ này.";
+                Ui.AddNote(note);
+                _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = note });
+            }
+            return true;
+        }
+
+        private void AddDeviationToContext(Dictionary<string, object> ctx, DeviationChoice choice)
+        {
+            if (choice == null) return;
+            ctx["deviation"] = new Dictionary<string, object>
+            {
+                ["choice"] = choice.AsRequested ? "request" : "rule",
+                ["items"] = choice.Items.Select(i => (object)RuleLogic.Clean(i.Line)).ToList(),
+            };
+        }
+
+        /// <summary>Chuẩn từ bản vẽ gốc của dự án đang gắn (null = chưa có).</summary>
+        private DrawingStandard LoadProjectStandard()
+        {
+            if (!FolderGate.Enabled) return null;
+            var p = CurrentProject();
+            return p == null ? null : ProjectStandard.Load(_projects.ProjectDir(p.Id));
+        }
+
+        /// <summary>Chuẩn của lượt (FB-6): bộ quy tắc &gt; bản vẽ gốc &gt; giá trị chốt trong chat &gt; skill; + chỗ cậu vừa chọn vẽ trái.</summary>
+        private void ComputeTurnStandard()
+        {
+            var skill = LoadStandard(ChatSkills());
+            _turnSkillOnlyStandard = skill;
+            _turnProjectStandard = LoadProjectStandard();
+            _turnRules = ActiveRuleSet()?.Rules.ToList();
+            _turnSkillStandard = ProjectStandard.Effective(skill, _turnProjectStandard, null, _turnRules);
+            ApplyChatStandard();
+        }
+
+        private DrawingStandard _turnProjectStandard;
+        private List<Rule> _turnRules;
+
+        private void ApplyChatStandard() =>
+            _turnStandard = ProjectStandard.Effective(_turnSkillOnlyStandard, _turnProjectStandard, _transcript?.Confirmed, _turnRules,
+                _sentDeviation?.AsRequested == true ? _sentDeviation.Items : null);
+    }
+}

@@ -74,13 +74,31 @@ export function contextPreamble(msg: UserMessage): string[] {
       `[Bộ quy tắc dự án đang bật: ${q(rules.name)}${rules.total ? ` (${rules.total} quy tắc; dưới đây là các quy tắc liên quan tới yêu cầu này)` : ''}. ` +
         'These rules come from the user\'s approved project documents; treat them as constraints when drawing. Before drawing, say in one short ' +
         'line which rules you will apply. At the end, list each applied rule as "đạt" or "chưa đạt" (and why). The plugin checks the drawn ' +
-        'objects against the measurable rules after the turn. Priority: these project rules > the skill\'s standard > the base drawing ' +
-        'standard; when a rule and the skill disagree on the same object and parameter, follow the rule and say so in one line. ' +
+        'objects against the measurable rules after the turn. Priority: these project rules > the base drawing standard > ' +
+        'the user\'s request > the skill. If the request itself contradicts a rule and no line below records the user\'s choice, do not draw: ' +
+        'call confirm_rule_deviation and end your turn. ' +
         `Rules:\n${rules.text}\n]`,
     );
+    if (rules.others) lines.push(`[Bộ quy tắc còn có quy tắc về: ${rules.others} — ask the user about them if the task touches these objects]`);
     if (rules.conflicts) {
       lines.push(`[Bộ quy tắc khác chuẩn của skill (đã áp quy tắc; the self-check uses the rule values):\n${rules.conflicts}\n]`);
     }
+  }
+  if (msg.context?.base_standard) {
+    lines.push(
+      '[Chuẩn từ bản vẽ gốc của dự án (người dùng đã duyệt) — layers, text sizes and presentation follow this table; it wins over the ' +
+        `skill, which only fills what is missing here:\n${msg.context.base_standard}\n]`,
+    );
+  }
+  const dev = msg.context?.deviation;
+  if (dev) {
+    lines.push(
+      dev.choice === 'request'
+        ? '[Người dùng đã chọn trên thẻ: VẼ THEO YÊU CẦU, trái quy tắc / bản vẽ gốc, chỉ cho tin này — draw the requested values below exactly, ' +
+            `do not ask again, and state each deviation in your final reply:\n- ${dev.items.join('\n- ')}\n]`
+        : '[Người dùng đã chọn trên thẻ: VẼ THEO QUY TẮC / bản vẽ gốc — ignore the contradicting values in the request; use the required values ' +
+            `below (the limit itself unless the task needs more) and say so in your final reply:\n- ${dev.items.join('\n- ')}\n]`,
+    );
   }
   if (msg.context?.notes) lines.push(`[Ghi chú dự án của người dùng — always apply, they override generic defaults:\n${msg.context.notes}\n]`);
   if (msg.context?.visual_check === false) lines.push('[Người dùng tắt tự kiểm tra bằng ảnh: call capture_view only when asked]');

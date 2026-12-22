@@ -459,3 +459,11 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   skipped; UI 60 pass / **1 fail** (`RuleChipShowsWhenTheSharedSetNeedsReview`): dòng mờ "Đang dùng" vẫn hiện bộ đang chờ xem
   lại. Các bước sau UI test (dựng plugin 3 target, bộ cài) không chạy. Đã sửa code (`RefreshContextStrip`), build UI test trên
   Linux 0 lỗi; CHƯA chạy lại CI (việc này được giới hạn một lần CI).
+- Chạy lại CI (cậu cho phép), run 50973122179 @390baf7: XANH. Lõi 613/613, UI 61/61, trợ lý 366 pass / 0 fail / 12 skipped, PDF net48
+  PASS, dựng được bộ cài (không đánh số thử, không phát).
+
+## 22/12/2026: FB-6 thứ tự ưu tiên mới + hỏi trước khi trái quy tắc
+
+- Bộ quy tắc > bản vẽ gốc > câu chat > skill; thẻ hỏi trước khi gửi; `confirm_rule_deviation` khóa lệnh vẽ; câu chung vẫn kèm quy tắc.
+- Test đổi kỳ vọng theo yêu cầu mới: `WithProject_…` (skill thắng → bản vẽ gốc thắng), câu ưu tiên trong `ask.test.ts`.
+- Linux: lõi 647/647; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.

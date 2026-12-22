@@ -100,6 +100,26 @@ export function folderTools(b: ToolBridge): AnyTool[] {
       },
       { readOnly: true }),
 
+    // FB-6 (mục 14): the request contradicts a project rule / the base drawing → the user decides on a card, nothing is drawn
+    cadTool(b, 'confirm_rule_deviation',
+      "Ask the user before drawing something that contradicts an active project rule or the project's base drawing standard (e.g. the rule " +
+        'says corridor ≥ 1,4 m and the user asks for 1,2 m). Shows a card with "Vẽ theo quy tắc" / "Vẽ theo yêu cầu"; drawing tools are locked ' +
+        'until the user chooses, so end your turn right after it. Call it BEFORE any drawing call, once per message. Not needed when the user ' +
+        'gives no value (follow the rule) or a bracketed line already records their choice.',
+      {
+        items: z.array(z.object({
+          kind: z.enum(['rule', 'base']).optional().describe('base = contradicts the base drawing standard.'),
+          object: z.string().min(1),
+          param: z.string(),
+          requested: z.string().min(1).describe('What the user asked, e.g. "1,2 m".'),
+          required: z.string().min(1).describe('What the rule / base drawing says, e.g. "≥ 1,4 m".'),
+          source: z.string().optional().describe('Rule set, file and clause.'),
+          paper_mm: z.number().optional().describe('Text heights only: requested height on paper in mm.'),
+          layer: z.string().optional().describe('Layer conflicts only: the layer the user asked for.'),
+        })).min(1).max(6),
+      },
+      { readOnly: true }),
+
     // "Bản vẽ gốc" (docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md): .dwg / .dxf of the project, read-only, never inserted
     cadTool(b, 'folder_cad_profile',
       "Profile of a drawing (.dwg / .dxf, kind cad in folder_list) of the user's project, read without opening or changing it: units " +

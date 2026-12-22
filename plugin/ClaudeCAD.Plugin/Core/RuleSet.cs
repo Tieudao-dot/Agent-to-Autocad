@@ -318,6 +318,21 @@ namespace ClaudeCAD.Plugin.Core
         }
 
         /// <summary>
+        /// FB-6 P6: quy tắc gửi kèm một tin. Có quy tắc khớp chữ thì gửi các quy tắc đó; câu nhờ vẽ / sửa chung chung ("vẽ mặt bằng
+        /// tầng 1") không khớp quy tắc nào thì gửi các quy tắc đo được, others = đối tượng của những quy tắc không gửi.
+        /// </summary>
+        public static List<Rule> ForMessage(RuleSet set, string message, out List<string> others, int max = MaxRulesPerTurn)
+        {
+            others = new List<string>();
+            var rel = Relevant(set, message, null, max);
+            if (rel.Count > 0 || set == null || RequestConflicts.Intent(message) <= 0) return rel;
+            var on = set.Rules.Where(r => r.Enabled).ToList();
+            rel = on.Where(r => r.Measurable).Take(max).ToList();
+            others = on.Except(rel).Select(r => Clean(r.Object)).Where(o => o.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(20).ToList();
+            return rel;
+        }
+
+        /// <summary>
         /// Quy tắc liên quan tới tin nhắn (chỉ gửi những quy tắc này cho Claude): từ của đối tượng / thông số / layer xuất hiện
         /// trong tin hoặc trong các layer đang chọn. Không quy tắc nào liên quan → danh sách rỗng.
         /// </summary>

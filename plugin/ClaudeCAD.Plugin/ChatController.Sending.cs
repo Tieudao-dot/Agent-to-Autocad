@@ -223,7 +223,7 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>Builds and sends the user_message (main thread).</summary>
-        private void Send(ComposedMessage m, bool edited, string confirm = null, string plan = null)
+        private void Send(ComposedMessage m, bool edited, string confirm = null, string plan = null, DeviationChoice choice = null)
         {
             if (_busy) return;
             if (_compacting) { Ui.ShowToast("Đang nén hội thoại, chờ xong rồi gửi.", ChatControl.ToastKind.Info); return; }
@@ -233,6 +233,9 @@ namespace ClaudeCAD.Plugin
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
             if (RefuseOnVersionTab(doc, m.Text)) return;
             if (doc != _transcriptDoc) LoadTranscriptFor(doc);
+            // FB-6: câu chat trái bộ quy tắc / bản vẽ gốc → hỏi trước, chưa gửi, chưa vẽ
+            if (choice == null && confirm == null && plan == null && HoldForDeviation(m, edited, doc)) return;
+            _sentDeviation = choice;
 
             var payload = new Dictionary<string, object> { ["type"] = "user_message", ["text"] = m.Text };
             if (doc != null) payload["drawing"] = SafeDocName(doc);
@@ -291,6 +294,9 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex) { Logger.Warn("manual changes not collected: " + ex.Message); }
             if (manual != null) ctx["manual_changes"] = manual;
             AddRulesToContext(ctx, m.Text); // bộ quy tắc dự án: chỉ các quy tắc liên quan (ChatController.Rules.cs)
+            var baseText = ProjectStandard.ForPrompt(LoadProjectStandard());
+            if (baseText != null) ctx["base_standard"] = baseText;
+            AddDeviationToContext(ctx, choice);
             if (ctx.Count > 0) payload["context"] = ctx;
             if (edited) payload["edited"] = true;
             if (confirm != null) payload["confirm"] = confirm;
@@ -356,9 +362,7 @@ namespace ClaudeCAD.Plugin
             _changes.Clear();
             _selfCheck = null;
             _turnLayers = userEntry?.Layers?.ToList() ?? new List<string>();
-            _turnSkillStandard = TurnStandardWithProject(LoadStandard(ChatSkills())); // + chuẩn dự án từ bản vẽ gốc (skill thắng)
-            _turnSkillStandard = RuleSkillConflicts.Apply(_turnSkillStandard, ActiveRuleSet()?.Rules); // bộ quy tắc dự án thắng skill (FB-3)
-            _turnStandard = StandardOverrides.Apply(_turnSkillStandard, _transcript?.Confirmed);
+            ComputeTurnStandard(); // bộ quy tắc > bản vẽ gốc > chat > skill (ChatController.Deviation.cs)
             // a slow (Wblock) version copy is prepared now, before any tool call can time out waiting for it
             if (_settings.Versions && doc != null)
             {

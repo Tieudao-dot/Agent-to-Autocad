@@ -271,7 +271,7 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
 | Là gì | Chuẩn vẽ chung (bảng layer, chữ theo tỷ lệ, quy trình) | Ràng buộc có số rút từ tài liệu dự án (QCVN, TCVN, thuyết minh), người dùng duyệt | Layer + cỡ chữ đọc từ bản vẽ cũ, người dùng duyệt |
 | Phạm vi | Thư viện, chọn theo đoạn chat | Một dự án (nhiều bộ, đoạn chat chọn một bộ và bật / tắt) | Một dự án |
 | Lưu | `SKILL.md` | **Thư mục dự án:** `<thư mục đầu tiên>\Quy tắc ClaudeCAD\<tên bộ>.quytac.json` (+ bản xem .docx / .pdf / .md); dự phòng `%AppData%\ClaudeCAD\projects\<dự án>\rules\<id>.json` | `%AppData%\…\projects\<dự án>\standard.md` |
-| Ưu tiên | Thứ hai | **Cao nhất** | Thấp nhất (chỉ bổ sung) |
+| Ưu tiên (FB-6) | Thứ tư: lấp chỗ thiếu + Tự kiểm | **Cao nhất** | Thứ hai (trên câu chat) |
 
 - **Một quy tắc:** đối tượng, thông số (chiều rộng, dài, khoảng cách, số lượng, bán kính, đường kính, diện tích, chiều cao chữ),
   điều kiện (≥, ≤, =, trong khoảng) + giá trị + đơn vị (m, cm, mm, m², cái), phạm vi, layer áp dụng, loại (*đo được* = máy tự
@@ -281,6 +281,14 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
   chuyển được thành quy tắc. Từ chat (FB-5): người dùng nhờ "check tài liệu, liệt kê quy tắc cần lưu ý" thì AI liệt kê kèm
   nguồn rồi gọi `propose_rule_set`; plugin kiểm từng dòng (file nguồn trong dự án / phạm vi, số, đơn vị), dò câu gốc trong
   file (mọi con số phải có thật; không thấy thì dòng có ⚠) rồi mở cùng bảng duyệt. Chưa duyệt thì không áp dụng.
+- **Thứ tự ưu tiên (FB-6, 22/12):** bộ quy tắc > chuẩn bản vẽ gốc > câu chat (vẽ gì, ở đâu, bao nhiêu; gồm giá trị đã chốt bằng
+  `set_chat_standard`) > skill. Chuẩn của lượt gộp theo thứ tự này (`ProjectStandard.Effective`) cho công cụ vẽ và Tự kiểm.
+- **Câu chat trái quy tắc / bản vẽ gốc:** plugin dò *đối tượng + thông số + số + đơn vị* (và cỡ chữ, layer với bản vẽ gốc) TRƯỚC
+  khi gửi (`RequestConflicts`). Trái thì giữ tin lại, hiện thẻ (yêu cầu, quy định, nguồn) với hai nút *Vẽ theo quy tắc* / *Vẽ
+  theo yêu cầu (trái quy tắc)*. Chọn trái: vẽ đúng số yêu cầu, có ghi chú chỗ trái, Tự kiểm nhận cỡ đó riêng lượt này, còn kiểm
+  theo bộ quy tắc vẫn báo vi phạm. Không nhớ sang tin sau. Cách nói plugin không dò ra: AI gọi `confirm_rule_deviation`, hiện cùng
+  thẻ và mọi lệnh vẽ bị khóa tới hết lượt. "Tối thiểu 1,2 m" với quy tắc ≥ 1,4 m không tính là trái.
+- **Câu chung chung** ("vẽ mặt bằng tầng 1") vẫn kèm các quy tắc đo được (tối đa 15) và tên đối tượng của các quy tắc còn lại.
 - **Mục lục tài liệu (FB-5):** dựng từ chỉ mục (Phần / Phụ lục / Chương → Mục → Điều → 3.2.1 / Heading Word; bỏ khoản, điểm),
   kèm trang PDF. AI có `folder_outline` (một file: đủ cây; cả dự án: vài mục cấp cao mỗi file) để đọc đúng điều khoản thay vì
   cả file; ô 🔍 Tìm có khung *Mục lục* (🗂) để tích dòng gửi AI / tạo quy tắc.

@@ -424,5 +424,26 @@ namespace ClaudeCAD.Core.Tests
             _tools.NewTurn();
             Run("propose_rule_set", ("rules", new List<object> { Row("a", 1, "TaiLieu/QuyChuan/QCVN06.docx", "Chiều rộng hành lang") }));
         }
+
+        [Fact]
+        public void FB6_ConfirmDeviation_ShowsTheCardOrSaysWhyNot()
+        {
+            FolderGate.Set(true);
+            List<RequestConflict> asked = null; string refuse = null;
+            _tools.DeviationAsked = items => { asked = items; return refuse; };
+            object Item(string requested) => new Dictionary<string, object>
+            {
+                ["object"] = "hành lang", ["param"] = "chiều rộng", ["requested"] = requested, ["required"] = "≥ 1,4 m", ["source"] = "PCCC [hệ thống]\nĐiều 3",
+            };
+            for (int i = 0; i < FolderTools.MaxCallsPerTurn; i++) Run("folder_list");     // hết lượt đọc vẫn hỏi được
+            var r = Run("confirm_rule_deviation", ("items", new List<object> { Item("1,2 m"), Item("") }));
+            var c = Assert.Single(asked);                                                 // dòng thiếu yêu cầu bị bỏ
+            Assert.Equal("rule", c.Kind);
+            Assert.Equal("PCCC (hệ thống) Điều 3", c.Source);                             // chữ đã làm sạch
+            Assert.Contains("CHƯA vẽ", (string)r["status"]);
+            Assert.Throws<ToolException>(() => Run("confirm_rule_deviation", ("items", new List<object>())));
+            refuse = "đã chọn rồi";
+            Assert.Contains("đã chọn rồi", Assert.Throws<ToolException>(() => Run("confirm_rule_deviation", ("items", new List<object> { Item("1,2 m") }))).Message);
+        }
     }
 }

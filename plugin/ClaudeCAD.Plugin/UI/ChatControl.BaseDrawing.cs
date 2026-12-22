@@ -40,14 +40,14 @@ namespace ClaudeCAD.Plugin.UI
             foreach (var x in texts.Take(6)) Line("• " + x);
             if (differences.Count > 0)
             {
-                Line($"Khác chuẩn của skill ({differences.Count}): khi vẽ, skill thắng.", true);
+                Line($"Khác chuẩn của skill ({differences.Count}): khi vẽ, bản vẽ gốc thắng skill (bộ quy tắc đứng trên cả hai).", true);
                 foreach (var d in differences.Take(6)) Line("  – " + d, true);
                 if (differences.Count > 6) Line($"  – … và {differences.Count - 6} chỗ khác", true);
             }
             if (rejected.Count > 0) Line("Bỏ (không có trong bản vẽ): " + string.Join("; ", rejected.Take(5)) + (rejected.Count > 5 ? "…" : ""));
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
             var apply = new Button { Content = "Dùng làm chuẩn dự án", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 4), FontWeight = FontWeights.SemiBold,
-                ToolTip = "Lưu thành chuẩn của dự án: công cụ vẽ theo bảng layer này, chữ tự lấy chiều cao, Tự kiểm báo chỗ sai (skill vẫn thắng khi khác)" };
+                ToolTip = "Lưu thành chuẩn của dự án: công cụ vẽ theo bảng layer này, chữ tự lấy chiều cao, Tự kiểm báo chỗ sai (thắng skill khi khác; bộ quy tắc đứng trên)" };
             var rules = new Button { Content = "Thêm cỡ chữ vào bộ quy tắc", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 4), IsEnabled = texts.Count > 0,
                 ToolTip = "Mở bảng duyệt quy tắc với các cỡ chữ này (đo được: kiểm sau lượt vẽ và nút Kiểm tra bản vẽ)" };
             var view = new Button { Content = "Xem bảng", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 4), ToolTip = "Mở bảng chuẩn đầy đủ (Markdown)" };

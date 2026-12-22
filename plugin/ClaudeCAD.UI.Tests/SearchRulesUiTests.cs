@@ -286,5 +286,34 @@ namespace ClaudeCAD.UI.Tests
                 Assert.DoesNotContain("xem lại", c.RuleBarText);
             });
         }
+
+        [Fact]
+        public void DeviationCardShowsBothSidesAndLocksOnlyAfterAnAcceptedChoice()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                var got = new List<(string, bool)>();
+                bool accept = false;
+                c.DeviationChosen = (id, asRequested) => { got.Add((id, asRequested)); return accept; };
+                var items = new List<RequestConflict> { new RequestConflict { Object = "hành lang", Param = "chiều rộng", Requested = "1,2 m", Required = "≥ 1,4 m", Source = "bộ quy tắc \"PCCC\" · QCVN06.pdf · Điều 3" } };
+                c.AddDeviationCard("d1", "vẽ hành lang rộng 1,2 m", items);
+                var card = (System.Windows.Controls.Border)((System.Windows.Controls.StackPanel)typeof(ChatControl).GetField("_messages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(c)).Children.Cast<UIElement>().Last();
+                string all = string.Join("\n", ((System.Windows.Controls.StackPanel)card.Child).Children.OfType<System.Windows.Controls.TextBlock>().Select(t => t.Text));
+                foreach (var part in new[] { "chưa vẽ gì", "vẽ hành lang rộng 1,2 m", "Cậu yêu cầu: 1,2 m", "Quy tắc: ≥ 1,4 m", "Điều 3" }) Assert.Contains(part, all);
+                Assert.Equal(("Vẽ theo quy tắc", "Vẽ theo yêu cầu (trái quy tắc)", true), c.DeviationButtonsForTest);
+                c.ClickDeviationForTest(true);
+                Assert.True(c.DeviationButtonsForTest.enabled);              // chưa nhận (đang bận): bấm lại được
+                accept = true;
+                c.ClickDeviationForTest(true);
+                Assert.False(c.DeviationButtonsForTest.enabled);
+                Assert.Equal(new[] { ("d1", true), ("d1", true) }, got.ToArray());
+                items[0].Kind = "base";
+                c.AddDeviationCard("d2", null, items);
+                Assert.Equal("Vẽ theo bản vẽ gốc", c.DeviationButtonsForTest.rule);
+                c.ClickDeviationForTest(false);
+                Assert.Equal(("d2", false), got.Last());
+            });
+        }
     }
 }

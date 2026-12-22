@@ -86,13 +86,13 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
-        public void WithProject_SkillWins_ProjectAdds()
+        public void WithProject_ProjectWins_SkillFillsTheGaps()
         {
             var skill = DrawingStandard.Parse("## Bảng layer chuẩn\n\n| Layer | Nội dung | Màu |\n| --- | --- | --- |\n| `C-ROAD-CL` | tim | 3 |\n", "ve-ha-tang");
             var proj = DrawingStandard.Parse(ProjectStandard.Propose(Base(), L(("C-ROAD-CL", "tim"), ("C-MH", "hố ga")), null, null, null).Markdown, ProjectStandard.SourceName);
             var m = ProjectStandard.WithProject(skill, proj);
-            Assert.Equal(3, m.Layers["C-ROAD-CL"].Color);                                    // skill thắng
-            Assert.True(m.Layers.ContainsKey("C-MH"));                                        // dự án bổ sung
+            Assert.Equal(1, m.Layers["C-ROAD-CL"].Color);                                    // FB-6: bản vẽ gốc thắng (trước đây skill thắng)
+            Assert.True(m.Layers.ContainsKey("C-MH"));
             Assert.Same(skill, ProjectStandard.WithProject(skill, null));
             Assert.Same(proj, ProjectStandard.WithProject(null, proj));
         }

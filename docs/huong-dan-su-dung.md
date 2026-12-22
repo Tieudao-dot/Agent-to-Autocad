@@ -328,8 +328,11 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; sau lượt vẽ, plugin tự kiểm nhanh phần vừa vẽ
   theo các quy tắc đo **từng đối tượng** (rộng cửa, dài, bán kính, diện tích, chiều cao chữ) và chỉ hiện thẻ khi có vi phạm.
   Quy tắc đếm, bề rộng lối đi / khoảng thông thủy (hành lang, vế thang) cần cả bản vẽ: kiểm bằng nút *Kiểm tra bản vẽ*.
-  - **Thứ tự ưu tiên:** bộ quy tắc dự án > skill > chuẩn từ bản vẽ gốc. Quy tắc và skill nói khác nhau ở cùng một thông số
-    (hiện so được chiều cao chữ) thì CAD làm theo quy tắc, có thông báo chỗ lệch, và Tự kiểm dùng số của quy tắc.
+  - **Thứ tự ưu tiên:** bộ quy tắc dự án > chuẩn từ bản vẽ gốc > câu chat của bạn > skill. Bạn không nói số thì CAD tự theo
+    thứ tự này, không hỏi; có thông báo khi bộ quy tắc khác skill / bản vẽ gốc.
+  - **Yêu cầu trái quy tắc:** gõ *"vẽ hành lang rộng 1,2 m"* khi quy tắc là ≥ 1,4 m thì CAD chưa vẽ mà hiện thẻ ghi yêu cầu, quy tắc
+    và nguồn. Bấm *Vẽ theo quy tắc*, hoặc *Vẽ theo yêu cầu (trái quy tắc)*: khi đó CAD vẽ 1,2 m, ghi rõ chỗ trái, và Kiểm tra bản
+    vẽ vẫn báo vi phạm. Không bấm thì không gửi gì. Mỗi lần trái là một lần hỏi. Cỡ chữ / layer trái bản vẽ gốc cũng hỏi như vậy.
   - **Tên bộ quy tắc** sửa ở ô *Tên bộ quy tắc* trong bảng duyệt. Trùng tên bộ khác của dự án (không phân biệt hoa / dấu)
     thì hiện dòng đỏ ngay dưới ô tên, tên được chọn sẵn để gõ lại; chưa lưu.
   - **Bộ quy tắc lưu trong thư mục dự án:** mỗi lần *Lưu*, bộ quy tắc được ghi vào thư mục *Quy tắc ClaudeCAD* trong thư

@@ -218,6 +218,7 @@ phụ thuộc thứ tự.
 | Khung chat – thư mục làm việc | `ChatControl.Folder.cs` | | Nút 📁 (ẩn khi tính năng tắt), menu dự án (dự án mới, thêm / bỏ thư mục, đổi tên, viết tắt), chip "📁 dự án · N thư mục · N file" + chip "🔍 Tìm trong dự án", bảng tick thư mục con / file (phạm vi đọc), chip 📏 bộ quy tắc (menu bật / sửa / đổi / kiểm tra; thay thanh riêng từ 21/12), thẻ kết quả kiểm theo quy tắc |
 | Khung chat – bản vẽ gốc | `ChatControl.BaseDrawing.cs` | | Thẻ "Chuẩn từ bản vẽ gốc" (duyệt chuẩn dự án, đưa cỡ chữ vào bộ quy tắc) |
 | Khung chat – bố cục gọn | `ChatControl.Layout.cs` | | Thêm 21/12 (FB-2): dòng trạng thái một dòng (tooltip kèm "Lượt vừa rồi"), dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat, chỗ đặt các hàng cuộn ngang |
+| Khung chat – thẻ hỏi khi trái quy tắc | `ChatControl.Deviation.cs` | | Thêm 22/12 (FB-6): thẻ yêu cầu / quy tắc / nguồn với 2 nút *Vẽ theo quy tắc*, *Vẽ theo yêu cầu* |
 | Hàng cuộn ngang | `HScrollRow.cs` | | Thêm 21/12 (FB-1 / FB-2): `RowPanel` + `HScrollRow` (một hàng không xuống dòng, mũi tên ‹ › chỉ hiện khi còn bị che, lăn chuột / cảm ứng cuộn, tự ẩn khi trống); dùng cho thanh công cụ, gợi ý bước tiếp, hàng chip |
 | Cửa sổ tìm trong dự án | `FolderSearchWindow.cs` | | Ô tìm (lớp 1–2 khi ngừng gõ, lớp 3 khi Enter), kết quả theo điều / khoản nhóm theo thư mục, tích để gửi Claude / tạo quy tắc; hộp nhập một dòng `TextPrompt` |
 | Bảng duyệt quy tắc | `RuleReviewWindow.cs` | | Bảng sửa quy tắc (đối tượng, thông số, điều kiện, giá trị, đơn vị, layer, phạm vi, loại, nguồn, ⚠ khác số), gợi ý layer, lưu |
@@ -237,5 +238,6 @@ phụ thuộc thứ tự.
 | Bộ điều khiển – lệnh tự kiểm tra | `ChatController.SelfTest.cs` | | Phần cho `CLAUDECHATSELFTEST` |
 | Bộ điều khiển – thư mục làm việc | `ChatController.Folder.cs` | | Dự án (nhiều thư mục) theo đoạn chat, chuyển đoạn chat cũ một thư mục thành dự án, cổng `FolderGate` (+ cờ build bản thử), ba tool chỉ đọc `folder_*` chạy ngoài luồng chính, chỉ mục nền, mở cửa sổ tìm, mở file đúng chỗ |
 | Bộ điều khiển – bản vẽ gốc | `ChatController.BaseDrawing.cs` | | Đề xuất chuẩn từ bản vẽ gốc → thẻ → `standard.md` của dự án, nạp vào lượt sau skill |
+| Bộ điều khiển – hỏi khi trái quy tắc | `ChatController.Deviation.cs` | | Thêm 22/12 (FB-6): giữ tin trái quy tắc, nhận lựa chọn, khóa lệnh vẽ khi AI hỏi, gộp chuẩn của lượt theo thứ tự ưu tiên |
 | Bộ điều khiển – bộ quy tắc | `ChatController.Rules.cs` | | Hỏi Claude một lần (`ask`: cách nói cùng nghĩa, đề xuất quy tắc), bảng duyệt, thanh bộ quy tắc, quy tắc gửi kèm tin, kiểm bản vẽ theo quy tắc (nút + sau lượt vẽ) |
 | Bộ điều khiển – nén hội thoại | `ChatController.Compact.cs` | | Thẻ "Nén ngay" khi hội thoại vượt 600k token (một lần mỗi lần vượt), gửi lệnh nén, khóa ô nhập, báo "Đã nén" |

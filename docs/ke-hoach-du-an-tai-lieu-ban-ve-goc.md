@@ -227,9 +227,9 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-6 (22/12/2026) — CHƯA LÀM. Đổi thứ tự ưu tiên: bộ quy tắc > bản vẽ gốc > câu chat > skill
+### FB-6 (22/12/2026) — ĐÃ LÀM 22/12 (chờ thử thật, checklist Z). Đổi thứ tự ưu tiên: bộ quy tắc > bản vẽ gốc > câu chat > skill
 
-Chuyển từ thread QnA; chủ dự án chốt nội dung ngày 22/12. Kế hoạch chi tiết: mục 14. Chờ cậu duyệt rồi mới code.
+Chuyển từ thread QnA; chủ dự án duyệt làm cả P1–P7 ngày 22/12. Chi tiết: mục 14.
 
 ## 11. Bộ quy tắc: cải tiến 21/12/2026 (FB-3). ĐÃ LÀM 21/12 (chờ thử trên AutoCAD thật, checklist mục X)
 
@@ -310,7 +310,7 @@ File: mới `Core/DocOutline.cs` (+ `RuleSourceCheck`); `Core/FolderIndex.cs` (`
 `agent/src/tools/folder.ts`, `agent/src/agent/systemPrompt.ts`. Test: `DocOutlineTests` (4), 2 test kịch bản, 1 UI test, test
 trợ lý cập nhật danh sách công cụ.
 
-## 14. Thứ tự ưu tiên mới (FB-6, 22/12/2026). KẾ HOẠCH, CHỜ CẬU DUYỆT
+## 14. Thứ tự ưu tiên mới (FB-6, 22/12/2026). ĐÃ LÀM 22/12 (chờ thử thật, checklist Z)
 
 Hiện tại: câu chat → bộ quy tắc (thắng skill) → skill → chuẩn bản vẽ gốc (skill thắng). Cậu chốt thứ tự mới:
 **1. Bộ quy tắc dự án** (đúng quy chuẩn trước hết) → **2. Chuẩn từ bản vẽ gốc** (layer, chữ, trình bày) → **3. Câu chat** (vẽ
@@ -344,3 +344,14 @@ này và nội dung mới đi thẳng vào tin gửi AI mà người dùng máy 
 - Tài liệu ghi rõ FB-4 ghi vào thư mục dự án không hỏi lần đầu.
 Test: `ProjectRulesTests` +3 (máy khác sửa / chưa duyệt / chỉ đổi giờ; JSON hỏng / quá cỡ / bị xóa; không đè file trùng tên),
 UI +1 (chip ⚠). Checklist X6e, X6f.
+
+## 16. FB-6: đã làm và khác kế hoạch (22/12/2026)
+
+Đủ P1–P7. Khác / rõ thêm so với mục 14:
+- Bản vẽ gốc thắng theo từng ô: ô nào bản vẽ gốc không có (vd. lineweight) thì lấy của skill.
+- Giá trị chốt trong chat (`set_chat_standard`) giờ đứng dưới bản vẽ gốc và bộ quy tắc; công cụ báo lại cho AI giá trị nào không áp.
+- "Vẽ theo quy tắc" gửi nguyên câu của người dùng kèm lựa chọn, không sửa chữ trong câu.
+- Khi AI tự hỏi (P4), mọi lệnh vẽ bị khóa tới hết lượt, không chỉ dặn AI dừng.
+- Bộ dò chỉ nhận cụm rõ ràng: đối tượng khớp cả cụm (hoặc hai từ đầu của cụm từ ba từ), thông số đứng sát số, cùng một vế câu. Các
+  cách nói khác để AI hỏi. Cỡ chữ < 20 hiểu là mm trên giấy, từ 20 trở lên là chiều cao trong bản vẽ (cần có tỷ lệ in).
+- Bản vẽ gốc chỉ so được cỡ chữ và layer. Chuẩn bản vẽ gốc giờ được gửi kèm mỗi tin (tối đa 3 000 ký tự, khoảng 1 000 token ước).
