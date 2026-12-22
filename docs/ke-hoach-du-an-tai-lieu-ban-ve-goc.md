@@ -227,6 +227,43 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-13 (22/12/2026): thêm bộ quy tắc từ file, dễ thấy cách gắn bộ quy tắc. CHỜ CẬU DUYỆT, chưa code
+
+Nguồn: thread QnA chuyển (bên đó gọi là FB-11). Hiện plugin chỉ nhận `<tên>.quytac.json` do chính nó tạo; file tiêu chuẩn Word / Excel / PDF cậu tự
+đặt vào thư mục dự án không thành bộ quy tắc và plugin không nói rõ điều đó.
+
+| # | Kế hoạch |
+| --- | --- |
+| 1 | Menu 📏 luôn có *Thêm bộ quy tắc từ file…*: chọn file trong dự án, CAD đọc trọn file đó, đề xuất bảng có dò câu gốc, cậu duyệt rồi Lưu |
+| 2 | Excel đúng cột chuẩn (đối tượng, thông số, điều kiện, giá trị, đơn vị, layer): vào thẳng bảng duyệt, không tốn token; kèm file Excel mẫu |
+| 3 | Mất `.quytac.json` mà còn bản xem `.md` / `.docx` plugin từng xuất: nhận lại, vẫn phải duyệt |
+| 4 | Chưa có bộ nào: nói rõ nơi plugin tìm, 3 cách tạo bộ, nút *Quét lại thư mục* |
+| 5 | Gắn dự án: thẻ "Dự án có N bộ quy tắc", mỗi bộ một nút *Dùng*; vẫn không tự bật. Đổi chữ menu thành *Chọn bộ quy tắc cho bản vẽ này…* |
+| 6 | Bộ từ máy khác: ghi rõ lý do và nút *Xem lại và dùng* mở thẳng bảng duyệt |
+| 7 | Test, hướng dẫn sử dụng, checklist |
+
+Còn thiếu: cậu đang có loại file quy tắc gì (QnA đã hỏi); có file mẫu thật thì chỉnh bước 1, 2 sát hơn.
+Chi phí ước (không phải số đo): 150.000–200.000 token; CI 1–2 lần.
+
+### FB-12 (22/12/2026): LỖI, mở lại bản vẽ thì mất lịch sử chat, skill, dự án, bộ quy tắc. CHỜ CẬU DUYỆT, chưa code
+
+Nguồn: thread QnA chuyển (bên đó gọi là FB-10). Đã kiểm lại trong code: trạng thái đoạn chat lưu theo đường dẫn bản vẽ; bản chưa lưu dùng khóa tạm
+theo phiên AutoCAD, và không có chỗ nào đổi khóa khi Save / Save As. Vẽ trên Drawing1 rồi Save thành A.dwg thì mở lại A.dwg là trống. Lỗi có từ trước
+tính năng Thư mục (cả ở `main`). Đóng / mở lại một bản đã có tên và không đổi chỗ thì theo code vẫn còn lịch sử, cần thử thật.
+
+| # | Kế hoạch |
+| --- | --- |
+| 1 | Bắt sự kiện lưu xong của AutoCAD: lưu lần đầu thì chuyển hẳn trạng thái sang tên mới; Save As thì chép, bản cũ giữ nguyên. File đích đã có lịch sử riêng thì hỏi, không đè |
+| 2 | Save As: hai bản không được dùng chung một phiên trí nhớ của AI (trả lời bên này lẫn sang bên kia); tách phiên cho bản mới |
+| 3 | Mở file chưa có trạng thái mà có file cùng tên ở chỗ khác: thẻ hỏi *Dùng lịch sử đó* / *Bỏ qua*, không tự gắn (hai dự án có thể cùng có "mat-bang.dwg") |
+| 4 | `Z:\` và `\\server\share` cùng một file thì cùng một khóa; vẫn đọc được trạng thái lưu theo khóa cũ |
+| 5 | Chuyển kèm phiên bản bản vẽ (nút lịch sử phiên bản cũng lưu theo khóa này) |
+| 6 | Ghi lịch sử lỗi: báo một dòng trong khung chat |
+| 7 | Tìm lại các đoạn chat đã mất do lỗi này (lưu dưới khóa tạm): danh sách để cậu chọn gắn vào bản vẽ đang mở, nếu file còn trên máy |
+| 8 | Test lõi, test UI, checklist |
+
+Chi phí ước (không phải số đo): 120.000–180.000 token; CI 1–2 lần. File cần mở thêm sẽ hỏi khi bắt đầu.
+
 ### FB-11 (22/12/2026): mọi chữ người dùng thấy phải là tiếng Việt. ĐÃ LÀM phần plugin + trợ lý 22/12 (checklist AE); bộ cài: thread phát hành
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-9; số này đã dùng cho cửa sổ lớn ⤢). QnA rà code, chưa chạy thử: còn 5 chỗ lọt tiếng Anh.
