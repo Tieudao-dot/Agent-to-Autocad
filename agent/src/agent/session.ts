@@ -13,6 +13,7 @@ import type { ToolBridge } from '../tools/common.js';
 import { MCP_SERVER_NAME, createCadServer } from '../tools/index.js';
 import { InputQueue } from './inputQueue.js';
 import { SKILLS_PLUGIN_NAME, enabledSkills, librarySkills, prepareSkillsPlugin } from './skills.js';
+import { FolderReviewTracker, REVIEW_TOOL } from './folderReview.js';
 import { SelfCheckTracker } from './selfCheck.js';
 import { SYSTEM_PROMPT } from './systemPrompt.js';
 import { TOOL_SEARCH } from '../tools/core.js';
@@ -104,6 +105,8 @@ export class AgentSession {
   private createdThisTurn = new Set<string>();
   /** Self-check before the turn reports done: changes vs. verify_drawing of this turn (selfCheck.ts). */
   private readonly selfCheck = new SelfCheckTracker();
+  /** Thorough folder review: every file handed out by the plugin before the turn may end (folderReview.ts). */
+  private readonly review = new FolderReviewTracker();
   /** The turn produced text (a turn without any, e.g. one that hit the usage limit, answered nothing). */
   private turnHadText = false;
   private lastPlan?: 'approved';
@@ -190,6 +193,7 @@ export class AgentSession {
   /** After a tool call: objects it created in this turn are the user's request itself, never "existing" ones. */
   noteResult(tool: string, params: Record<string, unknown>, resp: { ok: boolean; result?: unknown }): void {
     this.selfCheck.note(tool, params, resp);
+    this.review.note(tool, resp);
     if (!resp.ok) return;
     for (const h of createdHandles(tool, params, resp.result)) this.createdThisTurn.add(h);
   }
@@ -202,10 +206,23 @@ export class AgentSession {
     const d = this.selfCheck.stopDecision(this.cancelRequested || !this.turnActive);
     if (!d.block) {
       if (this.selfCheck.endsWithIssues) this.cfg.log(`self-check: turn ends with ${this.selfCheck.issues} issue(s) left`);
-      return {};
+      const v = this.review.stopDecision(this.cancelRequested || !this.turnActive);
+      if (!v.block) return {};
+      this.cfg.log(`folder review: turn held back (${this.review.state}, ${this.review.remaining} file(s) left)`);
+      return { decision: 'block', reason: v.reason };
     }
     this.cfg.log(`self-check: turn held back (${this.selfCheck.verifiedAt < this.selfCheck.writes ? 'not verified' : `${this.selfCheck.issues} issue(s)`})`);
     return { decision: 'block', reason: d.reason };
+  }
+
+  /** The Stop hook itself: when a review is left open anyway, the plugin still tells the user which files were not read. */
+  private async endTurn(): Promise<HookJSONOutput> {
+    const out = this.onStop();
+    if (!('decision' in out) && this.turnActive && !this.cancelRequested && this.review.needsReport) {
+      this.cfg.log('folder review: the turn ends before the end of the list');
+      await this.cfg.bridge.call(REVIEW_TOOL, { report: true });
+    }
+    return out;
   }
 
   /** Options handed to query(); exported for tests and documentation. */
@@ -244,7 +261,7 @@ export class AgentSession {
       skills: plugin ? plugin.skills.map((s) => `${SKILLS_PLUGIN_NAME}:${s}`) : [],
       includePartialMessages: true,
       // self-check before reporting done (docs/ke-hoach-tu-kiem.md)
-      hooks: { Stop: [{ hooks: [async () => this.onStop()] }] },
+      hooks: { Stop: [{ hooks: [async () => this.endTurn()] }] },
       // No SDK next-prompt prediction: Claude's own suggest_next_steps gives the buttons. The SDK version re-sent
       // the whole chat after every turn, ~1/5 of a small turn (docs/ke-hoach-giam-token-dot-4.md, T2).
       promptSuggestions: false,
@@ -341,6 +358,7 @@ export class AgentSession {
     this.touchedThisTurn = new Set();
     this.createdThisTurn = new Set();
     this.selfCheck.reset();
+    this.review.start(msg.text, this.folderOn);
     this.lastPlan = msg.plan;
     this.turnErrorCode = undefined;
     this.toolSuggested = false;
@@ -443,6 +461,7 @@ export class AgentSession {
     this.turnActive = false;
     this.turnAsked = false;
     this.answersQuestion = false; // another conversation: nothing asked there carries over
+    this.review.forget();
     this.turnHadText = true;
     // the list that conversation was last sent (its "−" / "+" note stays right); unknown → no note
     this.lastSentSkills = sessionId ? this.skillsBySession.get(sessionId) : undefined;
@@ -484,6 +503,7 @@ export class AgentSession {
     this.turnActive = false;
     this.turnAsked = false;
     this.answersQuestion = false; // another conversation: nothing asked there carries over
+    this.review.forget();
     this.turnHadText = true;
     this.lastSentSkills = undefined;
     this.cfg.emit({ type: 'session_reset' });

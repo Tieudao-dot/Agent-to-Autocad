@@ -482,3 +482,10 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - `DocFormats`, `PptxText`, `RtfText`, `HtmlText`; `DocFormatsTests` mới. Đổi kỳ vọng: `.xlsm` trước bị từ chối, nay đọc được (test cũ chuyển sang `.xlsb`).
 - Linux: lõi 686/686; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.
 - Mẫu thử là file tự dựng trong test, chưa thử file thật của phần mềm nào, chưa thử trên AutoCAD (checklist AA).
+- CI FB-7 (run 51002778382, commit 954ebe5): XANH. Lõi 686/686, UI 62/62, trợ lý 367 pass / 0 fail / 12 skipped.
+
+## 22/12/2026: FB-8 rà soát mọi file
+
+- `FolderReview` (sổ + phát nội dung), `folderReview.ts` (chặn kết thúc lượt), báo cáo do plugin lập. Test mới: `FolderReviewTests`, `folderReview.test.ts`.
+- Test đổi: `List_DepthLimit` theo mức mới (12 cấp).
+- Linux: lõi 694/694; trợ lý 0 fail / 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi. Chưa thử với AI thật và AutoCAD (checklist AB).

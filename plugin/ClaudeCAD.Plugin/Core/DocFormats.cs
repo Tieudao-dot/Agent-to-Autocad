@@ -119,6 +119,12 @@ namespace ClaudeCAD.Plugin.Core
                 return fs.ReadByte() == 0xD0 && fs.ReadByte() == 0xCF && fs.ReadByte() == 0x11 && fs.ReadByte() == 0xE0;
         }
 
+        public static void RefuseOle(string path)
+        {
+            if (IsOle(path))
+                throw new FolderException("File " + Ext(path) + " này có mật khẩu hoặc là định dạng cũ đổi đuôi, chưa đọc được. Bỏ mật khẩu / lưu lại đúng định dạng mới.");
+        }
+
         /// <summary>Đọc file chữ của phần mềm; file nhị phân mang đuôi trùng thì báo, không đổ ký tự rác cho CAD.</summary>
         public static string ReadData(string path)
         {

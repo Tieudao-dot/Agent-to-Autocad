@@ -407,6 +407,8 @@ namespace ClaudeCAD.Plugin.Core
 
         /// <summary>Số file thư mục có mà chỉ mục không đọc (quá MaxFiles / quá sâu): kết quả tìm chưa đủ.</summary>
         public bool ListingTruncated { get; private set; }
+        /// <summary>File / thư mục có thật nhưng không được đọc, kèm lý do (ẩn, chứa khóa, quá sâu…).</summary>
+        public IReadOnlyList<FolderSkip> SkippedItems { get; private set; } = new List<FolderSkip>();
 
         /// <summary>Chạy cập nhật ngay trên luồng gọi (test).</summary>
         public void UpdateNow() { Busy = true; try { Update(); } finally { Busy = false; } }
@@ -417,12 +419,11 @@ namespace ClaudeCAD.Plugin.Core
             if (FolderReader.CheckRoot(Root) != null) { lock (_lock) { _files.Clear(); Total = Done = 0; } Raise(); return; }
             var listing = FolderReader.List(Root);
             ListingTruncated = listing.Truncated;
+            SkippedItems = listing.SkippedItems;
             var want = new List<(FolderFile f, long ticks)>();
             foreach (var f in listing.Files)
             {
-                long ticks = 0;
-                try { ticks = File.GetLastWriteTimeUtc(System.IO.Path.Combine(Root, f.Path.Replace('/', System.IO.Path.DirectorySeparatorChar))).Ticks; } catch (Exception) { }
-                want.Add((f, ticks));
+                want.Add((f, f.Ticks));
             }
             var keep = new HashSet<string>(want.Select(w => w.f.Path), StringComparer.OrdinalIgnoreCase);
             var todo = new List<(FolderFile f, long ticks)>();
@@ -652,6 +653,8 @@ namespace ClaudeCAD.Plugin.Core
             public int FilesSearched;
             public int FilesPending;
             public readonly List<string> Unreadable = new List<string>();  // "đường dẫn ảo: lý do"
+            /// <summary>File có thật nhưng máy không quét chữ được (ảnh, bản vẽ, loại chưa đọc, file ẩn, scan, lỗi), kèm lý do.</summary>
+            public readonly List<FolderSkip> NotSearched = new List<FolderSkip>();
             public bool Truncated;
             /// <summary>Thư mục có nhiều file hơn mức đọc (FolderReader.MaxFiles / MaxDepth): còn file chưa tìm.</summary>
             public bool NotAllFiles;
@@ -681,12 +684,13 @@ namespace ClaudeCAD.Plugin.Core
                 if (idx == null) continue;
                 res.FilesPending += Math.Max(0, idx.Total - idx.Done);
                 res.NotAllFiles |= idx.ListingTruncated;
+                foreach (var s in idx.SkippedItems.Where(x => allow == null || allow(set.Join(root, x.Path.TrimEnd('/'))))) res.NotSearched.Add(new FolderSkip { Path = set.Join(root, s.Path), Reason = s.Reason });
                 foreach (var f in idx.Snapshot().OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase))
                 {
                     string vpath = set.Join(root, f.Path);
                     if (allow != null && !allow(vpath)) continue;
-                    if (f.Status == "scan" || f.Status == "error") { res.Unreadable.Add(vpath + ": " + f.Note); continue; }
-                    if (f.Status != "ok") continue;
+                    if (f.Status == "scan" || f.Status == "error") { res.Unreadable.Add(vpath + ": " + f.Note); res.NotSearched.Add(new FolderSkip { Path = vpath, Reason = f.Note }); continue; }
+                    if (f.Status != "ok") { res.NotSearched.Add(new FolderSkip { Path = vpath, Reason = f.Note }); continue; }
                     res.FilesSearched++;
                     if (f.Cut) res.CutFiles.Add(vpath);
                     int inFile = 0;

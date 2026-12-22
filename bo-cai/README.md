@@ -135,7 +135,10 @@ trên mọi máy; chủ plugin bật từng máy (trang Sheet riêng, có chữ 
   PDF scan báo *"chưa đọc được"*, không đoán nội dung. Mỗi file Claude mở hiện một dòng *"✓ Đọc file — tên file"* trong phần thao tác của lượt.
 - Không chọn được: cả ổ đĩa, thư mục Windows, Program Files, ProgramData, AppData, gốc thư mục người dùng / Documents /
   Desktop, thư mục plugin. Không đọc: file ẩn, `.env`, `*.pem`, `*.key`, `*.pfx`, `id_rsa*`, file trên 20 MB, file qua
-  liên kết (symlink / junction) ra ngoài thư mục. Tối đa ~300 file, sâu 5 cấp; tối đa 30 lần đọc mỗi lượt.
+  liên kết (symlink / junction) ra ngoài thư mục. Tối đa 2.000 file, sâu 12 cấp; tối đa 30 lần đọc lẻ mỗi lượt.
+- **Rà soát kỹ (FB-8, 22/12, chưa phát hành):** câu nhờ rà soát / kiểm tra / đọc tài liệu, lập quy tắc thì plugin lần lượt phát nội dung
+  MỌI file cho CAD, CAD không được chọn file và không được kết thúc khi còn file. Mỗi lượt đọc tối đa 400.000 ký tự và 15 ảnh; hết mức thì
+  dừng, nhắn *"đọc tiếp"* để đọc nốt. Plugin tự hiện bảng: đọc trọn, đọc thiếu, không xem được (kèm lý do), chưa đọc tới, đủ tên file.
 - Tính năng tắt: nút 📁 ẩn hẳn; tắt giữa đoạn chat thì nút mất ngay và Claude bị từ chối nếu thử đọc.
 - Thư viện đọc PDF: **PdfPig 0.1.16** (giấy phép Apache-2.0). Bộ cài thêm vài DLL `UglyToad.PdfPig*.dll` (và với AutoCAD
   2022–2024 vài DLL `System.Memory`…) cạnh `ClaudeCAD.Plugin.dll`. Thử theo phần R của

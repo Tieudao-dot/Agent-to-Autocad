@@ -542,6 +542,23 @@ Dùng file thật của cậu; loại nào không có thì bỏ qua.
 | AA7 | Đính `.rvt`, `.edb`, `.doc` | Báo cách xuất / lưu lại sang loại đọc được, không gửi đi |
 | AA8 | Ô 🔍 Tìm một từ có trong `.pptx` / `.xlsm` / `.e2k` của dự án | Ra đúng file, đúng slide / dòng |
 
+## AB. Rà soát mọi file (FB-8) (~20 phút)
+
+Thư mục dự án thật, có thêm: 1 PDF scan, 1 file `.rvt` hoặc `.edb`, 1 file Word có mật khẩu, vài ảnh, 1 bản vẽ `.dwg`.
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| AB1 | *"rà soát tài liệu dự án"* | CAD chạy nhiều bước *Rà soát từng file*; cuối lượt có bảng 📋 của plugin |
+| AB2 | Đếm file trong thư mục, so với bảng | Tổng số khớp; file nào cũng có tên trong bảng |
+| AB3 | Xem mục *Không xem được* | PDF scan, `.rvt`, file có mật khẩu có lý do đúng |
+| AB4 | Thư mục lớn: bảng ghi *chưa đọc tới*; nhắn *"đọc tiếp"* | Đọc nốt, không đọc lại file cũ; bảng mới có "chưa đọc tới 0" |
+| AB5 | Hỏi một chi tiết nằm ở cuối file dài nhất, ở sheet cuối của Excel | Trả lời đúng, ghi file nguồn |
+| AB6 | *"chiều rộng cửa thoát nạn là bao nhiêu"* | Không đọc cả thư mục; có dòng 🔍 nói file nào chưa quét được |
+| AB7 | *"vẽ hình chữ nhật 3x4 m"* | Không rà soát thư mục |
+| AB8 | Mở một file Word trong Word rồi rà soát | File đó đọc được, hoặc báo đang mở ở chương trình khác |
+
+Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

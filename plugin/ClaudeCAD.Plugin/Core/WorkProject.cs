@@ -244,19 +244,27 @@ namespace ClaudeCAD.Plugin.Core
                 var l = FolderReader.List(r.Full, rel == "." ? null : rel);
                 foreach (var f in l.Files) { f.Path = Join(r, f.Path); res.Files.Add(f); }
                 res.Truncated = l.Truncated; res.Skipped = l.Skipped;
+                AddSkips(res, r, l);
                 return res;
             }
             foreach (var r in Roots)
             {
-                if (FolderReader.CheckRoot(r.Full) != null) { res.Skipped++; continue; }
+                string bad = FolderReader.CheckRoot(r.Full);
+                if (bad != null) { res.Skip(r.Alias + "/", "cả thư mục không đọc được: " + bad); continue; }
                 FolderListing l;
                 try { l = FolderReader.List(r.Full); }
-                catch (FolderException) { res.Skipped++; continue; }
+                catch (FolderException ex) { res.Skip(r.Alias + "/", "cả thư mục không đọc được: " + ex.Message.TrimEnd('.')); continue; }
                 foreach (var f in l.Files) { f.Path = Join(r, f.Path); res.Files.Add(f); }
                 res.Truncated |= l.Truncated;
                 res.Skipped += l.Skipped;
+                AddSkips(res, r, l);
             }
             return res;
+        }
+
+        private void AddSkips(FolderListing res, FolderRoot r, FolderListing l)
+        {
+            foreach (var s in l.SkippedItems) res.SkippedItems.Add(new FolderSkip { Path = Join(r, s.Path), Reason = s.Reason });
         }
 
         /// <summary>Đường dẫn đầy đủ trên đĩa của một file (đã kiểm như FolderReader.Resolve).</summary>

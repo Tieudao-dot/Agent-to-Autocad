@@ -227,6 +227,11 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-8 (22/12/2026): rà soát phải qua mọi file, không bỏ sót theo cảm tính. ĐÃ LÀM 22/12 (chờ thử thật, checklist AB)
+
+Yêu cầu của cậu: đọc kỹ, bắt buộc xem hết file trong thư mục, file không xem / không xem được phải báo rõ lý do. Cậu chọn: đọc trọn khi rà
+soát; câu tra cứu thì máy quét chữ mọi file. Chi tiết: mục 18.
+
 ### FB-7 (22/12/2026): mở rộng loại file đọc được. ĐỢT 1 ĐÃ LÀM 22/12 (chờ thử thật, checklist AA); đợt 2, 3 chờ cậu báo
 
 Danh sách và phân đợt: `docs/nghien-cuu-duoi-file-xay-dung.md`. Chi tiết đã làm: mục 17.
@@ -374,3 +379,25 @@ UI +1 (chip ⚠). Checklist X6e, X6f.
 
 Giới hạn: dung lượng giữ như cũ (đính kèm 7 MB, thư mục 20 MB, Word 10 MB, bản vẽ 100 MB). Chữ phông TCVN3 / VNI ra ký tự lạ như `.docx`
 hiện nay. File `data` vẫn hiện trong danh sách chọn file của khung mục lục (không có mục lục để xem).
+
+## 18. FB-8: rà soát mọi file (22/12/2026)
+
+Trước đây: lời dặn AI là "chỉ đọc file cần thiết", mỗi lượt 30 lần đọc và 5 ảnh, chỉ thấy 300 file / 5 cấp, tìm chữ khi chưa xong chỉ mục chỉ
+quét 60 file đầu; file ẩn / lỗi chỉ được đếm số. Nay:
+
+| Việc | Cách làm |
+| --- | --- |
+| AI không chọn file | `folder_review`: plugin xếp thứ tự (tài liệu, số liệu, bản vẽ, ảnh) và phát nội dung từng phần cho tới hết |
+| Không dừng giữa chừng | Hook kết thúc lượt chặn khi câu nhờ là rà soát mà chưa chạy, hoặc sổ còn file; quá 3 lần không tiến triển thì cho dừng và plugin tự báo file chưa đọc |
+| Báo cáo không qua lời AI | Plugin hiện bảng từ sổ, có tên mọi file: đọc trọn · đọc thiếu phần nào · không xem được vì sao · chưa đọc tới |
+| Không cắt ngầm | Excel đọc mọi sheet, PDF mọi trang (trang ảnh ghi số trang), Word / PowerPoint ghi số ảnh chưa xem, bản vẽ gửi mọi chữ |
+| Đổi giữa chừng | File thêm / sửa trong lúc rà soát được đọc; file bị xóa được báo; file đang mở ở chương trình khác thử lại lượt sau |
+| Mức đọc | 400.000 ký tự (ước 145.000 token) + 15 ảnh mỗi lượt; "đọc tiếp" đọc nốt, không đọc lại file cũ |
+| Tra cứu | Chờ chỉ mục tối đa 25 giây rồi quét mọi file; trả đủ danh sách file có kết quả; plugin hiện file không quét được |
+| Giới hạn liệt kê | 2.000 file, 12 cấp; vượt thì ghi rõ trong báo cáo |
+
+Sửa kèm: PDF có 3 trang đầu là ảnh không còn bị coi nhầm là bản scan.
+
+Giới hạn: máy bảo đảm mọi nội dung đều được ĐƯA cho AI, không bảo đảm AI hiểu đúng hết. Bản vẽ: đọc layer, block, mọi chữ, số liệu tổng hợp;
+chưa xem hình từng đối tượng. Bấm Dừng giữa chừng thì không có bảng báo cáo. File đính kèm trong tin nhắn chỉ được dặn đọc hết, chưa có sổ.
+Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ có thể lọt. Đoạn chat dài bị nén: AI có thể phải đọc lại (`restart`).

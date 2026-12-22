@@ -40,6 +40,10 @@ namespace ClaudeCAD.Plugin
         {
             ui.DeviationChosen = OnDeviationChosen;
             _folderTools.DeviationAsked = OnDeviationAskedByAi;
+            // FB-8: sổ rà soát theo từng đoạn chat; bảng báo cáo do plugin lập, hiện thẳng vào khung chat
+            _folderTools.ReviewKey = () => _transcript;
+            _folderTools.CoverageReported += text => Ui.Enqueue(() => Ui.AddNote(text));
+            FolderTools.IndexWaitMs = 25_000;
         }
 
         /// <summary>Tin trái quy tắc / bản vẽ gốc: giữ lại, hiện thẻ, chưa gửi gì cho AI. true = đã giữ.</summary>

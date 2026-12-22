@@ -289,6 +289,9 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
   theo bộ quy tắc vẫn báo vi phạm. Không nhớ sang tin sau. Cách nói plugin không dò ra: AI gọi `confirm_rule_deviation`, hiện cùng
   thẻ và mọi lệnh vẽ bị khóa tới hết lượt. "Tối thiểu 1,2 m" với quy tắc ≥ 1,4 m không tính là trái.
 - **Câu chung chung** ("vẽ mặt bằng tầng 1") vẫn kèm các quy tắc đo được (tối đa 15) và tên đối tượng của các quy tắc còn lại.
+- **Rà soát mọi file (FB-8):** `folder_review` phát nội dung theo sổ do plugin giữ (`Core/FolderReview.cs`); hook kết thúc lượt chặn khi sổ
+  chưa hết (`agent/src/agent/folderReview.ts`); bảng báo cáo do plugin lập từ sổ. Câu tra cứu: `folder_search` quét chữ mọi file, plugin
+  hiện file nào chưa quét được và lý do.
 - **Mục lục tài liệu (FB-5):** dựng từ chỉ mục (Phần / Phụ lục / Chương → Mục → Điều → 3.2.1 / Heading Word; bỏ khoản, điểm),
   kèm trang PDF. AI có `folder_outline` (một file: đủ cây; cả dự án: vài mục cấp cao mỗi file) để đọc đúng điều khoản thay vì
   cả file; ô 🔍 Tìm có khung *Mục lục* (🗂) để tích dòng gửi AI / tạo quy tắc.
