@@ -227,6 +227,23 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-11 (22/12/2026): mọi chữ người dùng thấy phải là tiếng Việt. CHỜ CẬU DUYỆT, chưa code
+
+Nguồn: thread QnA chuyển (bên đó gọi là FB-9; số này đã dùng cho cửa sổ lớn ⤢). QnA rà code, chưa chạy thử: còn 5 chỗ lọt tiếng Anh.
+
+| # | Chỗ | Kế hoạch | Ai làm |
+| --- | --- | --- | --- |
+| 1 | Lỗi lệnh ở mục Thao tác | Dịch thẳng các câu lỗi sang tiếng Việt (AI đọc được); giữ nguyên mã lỗi; sửa test nào đang so câu tiếng Anh | thread này |
+| 2 | Lỗi .NET / Windows ghép nguyên văn | Một hàm chung đổi theo loại lỗi (không có quyền, file đang mở, không tìm thấy, hết chỗ, mất mạng…), chi tiết gốc chỉ vào log | thread này |
+| 3 | Lỗi phiên Claude / SDK | Thêm bản dịch lỗi hay gặp; lỗi lạ hiện câu chung kèm cách xử lý, chi tiết vào log | thread này |
+| 4 | Bộ cài (`installer/ClaudeCAD.iss`) | Ngôn ngữ tiếng Việt cho Inno Setup, tên gỡ cài đặt | thread Gộp nhánh & phát hành (thread này không được sửa file đó) |
+| 5 | "ClaudeCAD self-test", "ClaudeCAD — macro" | Sửa thẳng | thread này |
+| 6 | Chặn tái phát | Test quét câu hiển thị không dấu tiếng Việt, có danh sách ngoại lệ (tên riêng, tên lệnh, đuôi file) | thread này |
+
+Ngoài tầm plugin: SmartScreen, trang đăng nhập Claude, cảnh báo trình duyệt: chỉ bù bằng hướng dẫn.
+Tự kiểm: vẽ lên layer khóa; mở file đang bị giữ / không có quyền; bộ cài; model không dùng được. Tất cả báo tiếng Việt.
+Chi phí ước (không phải số đo): 150.000–200.000 token, phần lớn ở mục 1; CI một lần.
+
 ### FB-10 (22/12/2026): popup hỏi từng câu khi lượt dừng chờ người dùng. ĐÃ LÀM 22/12 (chờ thử thật, checklist AD)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-8; số này đã dùng cho việc rà soát mọi file). Làm sau FB-9 vì dùng chung cửa sổ.
