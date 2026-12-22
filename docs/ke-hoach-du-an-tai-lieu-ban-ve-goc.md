@@ -227,6 +227,10 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-6 (22/12/2026) — CHƯA LÀM. Đổi thứ tự ưu tiên: bộ quy tắc > bản vẽ gốc > câu chat > skill
+
+Chuyển từ thread QnA; chủ dự án chốt nội dung ngày 22/12. Kế hoạch chi tiết: mục 14. Chờ cậu duyệt rồi mới code.
+
 ## 11. Bộ quy tắc: cải tiến 21/12/2026 (FB-3). ĐÃ LÀM 21/12 (chờ thử trên AutoCAD thật, checklist mục X)
 
 Cậu chọn (21/12): việc 1, 2, 3, 4, 5 trong bảng rà bộ quy tắc, và thêm **thư mục file quy tắc trong thư mục dự án**. Đã
@@ -305,3 +309,23 @@ File: mới `Core/DocOutline.cs` (+ `RuleSourceCheck`); `Core/FolderIndex.cs` (`
 `UI/FolderSearchWindow.cs`, `UI/ToolLabels.cs`, `ChatController.Folder.cs`, `ChatController.Rules.cs`,
 `agent/src/tools/folder.ts`, `agent/src/agent/systemPrompt.ts`. Test: `DocOutlineTests` (4), 2 test kịch bản, 1 UI test, test
 trợ lý cập nhật danh sách công cụ.
+
+## 14. Thứ tự ưu tiên mới (FB-6, 22/12/2026). KẾ HOẠCH, CHỜ CẬU DUYỆT
+
+Hiện tại: câu chat → bộ quy tắc (thắng skill) → skill → chuẩn bản vẽ gốc (skill thắng). Cậu chốt thứ tự mới:
+**1. Bộ quy tắc dự án** (đúng quy chuẩn trước hết) → **2. Chuẩn từ bản vẽ gốc** (layer, chữ, trình bày) → **3. Câu chat** (vẽ
+gì, ở đâu, bao nhiêu) → **4. Skill** (lấp chỗ ba nguồn trên không nói, và để Tự kiểm). Câu chat trái quy tắc: **hỏi trước, chưa
+vẽ**; mỗi lần trái là một lần hỏi.
+
+| # | Việc | Chi tiết |
+| --- | --- | --- |
+| P1 | Chuẩn bản vẽ gốc thắng skill | Đảo `ProjectStandard.WithProject`: `standard.md` của dự án đè skill ở cùng layer / loại chữ, skill chỉ bổ sung chỗ thiếu; sau đó bộ quy tắc đè cả hai (`RuleSkillConflicts`, đã có). Thẻ "Chuẩn từ bản vẽ gốc" đổi chữ: phần lệch skill ghi "bản vẽ gốc thắng skill". Tự kiểm dùng chuẩn đã gộp theo thứ tự mới |
+| P2 | Câu dặn AI | `systemPrompt` + phần kèm bộ quy tắc (`content.ts`): thứ tự 1→4; câu chat không tự đè bộ quy tắc / bản vẽ gốc; skill chỉ dùng khi ba nguồn trên không nói và để kiểm lại |
+| P3 | **Chốt cứng phía plugin khi câu chat trái quy tắc** | Trước khi gửi tin: plugin dò trong câu chat cặp *đối tượng + thông số + số + đơn vị* khớp một quy tắc đo được đang bật (vd. "hành lang rộng 1,2 m" ↔ "hành lang · chiều rộng ≥ 1,4 m"). Trái thì **không gửi, không vẽ**; hiện thẻ: yêu cầu (1,2 m), quy tắc bị trái (tên bộ, đối tượng, thông số, ≥ 1,4 m), nguồn (file + điều khoản), 2 nút **Vẽ theo quy tắc** (gửi tin với số của quy tắc) / **Vẽ theo yêu cầu (trái quy tắc)** (gửi tin kèm dòng "người dùng chọn trái quy tắc … lần này"). Không nhớ lựa chọn cho lần sau |
+| P4 | Lưới an toàn phía AI | Câu chat trái quy tắc mà plugin không dò được (cách nói lạ): AI được dặn gọi công cụ mới `confirm_rule_deviation` (yêu cầu, quy tắc, giá trị) → plugin hiện **cùng thẻ** và kết thúc lượt, chưa vẽ. Kiểm nhanh sau lượt + *Kiểm tra bản vẽ* vẫn báo vi phạm khi đã chọn trái |
+| P5 | *(Đề xuất của QnA, cậu chưa chốt)* Hỏi tương tự khi câu chat trái **chuẩn bản vẽ gốc** | Ví dụ bản vẽ gốc chữ ghi chú 3,5 mm, câu chat "ghi chú cao 2,5": thẻ hỏi giống P3 (chỉ cỡ chữ + layer — phần máy đọc được) |
+| P6 | Câu chung chung vẫn kéo quy tắc | Hiện quy tắc chỉ gửi khi câu có tên đối tượng / layer, nên "vẽ mặt bằng tầng 1" có thể không kèm quy tắc nào. Sửa: câu có ý vẽ / sửa mà không khớp quy tắc nào thì vẫn gửi các quy tắc đo được của bộ (tối đa 15, gọn) + danh sách đối tượng còn lại |
+| P7 | Test + tài liệu | Lõi: thứ tự gộp chuẩn (bản vẽ gốc > skill, quy tắc > tất cả), dò câu chat trái quy tắc (m / cm / mm, dấu phẩy, "≥"/"tối thiểu", không trái thì không hỏi, câu không số thì không hỏi), P6. UI: thẻ 2 nút gửi đúng câu. Trợ lý: câu dặn + công cụ mới. Spec 8b, hướng dẫn, checklist mục Z (5 bước tự kiểm của QnA), bo-cai/README |
+
+Chi phí ước tính: khoảng 800–1 100 dòng code + test, 3–5 giờ, CI trên repo truongbk 2 lần (P5 thêm khoảng 1 giờ). Rủi ro: dò
+câu chat bằng quy luật chữ sẽ sót cách nói lạ (P4 đỡ phần này nhưng phụ thuộc AI tự gọi); cần câu chat thật của cậu để chỉnh.
