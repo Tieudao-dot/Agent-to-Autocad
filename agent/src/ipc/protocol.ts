@@ -368,6 +368,8 @@ export interface CompactMessage {
 export interface SwitchSessionMessage {
   type: 'switch_session';
   session_id?: string;
+  /** Drawing saved under another name: continue in a new session that starts as a copy of session_id. */
+  fork?: boolean;
 }
 
 export interface CancelMessage {
@@ -592,7 +594,7 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
     case 'reload_skills':
       return { type: 'reload_skills' };
     case 'switch_session':
-      return { type: 'switch_session', ...(typeof m.session_id === 'string' && m.session_id ? { session_id: m.session_id } : {}) };
+      return { type: 'switch_session', ...(typeof m.session_id === 'string' && m.session_id ? { session_id: m.session_id, ...(m.fork === true ? { fork: true } : {}) } : {}) };
     case 'cancel':
       return { type: 'cancel' };
     case 'new_session':

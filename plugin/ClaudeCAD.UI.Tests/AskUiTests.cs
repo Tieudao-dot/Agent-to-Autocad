@@ -154,5 +154,30 @@ namespace ClaudeCAD.UI.Tests
                 Assert.Equal("", c.BusyLineForTest);
             });
         }
+
+        [Fact]
+        public void OldChatsCard_LocksOnlyWhenAccepted_SkipRemovesIt()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                bool accept = false; bool? skipped = null; string got = null;
+                c.OldChatChosen = k => { got = k; return accept; };
+                c.OldChatsSkipped += lost => skipped = lost;
+                var list = new List<ChatFound> { new ChatFound { Key = "unsaved:1:drawing1.dwg", Name = "Drawing1.dwg", Last = new DateTime(2026, 12, 20), Messages = 3, FirstRequest = "vẽ tường" } };
+                c.AddOldChatsCard("Dùng lại?", list, "Bỏ qua"); Pump();
+                Button Pick() => All<Button>(c).Single(b => b.Tag as string == "old-chat");
+                Assert.True(Has(Pick(), "bản vẽ chưa lưu") && Has(Pick(), "vẽ tường"));
+                Click(Pick());
+                Assert.True(Pick().IsEnabled);
+                accept = true;
+                Click(Pick());
+                Assert.Equal("unsaved:1:drawing1.dwg", got);
+                Assert.False(Pick().IsEnabled);
+                Click(All<Button>(c).Single(b => b.Content as string == "Bỏ qua"));
+                Assert.True(skipped);
+                Assert.DoesNotContain(All<Button>(c), b => b.Tag as string == "old-chat");
+            });
+        }
     }
 }

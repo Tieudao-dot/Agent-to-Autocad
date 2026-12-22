@@ -103,7 +103,7 @@ async function main(): Promise<void> {
         void session.setOptions(msg);
         break;
       case 'switch_session':
-        session.switchTo(msg.session_id);
+        session.switchTo(msg.session_id, msg.fork);
         break;
       case 'reload_skills':
         session.reloadSkills();

@@ -517,6 +517,24 @@ namespace ClaudeCAD.Plugin.Drawing
 
         // ------------------------------------------------------------------ snapshot files
 
+        /// <summary>Save As: bản mới cũng so được với lượt chat cuối (khóa nằm cả trong nội dung file nên phải ghi lại).</summary>
+        public static void CopySnapshot(string from, string to)
+        {
+            var f = LocalFile(from);
+            if (!File.Exists(f)) return;
+            var s = DrawingSnapshot.FromBytes(File.ReadAllBytes(f));
+            if (!string.Equals(s.DrawingKey, from, StringComparison.OrdinalIgnoreCase)) return;
+            s.DrawingKey = to;
+            WriteAtomic(LocalFile(to), s.ToBytes());
+        }
+
+        /// <summary>File bị dời chỗ / đổi cách gọi ổ mạng: các phiên bản đi theo (đích đã có phiên bản thì giữ nguyên cả hai).</summary>
+        public static void MoveVersions(string from, string to)
+        {
+            string a = new VersionStore(VersionsRoot, from).Dir, b = new VersionStore(VersionsRoot, to).Dir;
+            if (Directory.Exists(a) && !Directory.Exists(b)) Directory.Move(a, b);
+        }
+
         public static string LocalFile(string key) =>
             Path.Combine(SnapshotsDir, ChatTranscript.FileNameFor(key).Replace("chat-", "snap-").Replace(".json", ".gz"));
 

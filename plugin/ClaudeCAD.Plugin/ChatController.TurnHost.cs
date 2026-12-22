@@ -152,6 +152,8 @@ namespace ClaudeCAD.Plugin
             Interaction.Unwatch(e.Document);
             if (_versionDocs.Remove(e.Document) && _versionDocs.Count == 0) Ui.HideVersionBanner();
             _watchedDocs.Remove(e.Document);
+            FollowDrawing(e.Document, true);   // lưu ngay lúc đóng: chuyển lịch sử sang tên mới trước khi bản vẽ biến mất
+            UnwatchKey(e.Document);
             if (e.Document == _transcriptDoc) { SaveTranscript(); _transcriptDoc = null; }
             if (cancel)
             {

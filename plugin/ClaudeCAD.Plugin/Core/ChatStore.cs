@@ -50,6 +50,14 @@ namespace ClaudeCAD.Plugin.Core
         public string DrawingKey = "";
         public string DrawingName = "";
         public string SessionId;
+        /// <summary>Đường dẫn bản vẽ (đủ chữ hoa / thường) để nói cho người dùng; null = chưa lưu.</summary>
+        public string DrawingPath;
+        /// <summary>Bản chép của Save As: tin kế tiếp phải tách phiên AI, không ghi tiếp vào phiên của bản cũ.</summary>
+        public bool Fork;
+        /// <summary>Đã hỏi "dùng lại đoạn chat cũ" và người dùng bỏ qua.</summary>
+        public bool HistoryAsked;
+        /// <summary>Có gì đáng giữ khi bản vẽ đổi tên (skill mặc định của đoạn chat mới không tính).</summary>
+        public bool HasContent => Entries.Count > 0 || !string.IsNullOrEmpty(SessionId) || !string.IsNullOrEmpty(Notes) || !string.IsNullOrEmpty(ProjectId) || !string.IsNullOrEmpty(WorkFolder) || ReadOnly;
         /// <summary>"Chỉ xem": Claude may read but not change this drawing.</summary>
         public bool ReadOnly;
         /// <summary>Notes of this drawing sent with every message (project-folder notes live next to the DWG).</summary>
@@ -83,8 +91,7 @@ namespace ClaudeCAD.Plugin.Core
 
         public static string KeyFor(string drawingPath)
         {
-            if (string.IsNullOrEmpty(drawingPath)) return "(none)";
-            return drawingPath.Trim().ToLowerInvariant();
+            return ChatKeys.For(drawingPath);
         }
 
         public static string FileNameFor(string key)
@@ -113,6 +120,9 @@ namespace ClaudeCAD.Plugin.Core
                 ["drawing_key"] = DrawingKey,
                 ["drawing_name"] = DrawingName,
                 ["session_id"] = SessionId,
+                ["drawing_path"] = string.IsNullOrEmpty(DrawingPath) ? null : DrawingPath,
+                ["fork_session"] = Fork ? (object)true : null,
+                ["history_asked"] = HistoryAsked ? (object)true : null,
                 ["read_only"] = ReadOnly,
                 ["notes"] = Notes ?? "",
                 ["skills"] = Skills?.Cast<object>().ToList(),
@@ -156,6 +166,9 @@ namespace ClaudeCAD.Plugin.Core
                 DrawingKey = S(d, "drawing_key") ?? "",
                 DrawingName = S(d, "drawing_name") ?? "",
                 SessionId = S(d, "session_id"),
+                DrawingPath = S(d, "drawing_path"),
+                Fork = d.TryGetValue("fork_session", out var fk) && fk is bool fkb && fkb,
+                HistoryAsked = d.TryGetValue("history_asked", out var ha) && ha is bool hab && hab,
                 ReadOnly = d.TryGetValue("read_only", out var ro) && ro is bool rb && rb,
                 Notes = S(d, "notes") ?? "",
                 WorkFolder = S(d, "work_folder"),
@@ -243,7 +256,7 @@ namespace ClaudeCAD.Plugin.Core
     }
 
     /// <summary>Reads / writes transcripts; failures never throw (history is a convenience).</summary>
-    public sealed class ChatStore
+    public sealed partial class ChatStore
     {
         private readonly string _dir;
         private readonly object _io = new object();
@@ -274,7 +287,8 @@ namespace ClaudeCAD.Plugin.Core
             return new ChatTranscript { DrawingKey = key, DrawingName = name };
         }
 
-        public void Save(ChatTranscript t)
+        /// <summary>false = không ghi được (đã báo qua <see cref="SaveState"/>).</summary>
+        public bool Save(ChatTranscript t)
         {
             try
             {
@@ -289,10 +303,14 @@ namespace ClaudeCAD.Plugin.Core
                     if (File.Exists(file)) File.Replace(tmp, file, null, true);
                     else File.Move(tmp, file);
                 }
+                Report(null);
+                return true;
             }
             catch (Exception ex)
             {
                 Logger.Warn("chat history not saved: " + ex.Message);
+                Report(ex);
+                return false;
             }
         }
 

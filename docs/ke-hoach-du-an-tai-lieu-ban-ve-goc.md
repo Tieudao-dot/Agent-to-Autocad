@@ -245,7 +245,7 @@ Nguồn: thread QnA chuyển (bên đó gọi là FB-11). Hiện plugin chỉ nh
 Còn thiếu: cậu đang có loại file quy tắc gì (QnA đã hỏi); có file mẫu thật thì chỉnh bước 1, 2 sát hơn.
 Chi phí ước (không phải số đo): 150.000–200.000 token; CI 1–2 lần.
 
-### FB-12 (22/12/2026): LỖI, mở lại bản vẽ thì mất lịch sử chat, skill, dự án, bộ quy tắc. CHỜ CẬU DUYỆT, chưa code
+### FB-12 (22/12/2026): LỖI, mở lại bản vẽ thì mất lịch sử chat, skill, dự án, bộ quy tắc. ĐÃ SỬA 22/12 (chờ thử thật, checklist AF)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-10). Đã kiểm lại trong code: trạng thái đoạn chat lưu theo đường dẫn bản vẽ; bản chưa lưu dùng khóa tạm
 theo phiên AutoCAD, và không có chỗ nào đổi khóa khi Save / Save As. Vẽ trên Drawing1 rồi Save thành A.dwg thì mở lại A.dwg là trống. Lỗi có từ trước
@@ -534,3 +534,16 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 - Còn tiếng Anh có chủ ý, người dùng không thấy: lời dặn AI và ghi chú trong kết quả lệnh.
 - Từ mượn giữ nguyên: layer, block, layout, macro, skill, Copy, handle.
 - Bộ cài: đã chuyển thread Gộp nhánh & phát hành.
+
+## 22. FB-12: trạng thái đoạn chat đi theo bản vẽ (22/12/2026)
+
+- `Core/ChatKeys.cs` (khóa, chuyển / chép, tìm lại), `ChatController.DrawingKey.cs` (theo dõi lưu), `UI/ChatControl.OldChats.cs` (thẻ chọn).
+- Lưu lần đầu: chuyển hẳn. Save As: chép, bản cũ giữ nguyên trạng thái lúc đó; bản mới tách phiên AI ở tin kế tiếp (`switch_session` có `fork`), AI vẫn nhớ
+  phần trước. Lệnh SAVE ghi thêm một bản sao (tên bản vẽ đang mở không đổi) thì bản sao không có lịch sử, nhưng mở ra sẽ được hỏi nếu cùng tên file.
+- File đích đã có lịch sử riêng: cất riêng, không đè, không hỏi giữa lúc lưu (khác kế hoạch); tìm lại bằng `CLAUDECHATHISTORY`.
+- Mở file chưa có lịch sử: hỏi dùng đoạn chat của file cùng tên ở chỗ khác, hoặc của bản vẽ chưa lưu. Bỏ qua thì không hỏi lại bản vẽ đó.
+- Lệnh mới `CLAUDECHATHISTORY`: tối đa 20 đoạn chat có thể tìm lại.
+- Ổ ánh xạ và `\\server\share` cùng một khóa; dữ liệu khóa cũ tự đổi khi mở.
+- Phiên bản bản vẽ (nút Phiên bản): đi theo khi file bị dời; Save As không chép (khác kế hoạch, tránh nhân đôi tới 10 file DWG), bản cũ vẫn giữ.
+- Ghi lịch sử lỗi: báo một lần trong khung chat, và báo khi ghi lại được.
+- Không xử lý: máy khác hoặc tài khoản Windows khác (lịch sử nằm trên từng máy).

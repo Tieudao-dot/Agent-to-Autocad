@@ -591,6 +591,17 @@ Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 | AE3 | Ngắt mạng rồi gửi tin | Báo không kết nối được bằng tiếng Việt, có cách xử lý |
 | AE4 | Gặp câu tiếng Anh nào ở bất cứ đâu | Chụp lại gửi tớ |
 
+## AF. Lịch sử chat đi theo bản vẽ (FB-12) (~15 phút)
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| AF1 | Bản vẽ mới (Drawing1): chọn skill, gắn dự án, bật bộ quy tắc, chat 2 câu, Save thành A.dwg, đóng, mở lại A | Đủ 2 câu, skill, chip 📁 và 📏; hỏi "nãy tớ nhờ gì" CAD nhớ |
+| AF2 | Bản vẽ mới, chat 1 câu, bấm ✕ đóng bản vẽ, chọn Yes để lưu thành C.dwg, mở lại C | Còn lịch sử |
+| AF3 | A.dwg, Save As thành B.dwg, chat thêm 1 câu ở B; mở lại A, chat 1 câu | A chỉ có lịch sử của A, CAD ở A không biết câu ở B |
+| AF4 | Đóng A, chuyển A.dwg sang thư mục khác, mở | Thẻ hỏi dùng lại lịch sử; chọn thì hiện đủ |
+| AF5 | Gõ `CLAUDECHATHISTORY` | Danh sách đoạn chat của bản vẽ chưa lưu; đoạn chat cậu từng bị mất có trong đó không? |
+| AF6 | Mở lại bản vẽ đã chat, không đổi gì | Còn nguyên |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

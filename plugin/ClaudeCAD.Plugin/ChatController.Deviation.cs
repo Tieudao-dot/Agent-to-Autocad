@@ -40,6 +40,8 @@ namespace ClaudeCAD.Plugin
         {
             ui.DeviationChosen = OnDeviationChosen;
             ui.ShowWindow = ShowModeless;   // FB-9: cửa sổ lớn của thẻ
+            ui.OldChatChosen = UseOldChat;  // FB-12
+            ui.OldChatsSkipped += lost => Guard("old chats", () => SkipOldChats(lost));
             ui.AskShown += OnAskShown;      // FB-10: popup hỏi
             _folderTools.DeviationAsked = OnDeviationAskedByAi;
             // FB-8: sổ rà soát theo từng đoạn chat; bảng báo cáo do plugin lập, hiện thẳng vào khung chat

@@ -136,6 +136,7 @@ namespace ClaudeCAD.Plugin
                             if (_transcript != null && !string.IsNullOrEmpty(sid) && sid != _transcript.SessionId)
                             {
                                 _transcript.SessionId = sid;
+                                _transcript.Fork = false;   // phiên tách của bản Save As đã có
                                 SaveTranscript();
                             }
                         });

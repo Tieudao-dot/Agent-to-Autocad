@@ -254,6 +254,14 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>Opens the log folder in Explorer.</summary>
+        /// <summary>FB-12: tìm lại đoạn chat của bản vẽ chưa lưu / bị dời / bị lưu đè.</summary>
+        [CommandMethod("CLAUDECHATHISTORY", CommandFlags.Session)]
+        public void OldChats()
+        {
+            try { PluginApp.Controller.ShowOldChats(); }
+            catch (System.Exception ex) { Logger.Error("CLAUDECHATHISTORY failed", ex); }
+        }
+
         [CommandMethod("CLAUDECHATLOG", CommandFlags.Session)]
         public void OpenLog()
         {

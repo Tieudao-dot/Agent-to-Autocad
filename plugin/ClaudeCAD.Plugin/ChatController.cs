@@ -236,6 +236,7 @@ namespace ClaudeCAD.Plugin
                 InitSkills();
                 _macroStore = new MacroStore(MacrosRoot);
                 Ui.SetMacros(_macroStore.List());
+                InitDrawingKeys();
                 foreach (Document d in AcApp.DocumentManager) WatchDoc(d);
                 LoadTranscriptFor(AcApp.DocumentManager.MdiActiveDocument);
                 _ipc.Start();
@@ -293,6 +294,7 @@ namespace ClaudeCAD.Plugin
         {
             if (d == null || !_watchedDocs.Add(d)) return;
             Interaction.Watch(d);
+            WatchKey(d);
             d.CommandEnded += OnCommandEnded;
             d.CommandCancelled += OnCommandEnded;
             d.CommandFailed += OnCommandEnded;
@@ -376,6 +378,7 @@ namespace ClaudeCAD.Plugin
                 {
                     try { d.CommandEnded -= OnCommandEnded; d.CommandCancelled -= OnCommandEnded; d.CommandFailed -= OnCommandEnded; } catch { }
                     Interaction.Unwatch(d);
+                    UnwatchKey(d);
                 }
                 DrawingHistory.Instance.ObjectChanged -= OnDbChanged;
                 Notifier.Dispose();

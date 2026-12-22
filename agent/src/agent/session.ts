@@ -85,6 +85,8 @@ export class AgentSession {
   private cancelRequested = false;
   private textBlockOpen = false;
   private sessionId?: string;
+  /** Resume sessionId as a copy (Save As: two drawings must not write into one conversation). */
+  private forkNext = false;
   private initInfo = '';
   private lastUser = '';
   private lastConfirm?: 'yes' | 'no';
@@ -273,7 +275,10 @@ export class AgentSession {
       // deferred tools (docs/ke-hoach-giam-token-tool.md, P3); CLAUDECAD_TOOL_SEARCH=0 sends every tool (diagnosis only)
       env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: `claudecad/${this.cfg.version}`, ENABLE_TOOL_SEARCH: toolSearchEnv() },
     };
-    if (resume) options.resume = resume;
+    if (resume) {
+      options.resume = resume;
+      if (this.forkNext) options.forkSession = true;
+    }
     return options;
   }
 
@@ -451,7 +456,7 @@ export class AgentSession {
   }
 
   /** Per-drawing conversations: continue the given session (or a fresh one) on the next message. */
-  switchTo(sessionId: string | undefined): void {
+  switchTo(sessionId: string | undefined, fork = false): void {
     this.abortCompact('Đã chuyển sang hội thoại khác trước khi nén xong.');
     this.contextTokens = 0;
     if (this.turnActive) {
@@ -467,6 +472,7 @@ export class AgentSession {
     // the list that conversation was last sent (its "−" / "+" note stays right); unknown → no note
     this.lastSentSkills = sessionId ? this.skillsBySession.get(sessionId) : undefined;
     this.sessionId = sessionId;
+    this.forkNext = fork && !!sessionId;
   }
 
   /** Stop button: interrupts the running turn cleanly (spec §5). */
@@ -597,6 +603,7 @@ export class AgentSession {
           // emitted at the start of every turn: results of abandoned turns all came before it
           this.staleResults = 0;
           if (this.lastSentSkills && !this.skillsBySession.has(msg.session_id)) this.skillsBySession.set(msg.session_id, this.lastSentSkills);
+          if (msg.session_id !== this.sessionId) this.forkNext = false; // the copy exists: from now on resume it normally
           this.sessionId = msg.session_id;
           this.gotInit = true;
           this.initModel = msg.model;

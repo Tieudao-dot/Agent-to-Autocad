@@ -39,7 +39,9 @@ namespace ClaudeCAD.Plugin
 
         private void LoadTranscriptFor(Document doc)
         {
+            FollowDrawing(_transcriptDoc, false);
             SaveTranscript();
+            if (doc != null && doc != _transcriptDoc) FollowDrawing(doc, false);
             // the request waiting for the usage limit belongs to the drawing we leave: never resend it into another one
             if (doc != _transcriptDoc)
             {
@@ -52,7 +54,7 @@ namespace ClaudeCAD.Plugin
             _pendingConfirm = null;
             _pendingPlan = null;
             _transcriptDoc = doc;
-            _transcript = _store.Load(KeyFor(doc), SafeDocName(doc));
+            _transcript = LoadChat(doc);
             _undoAvailable = false;
             _undoableTurns = 0;
             _selection = null;
@@ -69,6 +71,7 @@ namespace ClaudeCAD.Plugin
             MigrateLegacyFolder(); // an old chat's single work folder becomes a one-folder project (here, on the UI thread)
             ShowWorkFolder(); // the work folder belongs to this chat
             SendSwitchSession();
+            OfferOldChats(doc);
         }
 
         private void SaveTranscript()
@@ -81,6 +84,7 @@ namespace ClaudeCAD.Plugin
         {
             var m = new Dictionary<string, object> { ["type"] = "switch_session" };
             if (!string.IsNullOrEmpty(_transcript?.SessionId)) m["session_id"] = _transcript.SessionId;
+            if (_transcript?.Fork == true) m["fork"] = true;   // bản chép của Save As: tách phiên AI
             _ipc.Send(m);
         }
 
@@ -236,6 +240,7 @@ namespace ClaudeCAD.Plugin
             // FB-6: câu chat trái bộ quy tắc / bản vẽ gốc → hỏi trước, chưa gửi, chưa vẽ
             if (choice == null && confirm == null && plan == null && HoldForDeviation(m, edited, doc)) return;
             _sentDeviation = choice;
+            if (_transcript?.Fork == true) SendSwitchSession();   // Save As trong lúc đang chat: từ tin này là phiên riêng
 
             var payload = new Dictionary<string, object> { ["type"] = "user_message", ["text"] = m.Text };
             if (doc != null) payload["drawing"] = SafeDocName(doc);
@@ -463,6 +468,7 @@ namespace ClaudeCAD.Plugin
             {
                 _transcript.Entries.Clear();
                 _transcript.SessionId = null;
+                _transcript.Fork = false;
                 _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
                 _transcript.Confirmed = null; // values confirmed in the old chat are asked again
                 MigrateLegacyFolder(); // an old chat's single folder becomes its project first (even with the feature off), or it would be lost
