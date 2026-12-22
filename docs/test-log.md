@@ -515,3 +515,11 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - CI FB-13 (run 51056238853, commit 69d628f, gồm cả FB-12): XANH. Lõi 727/727, UI 72/72, trợ lý 397 pass / 0 fail / 12 skipped.
 - Test mới `RuleImportTests`, `RuleSetsCard_UseReviewRestore_AndExplainsWhenEmpty`. Đổi kỳ vọng `ProjectRulesTests` theo tên menu mới.
 - Chưa thử trên AutoCAD thật: checklist AF, AG.
+
+## 22/12/2026: FB-14 (popup 2 phần), FB-15 đợt 1 (kiểm quy tắc trước khi báo xong), FB-16 (trang không gán máy in)
+
+- CI FB-14 (run 51061059667, commit a129245): XANH. Lõi 727/727, UI 76/76, trợ lý 398 pass / 0 fail / 12 skipped.
+- CI FB-15 đợt 1 (run 51063445919, commit 611e512): XANH. Lõi 737/737, UI 77/77, trợ lý 400 pass / 0 fail / 12 skipped.
+- CI FB-16 (run 51064714586, commit 08f2a5b, gồm cả hai phần trên): XANH. Lõi 764/764, UI 77/77, trợ lý 401 pass / 0 fail / 12 skipped.
+- Đổi kỳ vọng trong `RuleTests` vì yêu cầu mới: bỏ dung sai 0,5 %, bỏ chế độ kiểm nhanh phần vừa vẽ.
+- Chưa thử trên AutoCAD thật: checklist AH, AI, AK (cùng AF, AG).
