@@ -136,6 +136,7 @@ namespace ClaudeCAD.Plugin.UI
             _grid.Columns.Add(new DataGridTextColumn { Header = "⚠", Binding = new Binding("Conflict"), IsReadOnly = true, Width = 180 });
             dock.Children.Add(_grid);
             Content = dock;
+            new WindowTools(this, _grid, "rules", 1100, 560);   // FB-9: Ctrl + lăn đổi cỡ chữ bảng, nhớ vị trí / kích thước
 
             foreach (var r in set.Rules) _rows.Add(ToRow(r));
         }

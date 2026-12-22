@@ -219,6 +219,8 @@ phụ thuộc thứ tự.
 | Khung chat – bản vẽ gốc | `ChatControl.BaseDrawing.cs` | | Thẻ "Chuẩn từ bản vẽ gốc" (duyệt chuẩn dự án, đưa cỡ chữ vào bộ quy tắc) |
 | Khung chat – bố cục gọn | `ChatControl.Layout.cs` | | Thêm 21/12 (FB-2): dòng trạng thái một dòng (tooltip kèm "Lượt vừa rồi"), dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat, chỗ đặt các hàng cuộn ngang |
 | Khung chat – thẻ hỏi khi trái quy tắc | `ChatControl.Deviation.cs` | | Thêm 22/12 (FB-6): thẻ yêu cầu / quy tắc / nguồn với 2 nút *Vẽ theo quy tắc*, *Vẽ theo yêu cầu* |
+| Khung chat – mở cửa sổ lớn | `ChatControl.Expand.cs` | | Thêm 22/12 (FB-9): nút ⤢ của thẻ / câu trả lời, thông báo dài |
+| Cửa sổ lớn | `CardWindow.cs` | | Thêm 22/12 (FB-9): cửa sổ dùng chung, đổi cỡ chữ, nhớ vị trí |
 | Hàng cuộn ngang | `HScrollRow.cs` | | Thêm 21/12 (FB-1 / FB-2): `RowPanel` + `HScrollRow` (một hàng không xuống dòng, mũi tên ‹ › chỉ hiện khi còn bị che, lăn chuột / cảm ứng cuộn, tự ẩn khi trống); dùng cho thanh công cụ, gợi ý bước tiếp, hàng chip |
 | Cửa sổ tìm trong dự án | `FolderSearchWindow.cs` | | Ô tìm (lớp 1–2 khi ngừng gõ, lớp 3 khi Enter), kết quả theo điều / khoản nhóm theo thư mục, tích để gửi Claude / tạo quy tắc; hộp nhập một dòng `TextPrompt` |
 | Bảng duyệt quy tắc | `RuleReviewWindow.cs` | | Bảng sửa quy tắc (đối tượng, thông số, điều kiện, giá trị, đơn vị, layer, phạm vi, loại, nguồn, ⚠ khác số), gợi ý layer, lưu |

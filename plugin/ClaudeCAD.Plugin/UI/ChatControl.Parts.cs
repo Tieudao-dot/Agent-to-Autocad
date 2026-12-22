@@ -144,7 +144,7 @@ namespace ClaudeCAD.Plugin.UI
             Theme.Ref(b, ForegroundProperty, string.IsNullOrEmpty(state) ? Theme.Fg : Theme.Accent);
         }
 
-        /// <summary>Small "CẬU" / "CLAUDE" label above a message block, instead of a chat bubble.</summary>
+        /// <summary>Small "CẬU" / "CAD" label above a message block, instead of a chat bubble.</summary>
         private static TextBlock SpeakerLabel(string who)
         {
             var t = MutedText(who);

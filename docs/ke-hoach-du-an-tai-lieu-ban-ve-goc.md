@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-10 (22/12/2026): popup hỏi từng câu khi lượt dừng chờ người dùng. CHỜ CẬU DUYỆT, chưa code
+### FB-10 (22/12/2026): popup hỏi từng câu khi lượt dừng chờ người dùng. ĐANG LÀM (cậu duyệt 22/12)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-8; số này đã dùng cho việc rà soát mọi file). Làm sau FB-9 vì dùng chung cửa sổ.
 
@@ -251,7 +251,7 @@ báo; "cần gì thêm không?" không có popup.
 Cần chốt khi làm: gõ trả lời ở ô nhập khi popup đang mở thì tính là trả lời câu đang hỏi (đề xuất).
 Chi phí ước (không phải số đo), khi làm ngay sau FB-9: thêm khoảng 150.000–200.000 token; CI 1–2 lần. File khung chat cần mở thêm sẽ hỏi khi bắt đầu.
 
-### FB-9 (22/12/2026): nút ⤢ mở thẻ trong cửa sổ lớn. CHỜ CẬU DUYỆT, chưa code
+### FB-9 (22/12/2026): nút ⤢ mở thẻ trong cửa sổ lớn. ĐÃ LÀM 22/12 (chờ thử thật, checklist AC)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-7; số này đã dùng cho việc thêm loại file). Palette hẹp nên thẻ và bảng dài khó đọc.
 
@@ -445,3 +445,15 @@ Sửa kèm: PDF có 3 trang đầu là ảnh không còn bị coi nhầm là b�
 Giới hạn: máy bảo đảm mọi nội dung đều được ĐƯA cho AI, không bảo đảm AI hiểu đúng hết. Bản vẽ: đọc layer, block, mọi chữ, số liệu tổng hợp;
 chưa xem hình từng đối tượng. Bấm Dừng giữa chừng thì không có bảng báo cáo. File đính kèm trong tin nhắn chỉ được dặn đọc hết, chưa có sổ.
 Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ có thể lọt. Đoạn chat dài bị nén: AI có thể phải đọc lại (`restart`).
+
+## 19. FB-9: cửa sổ lớn cho thẻ (22/12/2026)
+
+- `UI/CardWindow.cs` (`CardWindow`, `WindowTools`), `UI/ChatControl.Expand.cs`, `Core/WindowPlacement.cs` (nhớ chỗ trong `%LocalAppData%\ClaudeCAD\windows.json`,
+  luôn kéo về trong màn hình).
+- ⤢ có ở: kế hoạch, bản nháp skill (cửa sổ hiện cả nội dung nháp), chuẩn bản vẽ gốc, trái quy tắc, xác nhận, kết quả Kiểm tra bản vẽ, thông báo trên
+  500 ký tự (bảng rà soát 📋; trong khung chat thu còn khoảng 230 px, có cuộn), câu trả lời có bảng hoặc cao quá nửa vùng trò chuyện.
+- Khung chat hiện gọn (40 vi phạm, 8 layer…), cửa sổ lớn hiện hết.
+- Thẻ chuyển hẳn sang cửa sổ, chỗ cũ còn nút "đang mở ở cửa sổ lớn"; đóng thì về. Đổi đoạn chat / bản vẽ: cửa sổ tự đóng.
+- Chữ trên thẻ không bôi đen được (như trước), có nút Copy cả nội dung; câu trả lời và bảng rà soát bôi đen được.
+- Bảng duyệt quy tắc: thêm Ctrl + lăn đổi cỡ chữ, nhớ vị trí; không thêm Esc để khỏi mất phần đang sửa.
+- Sửa kèm: nhãn "CLAUDE" còn sót trên câu trả lời đổi thành "CAD".

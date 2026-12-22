@@ -39,6 +39,7 @@ namespace ClaudeCAD.Plugin
         private void InitDeviation(ChatControl ui)
         {
             ui.DeviationChosen = OnDeviationChosen;
+            ui.ShowWindow = ShowModeless;   // FB-9: cửa sổ lớn của thẻ
             _folderTools.DeviationAsked = OnDeviationAskedByAi;
             // FB-8: sổ rà soát theo từng đoạn chat; bảng báo cáo do plugin lập, hiện thẳng vào khung chat
             _folderTools.ReviewKey = () => _transcript;

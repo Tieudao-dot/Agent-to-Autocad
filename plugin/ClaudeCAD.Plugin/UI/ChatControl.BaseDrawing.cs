@@ -26,25 +26,34 @@ namespace ClaudeCAD.Plugin.UI
             var t = new TextBlock { Text = "Chuẩn từ bản vẽ gốc: " + file, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
             Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);
             stack.Children.Add(t);
-            void Line(string text, bool warn = false)
+            // khung chat hiện vài dòng đầu; cửa sổ lớn (⤢) hiện đủ
+            var onlyBig = new List<UIElement>();
+            var onlySmall = new List<UIElement>();
+            void Line(string text, bool warn = false, List<UIElement> where = null)
             {
                 var b = MutedText(text);
                 b.TextWrapping = TextWrapping.Wrap;
                 b.FontSize = 11;
                 if (warn) Theme.Ref(b, TextBlock.ForegroundProperty, Theme.WarnFg);
                 stack.Children.Add(b);
+                if (where != null) where.Add(b);
+                if (where == onlyBig) b.Visibility = Visibility.Collapsed;
+            }
+            void Rows(List<string> items, int show, string lead, string rest, bool warn = false)
+            {
+                for (int i = 0; i < items.Count; i++) Line(lead + items[i], warn, i < show ? null : onlyBig);
+                if (items.Count > show) Line(string.Format(rest, items.Count - show), warn, onlySmall);
             }
             Line($"{layers.Count} layer · {texts.Count} cỡ chữ. Màu / nét lấy từ bản vẽ; \"dùng cho\" do CAD diễn giải, cậu kiểm lại.");
-            foreach (var l in layers.Take(8)) Line("• " + l);
-            if (layers.Count > 8) Line($"• … và {layers.Count - 8} layer khác (bấm Xem bảng)");
-            foreach (var x in texts.Take(6)) Line("• " + x);
+            Rows(layers, 8, "• ", "• … và {0} layer khác (bấm ⤢ hoặc Xem bảng)");
+            Rows(texts, 6, "• ", "• … và {0} cỡ chữ khác (bấm ⤢)");
             if (differences.Count > 0)
             {
                 Line($"Khác chuẩn của skill ({differences.Count}): khi vẽ, bản vẽ gốc thắng skill (bộ quy tắc đứng trên cả hai).", true);
-                foreach (var d in differences.Take(6)) Line("  – " + d, true);
-                if (differences.Count > 6) Line($"  – … và {differences.Count - 6} chỗ khác", true);
+                Rows(differences, 6, "  – ", "  – … và {0} chỗ khác (bấm ⤢)", true);
             }
-            if (rejected.Count > 0) Line("Bỏ (không có trong bản vẽ): " + string.Join("; ", rejected.Take(5)) + (rejected.Count > 5 ? "…" : ""));
+            if (rejected.Count > 0) Line("Bỏ (không có trong bản vẽ): " + string.Join("; ", rejected.Take(5)) + (rejected.Count > 5 ? "…" : ""), false, onlySmall);
+            if (rejected.Count > 0) Line("Bỏ (không có trong bản vẽ): " + string.Join("; ", rejected), false, onlyBig);
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
             var apply = new Button { Content = "Dùng làm chuẩn dự án", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 4), FontWeight = FontWeights.SemiBold,
                 ToolTip = "Lưu thành chuẩn của dự án: công cụ vẽ theo bảng layer này, chữ tự lấy chiều cao, Tự kiểm báo chỗ sai (thắng skill khi khác; bộ quy tắc đứng trên)" };
@@ -60,7 +69,7 @@ namespace ClaudeCAD.Plugin.UI
             row.Children.Add(view);
             row.Children.Add(status);
             stack.Children.Add(row);
-            PlaceCard(Card(stack, "base-standard"));
+            PlaceCard(Card(stack, "base-standard", big => Swap(onlyBig, onlySmall, big)));
             BaseStandardCards++;
         });
     }

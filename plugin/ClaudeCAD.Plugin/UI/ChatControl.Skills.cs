@@ -207,12 +207,13 @@ namespace ClaudeCAD.Plugin.UI
 
         // ---------------------------------------------------------------- cards: skill draft, plan
 
-        private Border Card(UIElement content, string tag)
+        /// <summary>big: thẻ có ⤢ và cách đổi gọn / đầy đủ (null = chỉ chuyển sang cửa sổ).</summary>
+        private Border Card(UIElement content, string tag, Action<bool> big = null)
         {
             var b = new Border { Child = content, BorderThickness = new Thickness(1), CornerRadius = Theme.Corner, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 4, 0, 4), Tag = tag };
             Theme.Ref(b, Border.BackgroundProperty, Theme.CardBg);
             Theme.Ref(b, Border.BorderBrushProperty, Theme.Accent);
-            return b;
+            return CardTitles.TryGetValue(tag, out var title) ? MakeExpandable(b, title, big) : b;
         }
 
         private void PlaceCard(Border b)
@@ -246,7 +247,17 @@ namespace ClaudeCAD.Plugin.UI
             row.Children.Add(add);
             row.Children.Add(status);
             stack.Children.Add(row);
-            PlaceCard(Card(stack, "skill-draft"));
+            UIElement full = null;   // cửa sổ lớn: cả nội dung bản nháp, đọc lại file mỗi lần mở (cậu có thể vừa sửa)
+            PlaceCard(Card(stack, "skill-draft", big =>
+            {
+                if (full != null) { stack.Children.Remove(full); full = null; }
+                if (!big) return;
+                string body;
+                try { body = SkillStore.SplitFrontmatter(System.IO.File.ReadAllText(file, Encoding.UTF8)).body; }
+                catch (Exception ex) { body = "Không đọc được bản nháp: " + ex.Message; }
+                full = new MarkdownView { FontSize = FontSize, Markdown = body, Margin = new Thickness(0, 8, 0, 0) };
+                stack.Children.Insert(Math.Max(1, stack.Children.IndexOf(row)), full);
+            }));
         });
 
         /// <summary>Plan card ("Làm" / "Sửa kế hoạch" / "Bỏ") before a big multi-step task.</summary>

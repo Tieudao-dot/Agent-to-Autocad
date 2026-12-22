@@ -559,6 +559,17 @@ Thư mục dự án thật, có thêm: 1 PDF scan, 1 file `.rvt` hoặc `.edb`, 
 
 Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 
+## AC. Cửa sổ lớn ⤢ (FB-9) (~10 phút)
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| AC1 | Nhờ lập kế hoạch nhiều bước, bấm ⤢ trên thẻ | Cửa sổ lớn đủ các bước; chỗ cũ ghi đang mở ở cửa sổ lớn |
+| AC2 | Bấm *Làm* trong cửa sổ, rồi đóng | Kế hoạch chạy; thẻ về khung chat, ghi "→ làm theo kế hoạch" |
+| AC3 | *Kiểm tra bản vẽ*, ⤢, bấm một dòng vi phạm | AutoCAD phóng đúng chỗ, cửa sổ vẫn mở, vẫn vẽ được |
+| AC4 | Câu trả lời có bảng nhiều cột, ⤢ | Đủ cột, cuộn ngang được, bôi đen copy được |
+| AC5 | Kéo to, *Toàn màn hình*, Ctrl + lăn, đổi theme AutoCAD | Chữ rõ, theme đổi theo |
+| AC6 | Esc, rồi mở lại; tắt mở AutoCAD, mở lại | Đúng vị trí, kích thước, cỡ chữ lần trước |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

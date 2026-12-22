@@ -299,7 +299,7 @@ namespace ClaudeCAD.UI.Tests
                 var items = new List<RequestConflict> { new RequestConflict { Object = "hành lang", Param = "chiều rộng", Requested = "1,2 m", Required = "≥ 1,4 m", Source = "bộ quy tắc \"PCCC\" · QCVN06.pdf · Điều 3" } };
                 c.AddDeviationCard("d1", "vẽ hành lang rộng 1,2 m", items);
                 var card = (System.Windows.Controls.Border)((System.Windows.Controls.StackPanel)typeof(ChatControl).GetField("_messages", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(c)).Children.Cast<UIElement>().Last();
-                string all = string.Join("\n", ((System.Windows.Controls.StackPanel)card.Child).Children.OfType<System.Windows.Controls.TextBlock>().Select(t => t.Text));
+                string all = string.Join("\n", ((System.Windows.Controls.Grid)card.Child).Children.OfType<System.Windows.Controls.StackPanel>().First().Children.OfType<System.Windows.Controls.TextBlock>().Select(t => t.Text));
                 foreach (var part in new[] { "chưa vẽ gì", "vẽ hành lang rộng 1,2 m", "Cậu yêu cầu: 1,2 m", "Quy tắc: ≥ 1,4 m", "Điều 3" }) Assert.Contains(part, all);
                 Assert.Equal(("Vẽ theo quy tắc", "Vẽ theo yêu cầu (trái quy tắc)", true), c.DeviationButtonsForTest);
                 c.ClickDeviationForTest(true);

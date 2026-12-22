@@ -487,15 +487,19 @@ namespace ClaudeCAD.Plugin.UI
             var head = new TextBlock { Text = summary.Split('\n')[0], TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
             Theme.Ref(head, TextBlock.ForegroundProperty, Theme.Fg);
             panel.Children.Add(head);
-            foreach (var r in rows.Take(40))
+            var onlyBig = new List<UIElement>();   // khung chat hiện 40 dòng, cửa sổ lớn (⤢) hiện hết
+            var onlySmall = new List<UIElement>();
+            foreach (var r in rows)
             {
                 var t = new TextBlock { Text = "• " + r.message, TextWrapping = TextWrapping.Wrap, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Bấm để phóng tới chỗ này", Margin = new Thickness(6, 1, 0, 1) };
                 Theme.Ref(t, TextBlock.ForegroundProperty, Theme.LinkFg);
                 var hs = r.handles;
                 t.MouseLeftButtonUp += (s, e) => ZoomRequested?.Invoke(hs);
+                if (panel.Children.Count > 40) { onlyBig.Add(t); t.Visibility = Visibility.Collapsed; }
                 panel.Children.Add(t);
             }
-            if (rows.Count > 40) panel.Children.Add(MutedText($"… và {rows.Count - 40} chỗ khác"));
+            if (rows.Count > 40) { var more = MutedText($"… và {rows.Count - 40} chỗ khác (bấm ⤢ để xem hết)"); onlySmall.Add(more); panel.Children.Add(more); }
+            Expander detail = null;
             var rest = string.Join("\n", summary.Split('\n').Skip(1)).Trim();
             if (rest.Length > 0)
             {
@@ -504,6 +508,7 @@ namespace ClaudeCAD.Plugin.UI
                 var body = MutedText(rest);
                 body.TextWrapping = TextWrapping.Wrap;
                 exp.Content = body;
+                detail = exp;
                 panel.Children.Add(exp);
             }
             var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
@@ -525,6 +530,7 @@ namespace ClaudeCAD.Plugin.UI
             Theme.Ref(card, Border.BackgroundProperty, Theme.CardBg);
             Theme.Ref(card, Border.BorderBrushProperty, Theme.Border);
             LastRuleCheckText = summary;
+            MakeExpandable(card, "Kết quả kiểm tra bản vẽ", big => { Swap(onlyBig, onlySmall, big); if (detail != null) detail.IsExpanded = big; });
             AppendMessage(card);
             ScrollToEnd();
         });

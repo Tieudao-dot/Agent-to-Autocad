@@ -46,7 +46,15 @@ namespace ClaudeCAD.Plugin.UI
                 _md.HandleLinkClicked += h => owner.ZoomRequested?.Invoke(h);
                 _toolsCat = new Category("Thao tác", _toolRows, expanded: false) { Visibility = Visibility.Collapsed };
                 var stack = new StackPanel();
-                stack.Children.Add(SpeakerLabel("CLAUDE"));
+                // ⤢ ở dòng tên: hiện khi câu trả lời có bảng hoặc cao quá nửa vùng trò chuyện (FB-9)
+                var speaker = new Grid();
+                speaker.Children.Add(SpeakerLabel("CAD"));
+                _expand = ExpandButton();
+                _expand.Visibility = Visibility.Collapsed;
+                _expand.Click += (s, e) => owner.OpenAnswer(this, _text.ToString(), v => _big = v);
+                speaker.Children.Add(_expand);
+                stack.Children.Add(speaker);
+                _md.SizeChanged += (s, e) => UpdateExpand();
                 _planRows = new StackPanel();
                 _planBar = new Grid { Height = 3, Margin = new Thickness(0, 0, 0, 3) };
                 _planBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0, GridUnitType.Star) });
@@ -82,7 +90,26 @@ namespace ClaudeCAD.Plugin.UI
                 Theme.Ref(Root, Border.BackgroundProperty, Theme.AssistantBg);
                 Theme.Ref(Root, Border.BorderBrushProperty, Theme.Border);
                 _renderTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-                _renderTimer.Tick += (s, e) => { _renderTimer.Stop(); if (_dirty) { _dirty = false; _md.Markdown = _text.ToString(); } };
+                _renderTimer.Tick += (s, e) => { _renderTimer.Stop(); if (_dirty) { _dirty = false; Show(); } };
+            }
+
+            private readonly Button _expand;
+            private MarkdownView _big;   // cửa sổ lớn đang mở của câu trả lời này
+            private bool _table;
+
+            private void Show()
+            {
+                string text = _text.ToString();
+                _md.Markdown = text;
+                if (_big != null) _owner.AnswerChanged(this, _big, text);
+                _table = TableColumns(text) > 0;
+                UpdateExpand();
+            }
+
+            private void UpdateExpand()
+            {
+                bool tall = _owner._scroll.ViewportHeight > 0 && _md.ActualHeight > _owner._scroll.ViewportHeight / 2;
+                _expand.Visibility = _text.Length > 0 && (_table || tall) ? Visibility.Visible : Visibility.Collapsed;
             }
 
             public void AddCard(UIElement card) => _cards.Children.Add(card);
@@ -100,7 +127,7 @@ namespace ClaudeCAD.Plugin.UI
             public void Flush()
             {
                 _renderTimer.Stop();
-                _md.Markdown = _text.ToString();
+                Show();
                 _dirty = false;
             }
 

@@ -21,6 +21,7 @@ namespace ClaudeCAD.Plugin.UI
 
         public void ClearHistory() => Ui(() =>
         {
+            CloseCardWindows();
             _messages.Children.Clear();
             _current = null;
             _lastAssistant = null;
@@ -249,6 +250,7 @@ namespace ClaudeCAD.Plugin.UI
 
         private void AddNoteCore(string text, bool isError)
         {
+            if (!isError && text != null && text.Length > LongNoteChars) { AppendMessage(LongNote(text)); return; }
             var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontStyle = FontStyles.Italic, Margin = new Thickness(4) };
             Theme.Ref(t, TextBlock.ForegroundProperty, isError ? Theme.ErrorFg : Theme.MutedFg);
             AppendMessage(t);
@@ -420,6 +422,7 @@ namespace ClaudeCAD.Plugin.UI
             var b = new Border { Child = stack, BorderThickness = new Thickness(1), CornerRadius = Theme.Corner, Margin = new Thickness(0, 4, 0, 4), Tag = "confirm", Effect = Theme.Shadow() };
             Theme.Ref(b, Border.BackgroundProperty, Theme.CardBg);
             Theme.Ref(b, Border.BorderBrushProperty, Theme.Border);
+            MakeExpandable(b, CardTitles["confirm"]);
             if (_current != null) _current.AddCard(b);       // inside the turn's block: text after it continues there
             else AppendMessage(b);
             ScrollToEnd();
