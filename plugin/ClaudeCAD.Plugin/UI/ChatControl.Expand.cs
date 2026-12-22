@@ -78,7 +78,7 @@ namespace ClaudeCAD.Plugin.UI
             {
                 Logger.Warn("card window: " + ex.Message);
                 Back();
-                ShowToast("Không mở được cửa sổ lớn: " + ex.Message, ToastKind.Error);
+                ShowToast("Không mở được cửa sổ lớn: " + ErrorText.Reason(ex), ToastKind.Error);
             }
 
             void Back()
@@ -129,7 +129,7 @@ namespace ClaudeCAD.Plugin.UI
             w.Closed += (s, e) => { view(null); _cardWindows.Remove(key); };
             _cardWindows[key] = w;
             try { ShowWindow(w); }
-            catch (Exception ex) { view(null); _cardWindows.Remove(key); Logger.Warn("answer window: " + ex.Message); ShowToast("Không mở được cửa sổ lớn: " + ex.Message, ToastKind.Error); }
+            catch (Exception ex) { view(null); _cardWindows.Remove(key); Logger.Warn("answer window: " + ex.Message); ShowToast("Không mở được cửa sổ lớn: " + ErrorText.Reason(ex), ToastKind.Error); }
         }
 
         private void AnswerChanged(object key, MarkdownView md, string text)

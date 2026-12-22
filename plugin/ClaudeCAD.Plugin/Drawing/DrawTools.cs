@@ -32,7 +32,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var s = p.Point("start");
             var e = p.Point("end");
-            if (Geometry.Dist(s, e) < Geometry.Eps) throw ToolException.Invalid("draw_line: 'start' and 'end' are the same point.");
+            if (Geometry.Dist(s, e) < Geometry.Eps) throw ToolException.Invalid("draw_line: 'start' và 'end' là cùng một điểm.");
             return Acad.Handles(Acad.Add(ctx, new Line(Acad.P3(s), Acad.P3(e)), p));
         }
 
@@ -42,9 +42,9 @@ namespace ClaudeCAD.Plugin.Drawing
             bool closed = p.Bool("closed", false);
             var bulges = p.NumbersOpt("bulges");
             if (bulges != null && bulges.Count != verts.Count && bulges.Count != verts.Count - 1)
-                throw ToolException.Invalid($"draw_polyline: 'bulges' must have one value per segment ({verts.Count - 1} open / {verts.Count} closed), got {bulges.Count}.");
+                throw ToolException.Invalid($"draw_polyline: 'bulges' phải có một giá trị cho mỗi đoạn ({verts.Count - 1} nếu hở / {verts.Count} nếu kín), hiện có {bulges.Count}.");
             double width = p.Num("width", 0);
-            if (width < 0) throw ToolException.Invalid("draw_polyline: 'width' must be >= 0.");
+            if (width < 0) throw ToolException.Invalid("draw_polyline: 'width' phải >= 0.");
             var pl = Acad.MakePolyline(verts, closed, bulges, width);
             return Acad.Handles(Acad.Add(ctx, pl, p));
         }
@@ -71,7 +71,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 double a1 = Geometry.DegToRad(p.Num("start_angle"));
                 double a2 = Geometry.DegToRad(p.Num("end_angle"));
                 if (Math.Abs(Geometry.NormalizeRad(a2 - a1)) < Geometry.Eps)
-                    throw ToolException.Invalid("draw_arc: start_angle and end_angle are equal; use draw_circle for a full circle.");
+                    throw ToolException.Invalid("draw_arc: start_angle và end_angle bằng nhau; vẽ cả đường tròn thì dùng draw_circle.");
                 arc = new Arc(Acad.P3(c), Vector3d.ZAxis, r, a1, a2);
             }
             return Acad.Handles(Acad.Add(ctx, arc, p));
@@ -82,9 +82,9 @@ namespace ClaudeCAD.Plugin.Drawing
             var c = p.Point("center");
             var end = p.Point("major_axis_end");
             double ratio = p.Positive("ratio");
-            if (ratio > 1) throw ToolException.Invalid("draw_ellipse: 'ratio' (minor/major) must be in (0, 1]. Swap the axes if the minor axis is longer.");
+            if (ratio > 1) throw ToolException.Invalid("draw_ellipse: 'ratio' (trục nhỏ / trục lớn) phải trong khoảng (0, 1]. Trục nhỏ dài hơn thì đổi hai trục.");
             var major = new Vector3d(end[0] - c[0], end[1] - c[1], 0);
-            if (major.Length < Geometry.Eps) throw ToolException.Invalid("draw_ellipse: 'major_axis_end' must differ from 'center'.");
+            if (major.Length < Geometry.Eps) throw ToolException.Invalid("draw_ellipse: 'major_axis_end' phải khác 'center'.");
             double a1 = Geometry.DegToRad(p.Num("start_angle", 0));
             double a2 = Geometry.DegToRad(p.Num("end_angle", 360));
             var el = new Ellipse(Acad.P3(c), Vector3d.ZAxis, major, ratio, a1, a2);
@@ -161,7 +161,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     try { found = ctx.Ed.TraceBoundary(Acad.P3(ip), true); }
                     catch (Autodesk.AutoCAD.Runtime.Exception) { found = null; }
                     if (found == null || found.Count == 0)
-                        throw ToolException.Invalid($"draw_hatch: no closed area around [{ip[0]}, {ip[1]}]. The point must be inside an area fully closed by objects visible in the current view; otherwise give boundary_points or boundary_handles.");
+                        throw ToolException.Invalid($"draw_hatch: không có vùng kín quanh [{ip[0]}, {ip[1]}]. Điểm phải nằm trong vùng được bao kín bởi đối tượng đang thấy trên màn hình; nếu không thì đưa boundary_points hoặc boundary_handles.");
                     foreach (DBObject o in found) if (o is Curve cv) traced.Add(cv); else o.Dispose();
                 }
             }
@@ -178,7 +178,7 @@ namespace ClaudeCAD.Plugin.Drawing
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {
-                throw ToolException.Invalid($"draw_hatch: unknown pattern '{pattern}'. Use SOLID or a standard acadiso.pat name (ANSI31, ANSI32, AR-CONC, AR-SAND, AR-BRSTD, GRAVEL, NET, DOTS...).");
+                throw ToolException.Invalid($"draw_hatch: không có mẫu '{pattern}'. Dùng SOLID hoặc tên chuẩn trong acadiso.pat (ANSI31, ANSI32, AR-CONC, AR-SAND, AR-BRSTD, GRAVEL, NET, DOTS...).");
             }
 
             if (traced != null)
@@ -209,7 +209,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     var bid = Acad.IdFromHandle(ctx.Db, h);
                     var ent = ctx.Tr.GetObject(bid, OpenMode.ForRead) as Curve;
                     if (ent == null || !ent.Closed && !(ent is Circle) && !(ent is Ellipse))
-                        throw ToolException.Invalid($"draw_hatch: boundary {h} must be a closed curve (closed polyline, circle, ellipse, closed spline).");
+                        throw ToolException.Invalid($"draw_hatch: biên {h} phải là đường kín (polyline kín, đường tròn, elip, spline kín).");
                     hatch.AppendLoop(HatchLoopTypes.Outermost, new ObjectIdCollection { bid });
                 }
             }

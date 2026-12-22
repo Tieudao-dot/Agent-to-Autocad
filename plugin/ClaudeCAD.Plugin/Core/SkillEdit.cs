@@ -96,7 +96,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 byte[] bytes;
                 try { bytes = File.ReadAllBytes(WorkFile); }
-                catch (IOException ex) { r.Error = "chưa đọc được file (đang được ghi?): " + ex.Message; return r; }
+                catch (IOException ex) { r.Error = "chưa đọc được file (đang được ghi?): " + ErrorText.Reason(ex); return r; }
                 r.Changed = SampleSkills.Hash(bytes) != _baseline;
                 var md = Encoding.UTF8.GetString(bytes);
                 var (front, body) = SkillStore.SplitFrontmatter(md);

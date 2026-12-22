@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-11 (22/12/2026): mọi chữ người dùng thấy phải là tiếng Việt. CHỜ CẬU DUYỆT, chưa code
+### FB-11 (22/12/2026): mọi chữ người dùng thấy phải là tiếng Việt. ĐÃ LÀM phần plugin + trợ lý 22/12 (checklist AE); bộ cài: thread phát hành
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-9; số này đã dùng cho cửa sổ lớn ⤢). QnA rà code, chưa chạy thử: còn 5 chỗ lọt tiếng Anh.
 
@@ -486,3 +486,14 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 - AutoCAD ở nền: nháy taskbar; có thông báo Windows nếu đang bật Thông báo.
 - Giới hạn: CAD phải gọi `ask_user` thì plugin mới biết là đang chờ; CAD hỏi bằng chữ thường thì không có popup. Đổi sang bản vẽ khác thì câu hỏi
   bị bỏ (như thẻ trước đây).
+
+## 21. FB-11: mọi chữ người dùng thấy là tiếng Việt (22/12/2026)
+
+- 252 câu lỗi lệnh dịch sang tiếng Việt; tên thông số trong nháy giữ nguyên để AI sửa đúng chỗ.
+- `Core/ErrorText.cs`: lỗi .NET / Windows / AutoCAD thành câu tiếng Việt theo loại lỗi; câu gốc chỉ vào log. Mục Thao tác bỏ mã lỗi và tên lệnh nội bộ;
+  câu nào còn sót tiếng Anh thì hiện câu theo mã lỗi.
+- `agent/src/agent/errorText.ts`: lỗi phiên Claude / SDK / mạng, lỗi lạ có câu chung kèm cách xử lý.
+- Test chặn tái phát: `agent/test/vietnamese.test.ts` quét câu ở chỗ hiển thị (theo từng dòng mã; câu viết tách nhiều dòng có thể lọt).
+- Còn tiếng Anh có chủ ý, người dùng không thấy: lời dặn AI và ghi chú trong kết quả lệnh.
+- Từ mượn giữ nguyên: layer, block, layout, macro, skill, Copy, handle.
+- Bộ cài: đã chuyển thread Gộp nhánh & phát hành.

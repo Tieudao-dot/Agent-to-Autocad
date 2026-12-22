@@ -17,7 +17,7 @@ namespace ClaudeCAD.Plugin.Drawing
             d.Register("get_dynamic_props", false, (ctx, p) =>
             {
                 var br = GetBlockRef(ctx, p.Handle("handle"), false);
-                if (!br.IsDynamicBlock) throw ToolException.Invalid($"{p.Handle("handle")} is not a dynamic block reference.");
+                if (!br.IsDynamicBlock) throw ToolException.Invalid($"{p.Handle("handle")} không phải block động.");
                 return new Dictionary<string, object> { ["name"] = EntityInfo.BlockName(ctx, br), ["properties"] = DynamicProps(br) };
             });
             d.Register("reset_dynamic_block", true, (ctx, p) =>
@@ -40,7 +40,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 if (exclude.Contains(h)) continue;
                 list.Add(Acad.GetEntity(ctx, h, false));
             }
-            if (list.Count == 0) throw ToolException.Invalid($"'{param}' must contain at least one entity other than the ones being changed.");
+            if (list.Count == 0) throw ToolException.Invalid($"'{param}' phải có ít nhất một đối tượng khác các đối tượng đang sửa.");
             return list;
         }
 
@@ -53,7 +53,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var targets = p.Handles("handles", 500);
             var picks = p.Points("pick_points", 1);
             if (picks.Count != 1 && picks.Count != targets.Count)
-                throw ToolException.Invalid("trim_entities: give one pick point per handle (or a single one for all): a point ON the part to remove.");
+                throw ToolException.Invalid("trim_entities: đưa một điểm chọn cho mỗi handle (hoặc một điểm chung): điểm nằm TRÊN phần cần bỏ.");
             var exclude = new HashSet<string>(targets, StringComparer.OrdinalIgnoreCase);
             var cutters = Boundaries(ctx, p, "cutting_handles", exclude);
 
@@ -64,7 +64,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 var h = targets[i];
                 var ent = Acad.GetEntity(ctx, h, true);
                 if (!(ent is Curve c) || ent is Xline || ent is Ray)
-                    throw ToolException.Invalid($"trim_entities: {Acad.TypeName(ent)} {h} cannot be trimmed (lines, arcs, circles, polylines, ellipses, splines).");
+                    throw ToolException.Invalid($"trim_entities: không cắt được {Acad.TypeName(ent)} {h} (chỉ đường thẳng, cung, đường tròn, polyline, elip, spline).");
                 var pick = Acad.P3(picks.Count == 1 ? picks[0] : picks[i]);
 
                 var pts = new Point3dCollection();
@@ -124,7 +124,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var picks = p.Has("pick_points") ? p.Points("pick_points", 1) : null;
             string which = p.Str("end", "auto").ToLowerInvariant();
             if (which != "auto" && which != "start" && which != "end" && which != "both")
-                throw ToolException.Invalid("extend_entities: 'end' must be auto, start, end or both.");
+                throw ToolException.Invalid("extend_entities: 'end' phải là auto, start, end hoặc both.");
 
             var report = new List<object>();
             var changed = new List<ObjectId>();
@@ -133,7 +133,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 var h = targets[i];
                 var ent = Acad.GetEntity(ctx, h, true);
                 if (!(ent is Curve c) || c.Closed || ent is Xline || ent is Ray)
-                    throw ToolException.Invalid($"extend_entities: {Acad.TypeName(ent)} {h} cannot be extended (open lines, arcs, polylines).");
+                    throw ToolException.Invalid($"extend_entities: không kéo dài được {Acad.TypeName(ent)} {h} (chỉ đường thẳng, cung, polyline hở).");
 
                 var pts = new Point3dCollection();
                 foreach (var b in bounds) c.IntersectWith(b, Intersect.ExtendThis, pts, IntPtr.Zero, IntPtr.Zero);

@@ -26,14 +26,14 @@ namespace ClaudeCAD.Plugin
             lock (_gate)
             {
                 if (!_busy)
-                    throw new FatalToolException("This chat turn has already ended (stopped, timed out or disconnected). Do not continue; wait for the user's next message.");
+                    throw new FatalToolException("Lượt này đã kết thúc (đã dừng, quá giờ hoặc mất kết nối). Không làm tiếp; chờ tin nhắn sau của người dùng.");
                 if (_turnInvalidReason != null) throw new FatalToolException(_turnInvalidReason);
                 var active = AcApp.DocumentManager.MdiActiveDocument;
                 if (_turnDoc == null) _turnDoc = active;
                 if (_turnDoc == null || _turnDoc.IsDisposed)
-                    throw new FatalToolException("No drawing is open in AutoCAD. Stop and ask the user to open or create a drawing.");
+                    throw new FatalToolException("AutoCAD chưa mở bản vẽ nào. Dừng lại, nhờ người dùng mở hoặc tạo bản vẽ.");
                 if (active != _turnDoc)
-                    throw new FatalToolException("The user switched to another drawing during this turn. Stop now and tell the user; do not retry.");
+                    throw new FatalToolException("Người dùng đã chuyển sang bản vẽ khác trong lượt này. Dừng ngay và báo người dùng; không thử lại.");
                 return _turnDoc;
             }
         }
@@ -69,7 +69,7 @@ namespace ClaudeCAD.Plugin
 
         public void SetChatOverrides(StandardOverrides overrides)
         {
-            var t = _transcript ?? throw ToolException.Invalid("set_chat_standard: no chat is open for this drawing.");
+            var t = _transcript ?? throw ToolException.Invalid("set_chat_standard: bản vẽ này chưa mở đoạn chat nào.");
             t.Confirmed = overrides == null || overrides.IsEmpty ? null : overrides;
             ApplyChatStandard();
             SaveTranscript();
@@ -129,7 +129,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("version copy failed", ex);
-                Ui.ShowToast("Không lưu được phiên bản trước khi sửa: " + ex.Message, ChatControl.ToastKind.Warning, 8); // the status line is cleared when the turn ends
+                Ui.ShowToast("Không lưu được phiên bản trước khi sửa: " + ErrorText.Reason(ex), ChatControl.ToastKind.Warning, 8); // the status line is cleared when the turn ends
             }
         }
 

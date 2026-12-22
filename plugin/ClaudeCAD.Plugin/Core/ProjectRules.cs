@@ -59,10 +59,10 @@ namespace ClaudeCAD.Plugin.Core
                         s.ExportName = RuleExport.IsSafeBaseName(baseName) ? baseName : null;
                         list.Add(s);
                     }
-                    catch (Exception ex) { problems?.Add(Path.GetFileName(f) + ": " + ex.Message); }
+                    catch (Exception ex) { problems?.Add(Path.GetFileName(f) + ": " + ErrorText.Reason(ex)); }
                 }
             }
-            catch (Exception ex) { problems?.Add(folder + ": " + ex.Message); }
+            catch (Exception ex) { problems?.Add(folder + ": " + ErrorText.Reason(ex)); }
             return list;
         }
 

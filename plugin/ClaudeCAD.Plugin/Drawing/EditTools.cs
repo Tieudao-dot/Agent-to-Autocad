@@ -32,14 +32,14 @@ namespace ClaudeCAD.Plugin.Drawing
                 case "break": return Break(ctx, p);
                 case "lengthen": return Lengthen(ctx, p);
                 case "align": return Align(ctx, p);
-                default: throw ToolException.Invalid("edit_geometry: 'kind' must be stretch, break, lengthen or align.");
+                default: throw ToolException.Invalid("edit_geometry: 'kind' phải là stretch, break, lengthen hoặc align.");
             }
         }
 
         private static Vector3d Displacement(Params p, string tool)
         {
             if (p.Has("displacement")) return Acad.V3(p.Point("displacement"));
-            throw ToolException.Invalid($"{tool}: give \"displacement\": [dx, dy].");
+            throw ToolException.Invalid($"{tool}: cần \"displacement\": [dx, dy].");
         }
 
         // ------------------------------------------------------------------ stretch
@@ -125,7 +125,7 @@ namespace ClaudeCAD.Plugin.Drawing
         private static object Break(ToolContext ctx, Params p)
         {
             var h = p.Handle("handle");
-            if (!(Acad.GetEntity(ctx, h, true) is Curve c)) throw ToolException.Invalid($"edit_geometry break: {h} is not a line, arc, circle, polyline, ellipse or spline.");
+            if (!(Acad.GetEntity(ctx, h, true) is Curve c)) throw ToolException.Invalid($"edit_geometry break: {h} không phải đường thẳng, cung, đường tròn, polyline, elip hay spline.");
             double Param(double[] q) => c.GetParameterAtPoint(c.GetClosestPointTo(Acad.P3(q), false));
             double pa = Param(p.Point("point"));
             bool two = p.Has("point2");
@@ -133,14 +133,14 @@ namespace ClaudeCAD.Plugin.Drawing
             int dropIndex = -1;
             if (!two)
             {
-                if (c.Closed || c is Circle) throw ToolException.Invalid("edit_geometry break: a closed curve needs \"point2\" (the part from point to point2, counter-clockwise, is removed).");
+                if (c.Closed || c is Circle) throw ToolException.Invalid("edit_geometry break: đường kín cần thêm \"point2\" (phần từ point tới point2, ngược chiều kim đồng hồ, sẽ bị xóa).");
                 pieces = c.GetSplitCurves(new DoubleCollection(new[] { pa }));
-                if (pieces.Count < 2) throw ToolException.Invalid("edit_geometry break: the point is at an end of the curve; nothing to break.");
+                if (pieces.Count < 2) throw ToolException.Invalid("edit_geometry break: điểm nằm ở đầu mút; không có gì để cắt.");
             }
             else
             {
                 double pb = Param(p.Point("point2"));
-                if (Math.Abs(pa - pb) < 1e-9) throw ToolException.Invalid("edit_geometry break: point and point2 are the same place on the curve.");
+                if (Math.Abs(pa - pb) < 1e-9) throw ToolException.Invalid("edit_geometry break: point và point2 trùng nhau trên đường.");
                 if (!(c.Closed || c is Circle) && pb < pa) { var t = pa; pa = pb; pb = t; }
                 pieces = c.GetSplitCurves(new DoubleCollection(pb > pa ? new[] { pa, pb } : new[] { pb, pa }));
                 // the removed piece is the one around the middle of point → point2 (forward along the curve)
@@ -201,7 +201,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         double sweep = Geometry.NormalizeRad(a.EndAngle - a.StartAngle);
                         newLen = EditRules.NewLength(a.Radius * sweep, mode, value);
                         double ns = newLen / a.Radius;
-                        if (ns >= 2 * Math.PI) throw ToolException.Invalid("edit_geometry lengthen: the arc would close on itself; draw a circle instead.");
+                        if (ns >= 2 * Math.PI) throw ToolException.Invalid("edit_geometry lengthen: cung sẽ khép kín thành đường tròn; vẽ đường tròn thay thế.");
                         if (AtEnd(a.StartPoint, a.EndPoint)) a.EndAngle = a.StartAngle + ns;
                         else a.StartAngle = a.EndAngle - ns;
                         break;
@@ -213,17 +213,17 @@ namespace ClaudeCAD.Plugin.Drawing
                         bool end = AtEnd(pl.GetPoint3dAt(0), pl.GetPoint3dAt(pl.NumberOfVertices - 1));
                         int iMove = end ? pl.NumberOfVertices - 1 : 0, iFix = end ? iMove - 1 : 1;
                         int seg = end ? iFix : 0;
-                        if (Math.Abs(pl.GetBulgeAt(seg)) > 1e-9) throw ToolException.Invalid("edit_geometry lengthen: the end segment of this polyline is an arc; only a straight end segment can be lengthened.");
+                        if (Math.Abs(pl.GetBulgeAt(seg)) > 1e-9) throw ToolException.Invalid("edit_geometry lengthen: đoạn cuối của polyline này là cung; chỉ kéo dài được đoạn cuối thẳng.");
                         var fix = pl.GetPoint2dAt(iFix);
                         var mov = pl.GetPoint2dAt(iMove);
                         double segLen = fix.GetDistanceTo(mov) + delta;
-                        if (segLen <= 1e-6) throw ToolException.Invalid("edit_geometry lengthen: shortening by this much would remove the whole end segment.");
+                        if (segLen <= 1e-6) throw ToolException.Invalid("edit_geometry lengthen: rút ngắn chừng này sẽ mất cả đoạn cuối.");
                         var q = EditRules.EndAtLength(new[] { fix.X, fix.Y }, new[] { mov.X, mov.Y }, segLen);
                         pl.SetPointAt(iMove, new Point2d(q[0], q[1]));
                         break;
                     }
                 default:
-                    throw ToolException.Invalid($"edit_geometry lengthen: {h} must be a line, an arc or an open polyline.");
+                    throw ToolException.Invalid($"edit_geometry lengthen: {h} phải là đường thẳng, cung hoặc polyline hở.");
             }
             return new Dictionary<string, object> { ["handles"] = new List<object> { h }, ["length"] = Acad.R(newLen) };
         }
@@ -234,7 +234,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var src = p.Points("source_points", 1, 2);
             var dst = p.Points("target_points", 1, 2);
-            if (src.Count != dst.Count) throw ToolException.Invalid("edit_geometry align: give as many target_points as source_points (1 or 2).");
+            if (src.Count != dst.Count) throw ToolException.Invalid("edit_geometry align: số target_points phải bằng số source_points (1 hoặc 2).");
             var t = EditRules.Align(src[0], dst[0], src.Count > 1 ? src[1] : null, dst.Count > 1 ? dst[1] : null, p.Bool("scale", false));
             var s1 = Acad.P3(src[0]);
             var m = Matrix3d.Displacement(Acad.P3(dst[0]) - s1) * Matrix3d.Rotation(t.Angle, Vector3d.ZAxis, s1) * Matrix3d.Scaling(t.Scale, s1);
@@ -257,7 +257,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var src = Acad.GetEntity(ctx, p.Handle("source"), false);
             var kinds = p.StringsOpt("properties")?.Select(x => x.Trim().ToLowerInvariant()).ToList() ?? MatchKinds.ToList();
             var bad = kinds.Where(k => !MatchKinds.Contains(k)).ToList();
-            if (bad.Count > 0) throw ToolException.Invalid($"match_properties: unknown properties {string.Join(", ", bad)}; use {string.Join(", ", MatchKinds)}.");
+            if (bad.Count > 0) throw ToolException.Invalid($"match_properties: không có thuộc tính {string.Join(", ", bad)}; dùng {string.Join(", ", MatchKinds)}.");
             var hs = p.Handles("handles", MaxModifyHandles);
             int n = 0;
             foreach (var e in OpenForWrite(ctx, hs))
@@ -298,7 +298,7 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 var e = Acad.GetEntity(ctx, h, false);
                 if (owner.IsNull) owner = e.OwnerId;
-                else if (e.OwnerId != owner) throw ToolException.Invalid("set_draw_order: all objects must be in the same space (model or one layout).");
+                else if (e.OwnerId != owner) throw ToolException.Invalid("set_draw_order: các đối tượng phải ở cùng một không gian (model hoặc cùng layout).");
                 ids.Add(e.ObjectId);
             }
             var btr = (BlockTableRecord)ctx.Tr.GetObject(owner, OpenMode.ForRead);
@@ -311,11 +311,11 @@ namespace ClaudeCAD.Plugin.Drawing
                 case "below":
                     {
                         var target = Acad.GetEntity(ctx, p.Handle("target"), false);
-                        if (target.OwnerId != owner) throw ToolException.Invalid("set_draw_order: target must be in the same space.");
+                        if (target.OwnerId != owner) throw ToolException.Invalid("set_draw_order: target phải ở cùng không gian.");
                         if (kind == "above") dot.MoveAbove(ids, target.ObjectId); else dot.MoveBelow(ids, target.ObjectId);
                         break;
                     }
-                default: throw ToolException.Invalid("set_draw_order: 'kind' must be front, back, above or below.");
+                default: throw ToolException.Invalid("set_draw_order: 'kind' phải là front, back, above hoặc below.");
             }
             ctx.NeedsRegen = true;
             return new Dictionary<string, object> { ["handles"] = hs.Cast<object>().ToList(), ["kind"] = kind };
@@ -331,9 +331,9 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 var f = EntityFilter.From(p);
                 if (f.Types == null && f.Layers == null && f.WinMin == null && f.Color == null && f.Blocks == null)
-                    throw ToolException.Invalid("overkill_entities: give \"handles\" or a filter (layers, window, types...); it never runs on the whole drawing by itself.");
+                    throw ToolException.Invalid("overkill_entities: cần \"handles\" hoặc bộ lọc (layers, window, types...); lệnh này không tự chạy trên cả bản vẽ.");
                 ents = f.Apply(ctx).Take(MaxModifyHandles + 1).ToList();
-                if (ents.Count > MaxModifyHandles) throw new ToolException(ErrorCodes.TooManyEntities, $"overkill_entities: more than {MaxModifyHandles} objects match; narrow the filter.");
+                if (ents.Count > MaxModifyHandles) throw new ToolException(ErrorCodes.TooManyEntities, $"overkill_entities: có hơn {MaxModifyHandles} đối tượng khớp; thu hẹp bộ lọc.");
             }
             var shapes = ents.Select(ToShape).ToList();
             var plan = EditRules.Overkill(shapes, p.Num("tolerance", VerifyRules.DefaultTol));

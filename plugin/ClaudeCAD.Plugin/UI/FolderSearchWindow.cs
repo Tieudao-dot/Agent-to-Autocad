@@ -180,7 +180,7 @@ namespace ClaudeCAD.Plugin.UI
             Task.Run(() => _h.Search(q, variants)).ContinueWith(t => OnUi(() =>
             {
                 if (gen != _gen) return;
-                if (t.IsFaulted) { _info.Text = "Lỗi khi tìm: " + t.Exception?.GetBaseException().Message; return; }
+                if (t.IsFaulted) { _info.Text = "Lỗi khi tìm: " + ErrorText.Reason(t.Exception); return; }
                 Show(t.Result, q);
             }));
             if (withMeanings && _h.Meanings != null && _meaningsFor == null && !_meaningsAsking && !_meaningsFailed.Contains(TextMatch.Fold(q))) AskMeanings(q);
@@ -203,7 +203,7 @@ namespace ClaudeCAD.Plugin.UI
                 if (t.IsCanceled || t.IsFaulted || t.Result == null)
                 {
                     _meaningsFailed.Add(TextMatch.Fold(q));
-                    _meaningNote.Text = (t.Exception?.GetBaseException().Message ?? "Không hỏi được CAD") + " — đang tìm không dấu + viết tắt (mở lại cửa sổ để hỏi lại).";
+                    _meaningNote.Text = (ErrorText.Reason(t.Exception) ?? "Không hỏi được CAD") + " — đang tìm không dấu + viết tắt (mở lại cửa sổ để hỏi lại).";
                     return;
                 }
                 _meaningsFor = q;
@@ -327,7 +327,7 @@ namespace ClaudeCAD.Plugin.UI
             if (_h.Outline == null) return;
             List<OutlineEntry> entries;
             try { entries = _h.Outline(vpath) ?? new List<OutlineEntry>(); }
-            catch (Exception ex) { _info.Text = "Không xem được mục lục: " + ex.Message; return; }
+            catch (Exception ex) { _info.Text = "Không xem được mục lục: " + ErrorText.Reason(ex); return; }
             _results.Children.Clear();
             _rows.Clear();
             var back = new TextBlock { Text = "← Quay lại " + (_lastQuery.Length > 0 ? "kết quả tìm" : "danh sách file"), Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 0, 4) };

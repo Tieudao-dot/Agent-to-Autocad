@@ -390,7 +390,7 @@ namespace ClaudeCAD.Plugin
             try { session = SkillEditSession.Start(_skillStore, name, m, SkillEditRoot); }
             catch (Exception ex)
             {
-                Ui.AddErrorCard($"Không mở được skill \"{name}\" để sửa: {ex.Message}", false);
+                Ui.AddErrorCard($"Không mở được skill \"{name}\" để sửa: {ErrorText.Reason(ex)}", false);
                 return;
             }
             if (!session.InPlace) WatchSkillEdit(session);
@@ -469,7 +469,7 @@ namespace ClaudeCAD.Plugin
                     _skillStore.SaveBody(session.Target, r.Body);
                     session.Accept(r);
                 }
-                catch (Exception ex) { Ui.AddErrorCard($"Không lưu được vào skill \"{session.Target}\": {ex.Message}", false); return; }
+                catch (Exception ex) { Ui.AddErrorCard($"Không lưu được vào skill \"{session.Target}\": {ErrorText.Reason(ex)}", false); return; }
                 RefreshSkills();
                 ReloadSkillsInAgent();
                 Ui.AddNote($"✓ Đã lưu bản sửa vào skill \"{session.Target}\"; CAD dùng bản mới từ tin nhắn tiếp theo." + (r.Dropped != null ? $" Phần bị bỏ khi chuyển từ Word: {r.Dropped}." : ""));

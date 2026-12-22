@@ -307,7 +307,7 @@ namespace ClaudeCAD.Plugin.Core
                 }
                 catch (Exception ex)
                 {
-                    info.Error = "Không đọc được SKILL.md: " + ex.Message;
+                    info.Error = "Không đọc được SKILL.md: " + ErrorText.Reason(ex);
                 }
                 if (!reg.TryGetValue(folder, out var e))
                 {
@@ -370,7 +370,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             string md;
             try { md = System.IO.File.ReadAllText(mdPath, Encoding.UTF8); }
-            catch (Exception ex) { return Invalid(Path.GetFileName(mdPath), "Không đọc được file: " + ex.Message); }
+            catch (Exception ex) { return Invalid(Path.GetFileName(mdPath), "Không đọc được file: " + ErrorText.Reason(ex)); }
             bool isSkillFile = Path.GetFileName(mdPath).Equals("SKILL.md", StringComparison.OrdinalIgnoreCase);
             string fallback = isSkillFile ? Path.GetFileName(Path.GetDirectoryName(mdPath)) : Path.GetFileNameWithoutExtension(mdPath);
             return ImportMarkdown(md, Path.GetFileName(mdPath), fallback, mdPath, isSkillFile, overwrite);
@@ -579,7 +579,7 @@ namespace ClaudeCAD.Plugin.Core
                 catch (Exception ex)
                 {
                     Logger.Warn($"pushed skill {s.Name}: {ex.Message}");
-                    changes.Add(new PackChange { Kind = PackChangeKind.Skipped, Name = s.Name, Folder = mine?.Name ?? s.Name, Note = ex.Message });
+                    changes.Add(new PackChange { Kind = PackChangeKind.Skipped, Name = s.Name, Folder = mine?.Name ?? s.Name, Note = ErrorText.Reason(ex) });
                 }
             }
             SaveRegistry(reg.Values);

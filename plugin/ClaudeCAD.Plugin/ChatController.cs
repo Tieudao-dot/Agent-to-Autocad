@@ -270,7 +270,7 @@ namespace ClaudeCAD.Plugin
                 if (t.Exception != null)
                 {
                     Logger.Error("update failed", t.Exception.GetBaseException());
-                    Ui.AddNote("Cập nhật thất bại: " + t.Exception.GetBaseException().Message, true);
+                    Ui.AddNote("Cập nhật thất bại: " + ErrorText.Reason(t.Exception), true);
                 }
                 else Ui.AddNote(t.Result);
             });
@@ -347,7 +347,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("palette action failed: " + what, ex);
-                try { Ui.AddNote($"Lỗi nội bộ ({what}): {ex.Message}. Xem log bằng lệnh CLAUDECHATLOG.", true); } catch { }
+                try { Ui.AddNote($"Lỗi nội bộ: {ErrorText.Reason(ex)}. Xem log bằng lệnh CLAUDECHATLOG.", true); } catch { }
             }
         }
 

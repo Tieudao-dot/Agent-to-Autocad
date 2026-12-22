@@ -54,6 +54,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderReview.cs" Link="Core\FolderReview.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\WindowPlacement.cs" Link="Core\WindowPlacement.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\UserQuestions.cs" Link="Core\UserQuestions.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ErrorText.cs" Link="Core\ErrorText.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\PdfText.cs" Link="Core\PdfText.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderTools.cs" Link="Core\FolderTools.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderScope.cs" Link="Core\FolderScope.cs" />

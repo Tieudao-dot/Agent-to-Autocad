@@ -39,7 +39,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 foreach (var v in p.Array("texts"))
                 {
-                    if (!(v is Dictionary<string, object> d)) throw ToolException.Invalid("set_chat_standard: each item of \"texts\" must be {\"label\", \"paper_mm\"}.");
+                    if (!(v is Dictionary<string, object> d)) throw ToolException.Invalid("set_chat_standard: mỗi mục của \"texts\" phải có dạng {\"label\", \"paper_mm\"}.");
                     var row = new Params(p.Tool, d);
                     var label = (row.Str("label", "") ?? "").Trim();
                     if (label.Length == 0) throw ToolException.Invalid("set_chat_standard: \"texts[].label\" is the row label of the skill's text table, e.g. \"Tên phòng\".");
@@ -50,54 +50,54 @@ namespace ClaudeCAD.Plugin.Core
             if (p.Has("gap_mm"))
             {
                 var g = p.Num("gap_mm");
-                if (!(g >= 0.1 && g <= 1000)) throw ToolException.Invalid("set_chat_standard: \"gap_mm\" must be 0.1-1000 mm.");
+                if (!(g >= 0.1 && g <= 1000)) throw ToolException.Invalid("set_chat_standard: \"gap_mm\" phải từ 0.1 đến 1000 mm.");
                 o.GapMm = g;
             }
             if (p.Has("scale"))
             {
                 var s = p.Str("scale").Trim();
                 var d = DrawingStandard.ScaleDenominator(s);
-                if (d == null || d > 100000) throw ToolException.Invalid($"set_chat_standard: \"scale\" \"{s}\" must look like \"1:50\".");
+                if (d == null || d > 100000) throw ToolException.Invalid($"set_chat_standard: \"scale\" \"{s}\" phải có dạng \"1:50\".");
                 o.Scale = "1:" + d.Value.ToString("0.###", Inv);
             }
             if (p.Has("layers"))
             {
                 foreach (var v in p.Array("layers"))
                 {
-                    if (!(v is Dictionary<string, object> d)) throw ToolException.Invalid("set_chat_standard: each item of \"layers\" must be {\"name\", \"color\"?, \"linetype\"?, \"lineweight\"?}.");
+                    if (!(v is Dictionary<string, object> d)) throw ToolException.Invalid("set_chat_standard: mỗi mục của \"layers\" phải có dạng {\"name\", \"color\"?, \"linetype\"?, \"lineweight\"?}.");
                     var row = new Params(p.Tool, d);
                     var name = (row.Str("name", "") ?? "").Trim();
-                    if (!LayerName.IsMatch(name)) throw ToolException.Invalid($"set_chat_standard: layer name \"{name}\" is not valid.");
+                    if (!LayerName.IsMatch(name)) throw ToolException.Invalid($"set_chat_standard: tên layer \"{name}\" không hợp lệ.");
                     var l = new LayerStandard { Name = name };
                     if (row.Has("color"))
                     {
                         var c = row.Num("color");
                         int aci = (int)Math.Round(c);
-                        if (Math.Abs(c - aci) > 1e-9 || aci < 1 || aci > 255) throw ToolException.Invalid("set_chat_standard: layer \"color\" must be an ACI index 1-255.");
+                        if (Math.Abs(c - aci) > 1e-9 || aci < 1 || aci > 255) throw ToolException.Invalid("set_chat_standard: \"color\" của layer phải là chỉ số màu ACI 1-255.");
                         l.Color = aci;
                     }
                     if (row.Has("linetype"))
                     {
                         var lt = row.Str("linetype").Trim();
-                        if (!LinetypeName.IsMatch(lt)) throw ToolException.Invalid($"set_chat_standard: linetype \"{lt}\" must be a name, e.g. CONTINUOUS.");
+                        if (!LinetypeName.IsMatch(lt)) throw ToolException.Invalid($"set_chat_standard: linetype \"{lt}\" phải là tên kiểu đường, ví dụ CONTINUOUS.");
                         l.Linetype = lt.ToUpperInvariant();
                     }
                     if (row.Has("lineweight"))
                     {
                         var w = row.Num("lineweight");
-                        if (!(w >= 0 && w <= 2.11)) throw ToolException.Invalid("set_chat_standard: layer \"lineweight\" must be 0-2.11 mm.");
+                        if (!(w >= 0 && w <= 2.11)) throw ToolException.Invalid("set_chat_standard: \"lineweight\" của layer phải từ 0 đến 2.11 mm.");
                         l.Lineweight = w;
                     }
                     o.Layers.Add(l);
                 }
             }
-            if (o.Texts.Count > MaxRows || o.Layers.Count > MaxRows) throw ToolException.Invalid($"set_chat_standard: at most {MaxRows} texts / layers.");
+            if (o.Texts.Count > MaxRows || o.Layers.Count > MaxRows) throw ToolException.Invalid($"set_chat_standard: tối đa {MaxRows} cỡ chữ / layer.");
             return o;
         }
 
         private static double PaperMm(double v, string name)
         {
-            if (!(v > 0 && v <= 50)) throw ToolException.Invalid($"set_chat_standard: \"{name}\" is a height on paper in mm (0-50), e.g. 3.5.");
+            if (!(v > 0 && v <= 50)) throw ToolException.Invalid($"set_chat_standard: \"{name}\" là chiều cao trên giấy tính bằng mm (0-50), ví dụ 3.5.");
             return v;
         }
 

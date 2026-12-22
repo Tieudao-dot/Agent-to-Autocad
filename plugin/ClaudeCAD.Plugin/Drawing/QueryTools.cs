@@ -328,13 +328,13 @@ namespace ClaudeCAD.Plugin.Drawing
                         break;
                     case Curve c:
                         if (!c.Closed && !(c is Circle) && !(c is Ellipse && ((Ellipse)c).Closed))
-                            throw ToolException.Invalid($"measure_area: entity {h} is an open {Acad.TypeName(e)}; area needs a closed curve (or pass 'points').");
+                            throw ToolException.Invalid($"measure_area: {h} là {Acad.TypeName(e)} hở; tính diện tích cần đường kín (hoặc đưa 'points').");
                         area = c.Area;
                         perimeter = c.GetDistanceAtParameter(c.EndParam);
                         source = Acad.TypeName(e);
                         break;
                     default:
-                        throw ToolException.Invalid($"measure_area: {Acad.TypeName(e)} {h} has no area. Use a closed polyline, circle, ellipse, hatch or region.");
+                        throw ToolException.Invalid($"measure_area: {Acad.TypeName(e)} {h} không có diện tích. Dùng polyline kín, đường tròn, elip, hatch hoặc region.");
                 }
             }
             else
@@ -372,7 +372,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 if (hs.Count <= 50)
                     each.Add(new Dictionary<string, object> { ["handle"] = h, ["min"] = Acad.J(ext.Value.MinPoint), ["max"] = Acad.J(ext.Value.MaxPoint) });
             }
-            if (!all.HasValue) throw ToolException.Invalid("get_bounding_box: none of the entities has finite extents (xlines/rays).");
+            if (!all.HasValue) throw ToolException.Invalid("get_bounding_box: không đối tượng nào có kích thước hữu hạn (xline / ray).");
             var mn = all.Value.MinPoint;
             var mx = all.Value.MaxPoint;
             var r = new Dictionary<string, object>

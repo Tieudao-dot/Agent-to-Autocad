@@ -21,9 +21,9 @@ namespace ClaudeCAD.Plugin.Drawing
         private static object BatchExecute(ToolContext ctx, Params p)
         {
             var calls = p.Array("calls");
-            if (calls.Count == 0) throw ToolException.Invalid("batch_execute: 'calls' is empty.");
+            if (calls.Count == 0) throw ToolException.Invalid("batch_execute: 'calls' đang trống.");
             if (calls.Count > ToolDispatcher.MaxBatchCalls)
-                throw ToolException.Invalid($"batch_execute: {calls.Count} calls given, the limit is {ToolDispatcher.MaxBatchCalls}. Split into several batches.");
+                throw ToolException.Invalid($"batch_execute: có {calls.Count} lệnh, giới hạn {ToolDispatcher.MaxBatchCalls}. Chia thành nhiều đợt.");
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var results = ctx.Dispatcher.ExecuteBatch(ctx, calls);

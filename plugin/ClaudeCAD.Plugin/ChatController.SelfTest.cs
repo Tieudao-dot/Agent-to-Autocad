@@ -26,7 +26,7 @@ namespace ClaudeCAD.Plugin
                 {
                     // one broken check must not hide the others
                     Logger.Error("selftest: " + name, ex);
-                    list.Add((name, false, ex.GetType().Name + ": " + ex.Message));
+                    list.Add((name, false, ErrorText.Reason(ex)));
                 }
             }
 

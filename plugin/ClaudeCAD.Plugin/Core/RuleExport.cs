@@ -279,7 +279,7 @@ namespace ClaudeCAD.Plugin.Core
             res.Written.Add(P(res.BaseName, ".docx"));
             byte[] pdf = null;
             try { pdf = ToPdf(set, project, when, font); }
-            catch (Exception ex) { res.Note = "Không tạo được file PDF (" + ex.Message + "); có .md và .docx."; }
+            catch (Exception ex) { res.Note = "Không tạo được file PDF (" + ErrorText.Reason(ex) + "); có .md và .docx."; }
             if (pdf != null) { SafeFile.WriteAllBytes(P(res.BaseName, ".pdf"), pdf); res.Written.Add(P(res.BaseName, ".pdf")); }
             else if (res.Note == null) res.Note = "Máy không có phông chữ dùng được cho PDF (Arial / Segoe UI / Tahoma); có .md và .docx.";
             if (set.ExportName != null && !string.Equals(set.ExportName, res.BaseName, StringComparison.OrdinalIgnoreCase))

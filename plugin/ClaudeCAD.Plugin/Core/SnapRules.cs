@@ -57,28 +57,28 @@ namespace ClaudeCAD.Plugin.Core
             var r = new SnapRef();
             r.Kind = (d.TryGetValue("snap", out var k) ? k as string : null)?.Trim().ToLowerInvariant();
             if (!Kinds.Contains(r.Kind))
-                throw ToolException.Invalid(Bad($"\"snap\" must be one of {string.Join(", ", Kinds)}."));
+                throw ToolException.Invalid(Bad($"\"snap\" phải là một trong {string.Join(", ", Kinds)}."));
             if (!d.TryGetValue("of", out var of) || of == null)
-                throw ToolException.Invalid(Bad("\"of\" is missing: the handle of the object to snap to (\"@n\" = object created by call n of this batch)."));
+                throw ToolException.Invalid(Bad("thiếu \"of\": handle của đối tượng cần bắt điểm (\"@n\" = đối tượng do lệnh thứ n của đợt này tạo ra)."));
             if (of is string one) r.Of.Add(one.Trim());
             else if (of is List<object> many) foreach (var o in many) r.Of.Add((o as string ?? "").Trim());
             if (r.Of.Count == 0 || r.Of.Any(h => !IsObjectRef(h)))
-                throw ToolException.Invalid(Bad("\"of\" must be a handle like \"2F1A\", \"@3\" (call 3 of this batch, 0-based), \"BASE|2F1A\" (an object of base drawing BASE, from list_base_entities) or a list of them."));
+                throw ToolException.Invalid(Bad("\"of\" phải là handle như \"2F1A\", \"@3\" (lệnh 3 của đợt này, đếm từ 0), \"BASE|2F1A\" (đối tượng của bản vẽ gốc BASE, lấy từ list_base_entities) hoặc danh sách các giá trị đó."));
             int need = r.Kind == "int" ? 2 : 1;
             if (r.Of.Count != need)
-                throw ToolException.Invalid(Bad(r.Kind == "int" ? "\"int\" needs \"of\": [handle1, handle2]." : $"\"{r.Kind}\" needs exactly one object in \"of\"."));
+                throw ToolException.Invalid(Bad(r.Kind == "int" ? "\"int\" cần \"of\": [handle1, handle2]." : $"\"{r.Kind}\" cần đúng một đối tượng trong \"of\"."));
             r.Near = OptPoint(d, "near", Bad);
             r.Offset = OptPoint(d, "offset", Bad);
             if (d.TryGetValue("from", out var f) && f != null)
             {
                 if (f is string fs) r.FromParam = fs.Trim();
                 else if (Params.TryPoint(f, out var fp)) r.From = fp;
-                else throw ToolException.Invalid(Bad("\"from\" must be a point [x, y] or the name of another point parameter of this call (e.g. \"start\")."));
+                else throw ToolException.Invalid(Bad("\"from\" phải là điểm [x, y] hoặc tên một thông số điểm khác của lệnh này (ví dụ \"start\")."));
             }
             if (r.Kind == "per" && r.From == null && r.FromParam == null)
-                throw ToolException.Invalid(Bad("\"per\" needs \"from\": the point the perpendicular starts from."));
+                throw ToolException.Invalid(Bad("\"per\" cần \"from\": điểm bắt đầu của đường vuông góc."));
             if (r.Kind == "nea" && r.Near == null)
-                throw ToolException.Invalid(Bad("\"nea\" needs \"near\": the point to project onto the object."));
+                throw ToolException.Invalid(Bad("\"nea\" cần \"near\": điểm cần chiếu lên đối tượng."));
             return r;
         }
 
@@ -86,7 +86,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             if (!d.TryGetValue(key, out var v) || v == null) return null;
             if (Params.TryPoint(v, out var p)) return p;
-            throw ToolException.Invalid(bad($"\"{key}\" must be a point [x, y]."));
+            throw ToolException.Invalid(bad($"\"{key}\" phải là điểm [x, y]."));
         }
 
         /// <summary>Points of one kind on an object (end, mid, cen, ins).</summary>
@@ -200,7 +200,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 case "int":
                     p = Pick(Intersections(shapes[0], shapes[1]), r, where,
-                        $"{shapes[0].Handle} and {shapes[1].Handle} do not intersect (only real intersections count). Extend one of them first (extend_entities), or use \"per\" / \"end\".");
+                        $"{shapes[0].Handle} và {shapes[1].Handle} không cắt nhau (chỉ tính giao điểm thật). Kéo dài một đường trước (extend_entities), hoặc dùng \"per\" / \"end\".");
                     break;
                 case "per":
                     p = Perpendicular(s, from, r.Near, where);
@@ -208,12 +208,12 @@ namespace ClaudeCAD.Plugin.Core
                 case "nea":
                     {
                         var segs = VerifyRules.Segments(s);
-                        if (segs.Count == 0) throw ToolException.Invalid($"{where}: \"nea\" works on lines, polylines, arcs and circles; {s.Handle} is a {s.Type}.");
+                        if (segs.Count == 0) throw ToolException.Invalid($"{where}: \"nea\" dùng được cho đường thẳng, polyline, cung và đường tròn; {s.Handle} là {s.Type}.");
                         p = segs.Select(g => VerifyRules.Closest(g, r.Near)).OrderBy(q => VerifyRules.Dist(q, r.Near)).First();
                         break;
                     }
                 default:
-                    p = Pick(Candidates(r.Kind, s), r, where, $"{s.Handle} ({s.Type}) has no \"{r.Kind}\" point.");
+                    p = Pick(Candidates(r.Kind, s), r, where, $"{s.Handle} ({s.Type}) không có điểm \"{r.Kind}\".");
                     break;
             }
             var res = new[] { p[0], p[1], 0.0 };
@@ -228,7 +228,7 @@ namespace ClaudeCAD.Plugin.Core
             if (r.Near == null)
             {
                 string list = string.Join(", ", c.Take(6).Select(Fmt)) + (c.Count > 6 ? ", ..." : "");
-                throw ToolException.Invalid($"{where}: \"{r.Kind}\" of {string.Join("/", r.Of)} is ambiguous ({c.Count} points: {list}). Add \"near\": [x, y] close to the one you mean.");
+                throw ToolException.Invalid($"{where}: \"{r.Kind}\" của {string.Join("/", r.Of)} chưa rõ là điểm nào (có {c.Count} điểm: {list}). Thêm \"near\": [x, y] gần điểm cần lấy.");
             }
             return c.OrderBy(q => VerifyRules.Dist(q, r.Near)).First();
         }
@@ -236,13 +236,13 @@ namespace ClaudeCAD.Plugin.Core
         private static double[] Perpendicular(VShape s, double[] from, double[] near, string where)
         {
             var segs = VerifyRules.Segments(s);
-            if (segs.Count == 0) throw ToolException.Invalid($"{where}: \"per\" works on lines, polylines, arcs and circles; {s.Handle} is a {s.Type}.");
+            if (segs.Count == 0) throw ToolException.Invalid($"{where}: \"per\" dùng được cho đường thẳng, polyline, cung và đường tròn; {s.Handle} là {s.Type}.");
             var probe = near ?? from;
             var g = segs.OrderBy(x => VerifyRules.DistToSeg(x, probe)).First();
             if (g.IsArc)
             {
                 double dx = from[0] - g.C[0], dy = from[1] - g.C[1], l = Math.Sqrt(dx * dx + dy * dy);
-                if (l < 1e-9) throw ToolException.Invalid($"{where}: \"from\" is the centre of {s.Handle}: every direction is perpendicular.");
+                if (l < 1e-9) throw ToolException.Invalid($"{where}: \"from\" là tâm của {s.Handle}: hướng nào cũng vuông góc.");
                 return new[] { g.C[0] + g.R * dx / l, g.C[1] + g.R * dy / l };
             }
             double ux = g.B[0] - g.A[0], uy = g.B[1] - g.A[1], len2 = ux * ux + uy * uy;

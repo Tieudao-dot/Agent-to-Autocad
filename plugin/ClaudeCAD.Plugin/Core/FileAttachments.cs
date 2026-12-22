@@ -140,7 +140,7 @@ namespace ClaudeCAD.Plugin.Core
                 if (whole && text.Length <= FolderReader.ChunkChars) f.Text = text;
                 return f;
             }
-            catch (FolderException ex) { reject = ReasonFrom(ex.Message); return null; }
+            catch (FolderException ex) { reject = ReasonFrom(ErrorText.Reason(ex)); return null; }
             catch (Exception ex)
             {
                 // gồm cả thiếu / lệch thư viện PDF (R5b): chỉ file này bị từ chối, tin nhắn và các file khác vẫn gửi bình thường
@@ -276,8 +276,8 @@ namespace ClaudeCAD.Plugin.Core
                 throw ToolException.Invalid("File \"" + name + "\" đã bị xóa hoặc dời chỗ sau khi đính kèm. Nhờ khách đính kèm lại; không thử lại.");
             FolderChunk c;
             try { c = FolderReader.ReadFile(full, part, sheet, page); }
-            catch (FolderException ex) { throw ToolException.Invalid(ex.Message); }
-            catch (IOException ex) { throw ToolException.Invalid("Không đọc được file: " + ex.Message); }
+            catch (FolderException ex) { throw ToolException.Invalid(ErrorText.Reason(ex)); }
+            catch (IOException ex) { throw ToolException.Invalid("Không đọc được file: " + ErrorText.Reason(ex)); }
             catch (UnauthorizedAccessException) { throw ToolException.Invalid("Windows không cho đọc file này."); }
             Logger.Info("attached_read: " + name + (c.Parts > 1 ? $" (đoạn {c.Part}/{c.Parts})" : ""));
             var r = new Dictionary<string, object>

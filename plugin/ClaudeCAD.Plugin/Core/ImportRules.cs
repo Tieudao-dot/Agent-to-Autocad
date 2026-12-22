@@ -33,7 +33,7 @@ namespace ClaudeCAD.Plugin.Core
             var ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext == ".xlsx") return ReadXlsx(path);
             if (ext == ".csv" || ext == ".txt" || ext == ".tsv") return ReadDelimited(File.ReadAllText(path, Encoding.UTF8));
-            throw ToolException.Invalid($"import_file points: '{ext}' files are not read; use .csv, .txt or .xlsx (save .xls as .xlsx).");
+            throw ToolException.Invalid($"import_file points: chưa đọc được file '{ext}'; dùng .csv, .txt hoặc .xlsx (.xls thì lưu lại thành .xlsx).");
         }
 
         public static List<List<string>> ReadDelimited(string text)
@@ -73,7 +73,7 @@ namespace ClaudeCAD.Plugin.Core
                     using (var s = ss.Open())
                         shared = XDocument.Load(s).Root.Elements(ns + "si").Select(si => string.Concat(si.Descendants(ns + "t").Select(t => t.Value))).ToList();
                 var sheet = zip.GetEntry("xl/worksheets/sheet1.xml") ?? zip.Entries.FirstOrDefault(e => e.FullName.StartsWith("xl/worksheets/sheet", StringComparison.OrdinalIgnoreCase));
-                if (sheet == null) throw ToolException.Invalid("import_file points: the .xlsx has no worksheet.");
+                if (sheet == null) throw ToolException.Invalid("import_file points: file .xlsx không có sheet nào.");
                 var rows = new List<List<string>>();
                 using (var s = sheet.Open())
                 {
@@ -126,7 +126,7 @@ namespace ClaudeCAD.Plugin.Core
         /// </summary>
         public static List<ImportedPoint> Points(List<List<string>> rows, int? xCol, int? yCol, int? zCol, int? nameCol, bool swap, double scale, double[] origin)
         {
-            if (rows.Count == 0) throw ToolException.Invalid("import_file points: the file is empty.");
+            if (rows.Count == 0) throw ToolException.Invalid("import_file points: file trống.");
             int start = 0;
             var head = rows[0].Select(h => (h ?? "").Trim().ToLowerInvariant()).ToList();
             bool hasHeader = !head.Take(3).Any(h => TryNumber(h, out _));
@@ -144,7 +144,7 @@ namespace ClaudeCAD.Plugin.Core
                 // no header: first two numeric columns are x, y (a leading text column is the name)
                 var sample = rows[start];
                 var numeric = Enumerable.Range(0, sample.Count).Where(i => TryNumber(sample[i], out _)).ToList();
-                if (numeric.Count < 2) throw ToolException.Invalid("import_file points: no X / Y columns found; give x_column and y_column (0-based).");
+                if (numeric.Count < 2) throw ToolException.Invalid("import_file points: không thấy cột X / Y; chỉ rõ x_column và y_column (đếm từ 0).");
                 xCol = xCol ?? numeric[0];
                 yCol = yCol ?? numeric[1];
                 if (zCol == null && numeric.Count > 2) zCol = numeric[2];
@@ -166,7 +166,7 @@ namespace ClaudeCAD.Plugin.Core
                     Z = z * scale,
                 });
             }
-            if (r.Count == 0) throw ToolException.Invalid("import_file points: no row has numbers in the X and Y columns.");
+            if (r.Count == 0) throw ToolException.Invalid("import_file points: không dòng nào có số ở cột X và Y.");
             return r;
         }
 
@@ -177,22 +177,22 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Distances from the start where divide (count parts) or measure (every length) puts its marks.</summary>
         public static List<double> Stations(double total, string kind, double value, bool closed)
         {
-            if (!(total > 0)) throw ToolException.Invalid("divide_curve: the curve has no length.");
+            if (!(total > 0)) throw ToolException.Invalid("divide_curve: đường này dài bằng 0.");
             var r = new List<double>();
             if (kind == "divide")
             {
                 int n = (int)Math.Round(value);
-                if (n < 2 || n > 32767) throw ToolException.Invalid("divide_curve divide: 'value' is the number of parts, 2 to 32767.");
+                if (n < 2 || n > 32767) throw ToolException.Invalid("divide_curve divide: 'value' là số phần chia, từ 2 đến 32767.");
                 for (int i = 1; i < n; i++) r.Add(total * i / n);
                 if (closed) r.Insert(0, 0); // a closed curve also gets a mark at its start
             }
             else if (kind == "measure")
             {
-                if (!(value > 0)) throw ToolException.Invalid("divide_curve measure: 'value' is the length between marks, > 0.");
-                if (total / value > 32767) throw ToolException.Invalid("divide_curve measure: too many marks; use a longer length.");
+                if (!(value > 0)) throw ToolException.Invalid("divide_curve measure: 'value' là khoảng cách giữa các dấu, > 0.");
+                if (total / value > 32767) throw ToolException.Invalid("divide_curve measure: quá nhiều dấu; dùng khoảng cách dài hơn.");
                 for (double d = value; d < total - 1e-9; d += value) r.Add(d);
             }
-            else throw ToolException.Invalid("divide_curve: 'kind' must be divide or measure.");
+            else throw ToolException.Invalid("divide_curve: 'kind' phải là divide hoặc measure.");
             return r;
         }
 
@@ -210,7 +210,7 @@ namespace ClaudeCAD.Plugin.Core
                 case "as_given": return idx;
                 case "left_to_right": return idx.OrderBy(i => Math.Round(pts[i][0] / tol)).ThenBy(i => pts[i][1]).ToList();
                 case "top_to_bottom": return idx.OrderByDescending(i => Math.Round(pts[i][1] / tol)).ThenBy(i => pts[i][0]).ToList();
-                default: throw ToolException.Invalid("numbering: 'order' must be as_given, left_to_right or top_to_bottom.");
+                default: throw ToolException.Invalid("numbering: 'order' phải là as_given, left_to_right hoặc top_to_bottom.");
             }
         }
 

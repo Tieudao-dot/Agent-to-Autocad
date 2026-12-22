@@ -32,7 +32,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 int i = 0;
                 foreach (var w in p.Array("walls"))
                 {
-                    if (!(w is Dictionary<string, object> wd)) throw ToolException.Invalid($"draw_wall: walls[{i}] must be an object {{\"points\": [...]}}.");
+                    if (!(w is Dictionary<string, object> wd)) throw ToolException.Invalid($"draw_wall: walls[{i}] phải có dạng {{\"points\": [...]}}.");
                     var wp = new Params("draw_wall", wd) { Snap = p.Snap };
                     runs.Add(new WallPath
                     {
@@ -55,17 +55,17 @@ namespace ClaudeCAD.Plugin.Drawing
                         for (int k = 0; k < pl.NumberOfVertices; k++)
                         {
                             if (Math.Abs(pl.GetBulgeAt(k)) > 1e-9 && (pl.Closed || k < pl.NumberOfVertices - 1))
-                                throw ToolException.Invalid($"draw_wall: {h} has an arc segment; only straight walls are supported.");
+                                throw ToolException.Invalid($"draw_wall: {h} có đoạn cung; chỉ vẽ được tường thẳng.");
                             var v = pl.GetPoint2dAt(k);
                             run.Points.Add(new[] { v.X, v.Y });
                         }
                         runs.Add(run);
                     }
-                    else throw ToolException.Invalid($"draw_wall: path {h} must be a line or a polyline (the wall path).");
+                    else throw ToolException.Invalid($"draw_wall: tim tường {h} phải là đường thẳng hoặc polyline.");
                 }
             }
-            if (runs.Count == 0) throw ToolException.Invalid("draw_wall: give \"walls\": [{\"points\": [...]}] or \"path_handles\".");
-            if (runs.Count > 500) throw ToolException.Invalid("draw_wall: at most 500 wall runs per call.");
+            if (runs.Count == 0) throw ToolException.Invalid("draw_wall: cần \"walls\": [{\"points\": [...]}] hoặc \"path_handles\".");
+            if (runs.Count > 500) throw ToolException.Invalid("draw_wall: tối đa 500 đoạn tường mỗi lần gọi.");
 
             var outlines = WallGridRules.Chain(runs).Select(r => WallGridRules.Outline(r, justify)).ToList();
             Region total = null;
@@ -105,7 +105,7 @@ namespace ClaudeCAD.Plugin.Drawing
             }
             catch (Autodesk.AutoCAD.Runtime.Exception ex)
             {
-                throw ToolException.Invalid($"draw_wall: AutoCAD could not unite the wall outlines ({ex.ErrorStatus}). Check that no wall run folds back on itself, or draw the runs in separate calls.");
+                throw ToolException.Invalid($"draw_wall: AutoCAD không gộp được các đường bao tường ({ex.ErrorStatus}). Kiểm tra xem có tuyến tường nào gập đè lên chính nó không, hoặc vẽ từng tuyến ở lần gọi riêng.");
             }
             finally
             {
@@ -118,7 +118,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var pl = Acad.MakePolyline(poly.Select(q => new[] { q[0], q[1], 0.0 }).ToList(), true);
             temps.Add(pl);
             var regs = Region.CreateFromCurves(new DBObjectCollection { pl });
-            if (regs.Count == 0) throw ToolException.Invalid("draw_wall: a wall outline is not a valid closed area (check the points).");
+            if (regs.Count == 0) throw ToolException.Invalid("draw_wall: đường bao tường không tạo thành vùng kín hợp lệ (kiểm tra lại các điểm).");
             var reg = (Region)regs[0];
             temps.Add(reg);
             for (int i = 1; i < regs.Count; i++) { temps.Add(regs[i]); reg.BooleanOperation(BooleanOperationType.BoolUnite, (Region)regs[i]); }

@@ -495,3 +495,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Test mới: `WindowPlacementTests`, `UserQuestionsTests`, `CardWindowUiTests`, `AskUiTests`, `askUser.test.ts`. `DeviationCardShowsBothSides…` đổi cách lấy nội dung thẻ
   (thẻ có thêm lớp chứa nút ⤢), giữ nguyên các điều kiện kiểm.
 - Chưa thử trên AutoCAD thật (checklist AC, AD).
+- CI FB-9 + FB-10 (run 51010323798, commit bf153e7): XANH. Lõi 698/698, UI 70/70, trợ lý 393 pass / 0 fail / 12 skipped.
+
+## 22/12/2026: FB-11 mọi chữ là tiếng Việt
+
+- Test mới `ErrorTextTests`, `vietnamese.test.ts`. Đổi kỳ vọng vì câu lỗi đổi ngôn ngữ: `SnapRulesTests` (3 câu), `ask.test.ts`, `session.test.ts` (lỗi API giờ hiện
+  tiếng Việt, câu gốc vào log); `aiName.test.ts` cho phép "máy chủ Claude" viết thường.

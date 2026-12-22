@@ -220,7 +220,7 @@ namespace ClaudeCAD.Plugin
             Dictionary<string, object> r;
             try { r = await AskAsync("meanings", keyword, null, token).ConfigureAwait(false); }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { throw new InvalidOperationException("Không hỏi được CAD: " + ex.Message, ex); }
+            catch (Exception ex) { throw new InvalidOperationException("Không hỏi được CAD: " + ErrorText.Reason(ex), ex); }
             var items = (r.TryGetValue("items", out var it) && it is List<object> l ? l.OfType<string>() : Enumerable.Empty<string>()).Take(10).ToList();
             cache[key] = items;
             SaveMeaningsCache(cache);
@@ -289,7 +289,7 @@ namespace ClaudeCAD.Plugin
                     set.Rules.AddRange(rules);
                     OpenRuleWindow(p, set, true);
                 }
-                catch (Exception ex) { Ui.ShowToast("Không tạo được quy tắc: " + ex.Message, ChatControl.ToastKind.Warning, 8); }
+                catch (Exception ex) { Ui.ShowToast("Không tạo được quy tắc: " + ErrorText.Reason(ex), ChatControl.ToastKind.Warning, 8); }
             });
         }
 
@@ -369,7 +369,7 @@ namespace ClaudeCAD.Plugin
             {
                 // xem lại bản máy khác sửa, không đổi gì: duyệt để dùng trên máy này, không ghi lại thư mục dùng chung
                 try { store.Approve(current); }
-                catch (Exception ex) { return "Không lưu được: " + ex.Message; }
+                catch (Exception ex) { return "Không lưu được: " + ErrorText.Reason(ex); }
                 if (_transcript != null && _transcript.ProjectId == projectId) { _transcript.RuleSetId = set.Id; _transcript.RulesOn = true; SaveTranscript(); }
                 ShowRuleBar(p);
                 Ui.ShowToast($"Đã duyệt bộ quy tắc \"{set.Name}\" trên máy này và bật cho đoạn chat.", ChatControl.ToastKind.Success);
@@ -382,7 +382,7 @@ namespace ClaudeCAD.Plugin
                 return "Chưa lưu: bộ quy tắc vừa được sửa ở nơi khác. Đóng bảng này rồi mở lại để xem bản mới.";
             set.ExportName = all.FirstOrDefault(x => x.Id == set.Id)?.ExportName;   // tên file đang có: đổi tên thì xóa đúng file cũ
             try { store.SaveBackup(set, Environment.MachineName, DateTime.UtcNow); }
-            catch (Exception ex) { return "Không lưu được: " + ex.Message; }
+            catch (Exception ex) { return "Không lưu được: " + ErrorText.Reason(ex); }
             if (_transcript != null && _transcript.ProjectId == projectId)
             {
                 _transcript.RuleSetId = set.Id;
@@ -425,7 +425,7 @@ namespace ClaudeCAD.Plugin
                 {
                     Logger.Warn("rule files: " + ex.Message);
                     _rulesMigrated.Remove(p.Id);   // mở dự án lần sau thì ghi lại
-                    Ui.Enqueue(() => Ui.ShowToast("Không ghi được bộ quy tắc vào thư mục dự án (" + ex.Message + "). Đã lưu trên máy này; lần mở dự án sau sẽ ghi lại vào thư mục.", ChatControl.ToastKind.Warning, 8));
+                    Ui.Enqueue(() => Ui.ShowToast("Không ghi được bộ quy tắc vào thư mục dự án (" + ErrorText.Reason(ex) + "). Đã lưu trên máy này; lần mở dự án sau sẽ ghi lại vào thư mục.", ChatControl.ToastKind.Warning, 8));
                 }
             });
         }
@@ -454,7 +454,7 @@ namespace ClaudeCAD.Plugin
                 return;
             }
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true }); }
-            catch (Exception ex) { Ui.ShowToast("Không mở được: " + ex.Message, ChatControl.ToastKind.Error); }
+            catch (Exception ex) { Ui.ShowToast("Không mở được: " + ErrorText.Reason(ex), ChatControl.ToastKind.Error); }
         }
 
         private void OpenRuleSource(Rule r, FolderSet set)
@@ -583,7 +583,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Warn("rule check: " + ex.Message);
-                if (!quiet) Ui.ShowToast("Không đọc được bản vẽ để kiểm: " + ex.Message, ChatControl.ToastKind.Warning);
+                if (!quiet) Ui.ShowToast("Không đọc được bản vẽ để kiểm: " + ErrorText.Reason(ex), ChatControl.ToastKind.Warning);
                 return;
             }
             var units = db.Insunits;

@@ -41,15 +41,15 @@ namespace ClaudeCAD.Plugin.Drawing
             var update = StandardOverrides.FromParams(p);
             bool reset = p.Bool("reset", false);
             if (!reset && update.IsEmpty)
-                throw ToolException.Invalid("set_chat_standard: pass the values the user confirmed (texts, dim_text_mm, layers, gap_mm, scale), or reset: true.");
+                throw ToolException.Invalid("set_chat_standard: đưa các giá trị người dùng đã chốt (texts, dim_text_mm, layers, gap_mm, scale), hoặc reset: true.");
             var skill = host.SkillStandard;
             foreach (var l in update.Layers)
             {
                 if (DrawingStandard.IsLayer0(l.Name))
-                    throw ToolException.Invalid($"set_chat_standard: layer {l.Name} cannot be a standard layer.");
+                    throw ToolException.Invalid($"set_chat_standard: layer {l.Name} không dùng làm layer chuẩn được.");
                 // the owner's rule for layers outside the table: only when the user names them
                 if (skill != null && skill.HasLayers && !skill.Layers.ContainsKey(l.Name) && !host.UserNamedLayerInChat(l.Name))
-                    throw ToolException.Invalid($"set_chat_standard: the user has not named layer '{l.Name}' in this chat. Record only values the user stated or accepted.");
+                    throw ToolException.Invalid($"set_chat_standard: người dùng chưa nhắc tới layer '{l.Name}' trong đoạn chat này. Chỉ ghi giá trị người dùng đã nói hoặc đã đồng ý.");
             }
             var merged = (reset || host.ChatOverrides == null ? new StandardOverrides() : host.ChatOverrides).With(update);
             var ignored = new List<string>();

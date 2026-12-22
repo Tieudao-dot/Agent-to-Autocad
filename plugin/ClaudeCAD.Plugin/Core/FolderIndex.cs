@@ -512,9 +512,9 @@ namespace ClaudeCAD.Plugin.Core
                         break;
                 }
             }
-            catch (FolderException ex) { e.Status = "error"; e.Note = ex.Message; }
+            catch (FolderException ex) { e.Status = "error"; e.Note = ErrorText.Reason(ex); }
             // file đang mở độc quyền (Word / Excel) hay bị khóa: Ticks = -1 để lần cập nhật sau thử lại dù file không đổi
-            catch (IOException ex) { e.Status = "error"; e.Note = "không mở được (" + ex.Message + ")"; e.Ticks = -1; }
+            catch (IOException ex) { e.Status = "error"; e.Note = "không mở được (" + ErrorText.Reason(ex) + ")"; e.Ticks = -1; }
             catch (UnauthorizedAccessException) { e.Status = "error"; e.Note = "Windows không cho đọc"; e.Ticks = -1; }
             catch (Exception ex) { e.Status = "error"; e.Note = "lỗi đọc: " + ex.GetType().Name; }
             return e;

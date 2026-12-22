@@ -13,6 +13,7 @@ import type { ToolBridge } from '../tools/common.js';
 import { MCP_SERVER_NAME, createCadServer } from '../tools/index.js';
 import { InputQueue } from './inputQueue.js';
 import { SKILLS_PLUGIN_NAME, enabledSkills, librarySkills, prepareSkillsPlugin } from './skills.js';
+import { viError } from './errorText.js';
 import { FolderReviewTracker, REVIEW_TOOL } from './folderReview.js';
 import { SelfCheckTracker } from './selfCheck.js';
 import { SYSTEM_PROMPT } from './systemPrompt.js';
@@ -341,7 +342,7 @@ export class AgentSession {
     try {
       this.ensureStarted();
     } catch (err) {
-      this.cfg.emit({ type: 'turn_end', error: `Không khởi tạo được phiên Claude: ${(err as Error).message}` });
+      this.cfg.emit({ type: 'turn_end', error: `Không khởi tạo được phiên Claude: ${viError(err, this.cfg.log)}` });
       return; // the list is remembered only once Claude really started with it (the note is not lost)
     }
     if (msg.skills) {
@@ -435,7 +436,7 @@ export class AgentSession {
     try {
       this.ensureStarted();
     } catch (err) {
-      return fail(`Không khởi tạo được phiên Claude: ${(err as Error).message}`);
+      return fail(`Không khởi tạo được phiên Claude: ${viError(err, this.cfg.log)}`);
     }
     this.compacting = true;
     this.compactPre = this.compactPost = undefined;
@@ -547,7 +548,7 @@ export class AgentSession {
           this.sendMessage(msg);
           return;
         }
-        this.cfg.emit({ type: 'agent_error', message: `Phiên Claude bị lỗi: ${(err as Error).message}` });
+        this.cfg.emit({ type: 'agent_error', message: `Phiên Claude bị lỗi: ${viError(err)}` });
       }
     } finally {
       if (gen === this.generation) {
@@ -631,7 +632,7 @@ export class AgentSession {
         }
         if (msg.error && msg.parent_tool_use_id === null) {
           this.turnErrorCode = msg.error;
-          this.cfg.emit({ type: 'agent_error', message: ERROR_TEXT[msg.error] ?? `Lỗi từ Claude: ${msg.error}`, code: msg.error });
+          this.cfg.emit({ type: 'agent_error', message: ERROR_TEXT[msg.error] ?? ERROR_TEXT.unknown!, code: msg.error });
         }
         return;
 
@@ -700,7 +701,7 @@ export class AgentSession {
           this.finishTurn({ usage });
         } else if (msg.is_error) {
           // "success" + is_error: the turn ended on an API error, its text is in result
-          const text = typeof msg.result === 'string' && msg.result.trim() ? msg.result.trim().slice(0, 300) : 'Claude trả về lỗi API.';
+          const text = typeof msg.result === 'string' && msg.result.trim() ? `Claude trả về lỗi API: ${viError(msg.result, this.cfg.log)}.` : 'Claude trả về lỗi API.';
           this.finishTurn({ error: text, usage });
         } else {
           this.finishTurn({ usage });

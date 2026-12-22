@@ -63,7 +63,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var a = Acad.P3(p.Point("axis_p1"));
             var b = Acad.P3(p.Point("axis_p2"));
-            if (a.DistanceTo(b) < Geometry.Eps) throw ToolException.Invalid("mirror_entities: axis_p1 and axis_p2 must differ.");
+            if (a.DistanceTo(b) < Geometry.Eps) throw ToolException.Invalid("mirror_entities: axis_p1 và axis_p2 phải khác nhau.");
             var m = Matrix3d.Mirroring(new Line3d(a, b));
             bool keep = p.Bool("keep_original", true);
             var hs = p.Handles("handles", MaxModifyHandles);
@@ -124,7 +124,7 @@ namespace ClaudeCAD.Plugin.Drawing
             else
                 moves.Add(Acad.P3(p.Point("to")) - Acad.P3(p.Point("from")));
             if ((long)moves.Count * hs.Count > MaxArrayCopies * 10L)
-                throw new ToolException(ErrorCodes.TooManyEntities, $"copy_entities would create {moves.Count * hs.Count} entities; the limit is {MaxArrayCopies * 10}.");
+                throw new ToolException(ErrorCodes.TooManyEntities, $"copy_entities sẽ tạo {moves.Count * hs.Count} đối tượng; giới hạn {MaxArrayCopies * 10}.");
             var copies = new List<object>();
             var all = new List<object>();
             foreach (var v in moves)
@@ -146,7 +146,7 @@ namespace ClaudeCAD.Plugin.Drawing
             double cs = p.Num("col_spacing", 0);
             double ang = Geometry.DegToRad(p.Num("angle", 0));
             if ((long)rows * cols * hs.Count > MaxArrayCopies)
-                throw new ToolException(ErrorCodes.TooManyEntities, $"array_rect would create {(long)rows * cols * hs.Count} entities; the limit is {MaxArrayCopies}.");
+                throw new ToolException(ErrorCodes.TooManyEntities, $"array_rect sẽ tạo {(long)rows * cols * hs.Count} đối tượng; giới hạn {MaxArrayCopies}.");
             var ux = new Vector3d(Math.Cos(ang), Math.Sin(ang), 0);
             var uy = new Vector3d(-Math.Sin(ang), Math.Cos(ang), 0);
             var all = new List<object>();
@@ -173,7 +173,7 @@ namespace ClaudeCAD.Plugin.Drawing
             double fill = p.Num("fill_angle", 360);
             bool rotate = p.Bool("rotate_items", true);
             if ((long)count * hs.Count > MaxArrayCopies)
-                throw new ToolException(ErrorCodes.TooManyEntities, $"array_polar would create {(long)count * hs.Count} entities; the limit is {MaxArrayCopies}.");
+                throw new ToolException(ErrorCodes.TooManyEntities, $"array_polar sẽ tạo {(long)count * hs.Count} đối tượng; giới hạn {MaxArrayCopies}.");
             double step = Math.Abs(Math.Abs(fill) - 360) < 1e-9 ? 360.0 / count : fill / (count - 1);
             // reference point for non-rotated items: bbox center of the selection
             Point3d refPt = center;
@@ -208,7 +208,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var side = Acad.P3(p.Point("side_point"));
             var ent = Acad.GetEntity(ctx, h, false);
             if (!(ent is Curve curve) || ent is Xline || ent is Ray)
-                throw ToolException.Invalid($"offset_entity: {Acad.TypeName(ent)} cannot be offset; use a line, polyline, arc, circle, ellipse or spline.");
+                throw ToolException.Invalid($"offset_entity: không offset được {Acad.TypeName(ent)}; dùng đường thẳng, polyline, cung, đường tròn, elip hoặc spline.");
 
             DBObjectCollection best = null;
             double bestDist = double.MaxValue;
@@ -232,7 +232,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 else foreach (DBObject o in res) o.Dispose();
             }
             if (best == null || best.Count == 0)
-                throw ToolException.Invalid($"offset_entity: AutoCAD could not offset {h} by {dist} (distance too large for the curvature?).");
+                throw ToolException.Invalid($"offset_entity: AutoCAD không offset được {h} một khoảng {dist} (khoảng quá lớn so với độ cong?).");
             var ids = new List<ObjectId>();
             foreach (DBObject o in best)
             {
@@ -249,12 +249,12 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var h1 = p.Handle("handle1");
             var h2 = p.Handle("handle2");
-            if (h1.Equals(h2, StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid($"{tool}: handle1 and handle2 must be different lines.");
+            if (h1.Equals(h2, StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid($"{tool}: handle1 và handle2 phải là hai đường khác nhau.");
             var e1 = Acad.GetEntity(ctx, h1, true);
             var e2 = Acad.GetEntity(ctx, h2, true);
             if (!(e1 is Line l1) || !(e2 is Line l2))
-                throw ToolException.Invalid($"{tool}: v1 supports two LINE entities (got {Acad.TypeName(e1)} and {Acad.TypeName(e2)}). " +
-                    "For polylines, explode_entities first or redraw the corner with draw_polyline bulges.");
+                throw ToolException.Invalid($"{tool}: chỉ dùng cho hai đường thẳng LINE (đang là {Acad.TypeName(e1)} và {Acad.TypeName(e2)}). " +
+                    "Với polyline thì explode_entities trước, hoặc vẽ lại góc bằng bulges của draw_polyline.");
             return (l1, l2);
         }
 
@@ -336,11 +336,11 @@ namespace ClaudeCAD.Plugin.Drawing
         private static object JoinEntities(ToolContext ctx, Params p)
         {
             var hs = p.Handles("handles", MaxModifyHandles);
-            if (hs.Count < 2) throw ToolException.Invalid("join_entities: give at least 2 handles (touching lines, arcs or polylines).");
+            if (hs.Count < 2) throw ToolException.Invalid("join_entities: cần ít nhất 2 handle (đường thẳng, cung hoặc polyline chạm nhau).");
             var ents = OpenForWrite(ctx, hs);
             foreach (var e in ents)
                 if (!(e is Line) && !(e is Arc) && !(e is Polyline))
-                    throw ToolException.Invalid($"join_entities: {Acad.TypeName(e)} {e.Handle} cannot be joined into a polyline (only LINE, ARC, LWPOLYLINE).");
+                    throw ToolException.Invalid($"join_entities: không nối được {Acad.TypeName(e)} {e.Handle} thành polyline (chỉ LINE, ARC, LWPOLYLINE).");
 
             Polyline pl;
             ObjectId plId;
@@ -423,7 +423,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var hs = p.Handles("handles", MaxModifyHandles);
             if (!p.Has("layer") && !p.Has("color") && !p.Has("linetype") && !p.Has("lineweight") && !p.Has("linetype_scale"))
-                throw ToolException.Invalid("set_entity_props: give at least one of layer, color, linetype, lineweight, linetype_scale.");
+                throw ToolException.Invalid("set_entity_props: cần ít nhất một trong layer, color, linetype, lineweight, linetype_scale.");
             if (p.Has("layer")) Acad.CheckStandardLayer(ctx, p.Str("layer", null), "set_entity_props");
             var ents = OpenForWrite(ctx, hs);
             foreach (var e in ents) Acad.ApplyCommon(ctx, e, p);
@@ -454,7 +454,7 @@ namespace ClaudeCAD.Plugin.Drawing
         private static object EditText(ToolContext ctx, Params p)
         {
             if (p.Has("handle") == p.Has("handles"))
-                throw ToolException.Invalid("edit_text: give either 'handle' or 'handles'.");
+                throw ToolException.Invalid("edit_text: chỉ đưa 'handle' hoặc 'handles'.");
             if (p.Has("handle")) return EditOneText(ctx, p, p.Handle("handle"));
             var hs = p.Handles("handles", MaxModifyHandles);
             int replacements = 0;
@@ -476,11 +476,11 @@ namespace ClaudeCAD.Plugin.Drawing
             string find = p.Str("find", null);
             string with = p.Str("replace_with", null);
             bool matchCase = p.Bool("match_case", false);
-            if (find != null && with == null) throw ToolException.Invalid("edit_text: 'find' needs 'replace_with'.");
+            if (find != null && with == null) throw ToolException.Invalid("edit_text: 'find' cần có 'replace_with'.");
             double? height = p.Has("height") ? p.Positive("height") : (double?)null;
             double? rotation = p.NumOpt("rotation");
             if (text == null && find == null && !height.HasValue && !rotation.HasValue)
-                throw ToolException.Invalid("edit_text: give 'text', or 'find'+'replace_with', and/or 'height' / 'rotation'.");
+                throw ToolException.Invalid("edit_text: cần 'text', hoặc 'find'+'replace_with', và / hoặc 'height' / 'rotation'.");
             int replaced = 0;
 
             string Apply(string current, bool mtext)
@@ -539,13 +539,13 @@ namespace ClaudeCAD.Plugin.Drawing
                 case Table tb:
                     int row = p.Int("row"), col = p.Int("col");
                     if (row < 0 || row >= tb.Rows.Count || col < 0 || col >= tb.Columns.Count)
-                        throw ToolException.Invalid($"edit_text: table {h} has {tb.Rows.Count} rows x {tb.Columns.Count} cols; row/col out of range.");
+                        throw ToolException.Invalid($"edit_text: bảng {h} có {tb.Rows.Count} hàng x {tb.Columns.Count} cột; row/col nằm ngoài bảng.");
                     var cell = tb.Cells[row, col];
                     cell.TextString = Apply(cell.TextString, false);
                     if (height.HasValue) cell.TextHeight = height.Value;
                     break;
                 default:
-                    throw ToolException.Invalid($"edit_text: {Acad.TypeName(ent)} {h} has no editable text (TEXT, MTEXT, attribute, dimension, multileader, table cell).");
+                    throw ToolException.Invalid($"edit_text: {Acad.TypeName(ent)} {h} không có chữ sửa được (TEXT, MTEXT, thuộc tính block, kích thước, multileader, ô bảng).");
             }
             var r = new Dictionary<string, object> { ["handles"] = new List<object> { h } };
             if (find != null) r["replacements"] = replaced;
@@ -556,7 +556,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var h = p.Handle("handle");
             var ent = Acad.GetEntity(ctx, h, true);
-            if (!(ent is Polyline pl)) throw ToolException.Invalid($"edit_polyline: {h} is a {Acad.TypeName(ent)}, not an LWPOLYLINE.");
+            if (!(ent is Polyline pl)) throw ToolException.Invalid($"edit_polyline: {h} là {Acad.TypeName(ent)}, không phải LWPOLYLINE.");
             if (p.Has("vertices"))
             {
                 var verts = p.Points("vertices", 2);

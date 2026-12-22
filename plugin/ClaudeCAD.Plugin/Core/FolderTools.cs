@@ -152,7 +152,7 @@ namespace ClaudeCAD.Plugin.Core
             if (tool == "folder_review")   // có mức đọc riêng (FolderReview), không tính vào MaxCallsPerTurn
             {
                 try { return RunReview(root, p, Scope()); }
-                catch (FolderException ex) { throw ToolException.Invalid(ex.Message); }
+                catch (FolderException ex) { throw ToolException.Invalid(ErrorText.Reason(ex)); }
             }
             lock (_lock)
             {
@@ -175,8 +175,8 @@ namespace ClaudeCAD.Plugin.Core
                     default: throw ToolException.Invalid("Tool thư mục không có: " + tool);
                 }
             }
-            catch (FolderException ex) { throw ToolException.Invalid(ex.Message); }
-            catch (IOException ex) { throw ToolException.Invalid("Không đọc được: " + ex.Message); }
+            catch (FolderException ex) { throw ToolException.Invalid(ErrorText.Reason(ex)); }
+            catch (IOException ex) { throw ToolException.Invalid("Không đọc được: " + ErrorText.Reason(ex)); }
             catch (UnauthorizedAccessException) { throw ToolException.Invalid("Windows không cho đọc file / thư mục này."); }
         }
 
@@ -459,8 +459,8 @@ namespace ClaudeCAD.Plugin.Core
                 Logger.Info("attach_base_drawing: " + path.Replace('\\', '/'));
                 return full;
             }
-            catch (FolderException ex) { throw ToolException.Invalid(ex.Message); }
-            catch (IOException ex) { throw ToolException.Invalid("Không đọc được: " + ex.Message); }
+            catch (FolderException ex) { throw ToolException.Invalid(ErrorText.Reason(ex)); }
+            catch (IOException ex) { throw ToolException.Invalid("Không đọc được: " + ErrorText.Reason(ex)); }
             catch (UnauthorizedAccessException) { throw ToolException.Invalid("Windows không cho đọc file / thư mục này."); }
         }
 
@@ -481,7 +481,7 @@ namespace ClaudeCAD.Plugin.Core
                 try { d = CadReader(full); }
                 catch (Exception ex) when (!(ex is ToolException) && !(ex is FolderException))
                 {
-                    throw ToolException.Invalid("Không mở được bản vẽ " + name + " (file hỏng, có mật khẩu, hoặc bản AutoCAD mới hơn): " + ex.Message);
+                    throw ToolException.Invalid("Không mở được bản vẽ " + name + " (file hỏng, có mật khẩu, hoặc bản AutoCAD mới hơn): " + ErrorText.Reason(ex));
                 }
                 if (d == null) throw ToolException.Invalid("Không mở được bản vẽ " + name + ".");
                 lock (_lock) { _cadKey = key; _cadLast = d; }

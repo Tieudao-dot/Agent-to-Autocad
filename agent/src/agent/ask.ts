@@ -1,5 +1,6 @@
 import { query as sdkQuery, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { AskMessage, AskResultMessage } from '../ipc/protocol.js';
+import { viError } from './errorText.js';
 
 /**
  * One-shot questions to Claude outside the chat (docs/ke-hoach-tim-kiem-bo-quy-tac.md, đợt 2): no tools, no conversation,
@@ -132,6 +133,6 @@ export async function answerAsk(msg: AskMessage, cfg: AskConfig): Promise<AskRes
     return { type: 'ask_result', id: msg.id, ok: true, rules: arr.filter((r) => typeof r === 'object' && r !== null).slice(0, 60) };
   } catch (e) {
     cfg.log(`ask ${msg.kind} failed: ${(e as Error).message}`);
-    return { type: 'ask_result', id: msg.id, ok: false, error: (e as Error).message.slice(0, 300) };
+    return { type: 'ask_result', id: msg.id, ok: false, error: viError(e) };
   }
 }

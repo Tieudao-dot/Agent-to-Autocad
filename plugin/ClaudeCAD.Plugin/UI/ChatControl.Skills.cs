@@ -189,7 +189,7 @@ namespace ClaudeCAD.Plugin.UI
                 if (body.Length > 45000) body = body.Substring(0, 45000) + "\n\n…";
                 if (body.Trim().Length == 0) body = "*(skill chưa có nội dung ngoài phần đầu)*";
             }
-            catch (Exception ex) { body = "Không đọc được SKILL.md: " + ex.Message; }
+            catch (Exception ex) { body = "Không đọc được SKILL.md: " + ErrorText.Reason(ex); }
             var view = new MarkdownView { FontSize = Math.Max(10, FontSize - 1), Markdown = body, Name = "SkillPreview" };
             var scroll = new ScrollViewer
             {
@@ -254,7 +254,7 @@ namespace ClaudeCAD.Plugin.UI
                 if (!big) return;
                 string body;
                 try { body = SkillStore.SplitFrontmatter(System.IO.File.ReadAllText(file, Encoding.UTF8)).body; }
-                catch (Exception ex) { body = "Không đọc được bản nháp: " + ex.Message; }
+                catch (Exception ex) { body = "Không đọc được bản nháp: " + ErrorText.Reason(ex); }
                 full = new MarkdownView { FontSize = FontSize, Markdown = body, Margin = new Thickness(0, 8, 0, 0) };
                 stack.Children.Insert(Math.Max(1, stack.Children.IndexOf(row)), full);
             }));

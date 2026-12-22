@@ -21,16 +21,16 @@ namespace ClaudeCAD.Plugin.Drawing
         private static object AttachXref(ToolContext ctx, Params p)
         {
             string path = p.Str("path").Trim().Trim('"');
-            if (!path.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("attach_xref: 'path' must be a .dwg file.");
-            if (!File.Exists(path)) throw ToolException.Invalid($"attach_xref: file not found: {path}. Ask the user for the correct full path.");
+            if (!path.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("attach_xref: 'path' phải là file .dwg.");
+            if (!File.Exists(path)) throw ToolException.Invalid($"attach_xref: không thấy file {path}. Hỏi người dùng đường dẫn đầy đủ đúng.");
             string name = p.Str("name", Path.GetFileNameWithoutExtension(path));
             ValidateSymbolName(name, "xref");
             var bt = (BlockTable)ctx.Tr.GetObject(ctx.Db.BlockTableId, OpenMode.ForRead);
-            if (bt.Has(name)) throw ToolException.Invalid($"attach_xref: a block or xref named '{name}' already exists. Pass another 'name'.");
+            if (bt.Has(name)) throw ToolException.Invalid($"attach_xref: đã có block hoặc xref tên '{name}'. Đưa 'name' khác.");
 
             bool overlay = p.Bool("overlay", true);
             ObjectId xid = overlay ? ctx.Db.OverlayXref(path, name) : ctx.Db.AttachXref(path, name);
-            if (xid.IsNull) throw new ToolException(ErrorCodes.AcadError, $"attach_xref: AutoCAD could not attach {path}.");
+            if (xid.IsNull) throw new ToolException(ErrorCodes.AcadError, $"attach_xref: AutoCAD không gắn được {path}.");
             var pos = p.PointOpt("position") ?? new[] { 0.0, 0, 0 };
             var br = new BlockReference(Acad.P3(pos), xid)
             {
@@ -84,9 +84,9 @@ namespace ClaudeCAD.Plugin.Drawing
                     var bt = (BlockTable)tr.GetObject(ctx.Db.BlockTableId, OpenMode.ForRead);
                     foreach (var n in names)
                     {
-                        if (!bt.Has(n)) throw ToolException.Invalid($"{op}_xref: '{n}' is not in this drawing. Call list_xrefs.");
+                        if (!bt.Has(n)) throw ToolException.Invalid($"{op}_xref: bản vẽ này không có '{n}'. Gọi list_xrefs.");
                         var btr = (BlockTableRecord)tr.GetObject(bt[n], OpenMode.ForRead);
-                        if (!btr.IsFromExternalReference) throw ToolException.Invalid($"{op}_xref: '{n}' is a normal block, not an xref.");
+                        if (!btr.IsFromExternalReference) throw ToolException.Invalid($"{op}_xref: '{n}' là block thường, không phải xref.");
                         ids.Add(bt[n]);
                     }
                     tr.Commit();

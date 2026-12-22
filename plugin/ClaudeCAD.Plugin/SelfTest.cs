@@ -66,7 +66,7 @@ namespace ClaudeCAD.Plugin
                 catch (Exception ex)
                 {
                     st.Ok = false;
-                    st.Detail = ex.GetType().Name + ": " + ex.Message;
+                    st.Detail = ErrorText.Reason(ex) + " [" + ex.GetType().Name + "]";
                     Logger.Error("selftest: " + name, ex);
                 }
                 st.Ms = sw.ElapsedMilliseconds;
@@ -84,7 +84,7 @@ namespace ClaudeCAD.Plugin
                 catch (Exception ex)
                 {
                     Logger.Error("selftest: " + what, ex);
-                    steps.Add(new Step { Name = what, Ok = false, Detail = ex.GetType().Name + ": " + ex.Message });
+                    steps.Add(new Step { Name = what, Ok = false, Detail = ErrorText.Reason(ex) + " [" + ex.GetType().Name + "]" });
                 }
             }
 
@@ -100,7 +100,7 @@ namespace ClaudeCAD.Plugin
                 catch (Exception ex)
                 {
                     st.Ok = false;
-                    st.Detail = ex.GetType().Name + ": " + ex.Message;
+                    st.Detail = ErrorText.Reason(ex) + " [" + ex.GetType().Name + "]";
                     Logger.Error("selftest: " + name, ex);
                 }
                 st.Ms = sw.ElapsedMilliseconds;
@@ -138,7 +138,7 @@ namespace ClaudeCAD.Plugin
                     {
                         new Line(new Point3d(0, 0, 0), new Point3d(4000, 0, 0)) { Layer = "CC-SELFTEST" },
                         new Circle(new Point3d(2000, 1500, 0), Vector3d.ZAxis, 500) { Layer = "CC-SELFTEST" },
-                        new DBText { Position = new Point3d(0, 2500, 0), Height = 250, TextString = "ClaudeCAD self-test", Layer = "CC-SELFTEST" },
+                        new DBText { Position = new Point3d(0, 2500, 0), Height = 250, TextString = "ClaudeCAD tự kiểm tra", Layer = "CC-SELFTEST" },
                     };
                     foreach (var e in ents)
                     {
@@ -169,7 +169,7 @@ namespace ClaudeCAD.Plugin
                 bool ok = lines.Count == 3
                           && lines.Exists(e => e.Type == "LINE" && Math.Abs(e.Length - 4000) < 1e-6)
                           && lines.Exists(e => e.Type == "CIRCLE" && Math.Abs(e.Radius - 500) < 1e-6)
-                          && lines.Exists(e => e.Type == "TEXT" && e.Text == "ClaudeCAD self-test")
+                          && lines.Exists(e => e.Type == "TEXT" && e.Text == "ClaudeCAD tự kiểm tra")
                           && cad.Layers.Exists(l => l.Name == "CC-SELFTEST") && unchanged;
                 string detail = $"{cad.Total} đối tượng, {cad.Layers.Count} layer, đơn vị {profile["units"]}" + (unchanged ? ", file không đổi" : ", FILE BỊ ĐỔI");
                 return new SelfTestRules.Verdict(ok, ok ? detail : "đọc sai: " + detail);

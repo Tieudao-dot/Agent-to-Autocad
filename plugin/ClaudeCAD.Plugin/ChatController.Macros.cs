@@ -47,7 +47,7 @@ namespace ClaudeCAD.Plugin
                 if (answer != System.Windows.MessageBoxResult.Yes) { Ui.SetToolStatus("Giữ nguyên macro cũ."); return; }
             }
             try { _macroStore.Save(m); }
-            catch (Exception ex) { Ui.AddErrorCard("Không lưu được macro: " + ex.Message, false); return; }
+            catch (Exception ex) { Ui.AddErrorCard("Không lưu được macro: " + ErrorText.Reason(ex), false); return; }
             var external = MacroLogic.ExternalHandles(m);
             Ui.AddNote($"✓ Đã lưu macro \"{m.Name}\" ({MacroLogic.Describe(m)}). Bấm Macro ▸ ▶ Chạy để vẽ lại mà không cần CAD"
                 + (m.BasePoint != null ? ", hoặc 📍 Tại điểm để đặt ở chỗ khác." : ".")
@@ -117,7 +117,7 @@ namespace ClaudeCAD.Plugin
             if (_macroStore == null) _macroStore = new MacroStore(MacrosRoot);
             Macro m;
             try { m = _macroStore.Load(name); }
-            catch (Exception ex) { Ui.AddErrorCard($"Không đọc được macro \"{name}\": {ex.Message}", false); return; }
+            catch (Exception ex) { Ui.AddErrorCard($"Không đọc được macro \"{name}\": {ErrorText.Reason(ex)}", false); return; }
             if (m == null || m.Calls.Count == 0) { Ui.AddNote($"Macro \"{name}\" không còn hoặc trống.", true); Ui.SetMacros(_macroStore.List()); return; }
             var doc = AcApp.DocumentManager.MdiActiveDocument;
             if (doc == null) { Ui.SetToolStatus("Không có bản vẽ nào đang mở."); return; }
@@ -229,7 +229,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("macro replay failed", ex);
-                EndTurn("Macro bị lỗi: " + ex.Message, false);
+                EndTurn("Macro bị lỗi: " + ErrorText.Reason(ex), false);
             }
             finally
             {
@@ -345,7 +345,7 @@ namespace ClaudeCAD.Plugin
             }
             catch (Exception ex)
             {
-                Ui.AddErrorCard("Không lưu được mẫu lệnh: " + ex.Message, false);
+                Ui.AddErrorCard("Không lưu được mẫu lệnh: " + ErrorText.Reason(ex), false);
             }
         }
 

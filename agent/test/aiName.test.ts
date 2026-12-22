@@ -17,7 +17,7 @@ const repo = path.resolve(here, '..', '..', '..');
 const LITERAL = /(\$?@?"(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)*')|(`(?:[^`\\]|\\.)*`)/g;
 const NAME = /Claude(?!CAD|\.ai| Code|Auth|Code|\\|\/|_|-)/g;
 /** Chữ ngay trước "Claude" khi nói về dịch vụ thật (giữ tên). */
-const KEEP_BEFORE = /(tài khoản|Tài khoản|đăng nhập|Đăng nhập|Gói|gói|sử dụng|Phiên|phiên|Model|Máy chủ|Tiến trình|Lỗi từ|cấu hình cho|tới) $/;
+const KEEP_BEFORE = /(tài khoản|Tài khoản|đăng nhập|Đăng nhập|Gói|gói|sử dụng|Phiên|phiên|Model|Máy chủ|máy chủ|Tiến trình|Lỗi từ|cấu hình cho|tới) $/;
 const KEEP_AFTER = /^( Pro| trả về lỗi API| login| gặp lỗi không rõ)/;
 
 function files(dir: string, ext: string, skip: (p: string) => boolean): string[] {

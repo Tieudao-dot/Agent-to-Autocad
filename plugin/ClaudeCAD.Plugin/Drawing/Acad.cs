@@ -49,11 +49,11 @@ namespace ClaudeCAD.Plugin.Drawing
             }
             catch
             {
-                throw ToolException.Invalid($"'{handle}' is not a valid handle (hex string).");
+                throw ToolException.Invalid($"'{handle}' không phải handle hợp lệ (chuỗi hex).");
             }
             if (!db.TryGetObjectId(new Handle(value), out var id) || id.IsNull || (id.IsErased && !allowErased))
                 throw new ToolException(ErrorCodes.EntityNotFound,
-                    $"No entity with handle {handle} (erased or never existed). Call list_entities to get current handles.");
+                    $"Không có đối tượng nào mang handle {handle} (đã xóa hoặc chưa từng có). Gọi list_entities để lấy handle hiện tại.");
             return id;
         }
 
@@ -62,7 +62,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var id = IdFromHandle(ctx.Db, handle);
             var obj = ctx.Tr.GetObject(id, OpenMode.ForRead, false);
             if (!(obj is Entity ent))
-                throw new ToolException(ErrorCodes.EntityNotFound, $"Handle {handle} is a {obj.GetType().Name}, not a drawing entity.");
+                throw new ToolException(ErrorCodes.EntityNotFound, $"Handle {handle} là {obj.GetType().Name}, không phải đối tượng vẽ.");
             if (forWrite)
             {
                 ctx.RequireWritable("open for write");
@@ -77,7 +77,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var ltr = (LayerTableRecord)ctx.Tr.GetObject(ent.LayerId, OpenMode.ForRead);
             if (ltr.IsLocked)
                 throw new ToolException(ErrorCodes.Locked,
-                    $"Entity {handle} is on locked layer '{ltr.Name}'. Ask the user before unlocking it with set_layer_props {{\"name\": \"{ltr.Name}\", \"locked\": false}}.");
+                    $"Đối tượng {handle} nằm trên layer '{ltr.Name}' đang khóa. Hỏi người dùng trước khi mở khóa bằng set_layer_props {{\"name\": \"{ltr.Name}\", \"locked\": false}}.");
         }
 
         public static ObjectId LayerId(ToolContext ctx, string name)
@@ -87,10 +87,10 @@ namespace ClaudeCAD.Plugin.Drawing
                 return CreateStandardLayer(ctx, lt, row); // layer B: a missing standard layer is created as the skill says
             if (!lt.Has(name))
                 throw new ToolException(ErrorCodes.LayerNotFound,
-                    $"Layer '{name}' does not exist. Call create_layer first, or list_layers to see existing layers.");
+                    $"Không có layer '{name}'. Gọi create_layer trước, hoặc list_layers để xem các layer hiện có.");
             var id = lt[name];
             if (id.IsErased)
-                throw new ToolException(ErrorCodes.LayerNotFound, $"Layer '{name}' was erased. Call create_layer to recreate it.");
+                throw new ToolException(ErrorCodes.LayerNotFound, $"Layer '{name}' đã bị xóa. Gọi create_layer để tạo lại.");
             return id;
         }
 
@@ -142,7 +142,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     // try next file
                 }
             }
-            throw ToolException.Invalid($"Linetype '{name}' is not in the drawing nor in acadiso.lin. Use a standard name such as CONTINUOUS, DASHED, HIDDEN, CENTER, DASHDOT, PHANTOM.");
+            throw ToolException.Invalid($"Kiểu đường '{name}' không có trong bản vẽ và trong acadiso.lin. Dùng tên chuẩn như CONTINUOUS, DASHED, HIDDEN, CENTER, DASHDOT, PHANTOM.");
         }
 
         public static Color ToColor(object c)
@@ -154,7 +154,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 case int i when i == 256: return Color.FromColorIndex(ColorMethod.ByLayer, 256);
                 case int i when i == 0: return Color.FromColorIndex(ColorMethod.ByBlock, 0);
                 case int i: return Color.FromColorIndex(ColorMethod.ByAci, (short)i);
-                default: throw ToolException.Invalid("color must be ACI 1-255 or \"bylayer\".");
+                default: throw ToolException.Invalid("color phải là số ACI 1-255 hoặc \"bylayer\".");
             }
         }
 
@@ -195,7 +195,7 @@ namespace ClaudeCAD.Plugin.Drawing
             // a layer Claude chose (or the current one) must be in the standard; copies keep their source's layer
             if (defaults || (p != null && p.Has("layer"))) CheckStandardLayer(ctx, ltr.Name, p?.Tool ?? "draw");
             if (ltr.IsLocked)
-                throw new ToolException(ErrorCodes.Locked, $"Layer '{ltr.Name}' is locked; cannot draw on it. Use another layer or ask the user to unlock it.");
+                throw new ToolException(ErrorCodes.Locked, $"Layer '{ltr.Name}' đang khóa nên không vẽ lên được. Dùng layer khác hoặc nhờ người dùng mở khóa.");
             BlockTableRecord space;
             if (!owner.IsNull) space = (BlockTableRecord)ctx.Tr.GetObject(owner, OpenMode.ForWrite);
             else space = p != null && p.Has("layout") ? ctx.SpaceFor(p.Str("layout", null)) : ctx.ModelSpace;

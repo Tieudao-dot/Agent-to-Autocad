@@ -582,6 +582,15 @@ Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 | AD6 | CAD trả lời xong, cuối có "cần gì thêm không?" | Không có popup |
 | AD7 | Bấm nút trên thẻ thay vì popup; lần khác gõ thẳng ở ô nhập | Popup tự đóng |
 
+## AE. Tiếng Việt ở mọi nơi (FB-11) (~5 phút)
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| AE1 | Khóa một layer, nhờ vẽ lên layer đó, mở mục *Thao tác* | Dòng ⚠ báo layer đang khóa bằng tiếng Việt |
+| AE2 | Mở file dự án bằng chương trình khác rồi nhờ CAD đọc / lưu quy tắc | Báo "file đang được chương trình khác mở", không có câu tiếng Anh |
+| AE3 | Ngắt mạng rồi gửi tin | Báo không kết nối được bằng tiếng Việt, có cách xử lý |
+| AE4 | Gặp câu tiếng Anh nào ở bất cứ đâu | Chụp lại gửi tớ |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

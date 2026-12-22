@@ -39,7 +39,7 @@ namespace ClaudeCAD.Plugin.UI
             foreach (var f in dlg.FileNames)
             {
                 try { AddImage(ImageAttachment.FromFile(f)); }
-                catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ex.Message}", true); }
+                catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ErrorText.Reason(ex)}", true); }
             }
         }
 
@@ -73,7 +73,7 @@ namespace ClaudeCAD.Plugin.UI
                 if (ImageAttachment.IsImageFile(f))
                 {
                     try { AddImage(ImageAttachment.FromFile(f)); }
-                    catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ex.Message}", true); }
+                    catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ErrorText.Reason(ex)}", true); }
                 }
                 else if (System.IO.Directory.Exists(f)) AddNote("Không đính kèm được thư mục. Chọn từng file, hoặc dùng nút 📁 nếu có.", true);
                 else docs.Add(f);

@@ -92,7 +92,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("capture failed", ex);
-                Ui.AddNote("Không chụp được bản vẽ: " + ex.Message, true);
+                Ui.AddNote("Không chụp được bản vẽ: " + ErrorText.Reason(ex), true);
             }
         }
 
@@ -135,7 +135,7 @@ namespace ClaudeCAD.Plugin
                 try { ProjectNotes.SaveFolder(path, folderText); }
                 catch (Exception ex)
                 {
-                    Ui.AddErrorCard($"Không ghi được ghi chú dự án cạnh bản vẽ ({ProjectNotes.FolderFile(path)}): {ex.Message}. Ghi chú riêng bản vẽ vẫn được lưu.", false);
+                    Ui.AddErrorCard($"Không ghi được ghi chú dự án cạnh bản vẽ ({ProjectNotes.FolderFile(path)}): {ErrorText.Reason(ex)}. Ghi chú riêng bản vẽ vẫn được lưu.", false);
                 }
             }
             if (_transcript != null)
@@ -236,7 +236,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("open version failed", ex);
-                Ui.AddErrorCard("Không mở được phiên bản: " + ex.Message, false);
+                Ui.AddErrorCard("Không mở được phiên bản: " + ErrorText.Reason(ex), false);
             }
             finally
             {

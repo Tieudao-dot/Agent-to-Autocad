@@ -189,7 +189,7 @@ namespace ClaudeCAD.Plugin
             catch (System.Exception ex)
             {
                 Logger.Error("CLAUDECHAT failed", ex);
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nClaudeCAD lỗi: " + ex.Message + "\n");
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nClaudeCAD lỗi: " + ErrorText.Reason(ex) + "\n");
             }
         }
 
@@ -249,7 +249,7 @@ namespace ClaudeCAD.Plugin
             catch (System.Exception ex)
             {
                 Logger.Error("CLAUDECHATSELFTEST failed", ex);
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nClaudeCAD tự kiểm tra lỗi: " + ex.Message + "\n");
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nClaudeCAD tự kiểm tra lỗi: " + ErrorText.Reason(ex) + "\n");
             }
         }
 

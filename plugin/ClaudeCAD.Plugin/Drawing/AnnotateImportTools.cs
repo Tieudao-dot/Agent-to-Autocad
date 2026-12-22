@@ -51,14 +51,14 @@ namespace ClaudeCAD.Plugin.Drawing
                 case "center_mark": return CenterMarks(ctx, p);
                 case "area_field": return AreaField(ctx, p);
                 case "numbering": return Numbering(ctx, p);
-                default: throw ToolException.Invalid("add_annotation_extra: 'kind' must be arc_length, center_mark, area_field or numbering.");
+                default: throw ToolException.Invalid("add_annotation_extra: 'kind' phải là arc_length, center_mark, area_field hoặc numbering.");
             }
         }
 
         private static object ArcLengthDim(ToolContext ctx, Params p)
         {
             var h = p.Handle("handle");
-            if (!(Acad.GetEntity(ctx, h, false) is Arc a)) throw ToolException.Invalid($"add_annotation_extra arc_length: {h} must be an ARC.");
+            if (!(Acad.GetEntity(ctx, h, false) is Arc a)) throw ToolException.Invalid($"add_annotation_extra arc_length: {h} phải là cung tròn (ARC).");
             var at = p.PointOpt("position");
             // default: the dimension arc 10 mm (paper) outside the arc
             var mid = a.GetPointAtParameter((a.StartParam + a.EndParam) / 2);
@@ -81,7 +81,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 double r;
                 if (e is Circle ci) { c = ci.Center; r = ci.Radius; }
                 else if (e is Arc ar) { c = ar.Center; r = ar.Radius; }
-                else throw ToolException.Invalid($"add_annotation_extra center_mark: {h} must be a circle or an arc.");
+                else throw ToolException.Invalid($"add_annotation_extra center_mark: {h} phải là đường tròn hoặc cung tròn.");
                 double half = size / 2;
                 // the cross, then (like DIMCEN < 0) centre lines from a gap past the cross to beyond the circle
                 created.Add(Acad.Add(ctx, new Line(c + new Vector3d(-half, 0, 0), c + new Vector3d(half, 0, 0)), p));
@@ -109,7 +109,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 case Hatch ha: area = ha.Area; break;
                 case Region rg: area = rg.Area; break;
                 case Ellipse el: area = el.Area; break;
-                default: throw ToolException.Invalid($"add_annotation_extra area_field: {h} must be a closed polyline, circle, ellipse, hatch or region.");
+                default: throw ToolException.Invalid($"add_annotation_extra area_field: {h} phải là polyline kín, đường tròn, elip, hatch hoặc region.");
             }
             int dec = p.Int("decimals", 2, 0, 6);
             string prefix = p.Str("prefix", "S = ");
@@ -162,7 +162,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     else
                     {
                         var ext = EntityInfo.Extents(e);
-                        if (!ext.HasValue) throw ToolException.Invalid($"add_annotation_extra numbering: {h} has no position.");
+                        if (!ext.HasValue) throw ToolException.Invalid($"add_annotation_extra numbering: {h} không có vị trí.");
                         at.Add(new[] { (ext.Value.MinPoint.X + ext.Value.MaxPoint.X) / 2, (ext.Value.MinPoint.Y + ext.Value.MaxPoint.Y) / 2 });
                     }
                 }
@@ -189,7 +189,7 @@ namespace ClaudeCAD.Plugin.Drawing
         private static object DivideCurve(ToolContext ctx, Params p)
         {
             var h = p.Handle("handle");
-            if (!(Acad.GetEntity(ctx, h, false) is Curve c)) throw ToolException.Invalid($"divide_curve: {h} must be a line, arc, circle, polyline, ellipse or spline.");
+            if (!(Acad.GetEntity(ctx, h, false) is Curve c)) throw ToolException.Invalid($"divide_curve: {h} phải là đường thẳng, cung, đường tròn, polyline, elip hoặc spline.");
             double total = c.GetDistanceAtParameter(c.EndParam);
             var stations = ImportRules.Stations(total, p.Str("kind").Trim().ToLowerInvariant(), p.Num("value"), c.Closed);
             string block = p.Str("block", null);
@@ -198,7 +198,7 @@ namespace ClaudeCAD.Plugin.Drawing
             if (!string.IsNullOrEmpty(block))
             {
                 var bt = (BlockTable)ctx.Tr.GetObject(ctx.Db.BlockTableId, OpenMode.ForRead);
-                if (!bt.Has(block)) throw ToolException.Invalid($"divide_curve: block '{block}' is not defined (list_block_defs, define_block).");
+                if (!bt.Has(block)) throw ToolException.Invalid($"divide_curve: chưa có block '{block}' (xem list_block_defs, define_block).");
                 btrId = bt[block];
             }
             var created = new List<ObjectId>();
@@ -232,7 +232,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         var gd = (DBDictionary)ctx.Tr.GetObject(ctx.Db.GroupDictionaryId, OpenMode.ForWrite);
                         string name = p.Str("name", null);
                         if (string.IsNullOrEmpty(name)) { int i = 1; do name = "CC-GROUP-" + i++; while (gd.Contains(name)); }
-                        if (gd.Contains(name)) throw ToolException.Invalid($"combine_entities group: a group named '{name}' already exists.");
+                        if (gd.Contains(name)) throw ToolException.Invalid($"combine_entities group: đã có nhóm tên '{name}'.");
                         var g = new Group(p.Str("description", ""), true);
                         gd.SetAt(name, g);
                         ctx.Tr.AddNewlyCreatedDBObject(g, true);
@@ -243,7 +243,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     {
                         var gd = (DBDictionary)ctx.Tr.GetObject(ctx.Db.GroupDictionaryId, OpenMode.ForWrite);
                         string name = p.Str("name");
-                        if (!gd.Contains(name)) throw ToolException.Invalid($"combine_entities ungroup: no group named '{name}'.");
+                        if (!gd.Contains(name)) throw ToolException.Invalid($"combine_entities ungroup: không có nhóm tên '{name}'.");
                         var g = (Group)ctx.Tr.GetObject(gd.GetAt(name), OpenMode.ForWrite);
                         int n = g.NumEntities;
                         g.Erase();
@@ -256,7 +256,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         var srcs = hs.Select(h => Acad.GetEntity(ctx, h, false)).ToList();
                         foreach (var e in srcs)
                         {
-                            if (!(e is Curve cv) || !(cv.Closed || cv is Circle)) throw ToolException.Invalid($"combine_entities region: {e.Handle} must be a closed curve.");
+                            if (!(e is Curve cv) || !(cv.Closed || cv is Circle)) throw ToolException.Invalid($"combine_entities region: {e.Handle} phải là đường kín.");
                             curves.Add(cv);
                         }
                         var regs = Region.CreateFromCurves(curves);
@@ -274,9 +274,9 @@ namespace ClaudeCAD.Plugin.Drawing
                     {
                         var kind = p.Str("kind").Trim().ToLowerInvariant();
                         var hs = p.Handles("handles", 1000);
-                        if (hs.Count < 2) throw ToolException.Invalid($"combine_entities {kind}: give at least 2 regions (the first is the base).");
+                        if (hs.Count < 2) throw ToolException.Invalid($"combine_entities {kind}: cần ít nhất 2 region (cái đầu là gốc).");
                         var regs = hs.Select(h => Acad.GetEntity(ctx, h, true) as Region).ToList();
-                        if (regs.Any(x => x == null)) throw ToolException.Invalid($"combine_entities {kind}: every handle must be a REGION (make them with kind \"region\").");
+                        if (regs.Any(x => x == null)) throw ToolException.Invalid($"combine_entities {kind}: mọi handle phải là REGION (tạo bằng kind \"region\").");
                         var op = kind == "union" ? BooleanOperationType.BoolUnite : kind == "subtract" ? BooleanOperationType.BoolSubtract : BooleanOperationType.BoolIntersect;
                         var baseReg = regs[0];
                         foreach (var o in regs.Skip(1)) baseReg.BooleanOperation(op, o); // the others become empty
@@ -289,7 +289,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         };
                     }
                 default:
-                    throw ToolException.Invalid("combine_entities: 'kind' must be group, ungroup, region, union, subtract or intersect.");
+                    throw ToolException.Invalid("combine_entities: 'kind' phải là group, ungroup, region, union, subtract hoặc intersect.");
             }
         }
 
@@ -298,10 +298,10 @@ namespace ClaudeCAD.Plugin.Drawing
         private static string ExistingFile(Params p, string[] exts, string what)
         {
             var path = p.Str("path").Trim().Trim('"');
-            if (!Path.IsPathRooted(path)) throw ToolException.Invalid($"import_file: 'path' must be a full path ({what}).");
+            if (!Path.IsPathRooted(path)) throw ToolException.Invalid($"import_file: 'path' phải là đường dẫn đầy đủ ({what}).");
             if (!exts.Contains(Path.GetExtension(path).ToLowerInvariant()))
-                throw ToolException.Invalid($"import_file: {what} must be one of {string.Join(", ", exts)}.");
-            if (!File.Exists(path)) throw ToolException.Invalid($"import_file: file not found: {path}. Ask the user for the right path.");
+                throw ToolException.Invalid($"import_file: {what} phải thuộc loại {string.Join(", ", exts)}.");
+            if (!File.Exists(path)) throw ToolException.Invalid($"import_file: không thấy file {path}. Hỏi người dùng đường dẫn đúng.");
             return path;
         }
 
@@ -312,7 +312,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 case "points": return ImportPoints(ctx, p);
                 case "image": return ImportImage(ctx, p);
                 case "drawing": return ImportDrawing(ctx, p);
-                default: throw ToolException.Invalid("import_file: 'kind' must be points, image or drawing.");
+                default: throw ToolException.Invalid("import_file: 'kind' phải là points, image hoặc drawing.");
             }
         }
 
@@ -337,11 +337,11 @@ namespace ClaudeCAD.Plugin.Drawing
                     {
                         var block = p.Str("block");
                         var bt = (BlockTable)ctx.Tr.GetObject(ctx.Db.BlockTableId, OpenMode.ForRead);
-                        if (!bt.Has(block)) throw ToolException.Invalid($"import_file points: block '{block}' is not defined.");
+                        if (!bt.Has(block)) throw ToolException.Invalid($"import_file points: chưa có block '{block}'.");
                         foreach (var q in pts) created.Add(Acad.Add(ctx, new BlockReference(new Point3d(q.X, q.Y, q.Z), bt[block]), p));
                         break;
                     }
-                default: throw ToolException.Invalid("import_file points: 'draw' must be points, polyline or block.");
+                default: throw ToolException.Invalid("import_file points: 'draw' phải là points, polyline hoặc block.");
             }
             if (p.Bool("labels", false))
                 foreach (var q in pts.Where(x => !string.IsNullOrEmpty(x.Name)))
@@ -387,7 +387,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var at = Acad.P3(p.Point("position"));
             string name = p.Str("block_name", null) ?? Path.GetFileNameWithoutExtension(path);
             var bt = (BlockTable)ctx.Tr.GetObject(ctx.Db.BlockTableId, OpenMode.ForRead);
-            if (bt.Has(name)) throw ToolException.Invalid($"import_file drawing: a block named '{name}' already exists; pass block_name.");
+            if (bt.Has(name)) throw ToolException.Invalid($"import_file drawing: đã có block tên '{name}'; đưa block_name khác.");
             ObjectId btrId;
             using (var src = new Database(false, true))
             {

@@ -87,7 +87,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             catch (Exception ex)
             {
                 Logger.Error("resolving sidecar paths failed", ex);
-                SetState(SidecarState.Failed, "Không xác định được đường dẫn node/agent: " + ex.Message);
+                SetState(SidecarState.Failed, "Không xác định được đường dẫn node/agent: " + ErrorText.Reason(ex));
                 return;
             }
             if (node == null)
@@ -146,7 +146,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             catch (Exception ex)
             {
                 Logger.Error("Sidecar start failed", ex);
-                SetState(SidecarState.Failed, "Không khởi động được trợ lý: " + ex.Message);
+                SetState(SidecarState.Failed, "Không khởi động được trợ lý: " + ErrorText.Reason(ex));
             }
         }
 

@@ -374,7 +374,7 @@ describe('v0.9.4 review fixes', () => {
     assert.deepEqual(ends.map((e) => e.turn_id), ['t-2']);
   });
 
-  it('"success" with is_error reports the API error text', async () => {
+  it('"success" with is_error shows a Vietnamese error (the original goes to the log)', async () => {
     const { fn } = fakeQuery(async (input, push) => {
       for await (const _m of input) {
         push(init);
@@ -385,7 +385,7 @@ describe('v0.9.4 review fixes', () => {
     s.sendMessage({ type: 'user_message', text: 'x' });
     await tick();
     const end = events.find((e) => e.type === 'turn_end') as { error?: string };
-    assert.match(end.error ?? '', /API Error: 500/);
+    assert.match(end.error ?? '', /lỗi API: máy chủ Claude gặp lỗi tạm thời/);
   });
 
   it('confirmation gate: cumulative per turn, a short yes answers a question of the previous turn', async () => {

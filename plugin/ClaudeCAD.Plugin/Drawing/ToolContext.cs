@@ -75,12 +75,12 @@ namespace ClaudeCAD.Plugin.Drawing
                 var lo = (Layout)Tr.GetObject(e.Value, OpenMode.ForRead);
                 return (BlockTableRecord)Tr.GetObject(lo.BlockTableRecordId, Writable ? OpenMode.ForWrite : OpenMode.ForRead);
             }
-            throw new ToolException(ErrorCodes.InvalidParams, $"Layout '{layout}' does not exist. Call list_layouts, or create_layout first.");
+            throw new ToolException(ErrorCodes.InvalidParams, $"Không có layout '{layout}'. Gọi list_layouts, hoặc create_layout trước.");
         }
 
         public void RequireWritable(string tool)
         {
-            if (!Writable) throw new ToolException(ErrorCodes.AcadError, tool + " needs write access but was dispatched read-only (plugin bug).");
+            if (!Writable) throw new ToolException(ErrorCodes.AcadError, tool + " cần quyền ghi nhưng lại được chạy ở chế độ chỉ đọc (lỗi của plugin).");
         }
 
         public static string HandleOf(ObjectId id) => id.Handle.ToString();

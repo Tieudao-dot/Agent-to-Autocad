@@ -255,7 +255,7 @@ namespace ClaudeCAD.Plugin.UI
                 }
                 else if (e.State == "error")
                 {
-                    row.Text = $"⚠ {label}{times} — {e.Error} ({ms} ms)";
+                    row.Text = $"⚠ {label}{times} — {ErrorText.ForStep(e.Error)} ({ms} ms)";
                     row.Tag = "error";
                     Theme.Ref(row, TextBlock.ForegroundProperty, Theme.ErrorFg);
                 }

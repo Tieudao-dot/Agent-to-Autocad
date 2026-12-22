@@ -35,14 +35,14 @@ namespace ClaudeCAD.Plugin.Core
             double x1 = Math.Min(c1[0], c2[0]), x2 = Math.Max(c1[0], c2[0]);
             double y1 = Math.Min(c1[1], c2[1]), y2 = Math.Max(c1[1], c2[1]);
             double z = c1.Length > 2 ? c1[2] : 0;
-            if (x2 - x1 < Eps || y2 - y1 < Eps) throw ToolException.Invalid("draw_rectangle: the two corners must differ in both X and Y.");
+            if (x2 - x1 < Eps || y2 - y1 < Eps) throw ToolException.Invalid("draw_rectangle: hai góc phải khác nhau cả X lẫn Y.");
             return new List<double[]> { P(x1, y1, z), P(x2, y1, z), P(x2, y2, z), P(x1, y2, z) };
         }
 
         /// <summary>Rectangle from a corner + width/height (negative = other side), rotated by rotDeg about the corner.</summary>
         public static List<double[]> Rectangle(double[] corner, double width, double height, double rotDeg)
         {
-            if (Math.Abs(width) < Eps || Math.Abs(height) < Eps) throw ToolException.Invalid("draw_rectangle: width and height must be non-zero.");
+            if (Math.Abs(width) < Eps || Math.Abs(height) < Eps) throw ToolException.Invalid("draw_rectangle: chiều rộng và chiều cao phải khác 0.");
             double a = DegToRad(rotDeg), c = Math.Cos(a), s = Math.Sin(a);
             var local = new[] { new[] { 0.0, 0 }, new[] { width, 0 }, new[] { width, height }, new[] { 0.0, height } };
             var r = new List<double[]>();
@@ -55,8 +55,8 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Regular polygon. inscribed: vertices on the circle; otherwise edges tangent to it.</summary>
         public static List<double[]> RegularPolygon(double[] center, int sides, double radius, bool inscribed, double rotDeg)
         {
-            if (sides < 3 || sides > 1024) throw ToolException.Invalid("draw_polygon: 'sides' must be between 3 and 1024.");
-            if (radius <= 0) throw ToolException.Invalid("draw_polygon: 'radius' must be > 0.");
+            if (sides < 3 || sides > 1024) throw ToolException.Invalid("draw_polygon: 'sides' phải từ 3 đến 1024.");
+            if (radius <= 0) throw ToolException.Invalid("draw_polygon: 'radius' phải > 0.");
             double vr = inscribed ? radius : radius / Math.Cos(Math.PI / sides);
             // circumscribed: rotate half a step so that an edge (not a vertex) is at rotDeg
             double start = DegToRad(rotDeg) + (inscribed ? 0 : Math.PI / sides);
@@ -100,7 +100,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             double ax = p1[0], ay = p1[1], bx = p2[0], by = p2[1], cx = p3[0], cy = p3[1];
             double d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
-            if (Math.Abs(d) < Eps) throw ToolException.Invalid("draw_arc: p1, p2, p3 are collinear; they do not define an arc.");
+            if (Math.Abs(d) < Eps) throw ToolException.Invalid("draw_arc: p1, p2, p3 thẳng hàng nên không tạo được cung.");
             double a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
             double ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
             double uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
@@ -118,8 +118,8 @@ namespace ClaudeCAD.Plugin.Core
         /// </summary>
         public static (List<double[]> vertices, List<double> bulges) RevCloud(IList<double[]> polygon, double arcLength)
         {
-            if (polygon.Count < 3) throw ToolException.Invalid("draw_revcloud: 'points' needs at least 3 points.");
-            if (arcLength <= 0) throw ToolException.Invalid("draw_revcloud: 'arc_length' must be > 0.");
+            if (polygon.Count < 3) throw ToolException.Invalid("draw_revcloud: 'points' cần ít nhất 3 điểm.");
+            if (arcLength <= 0) throw ToolException.Invalid("draw_revcloud: 'arc_length' phải > 0.");
             var pts = new List<double[]>(polygon);
             if (Dist(pts[0], pts[pts.Count - 1]) < Eps) pts.RemoveAt(pts.Count - 1);
             if (SignedArea(pts) < 0) pts.Reverse(); // make CCW: right side of travel = outside
@@ -138,7 +138,7 @@ namespace ClaudeCAD.Plugin.Core
                     double t = (double)k / n;
                     verts.Add(P(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a.Length > 2 ? a[2] : 0));
                     bulges.Add(bulge); // positive bulge on a CCW loop bulges to the right = outward
-                    if (++segTotal > 20000) throw ToolException.Invalid("draw_revcloud: too many arcs; increase 'arc_length'.");
+                    if (++segTotal > 20000) throw ToolException.Invalid("draw_revcloud: quá nhiều cung; tăng 'arc_length'.");
                 }
             }
             return (verts, bulges);
@@ -163,7 +163,7 @@ namespace ClaudeCAD.Plugin.Core
                 if (double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed)) v = parsed;
             }
             if (!(v is double d) || d < 0 || d > 211)
-                throw ToolException.Invalid($"'{paramName}' must be a lineweight in mm (e.g. 0.25, 0.5) or \"bylayer\"/\"default\".");
+                throw ToolException.Invalid($"'{paramName}' phải là độ dày nét tính bằng mm (ví dụ 0.25, 0.5) hoặc \"bylayer\"/\"default\".");
             double hundredths = d <= 2.11 + Eps ? d * 100 : d;
             int best = LineWeights[0];
             foreach (var w in LineWeights)
@@ -177,7 +177,7 @@ namespace ClaudeCAD.Plugin.Core
             if (vector != null)
             {
                 double len = Math.Sqrt(vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2]);
-                if (len < Eps) throw ToolException.Invalid("'direction' must be a non-zero vector.");
+                if (len < Eps) throw ToolException.Invalid("'direction' phải là vectơ khác 0.");
                 return new[] { vector[0] / len, vector[1] / len, vector[2] / len };
             }
             if (angleDeg.HasValue)
@@ -185,7 +185,7 @@ namespace ClaudeCAD.Plugin.Core
                 double a = DegToRad(angleDeg.Value);
                 return new[] { Math.Cos(a), Math.Sin(a), 0 };
             }
-            throw ToolException.Invalid("give 'direction' as a vector [dx, dy] or 'angle' in degrees.");
+            throw ToolException.Invalid("cần 'direction' dạng vectơ [dx, dy] hoặc 'angle' tính bằng độ.");
         }
 
         /// <summary>Intersection of two infinite 2D lines (a1-b1) and (a2-b2); null if parallel.</summary>
@@ -210,24 +210,24 @@ namespace ClaudeCAD.Plugin.Core
         private static (double[] p, double[] far1, double[] far2, double[] u1, double[] u2, double theta) Corner(double[] a1, double[] b1, double[] a2, double[] b2, string tool)
         {
             var p = IntersectLines(a1, b1, a2, b2);
-            if (p == null) throw ToolException.Invalid($"{tool}: the two lines are parallel; there is no corner.");
+            if (p == null) throw ToolException.Invalid($"{tool}: hai đường song song nên không có góc.");
             // keep, on each line, the end farther from the corner
             var far1 = Dist(a1, p) >= Dist(b1, p) ? a1 : b1;
             var far2 = Dist(a2, p) >= Dist(b2, p) ? a2 : b2;
             double l1 = Dist(far1, p), l2 = Dist(far2, p);
-            if (l1 < Eps || l2 < Eps) throw ToolException.Invalid($"{tool}: a line ends exactly at the corner on both sides; nothing to trim.");
+            if (l1 < Eps || l2 < Eps) throw ToolException.Invalid($"{tool}: có đường kết thúc đúng tại góc ở cả hai phía; không có gì để cắt.");
             var u1 = new[] { (far1[0] - p[0]) / l1, (far1[1] - p[1]) / l1 };
             var u2 = new[] { (far2[0] - p[0]) / l2, (far2[1] - p[1]) / l2 };
             double cos = Math.Max(-1, Math.Min(1, u1[0] * u2[0] + u1[1] * u2[1]));
             double theta = Math.Acos(cos);
-            if (theta < 1e-6 || Math.PI - theta < 1e-6) throw ToolException.Invalid($"{tool}: the lines are collinear.");
+            if (theta < 1e-6 || Math.PI - theta < 1e-6) throw ToolException.Invalid($"{tool}: hai đường nằm trên cùng một đường thẳng.");
             return (p, far1, far2, u1, u2, theta);
         }
 
         /// <summary>Fillet between two lines (radius 0 = sharp corner by trim/extend).</summary>
         public static CornerResult FilletLines(double[] a1, double[] b1, double[] a2, double[] b2, double radius)
         {
-            if (radius < 0) throw ToolException.Invalid("fillet_entities: 'radius' must be >= 0.");
+            if (radius < 0) throw ToolException.Invalid("fillet_entities: 'radius' phải >= 0.");
             var (p, far1, far2, u1, u2, theta) = Corner(a1, b1, a2, b2, "fillet_entities");
             var r = new CornerResult { Line1Start = far1, Line2Start = far2 };
             if (radius < Eps)
@@ -238,7 +238,7 @@ namespace ClaudeCAD.Plugin.Core
             }
             double t = radius / Math.Tan(theta / 2);
             if (t > Dist(far1, p) + Eps || t > Dist(far2, p) + Eps)
-                throw ToolException.Invalid($"fillet_entities: radius {radius} is too large for these lines (needs {t:0.##} mm of line on each side of the corner).");
+                throw ToolException.Invalid($"fillet_entities: bán kính {radius} quá lớn so với hai đường này (mỗi phía của góc cần {t:0.##} mm).");
             var t1 = P(p[0] + u1[0] * t, p[1] + u1[1] * t, p[2]);
             var t2 = P(p[0] + u2[0] * t, p[1] + u2[1] * t, p[2]);
             double wx = u1[0] + u2[0], wy = u1[1] + u2[1], wl = Math.Sqrt(wx * wx + wy * wy);
@@ -259,10 +259,10 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Chamfer between two lines at distances d1 (line 1) and d2 (line 2) from the corner.</summary>
         public static CornerResult ChamferLines(double[] a1, double[] b1, double[] a2, double[] b2, double d1, double d2)
         {
-            if (d1 < 0 || d2 < 0) throw ToolException.Invalid("chamfer_entities: distances must be >= 0.");
+            if (d1 < 0 || d2 < 0) throw ToolException.Invalid("chamfer_entities: khoảng vát phải >= 0.");
             var (p, far1, far2, u1, u2, _) = Corner(a1, b1, a2, b2, "chamfer_entities");
             if (d1 > Dist(far1, p) + Eps || d2 > Dist(far2, p) + Eps)
-                throw ToolException.Invalid("chamfer_entities: a chamfer distance is longer than the line.");
+                throw ToolException.Invalid("chamfer_entities: khoảng vát dài hơn đường.");
             var c1 = P(p[0] + u1[0] * d1, p[1] + u1[1] * d1, p[2]);
             var c2 = P(p[0] + u2[0] * d2, p[1] + u2[1] * d2, p[2]);
             var r = new CornerResult { Line1Start = far1, Line1End = c1, Line2Start = far2, Line2End = c2 };

@@ -56,7 +56,7 @@ describe('ask (one-shot, outside the chat)', () => {
     const failing: QueryFn = () => (async function* () { throw new Error('offline'); })();
     const r = await answerAsk({ type: 'ask', id: 'x', kind: 'meanings', text: 'pccc' }, cfg(failing));
     assert.equal(r.ok, false);
-    assert.match(r.error ?? '', /offline/);
+    assert.match(r.error ?? '', /không kết nối được/);
   });
 
   it('ask_cancel is parsed and aborts the pending call without an answer', async () => {

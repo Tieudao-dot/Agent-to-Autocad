@@ -546,12 +546,12 @@ namespace ClaudeCAD.Plugin
             if (!FolderGate.Enabled) return;
             string full;
             try { full = set?.FullPath(h.VPath); }
-            catch (FolderException ex) { Ui.ShowToast(ex.Message, ChatControl.ToastKind.Warning); return; }
+            catch (FolderException ex) { Ui.ShowToast(ErrorText.Reason(ex), ChatControl.ToastKind.Warning); return; }
             if (full == null || !File.Exists(full)) { Ui.ShowToast("Không còn file này trong thư mục.", ChatControl.ToastKind.Warning); return; }
             string find = !string.IsNullOrWhiteSpace(h.Matched) ? h.Matched : h.Title;
             try { if (!string.IsNullOrWhiteSpace(find)) System.Windows.Clipboard.SetText(find); } catch (Exception) { }
             try { Process.Start(new ProcessStartInfo(full) { UseShellExecute = true }); }
-            catch (Exception ex) { Ui.ShowToast("Không mở được file: " + ex.Message, ChatControl.ToastKind.Warning); return; }
+            catch (Exception ex) { Ui.ShowToast("Không mở được file: " + ErrorText.Reason(ex), ChatControl.ToastKind.Warning); return; }
             Ui.ShowToast($"Đã mở {h.File} — {h.Where}. Đã chép \"{Trim(find, 40)}\": bấm Ctrl+F rồi Ctrl+V để tới đúng chỗ.", ChatControl.ToastKind.Info, 8);
         }
 
@@ -564,7 +564,7 @@ namespace ClaudeCAD.Plugin
                 if (full == null) return;
                 Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + full + "\"") { UseShellExecute = true });
             }
-            catch (Exception ex) { Ui.ShowToast("Không mở được thư mục: " + ex.Message, ChatControl.ToastKind.Warning); }
+            catch (Exception ex) { Ui.ShowToast("Không mở được thư mục: " + ErrorText.Reason(ex), ChatControl.ToastKind.Warning); }
         }
 
         private void EditAbbreviations()
@@ -576,7 +576,7 @@ namespace ClaudeCAD.Plugin
                 if (!File.Exists(f)) File.WriteAllText(f, Abbreviations.Template, new UTF8Encoding(true));
                 Process.Start(new ProcessStartInfo("notepad.exe", "\"" + f + "\"") { UseShellExecute = true });
             }
-            catch (Exception ex) { Ui.ShowToast("Không mở được từ điển viết tắt: " + ex.Message, ChatControl.ToastKind.Warning); }
+            catch (Exception ex) { Ui.ShowToast("Không mở được từ điển viết tắt: " + ErrorText.Reason(ex), ChatControl.ToastKind.Warning); }
         }
 
         /// <summary>Đoạn đã tích → chèn vào ô nhập (cậu thấy đúng chữ sẽ gửi, gõ thêm câu hỏi rồi bấm gửi).</summary>

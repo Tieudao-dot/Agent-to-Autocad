@@ -86,8 +86,8 @@ namespace ClaudeCAD.Plugin.Drawing
         public static readonly HashSet<string> ReadOnlyAllowed = new HashSet<string>(StringComparer.Ordinal) { "zoom_extents", "zoom_window" };
 
         public const string ReadOnlyMessage =
-            "The user turned on \"Chỉ xem\" (read-only) for this drawing: you may only read, measure, look at and explain it. " +
-            "Do not try other tools to change it; tell the user in Vietnamese that you did not change anything and that they can turn off \"Chỉ xem\" (🔒 in the palette) if they want changes.";
+            "Người dùng đang bật \"Chỉ xem\" cho bản vẽ này: chỉ được đọc, đo, xem và giải thích. " +
+            "Không thử lệnh khác để sửa; báo người dùng là chưa đổi gì và có thể tắt \"Chỉ xem\" (nút 🔒 trong khung chat) nếu muốn sửa.";
 
         // batch calls that succeeded; recorded only when the whole batch committed (main thread only)
         private readonly List<(string tool, Dictionary<string, object> p, object result)> _pendingRecords = new List<(string, Dictionary<string, object>, object)>();
@@ -122,14 +122,14 @@ namespace ClaudeCAD.Plugin.Drawing
             var sw = Stopwatch.StartNew();
             try
             {
-                if (string.IsNullOrEmpty(id)) throw ToolException.Invalid("tool_call without 'id'.");
-                if (string.IsNullOrEmpty(tool)) throw ToolException.Invalid("tool_call without 'tool' name.");
+                if (string.IsNullOrEmpty(id)) throw ToolException.Invalid("tool_call thiếu 'id'.");
+                if (string.IsNullOrEmpty(tool)) throw ToolException.Invalid("tool_call thiếu tên 'tool'.");
                 if (!_tools.TryGetValue(tool, out var def))
-                    throw ToolException.Invalid($"Unknown tool '{tool}'. Available tools: {string.Join(", ", _tools.Keys.OrderBy(k => k))}.");
+                    throw ToolException.Invalid($"Không có lệnh '{tool}'. Các lệnh hiện có: {string.Join(", ", _tools.Keys.OrderBy(k => k))}.");
 
                 var paramsObj = msg.TryGetValue("params", out var pv) ? pv : null;
                 if (paramsObj != null && !(paramsObj is Dictionary<string, object>))
-                    throw ToolException.Invalid($"{tool}: 'params' must be a JSON object.");
+                    throw ToolException.Invalid($"{tool}: 'params' phải là đối tượng JSON.");
                 var p = new Params(tool, paramsObj as Dictionary<string, object>);
 
                 var result = await MainThread.InvokeAsync(() => ExecuteOnMain(def, p)).ConfigureAwait(false);
@@ -176,27 +176,27 @@ namespace ClaudeCAD.Plugin.Drawing
                     switch (ae.ErrorStatus)
                     {
                         case AcErrorStatus.OnLockedLayer:
-                            return (ErrorCodes.Locked, $"{tool}: the entity is on a locked layer. Unlock it with set_layer_props {{\"name\": ..., \"locked\": false}} (ask the user first) or skip it.");
+                            return (ErrorCodes.Locked, $"{tool}: đối tượng nằm trên layer đang khóa. Mở khóa bằng set_layer_props {{\"name\": ..., \"locked\": false}} (hỏi người dùng trước) hoặc bỏ qua.");
                         case AcErrorStatus.WasErased:
                         case AcErrorStatus.NullObjectId:
                         case AcErrorStatus.InvalidKey:
                         case AcErrorStatus.UnknownHandle:
-                            return (ErrorCodes.EntityNotFound, $"{tool}: entity not found or already erased. Call list_entities to get current handles.");
+                            return (ErrorCodes.EntityNotFound, $"{tool}: không tìm thấy đối tượng hoặc đã bị xóa. Gọi list_entities để lấy handle hiện tại.");
                         case AcErrorStatus.LockViolation:
-                            return (ErrorCodes.Locked, $"{tool}: the drawing is locked by another operation. Ask the user to finish/cancel the running AutoCAD command (Esc) and retry.");
+                            return (ErrorCodes.Locked, $"{tool}: bản vẽ đang bị một lệnh khác giữ. Nhờ người dùng làm xong hoặc hủy lệnh AutoCAD đang chạy (Esc) rồi thử lại.");
                         case AcErrorStatus.NotApplicable:
                         case AcErrorStatus.InvalidInput:
                         case AcErrorStatus.DegenerateGeometry:
-                            return (ErrorCodes.InvalidParams, $"{tool}: AutoCAD rejected the geometry ({ae.ErrorStatus}). Check the points/dimensions (degenerate or out of range) and retry.");
+                            return (ErrorCodes.InvalidParams, $"{tool}: AutoCAD không nhận hình này ({ae.ErrorStatus}). Kiểm tra điểm / kích thước (trùng nhau hoặc ngoài khoảng cho phép) rồi thử lại.");
                         default:
                             Logger.Error($"{tool}: AutoCAD exception", ae);
-                            return (ErrorCodes.AcadError, $"{tool}: AutoCAD error {ae.ErrorStatus}: {ae.Message}");
+                            return (ErrorCodes.AcadError, $"{tool}: AutoCAD báo lỗi {ae.ErrorStatus}");
                     }
                 case ArgumentException ae2:
-                    return (ErrorCodes.InvalidParams, $"{tool}: {ae2.Message}");
+                    return (ErrorCodes.InvalidParams, $"{tool}: thông số chưa hợp lệ ({ErrorText.Reason(ae2)})");
                 default:
                     Logger.Error($"{tool}: unexpected exception", ex);
-                    return (ErrorCodes.AcadError, $"{tool}: internal plugin error {ex.GetType().Name}: {ex.Message}");
+                    return (ErrorCodes.AcadError, $"{tool}: lỗi trong plugin: {ErrorText.Reason(ex)}");
             }
         }
 
@@ -315,14 +315,14 @@ namespace ClaudeCAD.Plugin.Drawing
                     try
                     {
                         if (!(calls[i] is Dictionary<string, object> call))
-                            throw ToolException.Invalid($"batch_execute: calls[{i}] must be an object {{\"tool\": ..., \"params\": {{...}}}}.");
+                            throw ToolException.Invalid($"batch_execute: calls[{i}] phải có dạng {{\"tool\": ..., \"params\": {{...}}}}.");
                         tool = call.TryGetValue("tool", out var tv) ? tv as string : null;
-                        if (string.IsNullOrEmpty(tool)) throw ToolException.Invalid($"batch_execute: calls[{i}] has no 'tool'.");
-                        if (tool == "batch_execute") throw ToolException.Invalid("batch_execute cannot be nested.");
+                        if (string.IsNullOrEmpty(tool)) throw ToolException.Invalid($"batch_execute: calls[{i}] thiếu 'tool'.");
+                        if (tool == "batch_execute") throw ToolException.Invalid("batch_execute không lồng nhau được.");
                         if (!_tools.TryGetValue(tool, out var def))
-                            throw ToolException.Invalid($"batch_execute: calls[{i}] unknown tool '{tool}'.");
+                            throw ToolException.Invalid($"batch_execute: calls[{i}] không có lệnh '{tool}'.");
                         if (def.BatchForbidden)
-                            throw ToolException.Invalid($"batch_execute: '{tool}' cannot run inside a batch; call it on its own.");
+                            throw ToolException.Invalid($"batch_execute: '{tool}' không chạy được trong đợt lệnh; gọi riêng lệnh này.");
                         if (def.Writes && !ctx.Writable) ctx.RequireWritable(tool);
 
                         var pobj = call.TryGetValue("params", out var pv) ? pv as Dictionary<string, object> : null;
