@@ -821,7 +821,7 @@ namespace ClaudeCAD.UI.Tests
 
                 c.SetBusy(false);
                 Pump();
-                busyHidden = busy.Visibility != Visibility.Visible;
+                busyHidden = busy.Visibility == Visibility.Visible && busy.Text == "⏸ Đang chờ cậu trả lời"; // thẻ xác nhận ở trên còn mở (FB-10)
                 sendLabelIdle = send.Content as string;
 
                 // confirmation card: preview + the single accent "Đồng ý"
@@ -855,7 +855,7 @@ namespace ClaudeCAD.UI.Tests
             Assert.True(meterHidden, "usage meter must stay hidden with nothing to show");
             Assert.True(meterShown, "usage meter did not appear");
             Assert.True(busyShown, "busy line did not appear while a turn runs");
-            Assert.True(busyHidden, "busy line stayed after the turn");
+            Assert.True(busyHidden, "after the turn the line must say that the open confirmation is waiting");
             Assert.Equal("Gửi thêm", sendLabelBusy);
             Assert.Equal("Gửi", sendLabelIdle);
             Assert.Equal(1, sendWhileBusy); // the message typed while busy reaches the controller (which queues it)

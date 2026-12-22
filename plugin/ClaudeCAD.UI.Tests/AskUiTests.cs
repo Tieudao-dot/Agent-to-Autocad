@@ -100,7 +100,7 @@ namespace ClaudeCAD.UI.Tests
                 var c = Palette();
                 c.AddPlanCard("p", "vẽ tầng 1", new List<string> { "Tường" }); Pump();
                 Assert.True(Has(c.AskWindowForTest, "1. Tường"));
-                Click(All<Button>(c).First(b => b.Content as string == "Bỏ"));
+                Click(All<Button>(c).Single(b => b.Content as string == "Bỏ" && (b.ToolTip as string) == "Không làm"));
                 Assert.Null(c.AskWindowForTest);
                 c.AddPlanCard("p2", "vẽ tầng 2", new List<string> { "Tường" }); Pump();
                 c.AddUserMessage(new ChatEntry { Role = "user", Text = "thôi vẽ cửa trước" }); Pump();
