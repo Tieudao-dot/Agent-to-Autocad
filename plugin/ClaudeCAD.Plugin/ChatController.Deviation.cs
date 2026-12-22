@@ -40,11 +40,34 @@ namespace ClaudeCAD.Plugin
         {
             ui.DeviationChosen = OnDeviationChosen;
             ui.ShowWindow = ShowModeless;   // FB-9: cửa sổ lớn của thẻ
+            ui.AskShown += OnAskShown;      // FB-10: popup hỏi
             _folderTools.DeviationAsked = OnDeviationAskedByAi;
             // FB-8: sổ rà soát theo từng đoạn chat; bảng báo cáo do plugin lập, hiện thẳng vào khung chat
             _folderTools.ReviewKey = () => _transcript;
             _folderTools.CoverageReported += text => Ui.Enqueue(() => Ui.AddNote(text));
             FolderTools.IndexWaitMs = 25_000;
+        }
+
+        private const string WaitForAnswer = "The user is answering your question in a popup. Nothing may be drawn now: stop calling tools and end your turn; the answer arrives as the next message.";
+
+        /// <summary>ask_user (FB-10): CAD thiếu thông tin. Khóa lệnh tới hết lượt; popup hiện khi lượt dừng.</summary>
+        private void OnAskRequest(Dictionary<string, object> msg)
+        {
+            var flow = QuestionFlow.Parse(msg.TryGetValue("questions", out var q) ? q : null);
+            if (flow == null) { Logger.Warn("ask_request without a usable question"); return; }
+            lock (_gate) { if (_busy) _turnInvalidReason = WaitForAnswer; }
+            _turnAsked = true;
+            _trayAttention = "có câu hỏi chờ cậu trả lời";
+            Ui.AddAskCard(flow);
+            Ui.Enqueue(() => _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "CAD hỏi:\n" + string.Join("\n", flow.Items.Select(x => "• " + x.Text)) }));
+        }
+
+        /// <summary>AutoCAD ở nền: nháy taskbar; khung chat đang mở thì thêm thông báo Windows (khung chat đóng đã có bóng báo ở khay).</summary>
+        private void OnAskShown(string title, string text)
+        {
+            if (!Notifier.AutoCadInBackground()) return;
+            Notifier.Flash(AcApp.MainWindow.Handle);
+            if (_settings.Notify && _palette.InView) Notifier.Show("ClaudeCAD: " + title, text);
         }
 
         /// <summary>Tin trái quy tắc / bản vẽ gốc: giữ lại, hiện thẻ, chưa gửi gì cho AI. true = đã giữ.</summary>

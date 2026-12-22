@@ -138,10 +138,9 @@ namespace ClaudeCAD.UI.Tests
                 w.SetZoom(1.5); Pump();
                 Assert.Equal(1.5, w.Zoom);
                 Assert.Contains("Cột 12", All<MarkdownView>(w).Single().Markdown);
-                var before = ((SolidColorBrush)w.Background).Color;
-                c.ApplySettings(new PaletteSettings { Theme = "light" }); Pump();
+                c.SetDark(false); Pump();
                 var light = ((SolidColorBrush)w.Background).Color;
-                c.ApplySettings(new PaletteSettings { Theme = "dark" }); Pump();
+                c.SetDark(true); Pump();
                 Assert.NotEqual(light, ((SolidColorBrush)w.Background).Color);
                 w.Close(); Pump();
                 Click(Expand(c)); Pump();                            // nhớ cỡ chữ

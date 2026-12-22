@@ -4,7 +4,7 @@ import type { SidecarToPlugin } from '../ipc/protocol.js';
 import { handles, type AnyTool } from './common.js';
 
 /** Tools answered by the sidecar itself (not forwarded to the plugin). */
-export const LOCAL_TOOL_NAMES = ['request_confirmation', 'propose_plan', 'report_progress', 'suggest_next_steps', 'propose_skill'];
+export const LOCAL_TOOL_NAMES = ['request_confirmation', 'ask_user', 'propose_plan', 'report_progress', 'suggest_next_steps', 'propose_skill'];
 
 export const SKILL_NAME_RX = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -40,6 +40,30 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
         const id = `confirm-${++seq}`;
         emit({ type: 'confirm_request', id, text: args.text, ...(args.count !== undefined ? { count: args.count } : {}), ...(args.handles ? { handles: args.handles } : {}) });
         return textResult('The confirmation card is shown to the user. End your turn now; their answer comes in the next message.');
+      },
+      { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
+    ) as unknown as AnyTool,
+
+    tool(
+      'ask_user',
+      'Ask the user what you need to know before you can go on: a popup shows the questions one at a time. Use it whenever you must stop for ' +
+        'an answer (missing size / position / parameters, a skill that says to ask first, two clauses that contradict each other), instead of ' +
+        'writing the question in your reply. options: 2-4 short answers with real values, the one you recommend first (do not write "đề xuất" ' +
+        'yourself; the user can always type another answer). why: one short reason. handles: objects the question is about. All in Vietnamese. ' +
+        'Not for destructive operations (request_confirmation), plans (propose_plan), requests against a project rule (confirm_rule_deviation), ' +
+        'or polite closing questions. After calling it, END YOUR TURN; the answers arrive as the next user message.',
+      {
+        questions: z.array(z.object({
+          question: z.string().min(1).max(500),
+          why: z.string().max(300).optional(),
+          options: z.array(z.object({ label: z.string().min(1).max(120), detail: z.string().max(200).optional() })).max(4).optional(),
+          handles: handles.max(5000).optional(),
+        })).min(1).max(8),
+      },
+      async (args) => {
+        const id = `ask-${++seq}`;
+        emit({ type: 'ask_request', id, questions: args.questions });
+        return textResult('The questions are shown to the user in a popup. End your turn now without repeating them; the answers come in the next message.');
       },
       { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
     ) as unknown as AnyTool,

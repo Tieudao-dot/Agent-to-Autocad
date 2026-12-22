@@ -570,6 +570,18 @@ Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 | AC5 | Kéo to, *Toàn màn hình*, Ctrl + lăn, đổi theme AutoCAD | Chữ rõ, theme đổi theo |
 | AC6 | Esc, rồi mở lại; tắt mở AutoCAD, mở lại | Đúng vị trí, kích thước, cỡ chữ lần trước |
 
+## AD. Popup hỏi khi CAD dừng chờ (FB-10) (~10 phút)
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| AD1 | Nhờ xóa hơn 20 đối tượng có sẵn | Popup viền cam *Cần xác nhận*, có số đối tượng, *Xem trên bản vẽ*; trạng thái "⏸ Đang chờ cậu trả lời" |
+| AD2 | Đóng popup bằng ✕ | Khung chat có thanh *Có 1 câu hỏi đang chờ*; bấm thì popup mở lại |
+| AD3 | Nhờ vẽ mà thiếu 3 thông số | Popup hỏi 1/3, 2/3, 3/3; xong CAD vẽ tiếp |
+| AD4 | Popup đang mở, gõ lệnh LINE trong bản vẽ | Vẽ bình thường, popup không nhận phím |
+| AD5 | Chuyển sang ứng dụng khác lúc CAD sắp hỏi | Taskbar AutoCAD nháy, có thông báo Windows |
+| AD6 | CAD trả lời xong, cuối có "cần gì thêm không?" | Không có popup |
+| AD7 | Bấm nút trên thẻ thay vì popup; lần khác gõ thẳng ở ô nhập | Popup tự đóng |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

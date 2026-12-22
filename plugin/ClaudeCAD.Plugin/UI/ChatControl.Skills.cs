@@ -300,7 +300,10 @@ namespace ClaudeCAD.Plugin.UI
             row.Children.Add(drop);
             row.Children.Add(answer);
             stack.Children.Add(row);
-            PlaceCard(Card(stack, "plan"));
+            var card = Card(stack, "plan");
+            PlaceCard(card);
+            AskByCard(card, "❓", "Kế hoạch chờ cậu duyệt", summary + "\n" + string.Join("\n", (steps ?? new List<string>()).Select((x, n) => $"{n + 1}. {x}")),
+                "việc này nhiều bước, CAD chờ cậu đồng ý mới vẽ", null, (go, "Làm", "CAD thực hiện đúng kế hoạch này"), (edit, "Sửa kế hoạch", "Gõ điều cần đổi vào ô nhập"), (drop, "Bỏ", "Không làm"));
         });
     }
 }

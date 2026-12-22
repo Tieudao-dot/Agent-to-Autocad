@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-10 (22/12/2026): popup hỏi từng câu khi lượt dừng chờ người dùng. ĐANG LÀM (cậu duyệt 22/12)
+### FB-10 (22/12/2026): popup hỏi từng câu khi lượt dừng chờ người dùng. ĐÃ LÀM 22/12 (chờ thử thật, checklist AD)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-8; số này đã dùng cho việc rà soát mọi file). Làm sau FB-9 vì dùng chung cửa sổ.
 
@@ -457,3 +457,15 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 - Chữ trên thẻ không bôi đen được (như trước), có nút Copy cả nội dung; câu trả lời và bảng rà soát bôi đen được.
 - Bảng duyệt quy tắc: thêm Ctrl + lăn đổi cỡ chữ, nhớ vị trí; không thêm Esc để khỏi mất phần đang sửa.
 - Sửa kèm: nhãn "CLAUDE" còn sót trên câu trả lời đổi thành "CAD".
+
+## 20. FB-10: popup hỏi khi lượt dừng chờ (22/12/2026)
+
+- `UI/AskWindow.cs`, `UI/ChatControl.Ask.cs`, `Core/UserQuestions.cs`; công cụ mới `ask_user` (1–8 câu, mỗi câu tối đa 4 lựa chọn), tin `ask_request`.
+- Nguồn popup: xác nhận, kế hoạch, trái quy tắc (nút trên popup bấm hộ nút của thẻ), `ask_user`. Chỉ hiện khi lượt đã dừng hẳn; bấm Dừng thì không hiện.
+- `ask_user` khóa mọi lệnh tới hết lượt, như `confirm_rule_deviation`. Trả lời xong câu cuối mới gửi một tin "câu hỏi → trả lời".
+- Không gán Enter cho nút nào và popup không giành bàn phím khi hiện, để gõ lệnh AutoCAD không thành "Đồng ý".
+- Đóng popup: thanh "❓ Có 1 câu hỏi đang chờ" ở cuối vùng trò chuyện. Gõ trả lời ở ô nhập thì coi như đã trả lời, popup đóng; các câu đã
+  bấm dở trong popup không được gửi kèm.
+- AutoCAD ở nền: nháy taskbar; có thông báo Windows nếu đang bật Thông báo.
+- Giới hạn: CAD phải gọi `ask_user` thì plugin mới biết là đang chờ; CAD hỏi bằng chữ thường thì không có popup. Đổi sang bản vẽ khác thì câu hỏi
+  bị bỏ (như thẻ trước đây).

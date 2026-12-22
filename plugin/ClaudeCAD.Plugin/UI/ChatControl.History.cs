@@ -21,6 +21,7 @@ namespace ClaudeCAD.Plugin.UI
 
         public void ClearHistory() => Ui(() =>
         {
+            EndAsk();
             CloseCardWindows();
             _messages.Children.Clear();
             _current = null;
@@ -122,6 +123,7 @@ namespace ClaudeCAD.Plugin.UI
             _lastUserText = e.Text ?? "";
             foreach (var b in _openConfirmButtons) b.IsEnabled = false; // answered by typing instead
             _openConfirmButtons.Clear();
+            if (_insertAt < 0) EndAsk();   // gõ trả lời ở ô nhập: câu đang chờ đã xong
             var tb = new TextBox { Text = e.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Padding = new Thickness(0) };
             Theme.Ref(tb, ForegroundProperty, Theme.Fg);
             ForwardWheel(tb);
@@ -426,6 +428,8 @@ namespace ClaudeCAD.Plugin.UI
             if (_current != null) _current.AddCard(b);       // inside the turn's block: text after it continues there
             else AppendMessage(b);
             ScrollToEnd();
+            AskByCard(b, "⚠", "Cần xác nhận", (affected > 0 ? affected.ToString(CultureInfo.InvariantCulture) + " đối tượng bị ảnh hưởng.\n" : "") + text,
+                "thao tác này sửa / xóa nhiều đối tượng có sẵn", handles, (yes, "Đồng ý", "Lưu một phiên bản bản vẽ rồi làm"), (no, "Không", "Không đụng tới bản vẽ"));
         });
     }
 }

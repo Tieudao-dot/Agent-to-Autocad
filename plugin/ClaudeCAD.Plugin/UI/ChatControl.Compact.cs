@@ -194,6 +194,7 @@ namespace ClaudeCAD.Plugin.UI
             foreach (var b in _macroRows.Children.OfType<FrameworkElement>().SelectMany(r => FindButtons(r)).Where(b => (b.Tag as string) == "run")) b.IsEnabled = !busy;
             if (_lastEditButton != null) _lastEditButton.IsEnabled = !busy;
             if (!busy) _toolStatus.Text = "";
+            if (busy) ShowWaiting(); else AskAfterTurn();   // FB-10: lượt dừng chờ trả lời thì mở popup
         });
 
         private static void SafeCopy(string text)

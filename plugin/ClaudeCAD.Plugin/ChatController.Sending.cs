@@ -577,6 +577,7 @@ namespace ClaudeCAD.Plugin
                     Ui.AddErrorCard(errorNote, canRetry && _lastPayload != null);
                 }
                 SaveTranscript();
+                if (_turnCancelled) Ui.EndAsk(); // bấm Dừng: không hiện popup của lượt đã bỏ
                 Ui.SetBusy(false);
                 if (_settings.Suggestions && suggestions.Count > 0 && string.IsNullOrEmpty(errorNote) && !limitHit) Ui.AddSuggestions(suggestions);
                 if (usage != null) ShowUsage(usage);
@@ -611,6 +612,7 @@ namespace ClaudeCAD.Plugin
 
         private void MaybeNotify(ChatEntry assistant, string error, DateTime started)
         {
+            if (_turnAsked) return; // đang chờ trả lời: đã báo riêng (OnAskShown), không phải "đã xong"
             if (!_settings.Notify || DateTime.UtcNow - started < NotifyAfter || !Notifier.AutoCadInBackground()) return;
             string text = error ?? MarkdownLite.ToPlainText(assistant?.Text ?? "").Split('\n').FirstOrDefault() ?? "Đã xong.";
             Notifier.Show(error != null ? "ClaudeCAD: lượt bị lỗi" : "ClaudeCAD đã xong", string.IsNullOrWhiteSpace(text) ? "Đã xong." : text);

@@ -489,3 +489,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - `FolderReview` (sổ + phát nội dung), `folderReview.ts` (chặn kết thúc lượt), báo cáo do plugin lập. Test mới: `FolderReviewTests`, `folderReview.test.ts`.
 - Test đổi: `List_DepthLimit` theo mức mới (12 cấp).
 - Linux: lõi 694/694; trợ lý 0 fail / 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi. Chưa thử với AI thật và AutoCAD (checklist AB).
+
+## 22/12/2026: FB-9 cửa sổ lớn, FB-10 popup hỏi
+
+- Test mới: `WindowPlacementTests`, `UserQuestionsTests`, `CardWindowUiTests`, `AskUiTests`, `askUser.test.ts`. `DeviationCardShowsBothSides…` đổi cách lấy nội dung thẻ
+  (thẻ có thêm lớp chứa nút ⤢), giữ nguyên các điều kiện kiểm.
+- Chưa thử trên AutoCAD thật (checklist AC, AD).

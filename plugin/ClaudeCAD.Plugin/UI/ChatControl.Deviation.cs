@@ -59,7 +59,10 @@ namespace ClaudeCAD.Plugin.UI
             stack.Children.Add(row);
             _deviationByRule = byRule;
             _deviationByRequest = byRequest;
-            PlaceCard(Card(stack, "deviation"));
+            var card = Card(stack, "deviation");
+            PlaceCard(card);
+            AskByCard(card, "⚠", "Yêu cầu trái " + against, string.Join("\n", items.Select(i => $"{i.Object} · {i.Param}: cậu yêu cầu {i.Requested}, {(i.Kind == "base" ? "bản vẽ gốc" : "quy tắc")} {i.Required}" + (i.Source.Length > 0 ? $"\n   Nguồn: {i.Source}" : ""))),
+                "chưa vẽ gì, chờ cậu chọn", null, (byRule, "Vẽ theo " + against + "  (đề xuất)", ""), (byRequest, "Vẽ theo yêu cầu (trái " + against + ")", "Chỉ lần này; phần kiểm bản vẽ vẫn báo chỗ trái"));
         });
 
         public (string rule, string request, bool enabled) DeviationButtonsForTest =>

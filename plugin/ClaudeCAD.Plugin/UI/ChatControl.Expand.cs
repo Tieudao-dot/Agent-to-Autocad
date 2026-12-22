@@ -22,7 +22,7 @@ namespace ClaudeCAD.Plugin.UI
 
         private static readonly Dictionary<string, string> CardTitles = new Dictionary<string, string>
         {
-            ["plan"] = "Kế hoạch", ["skill-draft"] = "Bản nháp skill", ["base-standard"] = "Chuẩn từ bản vẽ gốc", ["deviation"] = "Yêu cầu trái quy tắc", ["confirm"] = "Xác nhận thay đổi",
+            ["plan"] = "Kế hoạch", ["skill-draft"] = "Bản nháp skill", ["base-standard"] = "Chuẩn từ bản vẽ gốc", ["deviation"] = "Yêu cầu trái quy tắc", ["confirm"] = "Xác nhận thay đổi", ["ask"] = "Câu hỏi của CAD",
         };
 
         private static Button ExpandButton()

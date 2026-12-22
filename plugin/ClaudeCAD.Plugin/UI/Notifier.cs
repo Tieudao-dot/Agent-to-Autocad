@@ -37,6 +37,24 @@ namespace ClaudeCAD.Plugin.UI
             }
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
+
+        [DllImport("user32.dll")]
+        private static extern bool FlashWindowEx(ref FLASHWINFO info);
+
+        /// <summary>Nháy nút AutoCAD trên taskbar tới khi người dùng mở lại AutoCAD.</summary>
+        public static void Flash(IntPtr window)
+        {
+            try
+            {
+                var f = new FLASHWINFO { hwnd = window, dwFlags = 2 | 12, uCount = uint.MaxValue }; // FLASHW_TRAY | FLASHW_TIMERNOFG
+                f.cbSize = (uint)Marshal.SizeOf(f);
+                if (window != IntPtr.Zero) FlashWindowEx(ref f);
+            }
+            catch (Exception ex) { Logger.Warn("flash failed: " + ex.Message); }
+        }
+
         /// <summary>Must be called on the main (UI) thread.</summary>
         public static void Show(string title, string text)
         {

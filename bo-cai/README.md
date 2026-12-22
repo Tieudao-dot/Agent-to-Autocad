@@ -136,6 +136,8 @@ trên mọi máy; chủ plugin bật từng máy (trang Sheet riêng, có chữ 
 - Không chọn được: cả ổ đĩa, thư mục Windows, Program Files, ProgramData, AppData, gốc thư mục người dùng / Documents /
   Desktop, thư mục plugin. Không đọc: file ẩn, `.env`, `*.pem`, `*.key`, `*.pfx`, `id_rsa*`, file trên 20 MB, file qua
   liên kết (symlink / junction) ra ngoài thư mục. Tối đa 2.000 file, sâu 12 cấp; tối đa 30 lần đọc lẻ mỗi lượt.
+- **Cửa sổ lớn ⤢ và popup hỏi (FB-9, FB-10, 22/12, chưa phát hành):** thẻ, bảng, câu trả lời dài mở được trong cửa sổ lớn; CAD phải dừng chờ thì có
+  popup hỏi từng câu.
 - **Rà soát kỹ (FB-8, 22/12, chưa phát hành):** câu nhờ rà soát / kiểm tra / đọc tài liệu, lập quy tắc thì plugin lần lượt phát nội dung
   MỌI file cho CAD, CAD không được chọn file và không được kết thúc khi còn file. Mỗi lượt đọc tối đa 400.000 ký tự và 15 ảnh; hết mức thì
   dừng, nhắn *"đọc tiếp"* để đọc nốt. Plugin tự hiện bảng: đọc trọn, đọc thiếu, không xem được (kèm lý do), chưa đọc tới, đủ tên file.

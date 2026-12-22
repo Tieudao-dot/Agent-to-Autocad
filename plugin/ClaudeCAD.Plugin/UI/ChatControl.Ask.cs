@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using ClaudeCAD.Plugin.Core;
+
+namespace ClaudeCAD.Plugin.UI
+{
+    // ChatControl, part: popup hỏi khi lượt dừng chờ người dùng (FB-10, docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md mục 20).
+    public sealed partial class ChatControl
+    {
+        private sealed class PendingAsk
+        {
+            public Func<AskView> View;
+            /// <summary>Còn chờ trả lời không (đã bấm ở thẻ hay ở popup thì thôi).</summary>
+            public Func<bool> Open;
+        }
+
+        private PendingAsk _ask;
+        private AskWindow _askWindow;
+        private Button _askBar;
+
+        /// <summary>Popup vừa hiện (tiêu đề, câu hỏi): bộ điều khiển nháy taskbar / báo Windows khi AutoCAD ở nền.</summary>
+        public event Action<string, string> AskShown;
+
+        private const string WaitingText = "⏸ Đang chờ cậu trả lời";
+
+        /// <summary>
+        /// Thẻ có nút (xác nhận, kế hoạch, trái quy tắc) thành câu hỏi trên popup. Nút trên popup bấm hộ CHÍNH nút của thẻ, nên hai
+        /// nơi luôn cùng một kết quả. Đang chạy lượt thì chờ lượt dừng hẳn mới hiện.
+        /// </summary>
+        private void AskByCard(Border card, string glyph, string title, string text, string why, List<string> handles, params (Button button, string label, string detail)[] buttons)
+        {
+            PendingAsk p = null;
+            bool Open() => buttons.Any(b => b.button.IsEnabled);
+            p = new PendingAsk
+            {
+                Open = Open,
+                View = () =>
+                {
+                    var v = new AskView { Glyph = glyph, Title = title, Text = text, Why = why };
+                    foreach (var b in buttons)
+                        v.Options.Add((b.label, b.detail, () =>
+                        {
+                            b.button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                            if (!Open() && _ask == p) EndAsk();
+                        }));
+                    v.Other = t => SendTyped(t);
+                    if (handles != null && handles.Count > 0) v.Zoom = () => ZoomRequested?.Invoke(handles);
+                    var open = (card.Child as Grid)?.Children.OfType<Button>().FirstOrDefault(b => b.Tag as string == "expand" || b.Tag as string == "expanded-note");
+                    if (open != null) v.Detail = () => (card.Child as Grid).Children.OfType<Button>().First(b => b.Visibility == Visibility.Visible).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    return v;
+                },
+            };
+            foreach (var b in buttons) b.button.IsEnabledChanged += (s, e) => { if (_ask == p && !Open()) EndAsk(); };
+            StartAsk(p);
+        }
+
+        /// <summary>ask_user: CAD thiếu thông tin / gặp hai điều khoản mâu thuẫn. Hỏi lần lượt, xong câu cuối gửi một tin.</summary>
+        public void AddAskCard(QuestionFlow flow) => Ui(() =>
+        {
+            ExpandForDecision();
+            var stack = new StackPanel();
+            stack.Children.Add(IconLine("❓", Theme.WarnFg, flow.Items.Count > 1 ? $"CAD cần cậu trả lời {flow.Items.Count} câu" : "CAD cần cậu trả lời", true));
+            int n = 0;
+            foreach (var q in flow.Items)
+            {
+                var t = new TextBlock { Text = (flow.Items.Count > 1 ? ++n + ". " : "") + q.Text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 2, 0, 0) };
+                Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);
+                stack.Children.Add(t);
+            }
+            var reply = new Button { Content = "Trả lời", Tag = "ask-open", ToolTip = "Mở popup để trả lời từng câu; hoặc gõ thẳng câu trả lời vào ô nhập", Padding = new Thickness(12, 2, 12, 2), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, FontWeight = FontWeights.SemiBold };
+            reply.Click += (s, e) => ShowAsk(false);
+            stack.Children.Add(reply);
+            _openConfirmButtons.Add(reply);   // gõ trả lời ở ô nhập: thẻ tự khóa như các thẻ khác
+            PlaceCard(Card(stack, "ask"));
+
+            PendingAsk p = null;
+            void Next()
+            {
+                if (!flow.Done) { _askWindow?.Set(p.View()); return; }
+                string message = flow.Message();
+                EndAsk();
+                reply.IsEnabled = false;
+                _openConfirmButtons.Remove(reply);
+                SendRequested?.Invoke(new ComposedMessage { Text = message });
+            }
+            p = new PendingAsk
+            {
+                Open = () => reply.IsEnabled && !flow.Done,
+                View = () =>
+                {
+                    var q = flow.Current;
+                    var v = new AskView { Counter = flow.Counter, Text = q.Text, Why = q.Why };
+                    for (int i = 0; i < q.Options.Count; i++)
+                    {
+                        var o = q.Options[i];
+                        v.Options.Add((o.Label + (i == 0 && q.Options.Count > 1 ? "  (đề xuất)" : ""), o.Detail, () => { if (flow.Answer(o.Label)) Next(); }));
+                    }
+                    v.Other = t => { if (!flow.Answer(t)) return false; Next(); return true; };
+                    if (q.Handles.Count > 0) v.Zoom = () => ZoomRequested?.Invoke(q.Handles);
+                    if (flow.Index > 0) v.Back = () => { if (flow.Back()) _askWindow?.Set(p.View()); };
+                    return v;
+                },
+            };
+            StartAsk(p);
+        });
+
+        private bool SendTyped(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            EndAsk();
+            SendRequested?.Invoke(new ComposedMessage { Text = text.Trim() });
+            return true;
+        }
+
+        private void StartAsk(PendingAsk p)
+        {
+            EndAsk();
+            _ask = p;
+            if (!_busy) ShowAsk(true);
+        }
+
+        /// <summary>Lượt vừa dừng: còn câu chờ thì hiện popup.</summary>
+        private void AskAfterTurn()
+        {
+            if (_ask == null) return;
+            if (_ask.Open()) ShowAsk(true); else EndAsk();
+        }
+
+        private void ShowAsk(bool announce)
+        {
+            if (_ask == null || _busy) return;
+            if (!_ask.Open()) { EndAsk(); return; }
+            var view = _ask.View();
+            try
+            {
+                if (_askWindow == null)
+                {
+                    var w = new AskWindow(Resources, FontFamily, FontSize);
+                    w.Closed += (s, e) => { if (_askWindow == w) _askWindow = null; ShowWaiting(); };
+                    w.Set(view);
+                    _askWindow = w;
+                    ShowWindow(w);
+                }
+                else { _askWindow.Set(view); if (_askWindow.WindowState == WindowState.Minimized) _askWindow.WindowState = WindowState.Normal; if (!announce) _askWindow.Activate(); }
+            }
+            catch (Exception ex) { _askWindow = null; Logger.Warn("ask window: " + ex.Message); }   // thẻ trong khung chat vẫn trả lời được
+            ShowWaiting();
+            if (announce) AskShown?.Invoke(view.Title, view.Text);
+        }
+
+        /// <summary>Câu hỏi đã xong hoặc không còn hiệu lực: đóng popup, bỏ trạng thái chờ.</summary>
+        public void EndAsk()
+        {
+            if (!Dispatcher.CheckAccess()) { Ui(EndAsk); return; }
+            _ask = null;
+            var w = _askWindow;
+            _askWindow = null;
+            if (w != null) try { w.Close(); } catch (InvalidOperationException) { }
+            ShowWaiting();
+        }
+
+        /// <summary>Dòng trạng thái "đang chờ" và thanh nổi mở lại popup (khi popup đã bị đóng).</summary>
+        private void ShowWaiting()
+        {
+            bool waiting = _ask != null && !_busy && _ask.Open();
+            if (!_busy)
+            {
+                if (waiting) { _busyLine.Text = WaitingText; _busyLine.Visibility = Visibility.Visible; }
+                else if (_busyLine.Text == WaitingText) _busyLine.Visibility = Visibility.Collapsed;
+            }
+            if (_askBar == null)
+            {
+                if (!waiting) return;
+                _askBar = new Button { Content = "❓ Có 1 câu hỏi đang chờ — bấm để trả lời", Tag = "ask-bar", Padding = new Thickness(10, 4, 10, 5), Margin = new Thickness(8, 0, 8, 8), VerticalAlignment = VerticalAlignment.Bottom, BorderThickness = new Thickness(2), FontWeight = FontWeights.SemiBold };
+                Theme.Ref(_askBar, BorderBrushProperty, Theme.WarnFg);
+                _askBar.Click += (s, e) => ShowAsk(false);
+                Grid.SetRow(_askBar, 1);
+                _middle.Children.Add(_askBar);
+            }
+            _askBar.Visibility = waiting && _askWindow == null ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        // ---- test
+        public AskWindow AskWindowForTest => _askWindow;
+        public bool AskBarVisibleForTest => _askBar != null && _askBar.Visibility == Visibility.Visible;
+        public string BusyLineForTest => _busyLine.Visibility == Visibility.Visible ? _busyLine.Text : "";
+    }
+}

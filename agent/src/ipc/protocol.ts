@@ -137,6 +137,13 @@ export interface PlanRequestMessage {
   steps: string[];
 }
 
+/** ask_user: questions Claude needs answered before it can go on (popup, one at a time). */
+export interface AskRequestMessage {
+  type: 'ask_request';
+  id: string;
+  questions: Array<{ question: string; why?: string; options?: Array<{ label: string; detail?: string }>; handles?: string[] }>;
+}
+
 /**
  * Step progress of a multi-step task (report_progress tool): the step Claude is starting, 1-based. steps is sent
  * only when the task had no plan card; otherwise the palette uses the steps of the plan the user approved.
@@ -206,6 +213,7 @@ export type SidecarToPlugin =
   | SkillsReloadedMessage
   | SuggestionsMessage
   | PlanRequestMessage
+  | AskRequestMessage
   | ProgressMessage
   | SkillDraftMessage
   | CompactEndMessage;

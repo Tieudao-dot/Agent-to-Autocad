@@ -215,6 +215,9 @@ namespace ClaudeCAD.Plugin
                         Ui.AddSuggestions(items);
                         break;
                     }
+                case "ask_request":
+                    OnAskRequest(msg); // popup hỏi (ChatController.Deviation.cs)
+                    break;
                 case "plan_request":
                     {
                         string id = msg.TryGetValue("id", out var iv) ? iv as string : "";
