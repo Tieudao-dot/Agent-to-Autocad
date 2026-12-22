@@ -501,3 +501,10 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 
 - Test mới `ErrorTextTests`, `vietnamese.test.ts`. Đổi kỳ vọng vì câu lỗi đổi ngôn ngữ: `SnapRulesTests` (3 câu), `ask.test.ts`, `session.test.ts` (lỗi API giờ hiện
   tiếng Việt, câu gốc vào log); `aiName.test.ts` cho phép "máy chủ Claude" viết thường.
+- CI FB-11 (run 51013306670, commit a49f17d): XANH. Lõi 707/707, UI 70/70, trợ lý 396 pass / 0 fail / 12 skipped.
+
+## 22/12/2026: bộ cài thử 0.9.16.5 (chỉ artifact CI)
+
+- Nhánh `trial/0.9.16.5` @c3f7bcb (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @a49f17d + số 0.9.16.5 + `FolderTrialOn=true`.
+- Run 51013524934 xanh: lõi 707/707, UI 70/70, trợ lý 396 pass / 0 fail / 12 skipped, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.5` (~348 MB, hết hạn
+  22/03/2027). Setup.exe 143211619 byte, SHA-256 1CA2764861D1396B2920A9736A956006C26B8D5C0D28C0709AE6D366E8E0DA7D.
