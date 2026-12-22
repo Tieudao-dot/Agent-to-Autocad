@@ -47,8 +47,8 @@ namespace ClaudeCAD.Plugin.UI
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Chọn file gửi cho CAD (Word, Excel, PDF có chữ, txt)",
-                Filter = "Tài liệu (*.docx;*.xlsx;*.pdf;*.csv;*.txt;*.md)|*.docx;*.xlsx;*.pdf;*.csv;*.txt;*.md|Mọi file (*.*)|*.*",
+                Title = "Chọn file gửi cho CAD (Word, Excel, PowerPoint, PDF có chữ, file chữ)",
+                Filter = DocFormats.DialogFilter,
                 Multiselect = true,
             };
             if (dlg.ShowDialog() != true) return;

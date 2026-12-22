@@ -149,7 +149,8 @@ Nhánh `claude/gui-file-khung-chat` (16/12/2026, tách từ `claude/deploy-produ
 
 - Nút **📎** cạnh nút ▨ Ảnh, kéo thả vào khung chat, hoặc copy file trong File Explorer rồi Ctrl+V. Chip *"📄 tên · N trang"*
   (PDF) / *"· N sheet"* (Excel) có ✕.
-- Đọc được: **.docx, .xlsx, .pdf có chữ, .csv, .txt, .md**. Chưa đọc: .doc, .xls, .xlsm, PDF có mật khẩu, PDF scan; báo lý do
+- Đọc được: **.docx, .xlsx, .pdf có chữ, .csv, .txt, .md**; từ FB-7 (22/12, chưa phát hành) thêm .xlsm, .docm, .pptx, .rtf,
+  .html và file chữ của phần mềm (.e2k, .s2k, .f2k, .std, .xml…). Chưa đọc: .doc, .xls, PDF có mật khẩu, PDF scan; báo lý do
   ngay khi đính và không gửi đi (scan: gợi ý chụp từng trang gửi dạng ảnh).
 - **File ngắn** (dưới ~25.000 ký tự): đổi sang chữ và nhúng thẳng vào tin nhắn. **File dài hơn:** chỉ gửi tên / loại / số
   trang hoặc sheet, chip ghi *"Claude sẽ đọc từng phần"*; Claude gọi tool `attached_read` đọc từng đoạn / sheet / trang

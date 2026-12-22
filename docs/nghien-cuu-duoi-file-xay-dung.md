@@ -1,6 +1,7 @@
 # Các đuôi file dùng trong xây dựng và khả năng đọc của CAD (22/12/2026)
 
-Chủ dự án yêu cầu liệt kê đuôi file phần mềm thiết kế và tài liệu trong ngành để chọn phần mở rộng. Chưa code.
+Chủ dự án yêu cầu liệt kê đuôi file phần mềm thiết kế và tài liệu trong ngành để chọn phần mở rộng.
+**Đợt 1 đã làm 22/12 (FB-7)**; các bảng dưới ghi tình trạng trước khi làm.
 
 Cột **Đọc được không**: ✅ đang đọc được · 🟢 làm được, dễ · 🟡 làm được, tốn công hoặc chỉ lấy được một phần · 🔴 không nên tự làm
 (định dạng kín, không công khai cấu trúc) → cột cuối ghi cách xuất sang loại đọc được. (n) = nguồn ở cuối; dòng không có (n) là hiểu biết
@@ -15,7 +16,7 @@ chung, chưa tra nguồn.
 | `.dws` | File chuẩn layer / style AutoCAD | 🟢 | Như trên; hợp làm nguồn chuẩn layer |
 | `.ctb` `.stb` | Bảng nét in | 🟡 | Dữ liệu nén; ít giá trị với việc vẽ |
 | `.dwf` `.dwfx` | Bản xuất để xem | 🟡 | Xuất PDF hoặc lấy `.dwg` gốc |
-| `.dgn` | MicroStation (Bentley) (1) | 🔴 | AutoCAD mở bằng DGNIN rồi lưu `.dwg` |
+| `.dgn` | MicroStation (Bentley) (1) | 🔴 | AutoCAD mở bằng lệnh DGNIMPORT rồi lưu `.dwg` |
 | `.skp` | SketchUp | 🔴 | Xuất `.dwg` từ SketchUp |
 | `.3dm` | Rhino | 🔴 | Xuất `.dwg` |
 | `.lsp` `.scr` | Lệnh AutoLISP / script | 🟢 đọc như chữ | CAD chỉ đọc, không chạy |

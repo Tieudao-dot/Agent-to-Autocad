@@ -476,3 +476,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Run 50977002152 xanh: lõi 647/647, UI 62/62, trợ lý 367 pass / 0 fail / 12 skipped, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.4`
   (~348 MB, hết hạn 22/03/2027). Setup.exe 143169668 byte, SHA-256
   5621CA74BBED9F4D19FE1098D50CAD1D52989E94CA3D87F4C90C6FBEDDE9444D.
+
+## 22/12/2026: FB-7 đợt 1, thêm loại file đọc được
+
+- `DocFormats`, `PptxText`, `RtfText`, `HtmlText`; `DocFormatsTests` mới. Đổi kỳ vọng: `.xlsm` trước bị từ chối, nay đọc được (test cũ chuyển sang `.xlsb`).
+- Linux: lõi 686/686; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.
+- Mẫu thử là file tự dựng trong test, chưa thử file thật của phần mềm nào, chưa thử trên AutoCAD (checklist AA).

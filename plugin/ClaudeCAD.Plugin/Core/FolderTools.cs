@@ -365,7 +365,7 @@ namespace ClaudeCAD.Plugin.Core
             string name = Path.GetFileName(full);
             if (FolderReader.IsSkippedName(name) || FolderReader.IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
             if (!File.Exists(full)) throw new FolderException("Không có file này trong thư mục làm việc (lấy tên từ folder_list).");
-            if (FolderReader.KindOf(name) != "cad") throw new FolderException("Không phải bản vẽ .dwg / .dxf: đọc bằng folder_read.");
+            if (FolderReader.KindOf(name) != "cad") throw new FolderException("Không phải bản vẽ .dwg / .dxf / .dwt / .dws: đọc bằng folder_read.");
             var info = new FileInfo(full);
             if (info.Length > CadProfile.MaxFileBytes)
                 throw new FolderException($"Bản vẽ nặng {info.Length / 1024 / 1024} MB, quá giới hạn {CadProfile.MaxFileBytes / 1024 / 1024} MB nên không đọc.");

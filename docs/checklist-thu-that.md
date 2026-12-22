@@ -527,6 +527,21 @@ tường riêng; skill `ve-kien-truc` (ghi chú 2,5 mm); tỷ lệ 1:100.
 | Z10 | *"vẽ mặt bằng tầng 1 nhà 5x15m có hành lang"* | CAD nói trước sẽ áp quy tắc nào |
 | Z11 | Hiện thẻ rồi chuyển sang bản vẽ khác, bấm nút | Nhắc mở lại đúng bản vẽ; mở lại thì bấm được |
 
+## AA. Loại file mới (FB-7 đợt 1) (~15 phút)
+
+Dùng file thật của cậu; loại nào không có thì bỏ qua.
+
+| # | Việc | Kết quả đúng |
+| --- | --- | --- |
+| AA1 | Bấm 📎 | Hộp chọn hiện sẵn cả `.xlsm`, `.pptx`, `.rtf`, `.html`; nhóm thứ hai là file phần mềm kỹ thuật |
+| AA2 | Đính `.xlsm` dự toán thật, hỏi khối lượng một dòng | Đúng số trong Excel; không có cảnh báo macro nào hiện lên |
+| AA3 | Đính `.pptx`, hỏi *"slide 2 nói gì"* | Đúng thứ tự slide, có tiêu đề, bảng |
+| AA4 | Đính `.rtf` hoặc `.html` tiếng Việt | Chữ có dấu đúng |
+| AA5 | Để `.e2k` / `.s2k` trong thư mục dự án, hỏi chiều cao tầng, tiết diện cột | Đúng số liệu trong file |
+| AA6 | Để `.dwt` / `.dws` trong thư mục, nhờ liệt kê layer | Đúng layer; file mẫu không bị đổi, không bị khóa |
+| AA7 | Đính `.rvt`, `.edb`, `.doc` | Báo cách xuất / lưu lại sang loại đọc được, không gửi đi |
+| AA8 | Ô 🔍 Tìm một từ có trong `.pptx` / `.xlsm` / `.e2k` của dự án | Ra đúng file, đúng slide / dòng |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

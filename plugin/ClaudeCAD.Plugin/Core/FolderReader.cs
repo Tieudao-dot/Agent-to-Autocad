@@ -18,7 +18,7 @@ namespace ClaudeCAD.Plugin.Core
     {
         public string Path;   // tương đối so với thư mục gắn, dùng "/"
         public long Bytes;
-        public string Kind;   // text | docx | xlsx | pdf | image | other
+        public string Kind;   // xem DocFormats.KindOf
     }
 
     public sealed class FolderListing
@@ -66,8 +66,6 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Thư mục chặn thêm (thư mục plugin…) — đặt lúc khởi động; test thêm vào được.</summary>
         public static readonly List<string> ExtraBlocked = new List<string>();
 
-        private static readonly string[] TextExt = { ".txt", ".md", ".csv", ".tsv", ".log", ".json" };
-        private static readonly string[] ImageExt = { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff" };
         private static readonly string[] SecretExt = { ".pem", ".key", ".pfx", ".p12", ".ppk", ".kdbx" };
 
         // ------------------------------------------------------------------ kiểm thư mục được chọn
@@ -211,17 +209,7 @@ namespace ClaudeCAD.Plugin.Core
             catch (Exception) { return true; }
         }
 
-        public static string KindOf(string name)
-        {
-            string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
-            if (TextExt.Contains(ext)) return "text";
-            if (ext == ".docx") return "docx";
-            if (ext == ".xlsx") return "xlsx";
-            if (ext == ".pdf") return "pdf";
-            if (ImageExt.Contains(ext)) return "image";
-            if (ext == ".dwg" || ext == ".dxf") return "cad";   // bản vẽ gốc: folder_cad_profile / folder_cad_entities
-            return "other";
-        }
+        public static string KindOf(string name) => DocFormats.KindOf(name);
 
         // ------------------------------------------------------------------ liệt kê
 
@@ -292,11 +280,18 @@ namespace ClaudeCAD.Plugin.Core
             long len = new FileInfo(full).Length;
             if (len > MaxFileBytes) throw new FolderException($"File nặng {len / 1024 / 1024} MB, quá giới hạn {MaxFileBytes / 1024 / 1024} MB nên không đọc.");
             string kind = KindOf(name);
+            if ((kind == "docx" || kind == "xlsx" || kind == "pptx") && DocFormats.IsOle(full))
+                throw new FolderException("File " + System.IO.Path.GetExtension(name) + " này có mật khẩu hoặc là định dạng cũ đổi đuôi, chưa đọc được. Bỏ mật khẩu / lưu lại đúng định dạng mới.");
             FolderChunk c;
             switch (kind)
             {
                 case "text": c = Chunk(ReadText(full), part); break;
                 case "docx": c = ReadDocx(full, part); break;
+                case "data": case "pptx": case "rtf": case "html":
+                    var notes = new List<string>();
+                    c = Chunk(PlainOf(kind, full, notes), part);
+                    c.Notes.AddRange(notes);
+                    break;
                 case "xlsx": c = ReadXlsxChunk(full, part, sheet); break;
                 case "pdf": c = ReadPdf(full, part, page); break;
                 case "image":
@@ -305,10 +300,27 @@ namespace ClaudeCAD.Plugin.Core
                 case "cad":
                     throw new FolderException("Đây là bản vẽ CAD: đọc bằng folder_cad_profile (hồ sơ) / folder_cad_entities (đối tượng), không dùng folder_read.");
                 default:
-                    throw new FolderException($"Chưa đọc được loại file \"{System.IO.Path.GetExtension(name)}\" (đọc được: txt, md, csv, docx, xlsx, pdf có chữ).");
+                    string advice = DocFormats.Advice(name);
+                    throw new FolderException($"Chưa đọc được loại file \"{System.IO.Path.GetExtension(name)}\"" +
+                        (advice != null ? ". Cách chuyển: " + advice + "." : " (đọc được: " + DocFormats.SupportedList + ")."));
             }
             c.Kind = kind;
             return c;
+        }
+
+        /// <summary>Chữ của file data / pptx / rtf / html (dùng chung cho đọc và chỉ mục tìm kiếm).</summary>
+        internal static string PlainOf(string kind, string full, List<string> notes)
+        {
+            switch (kind)
+            {
+                case "pptx": return PptxText.Read(full, notes);
+                case "rtf": return RtfText.Read(full, notes);
+                case "html": return HtmlText.Read(full);
+                default:
+                    string n = DocFormats.DataNote(full);
+                    if (n != null) notes?.Add(n);
+                    return DocFormats.ReadData(full);
+            }
         }
 
         /// <summary>Chia chữ dài thành các đoạn ~ChunkChars, cắt ở cuối dòng.</summary>

@@ -47,6 +47,10 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\ImportRules.cs" Link="Core\ImportRules.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderGate.cs" Link="Core\FolderGate.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderReader.cs" Link="Core\FolderReader.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\DocFormats.cs" Link="Core\DocFormats.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\PptxText.cs" Link="Core\PptxText.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RtfText.cs" Link="Core\RtfText.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\HtmlText.cs" Link="Core\HtmlText.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\PdfText.cs" Link="Core\PdfText.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderTools.cs" Link="Core\FolderTools.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderScope.cs" Link="Core\FolderScope.cs" />

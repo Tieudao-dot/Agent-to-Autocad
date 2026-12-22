@@ -227,6 +227,10 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-7 (22/12/2026): mở rộng loại file đọc được. ĐỢT 1 ĐÃ LÀM 22/12 (chờ thử thật, checklist AA); đợt 2, 3 chờ cậu báo
+
+Danh sách và phân đợt: `docs/nghien-cuu-duoi-file-xay-dung.md`. Chi tiết đã làm: mục 17.
+
 ### FB-6 (22/12/2026) — ĐÃ LÀM 22/12 (chờ thử thật, checklist Z). Đổi thứ tự ưu tiên: bộ quy tắc > bản vẽ gốc > câu chat > skill
 
 Chuyển từ thread QnA; chủ dự án duyệt làm cả P1–P7 ngày 22/12. Chi tiết: mục 14.
@@ -355,3 +359,18 @@ UI +1 (chip ⚠). Checklist X6e, X6f.
 - Bộ dò chỉ nhận cụm rõ ràng: đối tượng khớp cả cụm (hoặc hai từ đầu của cụm từ ba từ), thông số đứng sát số, cùng một vế câu. Các
   cách nói khác để AI hỏi. Cỡ chữ < 20 hiểu là mm trên giấy, từ 20 trở lên là chiều cao trong bản vẽ (cần có tỷ lệ in).
 - Bản vẽ gốc chỉ so được cỡ chữ và layer. Chuẩn bản vẽ gốc giờ được gửi kèm mỗi tin (tối đa 3 000 ký tự, khoảng 1 000 token ước).
+
+## 17. FB-7 đợt 1: đã làm (22/12/2026)
+
+- **Một bảng đuôi file duy nhất** `Core/DocFormats.cs`, dùng chung cho thư mục dự án, file đính kèm, ô Tìm và hộp chọn file.
+- **Office:** `.xlsm` `.xltx` `.xltm`, `.docm` `.dotx` `.dotm` (macro không được mở hay chạy); `.pptx` `.pptm` `.ppsx` `.potx` (`Core/PptxText.cs`:
+  tiêu đề, chữ, bảng, ghi chú người nói; ảnh và biểu đồ chỉ đếm). File có mật khẩu: báo rõ.
+- **`.rtf`** (`Core/RtfText.cs`, kể cả phông tiếng Việt cũ bảng mã 1258), **`.html` `.htm`** (`Core/HtmlText.cs`, không tải gì từ mạng).
+- **File chữ của phần mềm (loại `data`):** `.e2k` `.$et` `.s2k` `.$2k` `.f2k` `.std` `.mgt` `.inp` `.xer` `.xml` `.geojson` `.kml` `.pnt` `.nez` `.ies` `.lin`
+  `.pat` `.lsp` `.scr`. Đọc nguyên văn, chưa tóm tắt. File nhị phân trùng đuôi bị từ chối. Ô Tìm cắt theo dòng, tối đa 800 khúc mỗi file.
+- **Bản vẽ:** `.dwt` `.dws` đọc như `.dwg` (`folder_cad_profile` / `folder_cad_entities`); gắn nền vẫn chỉ `.dwg`.
+- **Loại không đọc được** (Revit, `.edb`, `.sdb`, `.doc`, `.xls`…): báo cách xuất sang loại đọc được.
+- File trước đây bị bỏ qua trong chỉ mục tự được đọc lại khi loại file đổi.
+
+Giới hạn: dung lượng giữ như cũ (đính kèm 7 MB, thư mục 20 MB, Word 10 MB, bản vẽ 100 MB). Chữ phông TCVN3 / VNI ra ký tự lạ như `.docx`
+hiện nay. File `data` vẫn hiện trong danh sách chọn file của khung mục lục (không có mục lục để xem).

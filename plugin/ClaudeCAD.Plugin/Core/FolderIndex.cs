@@ -195,6 +195,39 @@ namespace ClaudeCAD.Plugin.Core
             return segs.Take(MaxSegmentsPerFile).ToList();
         }
 
+        /// <summary>Số khúc tối đa của một file số liệu (~1 triệu ký tự): đủ để tìm tên, không làm phình chỉ mục.</summary>
+        public const int MaxDataSegments = 800;
+
+        /// <summary>File số liệu của phần mềm (ETABS, XML…): cắt đều theo dòng, không dò "Điều / Mục" (số liệu "1.2 C30" không phải đề mục).</summary>
+        public static List<IndexSegment> SplitLines(string text, out bool cut)
+        {
+            cut = false;
+            var segs = new List<IndexSegment>();
+            var buf = new StringBuilder();
+            int first = 1, n = 0;
+            void Flush()
+            {
+                string body = buf.ToString().Trim();
+                if (body.Length > 0) Add(segs, "Dòng " + first + (n > first ? "–" + n : ""), FirstLine(body), body, 0);
+                buf.Clear();
+            }
+            foreach (var raw in (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+            {
+                if (segs.Count >= MaxDataSegments) { cut = true; return segs; }
+                // file một dòng rất dài (XML / JSON nén): cắt trong dòng
+                for (int at = 0; at == 0 || at < raw.Length; at += MaxSegmentChars)
+                {
+                    string piece = raw.Length <= MaxSegmentChars ? raw : raw.Substring(at, Math.Min(MaxSegmentChars, raw.Length - at));
+                    if (buf.Length > 0 && buf.Length + piece.Length > PlainChunkChars) { Flush(); first = n + 1; }
+                    if (segs.Count >= MaxDataSegments) { cut = true; return segs; }
+                    buf.Append(piece).Append('\n');
+                }
+                n++;
+            }
+            Flush();
+            return segs;
+        }
+
         private static int CountCr(string s, int upTo)
         {
             int n = 0;
@@ -397,7 +430,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 foreach (var gone in _files.Keys.Where(k => !keep.Contains(k)).ToList()) _files.Remove(gone);
                 foreach (var w in want)
-                    if (!_files.TryGetValue(w.f.Path, out var old) || old.Bytes != w.f.Bytes || old.Ticks != w.ticks) todo.Add(w);
+                    if (!_files.TryGetValue(w.f.Path, out var old) || old.Bytes != w.f.Bytes || old.Ticks != w.ticks || old.Kind != w.f.Kind) todo.Add(w);
                 Total = want.Count;
                 Done = Total - todo.Count;
             }
@@ -441,6 +474,12 @@ namespace ClaudeCAD.Plugin.Core
                         if (string.IsNullOrEmpty(d.Markdown)) { e.Status = "error"; e.Note = d.Error ?? "không đọc được"; break; }
                         e.Segments = Segmenter.Split(d.Markdown, null, out e.Cut);
                         break;
+                    case "pptx": case "rtf": case "html":
+                        e.Segments = Segmenter.Split(FolderReader.PlainOf(f.Kind, full, null), null, out e.Cut);
+                        break;
+                    case "data":
+                        e.Segments = Segmenter.SplitLines(FolderReader.PlainOf(f.Kind, full, null), out e.Cut);
+                        break;
                     case "xlsx":
                         int order = 0;
                         var rows = FolderReader.ReadXlsxRows(full, MaxXlsxRows + 1);
@@ -467,6 +506,8 @@ namespace ClaudeCAD.Plugin.Core
                         break;
                     default:
                         e.Status = "skip"; e.Note = "chưa đọc được loại file " + System.IO.Path.GetExtension(f.Path);
+                        string advice = DocFormats.Advice(f.Path);
+                        if (advice != null) e.Note += ". " + advice;
                         break;
                 }
             }

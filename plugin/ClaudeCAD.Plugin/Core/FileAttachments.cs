@@ -21,7 +21,7 @@ namespace ClaudeCAD.Plugin.Core
         public string Name;
         public string Path;
         public long Bytes;
-        /// <summary>text | docx | xlsx | pdf</summary>
+        /// <summary>text | data | docx | xlsx | pptx | rtf | html | pdf</summary>
         public string Kind;
         public int? Pages;
         public List<string> Sheets;
@@ -84,28 +84,18 @@ namespace ClaudeCAD.Plugin.Core
 
         public const string DataNotice = FolderTools.DataNotice;
 
-        public const string SupportedList = "Word .docx, Excel .xlsx, PDF có chữ, .csv, .txt, .md";
+        public const string SupportedList = DocFormats.SupportedList;
 
-        /// <summary>Đuôi file thuộc nhóm đính kèm này (ảnh đi đường khác).</summary>
-        public static bool IsDocumentFile(string path)
-        {
-            string ext = Path.GetExtension(path ?? "").ToLowerInvariant();
-            return ext == ".docx" || ext == ".xlsx" || ext == ".pdf" || ext == ".csv" || ext == ".txt" || ext == ".md"
-                || ext == ".doc" || ext == ".xls" || ext == ".xlsm" || ext == ".tsv" || ext == ".rtf";
-        }
+        /// <summary>Đuôi file thuộc nhóm đính kèm này: đọc được, hoặc chưa đọc được nhưng có hướng dẫn chuyển đổi (ảnh đi đường khác).</summary>
+        public static bool IsDocumentFile(string path) => DocFormats.IsDocument(path) || DocFormats.Advice(path) != null;
 
         /// <summary>Lý do (tiếng Việt) loại theo đuôi file; null = đuôi hỗ trợ.</summary>
         public static string RejectByExtension(string path)
         {
+            if (DocFormats.IsDocument(path)) return null;
             string ext = Path.GetExtension(path ?? "").ToLowerInvariant();
-            switch (ext)
-            {
-                case ".docx": case ".xlsx": case ".pdf": case ".csv": case ".txt": case ".md": return null;
-                case ".doc": return "file Word cũ (.doc) chưa đọc được. Mở bằng Word, Lưu thành .docx rồi gửi lại.";
-                case ".xls": return "file Excel cũ (.xls) chưa đọc được. Mở bằng Excel, Lưu thành .xlsx rồi gửi lại.";
-                case ".xlsm": return "file Excel có macro (.xlsm) chưa đọc được. Mở bằng Excel, Lưu thành .xlsx rồi gửi lại.";
-                default: return $"chưa hỗ trợ loại file \"{ext}\" (gửi được: {SupportedList}).";
-            }
+            string advice = DocFormats.Advice(path);
+            return advice != null ? $"file {ext} chưa đọc được. {advice} rồi gửi lại." : $"chưa hỗ trợ loại file \"{ext}\" (gửi được: {SupportedList}).";
         }
 
         /// <summary>
