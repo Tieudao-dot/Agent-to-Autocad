@@ -316,6 +316,7 @@ namespace ClaudeCAD.Plugin.UI
         private string _ruleName;
         private int _ruleCount, _ruleSets;
         private string _ruleText = "";
+        private string _ruleReview;
         private FrameworkElement _ruleChip;
 
         /// <summary>Bật / tắt bộ quy tắc đang chọn cho đoạn chat.</summary>
@@ -334,8 +335,10 @@ namespace ClaudeCAD.Plugin.UI
         /// Bộ quy tắc của đoạn chat: hiện khi tính năng bật và đoạn chat có dự án. name = bộ đang chọn (null = chưa có /
         /// không dùng), sets = số bộ của dự án, rules = số quy tắc đang bật của bộ.
         /// </summary>
-        public void SetRuleBar(bool visible, string name, bool on, int rules, int sets) => Ui(() =>
+        /// <param name="review">khác null: bộ đang chọn cần xem lại (máy khác sửa / chưa duyệt trên máy này), chưa dùng.</param>
+        public void SetRuleBar(bool visible, string name, bool on, int rules, int sets, string review = null) => Ui(() =>
         {
+            _ruleReview = review;
             _ruleVisible = visible;
             _ruleName = name;
             _ruleOn = on && name != null;
@@ -343,6 +346,7 @@ namespace ClaudeCAD.Plugin.UI
             _ruleSets = sets;
             _ruleText = name == null
                 ? (sets == 0 ? "📏 Chưa có bộ quy tắc — tìm điều khoản (🔍), tích rồi bấm Tạo quy tắc" : "📏 Không dùng bộ quy tắc nào")
+                : review != null ? $"📏 Bộ quy tắc: {name} · ⚠ cần xem lại — {review}"
                 : $"📏 Bộ quy tắc: {name} · {rules} quy tắc" + (on ? "" : " (đang tắt)");
             RefreshChips();
             RefreshContextStrip();
@@ -357,6 +361,7 @@ namespace ClaudeCAD.Plugin.UI
             if (!RuleChipWanted) return;
             string label = _ruleName == null
                 ? (_ruleSets == 0 ? "📏 Chưa có quy tắc" : "📏 Không dùng quy tắc")
+                : _ruleReview != null ? $"📏 {_ruleName} · ⚠ xem lại"
                 : $"📏 {_ruleName} · {_ruleCount}" + (_ruleOn ? "" : " (tắt)");
             var t = new TextBlock { Text = label + " ▾", VerticalAlignment = VerticalAlignment.Center, FontSize = 11, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis };
             Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);

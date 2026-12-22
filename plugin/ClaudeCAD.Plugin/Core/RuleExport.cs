@@ -264,11 +264,13 @@ namespace ClaudeCAD.Plugin.Core
         /// Ghi 3 file của bộ quy tắc vào <paramref name="folder"/> (tạo thư mục nếu chưa có). Tên cũ khác tên mới thì xóa ĐÚNG 3 file
         /// tên cũ (chỉ khi nằm trong thư mục này). Không đụng file nào khác. Lỗi IO ném ra cho bên gọi báo.
         /// </summary>
-        public static Result Write(string folder, RuleSet set, string project, DateTime when, byte[] font)
+        /// <param name="baseName">tên file đã chọn (ProjectRules.SaveToFolder chọn tên không đè file của người khác); null = theo tên bộ.</param>
+        public static Result Write(string folder, RuleSet set, string project, DateTime when, byte[] font, string baseName = null)
         {
             if (string.IsNullOrEmpty(folder)) throw new ArgumentException("no folder");
             if (!IsFolderName(Path.GetFileName(folder.TrimEnd('\\', '/')))) throw new ArgumentException("not the rules folder");
-            var res = new Result { Folder = folder, BaseName = BaseName(set.Name) };
+            if (baseName != null && !IsSafeBaseName(baseName)) throw new ArgumentException("bad base name");
+            var res = new Result { Folder = folder, BaseName = baseName ?? BaseName(set.Name) };
             Directory.CreateDirectory(folder);
             string P(string baseName, string ext) => Path.Combine(folder, baseName + ext);
             SafeFile.WriteAllText(P(res.BaseName, ".md"), ToMarkdown(set, project, when));

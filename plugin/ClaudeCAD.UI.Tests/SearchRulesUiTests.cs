@@ -270,5 +270,21 @@ namespace ClaudeCAD.UI.Tests
                 Assert.Equal("mục lục", sent[0].KindText);
             });
         }
+    
+        [Fact]
+        public void RuleChipShowsWhenTheSharedSetNeedsReview()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.SetFolderFeature(true);
+                c.SetRuleBar(true, "PCCC", false, 7, 1, "Bộ quy tắc \"PCCC\" vừa được sửa trên máy MAY-B lúc 09:00 22/12/2026 — xem lại trước khi dùng.");
+                Assert.Contains("⚠ cần xem lại", c.RuleBarText);
+                Assert.Contains("máy MAY-B", c.RuleBarText);
+                Assert.False(c.ContextStripVisible);                       // chưa dùng: không hiện ở dòng "Đang dùng"
+                c.SetRuleBar(true, "PCCC", true, 7, 1);
+                Assert.DoesNotContain("xem lại", c.RuleBarText);
+            });
+        }
     }
 }

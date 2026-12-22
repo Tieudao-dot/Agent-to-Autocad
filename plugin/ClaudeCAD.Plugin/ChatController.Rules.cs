@@ -101,8 +101,18 @@ namespace ClaudeCAD.Plugin
         private RuleSet ActiveRuleSet()
         {
             if (!FolderGate.Enabled || _transcript == null || !_transcript.RulesOn) return null;
-            return CurrentRuleSet();
+            var set = CurrentRuleSet();
+            if (set?.ReviewReason != null)
+            {
+                // máy khác vừa sửa / chưa duyệt trên máy này: không gửi kèm, không kiểm cho tới khi cậu xem lại (rà code 22/12)
+                if (_ruleReviewShown.Add(set.Id + "|" + RuleSet.ContentHash(set)))
+                    Ui.Enqueue(() => Ui.ShowToast(set.ReviewReason + " Chưa dùng bộ này khi vẽ / kiểm: bấm chip 📏 ▸ Sửa bộ quy tắc… để xem rồi Lưu.", ChatControl.ToastKind.Warning, 12));
+                return null;
+            }
+            return set;
         }
+
+        private readonly HashSet<string> _ruleReviewShown = new HashSet<string>(StringComparer.Ordinal);
 
         private void ShowRuleBar(WorkProject p)
         {
@@ -110,7 +120,7 @@ namespace ClaudeCAD.Plugin
             MigrateRules(p);
             var sets = Rules(p).All();
             var cur = sets.FirstOrDefault(s => s.Id == _transcript?.RuleSetId);
-            Ui.SetRuleBar(true, cur?.Name, cur != null && _transcript.RulesOn, cur?.Rules.Count(r => r.Enabled) ?? 0, sets.Count);
+            Ui.SetRuleBar(true, cur?.Name, cur != null && _transcript.RulesOn && cur.ReviewReason == null, cur?.Rules.Count(r => r.Enabled) ?? 0, sets.Count, cur?.ReviewReason);
         }
 
         private void ToggleRules(bool on)
@@ -125,7 +135,7 @@ namespace ClaudeCAD.Plugin
         {
             var p = CurrentProject();
             if (p == null) return;
-            Ui.ShowRuleSetMenu(Rules(p).All().Select(s => new KeyValuePair<string, string>(s.Id, s.Name + " (" + s.Rules.Count + ")")).ToList(), _transcript?.RuleSetId);
+            Ui.ShowRuleSetMenu(Rules(p).All().Select(s => new KeyValuePair<string, string>(s.Id, s.Name + " (" + s.Rules.Count + ")" + (s.ReviewReason != null ? " ⚠ cần xem lại" : ""))).ToList(), _transcript?.RuleSetId);
         }
 
         private void ChooseRuleSet(string id)
@@ -138,6 +148,13 @@ namespace ClaudeCAD.Plugin
             p.ActiveRuleSet = id;
             _projects.Save(p);
             ShowRuleBar(p);
+            // bộ chưa duyệt trên máy này (máy khác tạo / sửa): mở bảng duyệt ngay; chưa Lưu thì chưa dùng
+            var set = id == null ? null : Rules(p).Get(id);
+            if (set?.ReviewReason != null)
+            {
+                Ui.ShowToast(set.ReviewReason + " Xem bảng rồi bấm Lưu để dùng.", ChatControl.ToastKind.Warning, 10);
+                OpenRuleWindow(p, set, false);
+            }
         }
 
         // ------------------------------------------------------------------ hỏi Claude một lần (ngoài đoạn chat)
@@ -347,6 +364,17 @@ namespace ClaudeCAD.Plugin
             var all = store.All();
             var dup = RuleExport.DuplicateOf(all, set.Id, set.Name);
             if (dup != null) return RuleReviewWindow.NameErrorPrefix + RuleExport.DuplicateMessage(dup);
+            var current = all.FirstOrDefault(x => x.Id == set.Id);
+            if (current?.ReviewReason != null && RuleSet.ContentHash(current) == RuleSet.ContentHash(set))
+            {
+                // xem lại bản máy khác sửa, không đổi gì: duyệt để dùng trên máy này, không ghi lại thư mục dùng chung
+                try { store.Approve(current); }
+                catch (Exception ex) { return "Không lưu được: " + ex.Message; }
+                if (_transcript != null && _transcript.ProjectId == projectId) { _transcript.RuleSetId = set.Id; _transcript.RulesOn = true; SaveTranscript(); }
+                ShowRuleBar(p);
+                Ui.ShowToast($"Đã duyệt bộ quy tắc \"{set.Name}\" trên máy này và bật cho đoạn chat.", ChatControl.ToastKind.Success);
+                return null;
+            }
             string changed = null;
             try { changed = store.ChangedSince(set.Id, opened); } catch (Exception) { }
             if (changed != null && System.Windows.MessageBox.Show(changed, "ClaudeCAD — bộ quy tắc", System.Windows.MessageBoxButton.YesNo,
@@ -407,6 +435,7 @@ namespace ClaudeCAD.Plugin
             var p = CurrentProject();
             var set = CurrentRuleSet(p);
             if (set == null) { Ui.ShowToast("Chưa chọn bộ quy tắc nào.", ChatControl.ToastKind.Info); return; }
+            if (set.ReviewReason != null) { Ui.ShowToast(set.ReviewReason + " Xem lại (Sửa bộ quy tắc…) rồi Lưu trước khi xuất.", ChatControl.ToastKind.Warning, 8); return; }
             ExportRuleSet(p, set);
         }
 

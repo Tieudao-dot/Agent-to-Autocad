@@ -329,3 +329,18 @@ vẽ**; mỗi lần trái là một lần hỏi.
 
 Chi phí ước tính: khoảng 800–1 100 dòng code + test, 3–5 giờ, CI trên repo truongbk 2 lần (P5 thêm khoảng 1 giờ). Rủi ro: dò
 câu chat bằng quy luật chữ sẽ sót cách nói lạ (P4 đỡ phần này nhưng phụ thuộc AI tự gọi); cần câu chat thật của cậu để chỉnh.
+
+## 15. Sửa theo rà code của luồng chính (22/12/2026): file quy tắc dùng chung
+
+Luồng chính (cậu chọn "Gửi thread sửa"): từ FB-4, người khác có quyền ghi thư mục dùng chung sửa được bộ quy tắc đang bật ở máy
+này và nội dung mới đi thẳng vào tin gửi AI mà người dùng máy này chưa xem. Cách chọn:
+- **So băm nội dung** (tên + quy tắc, không tính giờ / máy / tên file) giữa bản trong thư mục và bản `%AppData%` (= bản máy này
+  đã lưu / duyệt), thay cho chỉ so `updated_by`: máy khác lưu lại y nguyên thì không làm phiền; máy này chưa từng duyệt (bộ do máy
+  khác tạo) cũng tính là cần xem lại. Lệch → `ReviewReason`: không gửi kèm, không kiểm; chip ⚠, thông báo một lần mỗi nội dung.
+- **Duyệt = mở bảng duyệt rồi Lưu.** Không sửa gì thì chỉ chép bản thư mục làm bản đã duyệt trên máy (không ghi lại thư mục
+  chung, không đổi giờ / máy của người kia). Chọn bộ chưa duyệt ở *Đổi bộ quy tắc* thì bảng duyệt mở ngay. *Xuất file* bị chặn
+  khi bộ chưa duyệt (không ghi nội dung người khác dưới tên máy này).
+- **Không ghi đè file không phải của bộ:** tên file đã có (file người dùng / bộ khác) → `<tên> (2)`, `(3)`….
+- Tài liệu ghi rõ FB-4 ghi vào thư mục dự án không hỏi lần đầu.
+Test: `ProjectRulesTests` +3 (máy khác sửa / chưa duyệt / chỉ đổi giờ; JSON hỏng / quá cỡ / bị xóa; không đè file trùng tên),
+UI +1 (chip ⚠). Checklist X6e, X6f.

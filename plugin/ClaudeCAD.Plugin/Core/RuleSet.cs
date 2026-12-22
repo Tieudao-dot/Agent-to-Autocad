@@ -79,6 +79,20 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Lần lưu cuối (UTC) và máy đã lưu (FB-4: hai người sửa cùng bộ trong thư mục dùng chung thì hỏi trước khi đè).</summary>
         public DateTime? Updated;
         public string UpdatedBy;
+        /// <summary>
+        /// Không lưu: bộ trong thư mục dự án khác bản máy này đã duyệt / lưu lần cuối (máy khác sửa, hoặc chưa duyệt trên máy
+        /// này). Khác null thì KHÔNG gửi kèm tin và KHÔNG dùng để kiểm cho tới khi người dùng xem lại (ProjectRules.All).
+        /// </summary>
+        public string ReviewReason;
+
+        /// <summary>Băm nội dung (tên + quy tắc), không tính giờ sửa / máy / tên file: so bản trong thư mục với bản máy này đã duyệt.</summary>
+        public static string ContentHash(RuleSet s)
+        {
+            if (s == null) return null;
+            var d = new Dictionary<string, object> { ["name"] = s.Name ?? "", ["rules"] = s.Rules.Select(r => (object)r.ToJson()).ToList() };
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(JsonCodec.Serialize(d)))).Replace("-", "");
+        }
         public readonly List<Rule> Rules = new List<Rule>();
 
         public Dictionary<string, object> ToJson() => new Dictionary<string, object>

@@ -488,6 +488,8 @@ Dự án có ít nhất một thư mục (vd. `D:\TieuChuan`), dùng skill `ve-k
 | X9 | Bảng duyệt: đối tượng *"cửa thoát nạn"*, bản vẽ chưa có layer cửa, bấm *Gợi ý layer* | Gợi ý `A-DOOR` (layer chuẩn của skill) |
 | X10 | Thẻ "Chuẩn từ bản vẽ gốc" của một bản vẽ cũ có chữ ghi chú 2,5 mm khi bộ quy tắc ở X8 đang bật | Thẻ có dòng *"Lệch bộ quy tắc: chữ "Ghi chú" 2.5 mm …"* |
 | X11 | Chạy `CLAUDECHATSELFTEST` | Có dòng *"Bộ quy tắc: lưu, kiểm hành lang mẫu, xuất file .docx / .pdf / .md"* ✓ |
+| X6e | Thư mục dùng chung: máy A đang bật bộ PCCC; máy B sửa một số trong bộ đó rồi Lưu; máy A gửi tin vẽ | Máy A: chip *"📏 PCCC · ⚠ xem lại"*, thông báo *"… vừa được sửa trên máy B lúc …"*; tin gửi đi KHÔNG kèm bộ quy tắc, không có thẻ kiểm sau lượt. Chip 📏 ▸ *Sửa bộ quy tắc…* ▸ *Lưu* (không sửa): thông báo đã duyệt, chip về bình thường, tin sau có kèm quy tắc |
+| X6f | Tự đặt file `PCCC.docx` của mình vào `Quy tắc ClaudeCAD`, rồi tạo bộ tên "PCCC" | File của mình không bị đè; bộ ghi thành `PCCC (2).docx / .pdf / .md / .quytac.json` |
 | X12 | Thư mục dự án chỉ đọc (hoặc ổ mạng mất), Lưu bộ quy tắc | Thông báo không ghi được vào thư mục dự án, đã lưu trên máy; bộ quy tắc dùng bình thường; mở lại khi thư mục ghi được thì tự ghi vào |
 
 ## Y. Mục lục tài liệu + bộ quy tắc từ chat (FB-5) (~15 phút)

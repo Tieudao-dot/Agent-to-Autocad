@@ -143,5 +143,74 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal("MAY-A", back.UpdatedBy);
             Assert.Null(RuleSet.FromJson(JsonCodec.ParseObject("{\"id\":\"rs1\",\"name\":\"x\"}")).Updated);
         }
+    
+        // ------------------------------------------------------------ rà code 22/12: thư mục dùng chung
+
+        [Fact]
+        public void ShareEditedElsewhereNeedsReviewBeforeUse()
+        {
+            string f = Dir("Chung");
+            var a = Store("may-a", f);
+            var s = Set("rs1", "PCCC");
+            a.SaveBackup(s, "MAY-A", T0); a.SaveToFolder(s, null);
+            Assert.Null(a.Get("rs1").ReviewReason);                        // chính máy này lưu: không hỏi lại
+
+            var b = Store("may-b", f);
+            var seen = b.Get("rs1");
+            Assert.Contains("chưa được duyệt trên máy này", seen.ReviewReason);   // máy B chưa từng duyệt
+            b.Approve(seen);
+            Assert.Null(b.Get("rs1").ReviewReason);
+
+            // máy A sửa nội dung → máy B phải xem lại; chỉ đổi giờ / máy mà nội dung y nguyên thì không
+            var edited = a.Get("rs1");
+            edited.Rules[0].Value = 0.5;
+            a.SaveBackup(edited, "MAY-A", T0.AddHours(1)); a.SaveToFolder(edited, null);
+            var again = b.Get("rs1");
+            Assert.Contains("vừa được sửa trên máy MAY-A", again.ReviewReason);
+            Assert.Equal(0.5, again.Rules[0].Value);
+            b.Approve(again);
+            var same = a.Get("rs1");
+            a.SaveBackup(same, "MAY-A", T0.AddHours(2)); a.SaveToFolder(same, null);
+            Assert.Null(b.Get("rs1").ReviewReason);
+        }
+
+        [Fact]
+        public void BrokenHugeOrDeletedSharedFileFallsBackToTheApprovedCopy()
+        {
+            string f = Dir("Hong");
+            var a = Store("ha", f);
+            var s = Set("rs1", "PCCC");
+            a.SaveBackup(s, "MAY-A", T0); a.SaveToFolder(s, null);
+            string data = ProjectRules.DataFile(Path.Combine(f, RuleExport.FolderName), "PCCC");
+            File.WriteAllText(data, "{ hỏng");
+            var got = a.Get("rs1");
+            Assert.NotNull(got); Assert.Null(got.ReviewReason);            // bản đã duyệt trên máy
+            File.WriteAllText(data, new string(' ', (int)ProjectRules.MaxFileBytes + 1));
+            Assert.Null(a.Get("rs1").ReviewReason);
+            File.Delete(data);
+            Assert.Equal(1, a.Get("rs1").Rules.Count);
+        }
+
+        [Fact]
+        public void NeverOverwritesFilesThatAreNotThisRuleSets()
+        {
+            string f = Dir("Ten");
+            string rf = Path.Combine(f, RuleExport.FolderName);
+            Directory.CreateDirectory(rf);
+            File.WriteAllText(Path.Combine(rf, "PCCC.docx"), "file của người dùng");
+            var store = Store("tn", f);
+            var s = Set("rs1", "PCCC");
+            store.SaveBackup(s, "M", T0);
+            var res = store.SaveToFolder(s, null);
+            Assert.Equal("PCCC (2)", res.BaseName);
+            Assert.Equal("file của người dùng", File.ReadAllText(Path.Combine(rf, "PCCC.docx")));
+            // lần sau: tên đó là của bộ này → ghi đè chính nó, không sinh (3)
+            Assert.Equal("PCCC (2)", store.SaveToFolder(s, null).BaseName);
+            // bộ khác cùng tên: không đè file của bộ rs1
+            var other = Set("rs2", "PCCC");
+            store.SaveBackup(other, "M", T0);
+            Assert.Equal("PCCC (3)", store.SaveToFolder(other, null).BaseName);
+            Assert.Equal("rs1", RuleSet.FromJson(JsonCodec.ParseObject(File.ReadAllText(ProjectRules.DataFile(rf, "PCCC (2)")))).Id);
+        }
     }
 }

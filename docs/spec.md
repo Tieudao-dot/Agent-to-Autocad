@@ -294,7 +294,17 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
   ClaudeCAD` của **mọi** thư mục dự án + dự phòng; trùng mã lấy bản sửa sau cùng. Vì vậy mở bản vẽ mới, máy khác hay thư mục
   dùng chung đều thấy bộ quy tắc. Thư mục không ghi được thì lưu tạm trên máy, lần mở dự án sau ghi lại; bộ tạo trước FB-4
   tự chép sang thư mục. Hai người sửa cùng bộ: lưu đè bản người khác vừa sửa thì hỏi trước. Đây là chỗ duy nhất plugin ghi vào
-  thư mục dự án; chỉ ghi / xóa đúng file của bộ quy tắc; thư mục này không được liệt kê, tìm hay cho AI đọc.
+  thư mục dự án, và từ FB-4 ghi **không hỏi lần đầu** (FB-3 từng hỏi); chỉ ghi / xóa đúng file của bộ quy tắc; thư mục này
+  không được liệt kê, tìm hay cho AI đọc.
+- **Thư mục dùng chung (rà code 22/12):** bản `%AppData%` là bản máy này đã lưu / duyệt. Bản trong thư mục có nội dung khác
+  (băm tên + quy tắc; máy khác sửa, hoặc máy này chưa từng duyệt) bị đánh dấu *cần xem lại*: **không gửi kèm tin, không dùng để
+  kiểm** cho tới khi người dùng mở bảng duyệt và Lưu (không đổi gì thì chỉ ghi nhận đã duyệt trên máy, không ghi lại thư mục);
+  chip 📏 ghi *⚠ xem lại*, có thông báo tên máy + giờ sửa. Chọn một bộ chưa duyệt thì bảng duyệt mở ngay. File JSON hỏng / quá
+  1 MB / bị xóa: dùng bản đã duyệt trên máy. Lý do: người khác có quyền ghi thư mục không đưa được nội dung mới vào tin gửi AI
+  mà người dùng máy này chưa xem.
+- **Tên file trùng:** plugin không bao giờ ghi đè file không phải của bộ quy tắc đó. Trong `Quy tắc ClaudeCAD` đã có file cùng tên
+  (người dùng tự đặt, hay của bộ khác) thì bộ được ghi thành `<tên> (2)`, `(3)`…; "của bộ" = tên plugin đã ghi lần trước hoặc
+  `<tên>.quytac.json` mang đúng mã bộ.
 - **Không tự áp dụng khi gắn dự án:** gắn dự án vào đoạn chat chưa chọn bộ nào (bản vẽ mới) thì không bật bộ nào; khung chat chỉ
   ghi chú các bộ dự án đang có. Người dùng chọn bộ ở chip 📏 ▸ Đổi bộ quy tắc. Tạo / sửa bộ trong đoạn chat thì bật cho đoạn chat đó.
 - **Cổng:** cùng cổng Thư mục làm việc (`FolderGate`); tắt cổng thì không có bộ quy tắc.

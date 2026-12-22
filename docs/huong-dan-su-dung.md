@@ -340,6 +340,10 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   - **Mở bản vẽ mới / máy khác:** gắn thư mục dự án có sẵn *Quy tắc ClaudeCAD* thì plugin tự đọc các bộ quy tắc nhưng **không
     tự áp dụng**; khung chat ghi *"📏 Dự án "…" có n bộ quy tắc: … Chưa áp dụng cho bản vẽ này"*. Muốn dùng: chip 📏 ▸
     *Đổi bộ quy tắc…*. Hai người cùng sửa một bộ trong thư mục dùng chung: lưu đè bản người kia vừa sửa thì plugin hỏi trước.
+  - **Bộ do máy khác sửa / chưa duyệt trên máy này:** chip ghi *"📏 … · ⚠ xem lại"* và có thông báo tên máy + giờ sửa. Bộ đó
+    **chưa được dùng** khi vẽ hay kiểm cho tới khi bạn bấm chip 📏 ▸ *Sửa bộ quy tắc…*, xem bảng rồi *Lưu* (không sửa gì thì chỉ
+    ghi nhận đã duyệt, không ghi lại thư mục chung). Plugin ghi vào thư mục quy tắc mà không hỏi trước; nếu trong đó đã có file
+    cùng tên không phải của bộ (bạn tự đặt) thì file đó được giữ nguyên, bộ quy tắc ghi thành *"<tên> (2)"*.
     Bấm chip 📏 ▸ *Mở file quy tắc* (Word / PDF / Markdown), *Mở thư mục quy tắc*, *Xuất file quy tắc vào thư mục dự án*
     (ghi lại).
   - *Gợi ý layer* trong bảng duyệt dùng cả bảng layer chuẩn của skill và của bản vẽ gốc (gợi ý được layer chuẩn mà bản vẽ

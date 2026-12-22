@@ -449,3 +449,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Nhánh `trial/0.9.16.3` @924f07a (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @f8b4c44 + số 0.9.16.3 + `FolderTrialOn=true`.
 - Run 50846225606 xanh: lõi 610/610, UI 60/60, trợ lý 366 pass / 0 fail, PDF net48 PASS, Setup.exe. Artifact `ClaudeCAD-0.9.16.3`
   (~348 MB, hết hạn 21/03/2027), sha256 bundle zip 7188c3caf0d0327aaf37831690d8184090f51de3297dd64aace4d0fdb8742b95.
+
+## 22/12/2026: sửa rủi ro file quy tắc dùng chung (rà code luồng chính)
+
+- Bộ trong thư mục khác bản máy này đã duyệt (băm nội dung) → cần xem lại: không gửi kèm, không kiểm; duyệt qua bảng duyệt.
+- Không ghi đè file không phải của bộ (tên trùng → "(2)"). Tài liệu: FB-4 ghi thư mục không hỏi lần đầu.
+- Linux: lõi 613/613; build net48 + net8.0-windows + UI test 0 lỗi.
