@@ -73,7 +73,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             if (_contextStrip == null) return;
             var skills = _skills.Where(k => k.Error == null && _chatSkills.Contains(k.Name)).Select(k => k.Name).ToList();
-            bool rules = RuleChipWanted && _ruleName != null;
+            bool rules = RuleChipWanted && _ruleName != null && _ruleReview == null; // bộ chờ xem lại: chưa dùng
             var shortParts = new List<string>();
             var fullLines = new List<string> { "Đang dùng trong đoạn chat này:" };
             if (skills.Count > 0)

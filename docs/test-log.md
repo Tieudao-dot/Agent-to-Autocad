@@ -455,3 +455,7 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Bộ trong thư mục khác bản máy này đã duyệt (băm nội dung) → cần xem lại: không gửi kèm, không kiểm; duyệt qua bảng duyệt.
 - Không ghi đè file không phải của bộ (tên trùng → "(2)"). Tài liệu: FB-4 ghi thư mục không hỏi lần đầu.
 - Linux: lõi 613/613; build net48 + net8.0-windows + UI test 0 lỗi.
+- CI (repo truongbk, run 50972311888, commit 5aa682e): ĐỎ. Lõi 613 pass / 0 fail / 0 skipped; trợ lý 366 pass / 0 fail / 12
+  skipped; UI 60 pass / **1 fail** (`RuleChipShowsWhenTheSharedSetNeedsReview`): dòng mờ "Đang dùng" vẫn hiện bộ đang chờ xem
+  lại. Các bước sau UI test (dựng plugin 3 target, bộ cài) không chạy. Đã sửa code (`RefreshContextStrip`), build UI test trên
+  Linux 0 lỗi; CHƯA chạy lại CI (việc này được giới hạn một lần CI).
