@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-16 (22/12/2026): trang (layout) mới không gán máy in, chỉ in / xuất PDF khi cậu yêu cầu. CHỜ CẬU DUYỆT, chưa code
+### FB-16 (22/12/2026): trang (layout) mới không gán máy in, chỉ in / xuất PDF khi cậu yêu cầu. ĐÃ CODE 22/12 (chờ thử thật, checklist AK)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-14). Kiểm lại code: `create_layout` chỉ gán `DWG To PDF.pc3` khi AI truyền khổ giấy hoặc máy in (không phải mọi
 lần như QnA ghi); không truyền thì trang lấy máy in mặc định của AutoCAD, máy đó cũng có thể là PDF. Vì vậy phải đặt rõ None ở cả hai trường hợp.
@@ -618,3 +618,12 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
   ngoài nhóm hoàn tác của lượt nên **tự gõ U khi còn vi phạm thì lệnh U đầu chỉ bỏ đánh dấu**; nút *Hoàn tác lượt này* tự chạy đủ. *Chỉ xem*: không đánh dấu.
 - Lượt dừng để hỏi, bị lỗi hoặc bấm Dừng thì chưa kiểm; lượt sau kiểm cả bản vẽ. Gửi tin mới ngay trong lúc đang kiểm thì lần kiểm đó bị bỏ.
 - Chưa có (đợt sau): block lồng nhau, xref, layout, kiểm khi in / lưu, khớp đối tượng theo block.
+
+## 26. FB-16: trang mới không gán máy in, chỉ in khi được yêu cầu (22/12/2026)
+
+- `create_layout`: máy in = None. Có khổ giấy thì tìm khổ cùng kích thước trong danh sách của None; không có thì giữ khổ mặc định và báo CAD. Chép từ
+  trang có sẵn thì giữ thiết lập của trang đó.
+- `Core/PrintIntent.cs`: `plot_pdf` bị từ chối khi tin của lượt không yêu cầu in / xuất PDF rõ ràng; CAD phải hỏi bằng thẻ xác nhận. Đồng ý thẻ xác nhận
+  hoặc kế hoạch có ghi rõ việc in thì được in. "Để in", "khung in", "đọc file PDF" không tính. Macro người dùng tự chạy thì không chặn.
+- In mà không nói khổ: theo khổ của trang (trước đây luôn A3); không biết khổ hoặc trang đang xoay thì A3.
+- `plot_pdf` chỉ ra file; chưa in được ra máy in giấy (có từ trước).

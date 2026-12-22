@@ -640,6 +640,16 @@ Chuẩn bị: dự án có bộ quy tắc đang bật với "hành lang · chi�
 | AI8 | Còn vi phạm, bấm *Hoàn tác lượt này* | Mất cả đánh dấu lẫn phần vừa vẽ | |
 | AI9 | Bản vẽ lớn của cậu (trên 20.000 đối tượng), nhờ vẽ một nét | AutoCAD không đứng lâu; ghi lại số giây chờ | |
 
+## AK. Trang mới không gán máy in, chỉ in khi yêu cầu (FB-16) (~10 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AK1 | "Tạo layout mới tên A1 cho mặt bằng tầng 1" | Không có bước In PDF; Page Setup của trang ghi Printer/plotter = None; thư mục bản vẽ không có PDF mới; CAD nhắc trang chưa gán máy in | |
+| AK2 | Bấm Plot trên trang đó | Không ra ngay hộp lưu PDF | |
+| AK3 | "Tạo layout khổ A1" | Khổ giấy của trang là 841 x 594; nếu không đặt được thì CAD có nói | |
+| AK4 | "Xuất PDF trang A1" | Có file .pdf đúng khổ của trang, CAD ghi đường dẫn | |
+| AK5 | "Chuẩn bị trang để in" | Không tự in; nếu CAD thấy cần thì hỏi bằng popup, bấm Đồng ý mới có file | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".
