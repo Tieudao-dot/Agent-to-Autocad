@@ -227,6 +227,30 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-10 (22/12/2026): popup hỏi từng câu khi lượt dừng chờ người dùng. CHỜ CẬU DUYỆT, chưa code
+
+Nguồn: thread QnA chuyển (bên đó gọi là FB-8; số này đã dùng cho việc rà soát mọi file). Làm sau FB-9 vì dùng chung cửa sổ.
+
+Yêu cầu: lượt phải dừng chờ (xác nhận xóa / sửa nhiều, kế hoạch, hỏi thông số, trái quy tắc, hai điều khoản mâu thuẫn) thì mở popup trên AutoCAD,
+không chặn bản vẽ, viền cam, icon ❓ / ⚠. Mỗi lần một câu, có "Câu 2/4"; tiêu đề, lý do dừng, nút lựa chọn (đề xuất đứng đầu), ô "Khác…", "Xem chi
+tiết ⤢", "Xem trên bản vẽ". Trạng thái "⏸ Đang chờ cậu trả lời"; AutoCAD ở nền thì nháy taskbar / thông báo Windows; đóng popup thì khung chat còn thẻ
+"Có 1 câu hỏi đang chờ". Trả lời trong popup như bấm trên thẻ, có ghi lịch sử. Câu hỏi bâng quơ cuối câu trả lời không mở popup.
+
+Tự kiểm: xóa > 20 đối tượng có popup kèm số lượng; đóng rồi mở lại được từ thẻ; ba thông số hỏi lần lượt 1/3, 2/3, 3/3 rồi vẽ tiếp; AutoCAD ở nền có
+báo; "cần gì thêm không?" không có popup.
+
+| # | Kế hoạch | File |
+| --- | --- | --- |
+| 1 | Hàng đợi câu hỏi (thuần logic, test được): một câu mỗi lần, đếm n/m, hủy khi bấm Dừng / đổi bản vẽ / đổi đoạn chat | `Core/` mới |
+| 2 | Popup dùng khung cửa sổ của FB-9 | mới |
+| 3 | Nối 3 nguồn có sẵn: `request_confirmation`, `propose_plan`, thẻ trái quy tắc | điều khiển + các file thẻ |
+| 4 | Công cụ mới `ask_user` cho CAD (1–4 câu, mỗi câu 2–4 lựa chọn): hiện CAD hỏi thông số bằng chữ thường nên plugin không biết là đang chờ. Dặn CAD dùng công cụ này khi thiếu thông số hoặc hai điều khoản mâu thuẫn | trợ lý + plugin |
+| 5 | Trạng thái chờ, nháy taskbar, thẻ "đang chờ" | phần chính, thông báo Windows có sẵn |
+| 6 | Test lõi, trợ lý, UI; tài liệu; CI | tests, docs |
+
+Cần chốt khi làm: gõ trả lời ở ô nhập khi popup đang mở thì tính là trả lời câu đang hỏi (đề xuất).
+Chi phí ước (không phải số đo), khi làm ngay sau FB-9: thêm khoảng 150.000–200.000 token; CI 1–2 lần. File khung chat cần mở thêm sẽ hỏi khi bắt đầu.
+
 ### FB-9 (22/12/2026): nút ⤢ mở thẻ trong cửa sổ lớn. CHỜ CẬU DUYỆT, chưa code
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-7; số này đã dùng cho việc thêm loại file). Palette hẹp nên thẻ và bảng dài khó đọc.
