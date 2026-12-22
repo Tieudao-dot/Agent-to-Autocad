@@ -2,6 +2,17 @@
 
 Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và cách cài đúng cho từng bản. **Mới nhất ở trên cùng.**
 
+## ⚠️ Repo đang riêng tư (từ 12/2026) — link tải cần đăng nhập
+
+- Chủ dự án quyết định **giữ repo `Tieudao-dot/Agent-to-Autocad` ở chế độ riêng tư** (xác nhận 22/12/2026).
+- Hệ quả, đã kiểm 21–22/12/2026: mọi link `releases/download/…` và `releases/latest/download/…` trong sổ (kể cả
+  `latest.json`) **trả 404 khi chưa đăng nhập**. Chỉ trình duyệt đã đăng nhập tài khoản GitHub có quyền vào repo mới
+  tải được. Các dòng "tải trực tiếp, không cần đăng nhập" bên dưới là mô tả lúc repo còn công khai.
+- **Client không có tài khoản không tải được bằng link.** Tạm thời giao bộ cài bằng cách gửi tệp `ClaudeCAD-Setup.exe`
+  kèm SHA-256 (ghi ở từng mục) cho tới khi có nơi đăng bộ cài công khai mới.
+- Plugin đọc `latest.json` ở link trên để báo cập nhật: khi repo riêng tư, máy khách có thể không được báo bản mới
+  (chưa kiểm trên máy thật; việc của thread gộp nhánh & phát hành).
+
 ## Quy tắc ghi link tải (bắt buộc với mọi bản)
 
 - **Chỉ ghi / gửi link tải trực tiếp:** bấm vào là trình duyệt tải ngay tệp `ClaudeCAD-Setup.exe`, không qua trang
@@ -21,7 +32,8 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 
 - **Bộ cài thử (trên CI):** chỉ để thử nội bộ, cần đăng nhập GitHub và **tự hết hạn** (ngày hết hạn ghi ở từng
   mục). Bản nào đã lỡ giao client thì chủ dự án nên giữ một bản trên máy.
-- **Bản phát hành chính thức:** tải trực tiếp, không cần đăng nhập, không hết hạn. Link luôn trỏ bản mới nhất:
+- **Bản phát hành chính thức:** không hết hạn; **từ khi repo riêng tư phải đăng nhập GitHub có quyền mới tải được**
+  (xem cảnh báo đầu sổ). Link luôn trỏ bản mới nhất:
   https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/ClaudeCAD-Setup.exe
 - Liên hệ kích hoạt / cấp key: **liên hệ chủ plugin** (sổ này không ghi key, số điện thoại, email hay địa chỉ máy chủ
   kích hoạt).
