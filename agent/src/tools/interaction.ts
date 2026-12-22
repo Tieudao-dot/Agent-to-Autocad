@@ -50,6 +50,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
         'an answer (missing size / position / parameters, a skill that says to ask first, two clauses that contradict each other), instead of ' +
         'writing the question in your reply. options: 2-4 short answers with real values, the one you recommend first (do not write "đề xuất" ' +
         'yourself; the user can always type another answer). why: one short reason. handles: objects the question is about. All in Vietnamese. ' +
+        'context: optional short Markdown explanation shown above the questions (a comparison table, the two clauses quoted, a list) when the user needs it to decide. ' +
         'Not for destructive operations (request_confirmation), plans (propose_plan), requests against a project rule (confirm_rule_deviation), ' +
         'or polite closing questions. After calling it, END YOUR TURN; the answers arrive as the next user message.',
       {
@@ -59,10 +60,11 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
           options: z.array(z.object({ label: z.string().min(1).max(120), detail: z.string().max(200).optional() })).max(4).optional(),
           handles: handles.max(5000).optional(),
         })).min(1).max(8),
+        context: z.string().max(6000).optional(),
       },
       async (args) => {
         const id = `ask-${++seq}`;
-        emit({ type: 'ask_request', id, questions: args.questions });
+        emit({ type: 'ask_request', id, questions: args.questions, ...(args.context?.trim() ? { context: args.context.trim() } : {}) });
         return textResult('The questions are shown to the user in a popup. End your turn now without repeating them; the answers come in the next message.');
       },
       { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },

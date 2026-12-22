@@ -223,6 +223,8 @@ phụ thuộc thứ tự.
 | Khung chat – dùng lại đoạn chat cũ | `ChatControl.OldChats.cs` | | Thêm 22/12 (FB-12): thẻ chọn đoạn chat cũ |
 | Khung chat – thẻ chọn bộ quy tắc | `ChatControl.RuleSets.cs` | | Thêm 22/12 (FB-13): mục thêm bộ quy tắc trong menu 📏, thẻ "Dự án có n bộ quy tắc" |
 | Bộ điều khiển – thêm quy tắc từ file | `ChatController.RuleImport.cs` | | Thêm 22/12 (FB-13): đọc file, quét lại, file mẫu |
+| Khung chat – popup làm xong | `ChatControl.Done.cs` | | Thêm 22/12 (FB-14): gộp các việc xong, nút Hoàn tác |
+| Bộ điều khiển – nội dung popup làm xong | `ChatController.Done.cs` | | Thêm 22/12 (FB-14): lượt xong, danh sách đối tượng của câu xác nhận |
 | Khung chat – popup hỏi | `ChatControl.Ask.cs` | | Thêm 22/12 (FB-10): câu đang chờ, thanh mở lại popup, thẻ câu hỏi của CAD |
 | Popup hỏi | `AskWindow.cs` | | Thêm 22/12 (FB-10): nội dung một câu |
 | Cửa sổ lớn | `CardWindow.cs` | | Thêm 22/12 (FB-9): cửa sổ dùng chung, đổi cỡ chữ, nhớ vị trí |

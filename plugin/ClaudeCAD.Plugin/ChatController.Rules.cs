@@ -368,7 +368,7 @@ namespace ClaudeCAD.Plugin
                 catch (Exception ex) { return "Không lưu được: " + ErrorText.Reason(ex); }
                 if (_transcript != null && _transcript.ProjectId == projectId) { _transcript.RuleSetId = set.Id; _transcript.RulesOn = true; SaveTranscript(); }
                 ShowRuleBar(p);
-                Ui.ShowToast($"Đã duyệt bộ quy tắc \"{set.Name}\" trên máy này và bật cho đoạn chat.", ChatControl.ToastKind.Success);
+                Ui.ShowDone(new DoneItem { Title = "Đã duyệt bộ quy tắc", Summary = $"\"{set.Name}\" dùng được trên máy này và đã bật cho đoạn chat." });
                 return null;
             }
             string changed = null;
@@ -389,7 +389,6 @@ namespace ClaudeCAD.Plugin
             _projects.Save(p);
             Logger.Info($"rule set saved: {set.Rules.Count} rule(s)");
             ShowRuleBar(p);
-            Ui.ShowToast($"Đã lưu bộ quy tắc \"{set.Name}\" ({set.Rules.Count} quy tắc) và bật cho đoạn chat này.", ChatControl.ToastKind.Success);
             ExportRuleSet(p, set);
             return null;
         }
@@ -405,7 +404,7 @@ namespace ClaudeCAD.Plugin
         {
             if (p == null || set == null || !FolderGate.Enabled) return;
             var store = Rules(p);
-            if (store.WriteFolder == null) { Ui.ShowToast("Dự án chưa có thư mục nên bộ quy tắc chỉ lưu trên máy này.", ChatControl.ToastKind.Info, 6); return; }
+            if (store.WriteFolder == null) { Ui.ShowDone(new DoneItem { Title = "Đã lưu bộ quy tắc", Summary = $"\"{set.Name}\" ({set.Rules.Count} quy tắc), chỉ trên máy này vì dự án chưa có thư mục." }); return; }
             var copy = RuleSet.FromJson(set.ToJson());
             copy.ExportName = set.ExportName;
             Task.Run(() =>
@@ -414,8 +413,11 @@ namespace ClaudeCAD.Plugin
                 {
                     var res = store.SaveToFolder(copy, RuleExport.FindFont());
                     Logger.Info($"rule files written: {res.Written.Count}, removed {res.Removed.Count}");
-                    Ui.Enqueue(() => Ui.ShowToast($"Đã lưu bộ quy tắc \"{copy.Name}\" vào thư mục \"{RuleExport.FolderName}\" của dự án (kèm .docx, .pdf, .md để xem)."
-                        + (res.Note != null ? " " + res.Note : ""), res.Note == null ? ChatControl.ToastKind.Success : ChatControl.ToastKind.Warning, 6));
+                    Ui.Enqueue(() => Ui.ShowDone(new DoneItem
+                    {
+                        Glyph = res.Note == null ? "✓" : "⚠", Title = "Đã lưu bộ quy tắc", Summary = $"\"{copy.Name}\" · {copy.Rules.Count} quy tắc, trong thư mục \"{RuleExport.FolderName}\" của dự án." + (res.Note != null ? " " + res.Note : ""),
+                        Rows = res.Written.Select(f => new AskRow("• " + Path.GetFileName(f))).ToList(),
+                    }));
                 }
                 catch (Exception ex)
                 {
@@ -597,6 +599,11 @@ namespace ClaudeCAD.Plugin
                 if (quiet) rep.Notes.Add("Kiểm nhanh sau lượt chỉ đo từng đối tượng vừa vẽ; quy tắc đếm / khoảng thông thủy: bấm Kiểm tra bản vẽ.");
                 string text = RuleCheck.Summary(rep, set.Name, where);
                 var zoom = rep.Violations.SelectMany(v => v.Handles).Distinct().Take(200).ToList();
+                if (!quiet) Ui.ShowDone(new DoneItem
+                {
+                    Turn = true, Glyph = rep.Violations.Count == 0 ? "✓" : "⚠", Title = "Kiểm tra bản vẽ xong", Summary = text.Split('\n')[0].Replace("📏 ", ""), Zoom = zoom,
+                    Rows = rep.Violations.Select(v => new AskRow("• " + v.Message, handles: v.Handles.ToList())).Concat(rep.Unchecked.Select(u => new AskRow($"Không kiểm được: {RuleLogic.Describe(u.Key)}: {u.Value}", muted: true))).ToList(),
+                });
                 Ui.AddRuleCheckResult(text, zoom, rep.Violations.Select(v => (v.Message, v.Handles.ToList())).ToList(),
                     rep.Violations.Count > 0 ? (Action)(() => AskClaudeToFix(set, rep)) : null);
             });

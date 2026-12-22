@@ -55,13 +55,13 @@ namespace ClaudeCAD.Plugin
         /// <summary>ask_user (FB-10): CAD thiếu thông tin. Khóa lệnh tới hết lượt; popup hiện khi lượt dừng.</summary>
         private void OnAskRequest(Dictionary<string, object> msg)
         {
-            var flow = QuestionFlow.Parse(msg.TryGetValue("questions", out var q) ? q : null);
+            var flow = QuestionFlow.Parse(msg.TryGetValue("questions", out var q) ? q : null, msg.TryGetValue("context", out var cx) ? cx : null);
             if (flow == null) { Logger.Warn("ask_request without a usable question"); return; }
             lock (_gate) { if (_busy) _turnInvalidReason = WaitForAnswer; }
             _turnAsked = true;
             _trayAttention = "có câu hỏi chờ cậu trả lời";
             Ui.AddAskCard(flow);
-            Ui.Enqueue(() => _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "CAD hỏi:\n" + string.Join("\n", flow.Items.Select(x => "• " + x.Text)) }));
+            Ui.Enqueue(() => _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "CAD hỏi:\n" + (flow.Context.Length > 0 ? flow.Context + "\n" : "") + string.Join("\n", flow.Items.Select(x => "• " + x.Text)) }));
         }
 
         /// <summary>AutoCAD ở nền: nháy taskbar; khung chat đang mở thì thêm thông báo Windows (khung chat đóng đã có bóng báo ở khay).</summary>

@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. CHỜ CẬU DUYỆT TỪNG ĐỢT, chưa code
+### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. ĐỢT 1 CẬU ĐÃ DUYỆT 22/12; đợt 2 đến 5 chờ duyệt
 
 Nguồn: thread QnA chuyển. Nguyên văn: `docs/spec-kiem-tra-ban-ve.md`. Đã đối chiếu code: đang có dung sai 0,5 % (`RuleCheck.Tolerance`), sau lượt vẽ
 chỉ kiểm phần vừa vẽ và chỉ quy tắc theo từng đối tượng, giới hạn 60 000 đối tượng, hook Tự kiểm tối đa 2 vòng sửa. Cần FB-14 trước.
@@ -242,7 +242,7 @@ chỉ kiểm phần vừa vẽ và chỉ quy tắc theo từng đối tượng, 
 
 Điểm cần kiểm khi làm: AutoCAD có cho hủy lệnh lưu từ popup không (đợt 3); kiểm cả bản vẽ trước mỗi lần báo xong có chậm không (đợt 1).
 
-### FB-14 (22/12/2026): popup 2 phần cho mọi câu hỏi, xác nhận và thông báo làm xong. CHỜ CẬU DUYỆT, chưa code
+### FB-14 (22/12/2026): popup 2 phần cho mọi câu hỏi, xác nhận và thông báo làm xong. ĐÃ CODE 22/12 (chờ thử thật, checklist AH)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-12). Nguyên văn: `docs/spec-kiem-tra-ban-ve.md`. Dùng lại cửa sổ của FB-9 và FB-10: trên là giải thích
 (cuộn được, có ⤢), dưới là câu hỏi + nút, luôn thấy. Popup làm xong chờ bấm Đóng hoặc Esc. Ba đề xuất QnA chưa hỏi cậu: gộp popup làm xong liên tiếp,
@@ -578,3 +578,13 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 - File văn bản: điền sẵn câu nhờ CAD đọc vào ô nhập; người dùng bấm Gửi mới tốn token. File ngoài dự án hoặc trong `Quy tắc ClaudeCAD`: báo cần
   chép đi đâu. PDF scan: báo không đọc được.
 - Gắn dự án: thẻ thay cho dòng ghi chú; vẫn không tự bật bộ nào. Bộ từ máy khác có nút *Xem lại và dùng* mở bảng duyệt.
+
+## 24. FB-14: popup 2 phần, popup làm xong (22/12/2026)
+
+- `UI/AskWindow.cs` (cửa sổ chung), `UI/ChatControl.Ask.cs` (câu hỏi), `UI/ChatControl.Done.cs` + `ChatController.Done.cs` (làm xong).
+- Trên: giải thích, cuộn được. Dưới: câu hỏi + nút, luôn thấy (tối đa 65 % chiều cao). ⤢ phóng to cả popup nên nút vẫn thấy.
+- Mọi thẻ cần trả lời đều có popup: xác nhận (kèm danh sách đối tượng theo loại và layer), kế hoạch, trái quy tắc, câu hỏi của CAD (`ask_user` có thêm
+  `context`: bảng / trích dẫn), bản nháp skill, chuẩn từ bản vẽ gốc, dùng lại đoạn chat cũ. Ba loại cuối có *Để sau*. Nhiều câu cùng chờ thì hiện lần lượt.
+- Làm xong: lượt có vẽ / xuất file, kiểm tra bản vẽ, lưu bộ quy tắc, chuẩn dự án, macro, file mẫu, báo cáo lỗi. Lượt chỉ hỏi đáp thì không hiện.
+  Đứng yên tới khi Đóng / Esc; xong liên tiếp thì gộp; nút Hoàn tác tự mất khi bản vẽ có thay đổi khác; tắt được trong ⚙.
+- Còn dùng hộp thoại Windows (chặn AutoCAD): hỏi ghi đè / xóa macro, ghi đè skill, lưu đè bộ quy tắc người khác vừa sửa.

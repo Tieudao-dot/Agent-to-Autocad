@@ -210,5 +210,110 @@ namespace ClaudeCAD.UI.Tests
                 Assert.NotNull(B("Quét lại thư mục quy tắc"));
             });
         }
+
+        // ---- FB-14: popup 2 phần, popup làm xong
+
+        [Fact]
+        public void TwoParts_ExplanationScrolls_ButtonsStayOutsideIt()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                List<string> zoomed = null;
+                c.ZoomRequested += h => zoomed = h;
+                c.AddConfirmCard("c1", "Xóa 57 đối tượng?", 57, new List<string> { "2A" });
+                c.SetConfirmDetails("c1", new List<AskRow> { new AskRow("• 57 LINE trên layer A-TEMP", handles: new List<string> { "2B" }) });
+                c.SetConfirmDetails("khac", new List<AskRow> { new AskRow("của câu khác") }); Pump();
+                var w = c.AskWindowForTest;
+                var top = All<ScrollViewer>(w).Single(x => x.Tag as string == "top");
+                var bottom = All<ScrollViewer>(w).Single(x => x.Tag as string == "bottom");
+                Assert.True(Has(top, "57 LINE trên layer A-TEMP") && !Has(w, "của câu khác"));
+                Assert.True(Has(bottom, "Xóa 57 đối tượng?"));
+                Assert.Contains(All<Button>(bottom), b => b.Tag as string == "Đồng ý");
+                Assert.DoesNotContain(All<Button>(top), b => b.Tag as string == "Đồng ý");
+                All<TextBlock>(top).First(t => t.Text.Contains("57 LINE")).RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+                Assert.Equal(new[] { "2B" }, zoomed);
+                c.ClearHistory(); Pump();
+
+                c.AddPlanCard("p", "vẽ cả tầng", Enumerable.Range(1, 80).Select(n => "Bước dài số " + n).ToList()); Pump();
+                w = c.AskWindowForTest; w.UpdateLayout();
+                top = All<ScrollViewer>(w).Single(x => x.Tag as string == "top");
+                Assert.True(top.ScrollableHeight > 0);
+                var go = Opt(w, "Làm");
+                var at = go.TransformToAncestor(w).Transform(new Point(0, go.ActualHeight));
+                Assert.True(at.Y <= w.ActualHeight);
+                c.ClearHistory();
+            });
+        }
+
+        [Fact]
+        public void SeveralQuestionsWait_RequiredFirst_OneAfterAnother()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.SetBusy(true);
+                c.AddSkillDraftCard("chuan-x", "Chuẩn công ty", "x.md");
+                c.AddPlanCard("p", "vẽ tầng 1", new List<string> { "Tường" });
+                c.SetBusy(false); Pump();
+                Assert.True(Has(c.AskWindowForTest, "Kế hoạch chờ cậu duyệt"));
+                c.AskWindowForTest.Close(); Pump();
+                var bar = All<Button>(c).Single(b => b.Tag as string == "ask-bar");
+                Assert.Contains("2 câu", (string)bar.Content);
+                Click(bar);
+                Click(Opt(c.AskWindowForTest, "Bỏ"));
+                Assert.True(Has(c.AskWindowForTest, "Bản nháp skill: chuan-x"));
+                Click(Opt(c.AskWindowForTest, "Để sau"));
+                Assert.Null(c.AskWindowForTest);
+                Assert.Equal("", c.BusyLineForTest);
+            });
+        }
+
+        [Fact]
+        public void DonePopup_StaysUntilClosed_Merges_UndoOnlyWhileValid()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                int undo = 0;
+                c.UndoTurnRequested += () => undo++;
+                Button B(string t) => All<Button>(c.DoneWindowForTest).FirstOrDefault(b => (b.Content as string ?? "").Contains(t));
+                c.ShowDone(new DoneItem { Turn = true, Summary = "Thêm 4", Markdown = "Đã vẽ **hành lang**", CanUndo = true, Zoom = new List<string> { "1" } }); Pump();
+                Assert.True(Has(c.DoneWindowForTest, "Thêm 4"));
+                Click(B("Hoàn tác"));
+                Assert.Equal(1, undo);
+                c.SetUndoAvailable(false); Pump();
+                Assert.Null(B("Hoàn tác"));
+                var first = c.DoneWindowForTest;
+                c.ShowDone(new DoneItem { Title = "Đã lưu bộ quy tắc", Summary = "PCCC" }); Pump();
+                Assert.Same(first, c.DoneWindowForTest);
+                Assert.True(Has(first, "2 việc đã xong") && Has(first, "Thêm 4") && Has(c, "✓ Đã lưu bộ quy tắc: PCCC"));
+                c.SetBusy(true); c.SetBusy(false); Pump();
+                Assert.NotNull(c.DoneWindowForTest);                     // không tự đóng
+                c.ClearHistory(); Pump();
+                Assert.NotNull(c.DoneWindowForTest);
+                Assert.Null(B("Xem trên bản vẽ"));                       // bản vẽ cũ: không còn nút trỏ vào đó
+                Click(B("Đóng"));
+                Assert.Null(c.DoneWindowForTest);
+                c.ApplySettings(new PaletteSettings { DonePopup = false });
+                c.ShowDone(new DoneItem { Turn = true, Summary = "x" }); Pump();
+                Assert.Null(c.DoneWindowForTest);
+            });
+        }
+
+        [Fact]
+        public void Questions_ShowTheContextAndEarlierAnswers()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                var q = JsonCodec.ParseObject("{\"q\":[{\"question\":\"Theo điều nào?\",\"options\":[{\"label\":\"Điều 3\"}]},{\"question\":\"Dài?\"}],\"c\":\"| Điều | Rộng |\\n|---|---|\\n| 3 | 1,4 m |\"}");
+                c.AddAskCard(QuestionFlow.Parse(q["q"], q["c"])); Pump();
+                Assert.Contains("1,4 m", All<MarkdownView>(c.AskWindowForTest).Single().Markdown);
+                Click(Opt(c.AskWindowForTest, "Điều 3"));
+                Assert.True(Has(c.AskWindowForTest, "✓ Theo điều nào? → Điều 3"));
+                c.ClearHistory();
+            });
+        }
     }
 }

@@ -589,6 +589,7 @@ namespace ClaudeCAD.Plugin
                 if (usage != null) ShowUsage(usage);
                 if (!limitHit) MaybeNotify(assistant, errorNote, started); // a turn stopped by the limit is not "xong"
                 ReportTurnOnTray(assistant, errorNote, limitHit);
+                if (!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled && !_turnAsked) ShowTurnDone(assistant, wrote); // FB-14
                 if (_pendingSwitch)
                 {
                     _pendingSwitch = false;

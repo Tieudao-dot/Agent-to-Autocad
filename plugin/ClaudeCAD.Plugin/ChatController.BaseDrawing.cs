@@ -58,7 +58,7 @@ namespace ClaudeCAD.Plugin
             if (!TryProposal(id, out var prop, out var project)) return;
             ProjectStandard.Save(_projects.ProjectDir(project.Id), prop.Markdown);
             Logger.Info($"project standard saved: {prop.Layers.Count} layer(s), {prop.Texts.Count} text size(s) from base drawing");
-            Ui.ShowToast($"Đã lưu chuẩn dự án \"{project.Name}\": {prop.Layers.Count} layer, {prop.Texts.Count} cỡ chữ. Áp dụng từ lượt sau.", ChatControl.ToastKind.Success, 6);
+            Ui.ShowDone(new DoneItem { Title = $"Đã lưu chuẩn dự án \"{project.Name}\"", Summary = $"{prop.Layers.Count} layer, {prop.Texts.Count} cỡ chữ. Áp dụng từ lượt sau." });
         }
 
         private void BaseStandardToRules(string id)

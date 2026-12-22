@@ -614,6 +614,16 @@ Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 | AG6 | Mở bản vẽ mới, gắn dự án có 2 bộ | Thẻ có nút *Dùng* cho từng bộ, chưa bộ nào bật; bấm một nút thì chip đổi theo | |
 | AG7 | Đổi tên tạm một file `.quytac.json` ra chỗ khác, xóa bộ đó trên máy, *Quét lại thư mục quy tắc* | Bản xem có nút *Khôi phục*, bấm thì mở bảng duyệt | |
 
+## AH. Popup 2 phần, popup làm xong (FB-14) (~10 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AH1 | Nhờ xóa hơn 20 đối tượng | Popup: trên là danh sách theo loại / layer (bấm dòng để xem), dưới là Đồng ý / Không; khung chat có ghi lại | |
+| AH2 | Nhờ vẽ một hành lang | Popup "Đã xong": trên là trả lời + Tự kiểm, dưới là Đóng / Xem trên bản vẽ / Hoàn tác; đứng yên tới khi Đóng, vẫn vẽ tay được | |
+| AH3 | Nhờ việc nhiều bước để ra kế hoạch dài, thu nhỏ popup | Phần trên cuộn, nút dưới luôn thấy; ⤢ phóng to | |
+| AH4 | Để popup "Đã xong" mở, nhờ vẽ thêm một lượt | Hai việc gộp một popup; nút Hoàn tác chỉ cho lượt sau cùng | |
+| AH5 | ⚙ bỏ tích *Popup khi làm xong*, vẽ tiếp | Không hiện popup làm xong; popup câu hỏi vẫn hiện | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

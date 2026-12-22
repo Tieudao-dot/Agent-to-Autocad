@@ -124,6 +124,7 @@ namespace ClaudeCAD.Plugin
                         var hs = msg.TryGetValue("handles", out var hv) && hv is List<object> hl ? hl.OfType<string>().ToList() : null;
                         _turnAsked = true;
                         Ui.AddConfirmCard(id, text, count, hs);
+                        if (hs != null && hs.Count > 0) MainThread.Post(() => Guard("confirm details", () => Ui.SetConfirmDetails(id, DescribeObjects(hs))));
                         _trayAttention = "cần cậu xác nhận";
                         Ui.Enqueue(() => _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "Xác nhận: " + text }));
                         break;

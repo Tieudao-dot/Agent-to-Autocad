@@ -142,6 +142,8 @@ export interface AskRequestMessage {
   type: 'ask_request';
   id: string;
   questions: Array<{ question: string; why?: string; options?: Array<{ label: string; detail?: string }>; handles?: string[] }>;
+  /** Markdown explanation shown above the questions. */
+  context?: string;
 }
 
 /**

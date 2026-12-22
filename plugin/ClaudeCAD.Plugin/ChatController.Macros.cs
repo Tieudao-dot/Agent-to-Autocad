@@ -53,7 +53,7 @@ namespace ClaudeCAD.Plugin
                 + (m.BasePoint != null ? ", hoặc 📍 Tại điểm để đặt ở chỗ khác." : ".")
                 + (external.Count > 0 ? $" Lưu ý: macro dùng {external.Count} đối tượng có sẵn trong bản vẽ này; ở bản vẽ khác các lệnh đó sẽ báo lỗi." : ""));
             Ui.SetMacros(_macroStore.List());
-            Ui.ShowToast($"Đã lưu macro \"{m.Name}\".", ChatControl.ToastKind.Success);
+            Ui.ShowDone(new DoneItem { Title = "Đã lưu macro", Summary = m.Name });
         }
 
         private string UserTextBefore(ChatEntry entry)

@@ -30,6 +30,7 @@ namespace ClaudeCAD.Plugin.UI
                 _effort.SelectedIndex = Math.Max(0, Array.IndexOf(PaletteSettings.Efforts, s.Effort));
                 _theme.SelectedIndex = s.Theme == "dark" ? 1 : s.Theme == "light" ? 2 : 0;
                 _notify.IsChecked = s.Notify;
+                _donePopup.IsChecked = s.DonePopup;
                 _visualCheck.IsChecked = s.VisualCheck;
                 _planFirst.IsChecked = s.PlanFirst;
                 _suggestCheck.IsChecked = s.Suggestions;
@@ -53,6 +54,7 @@ namespace ClaudeCAD.Plugin.UI
             _settings.Effort = PaletteSettings.Efforts[Math.Max(0, _effort.SelectedIndex)];
             _settings.Theme = _theme.SelectedIndex == 1 ? "dark" : _theme.SelectedIndex == 2 ? "light" : "auto";
             _settings.Notify = _notify.IsChecked == true;
+            _settings.DonePopup = _donePopup.IsChecked == true;
             _settings.VisualCheck = _visualCheck.IsChecked == true;
             _settings.PlanFirst = _planFirst.IsChecked == true;
             _settings.Suggestions = _suggestCheck.IsChecked == true;

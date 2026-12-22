@@ -258,6 +258,8 @@ namespace ClaudeCAD.Plugin.UI
                 full = new MarkdownView { FontSize = FontSize, Markdown = body, Margin = new Thickness(0, 8, 0, 0) };
                 stack.Children.Insert(Math.Max(1, stack.Children.IndexOf(row)), full);
             }));
+            AskByCard("❓", "Bản nháp skill: " + name, "Thêm skill này vào plugin?", "", new List<AskRow> { new AskRow(description ?? "") }, null, new[] { add },
+                (add, "Thêm vào plugin", "Dùng được ngay từ tin sau"), (open, "Xem / sửa", "Mở bản nháp để sửa trước khi thêm"));
         });
 
         /// <summary>Plan card ("Làm" / "Sửa kế hoạch" / "Bỏ") before a big multi-step task.</summary>
@@ -302,8 +304,9 @@ namespace ClaudeCAD.Plugin.UI
             stack.Children.Add(row);
             var card = Card(stack, "plan");
             PlaceCard(card);
-            AskByCard(card, "❓", "Kế hoạch chờ cậu duyệt", summary + "\n" + string.Join("\n", (steps ?? new List<string>()).Select((x, n) => $"{n + 1}. {x}")),
-                "việc này nhiều bước, CAD chờ cậu đồng ý mới vẽ", null, (go, "Làm", "CAD thực hiện đúng kế hoạch này"), (edit, "Sửa kế hoạch", "Gõ điều cần đổi vào ô nhập"), (drop, "Bỏ", "Không làm"));
+            var rows = new List<AskRow> { new AskRow(summary, bold: true) };
+            rows.AddRange((steps ?? new List<string>()).Select((x, n) => new AskRow($"{n + 1}. {x}")));
+            AskByCard("❓", "Kế hoạch chờ cậu duyệt", "Làm theo kế hoạch này?", "việc này nhiều bước, CAD chờ cậu đồng ý mới vẽ", rows, null, null, (go, "Làm", "CAD thực hiện đúng kế hoạch này"), (edit, "Sửa kế hoạch", "Gõ điều cần đổi vào ô nhập"), (drop, "Bỏ", "Không làm"));
         });
     }
 }

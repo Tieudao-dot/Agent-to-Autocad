@@ -61,8 +61,16 @@ namespace ClaudeCAD.Plugin.UI
             _deviationByRequest = byRequest;
             var card = Card(stack, "deviation");
             PlaceCard(card);
-            AskByCard(card, "⚠", "Yêu cầu trái " + against, string.Join("\n", items.Select(i => $"{i.Object} · {i.Param}: cậu yêu cầu {i.Requested}, {(i.Kind == "base" ? "bản vẽ gốc" : "quy tắc")} {i.Required}" + (i.Source.Length > 0 ? $"\n   Nguồn: {i.Source}" : ""))),
-                "chưa vẽ gì, chờ cậu chọn", null, (byRule, "Vẽ theo " + against + "  (đề xuất)", ""), (byRequest, "Vẽ theo yêu cầu (trái " + against + ")", "Chỉ lần này; phần kiểm bản vẽ vẫn báo chỗ trái"));
+            var rows = new List<AskRow>();
+            if (!string.IsNullOrWhiteSpace(message)) rows.Add(new AskRow("Cậu nhắn: \"" + message + "\"", muted: true));
+            foreach (var i in items)
+            {
+                rows.Add(new AskRow($"{i.Object} · {i.Param}", bold: true));
+                rows.Add(new AskRow("Cậu yêu cầu: " + i.Requested, warn: true));
+                rows.Add(new AskRow($"{(i.Kind == "base" ? "Bản vẽ gốc" : "Quy tắc")}: {i.Required}"));
+                if (i.Source.Length > 0) rows.Add(new AskRow("Nguồn: " + i.Source, muted: true));
+            }
+            AskByCard("⚠", "Yêu cầu trái " + against, "Vẽ theo bên nào?", "chưa vẽ gì, chờ cậu chọn", rows, null, null, (byRule, "Vẽ theo " + against + "  (đề xuất)", ""), (byRequest, "Vẽ theo yêu cầu (trái " + against + ")", "Chỉ lần này; phần kiểm bản vẽ vẫn báo chỗ trái"));
         });
 
         public (string rule, string request, bool enabled) DeviationButtonsForTest =>

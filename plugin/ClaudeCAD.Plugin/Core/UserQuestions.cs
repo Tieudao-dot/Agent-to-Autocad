@@ -24,6 +24,8 @@ namespace ClaudeCAD.Plugin.Core
         public const int MaxQuestions = 8, MaxOptions = 4;
 
         public readonly List<UserQuestion> Items = new List<UserQuestion>();
+        /// <summary>Giải thích chung cho các câu (Markdown: bảng so sánh, danh sách); hiện ở phần trên popup.</summary>
+        public string Context = "";
         public int Index { get; private set; }
         public bool Done => Items.Count == 0 || Index >= Items.Count;
         public UserQuestion Current => Done ? null : Items[Index];
@@ -50,9 +52,10 @@ namespace ClaudeCAD.Plugin.Core
         public string Message() => string.Join("\n", Items.Where(q => q.Answer != null).Select(q => (Items.Count > 1 ? "• " : "") + q.Text + " → " + q.Answer));
 
         /// <summary>Phần "questions" của ask_request; câu trống bị bỏ. null = không có câu nào dùng được.</summary>
-        public static QuestionFlow Parse(object questions)
+        public static QuestionFlow Parse(object questions, object context = null)
         {
-            var f = new QuestionFlow();
+            string c = ((context as string) ?? "").Trim();
+            var f = new QuestionFlow { Context = c.Length > 6000 ? c.Substring(0, 6000) + "…" : c };
             foreach (var d in (questions as List<object> ?? new List<object>()).OfType<Dictionary<string, object>>().Take(MaxQuestions))
             {
                 string S(Dictionary<string, object> x, string k, int max) { var t = x.TryGetValue(k, out var v) && v is string s ? s.Trim() : ""; return t.Length > max ? t.Substring(0, max) + "…" : t; }

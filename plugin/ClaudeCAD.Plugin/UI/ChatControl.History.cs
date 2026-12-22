@@ -22,6 +22,7 @@ namespace ClaudeCAD.Plugin.UI
         public void ClearHistory() => Ui(() =>
         {
             EndAsk();
+            DetachDone();   // FB-14
             CloseCardWindows();
             _messages.Children.Clear();
             _current = null;
@@ -121,9 +122,9 @@ namespace ClaudeCAD.Plugin.UI
         {
             EndAssistantCore();
             _lastUserText = e.Text ?? "";
+            if (_insertAt < 0) EndAsk();   // gõ trả lời ở ô nhập: câu đang chờ đã xong
             foreach (var b in _openConfirmButtons) b.IsEnabled = false; // answered by typing instead
             _openConfirmButtons.Clear();
-            if (_insertAt < 0) EndAsk();   // gõ trả lời ở ô nhập: câu đang chờ đã xong
             var tb = new TextBox { Text = e.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Padding = new Thickness(0) };
             Theme.Ref(tb, ForegroundProperty, Theme.Fg);
             ForwardWheel(tb);
@@ -246,7 +247,7 @@ namespace ClaudeCAD.Plugin.UI
             if (_current != null) { _current.Flush(); _current.SettleProgress(false); _current.Settle(); _current = null; }
         }
 
-        public void SetUndoAvailable(bool available) => Ui(() => _lastAssistant?.SetUndo(available));
+        public void SetUndoAvailable(bool available) => Ui(() => { _lastAssistant?.SetUndo(available); DoneUndoChanged(available); });
 
         public void AddNote(string text, bool isError = false) => Ui(() => { AddNoteCore(text, isError); ScrollToEnd(); });
 
@@ -335,6 +336,16 @@ namespace ClaudeCAD.Plugin.UI
             stack.Children.Add(row);
             AppendMessage(NoticeCard(stack));
             ScrollToEnd();
+        });
+
+        private (string id, List<AskRow> rows) _confirmRows;
+
+        /// <summary>Danh sách đối tượng của câu xác nhận (đọc từ bản vẽ, tới sau thẻ): thêm vào phần trên của popup.</summary>
+        public void SetConfirmDetails(string id, List<AskRow> rows) => Ui(() =>
+        {
+            if (_confirmRows.id != id || rows == null) return;
+            _confirmRows.rows.AddRange(rows);
+            if (_askWindow != null && _ask != null) _askWindow.Set(_ask.View());
         });
 
         /// <summary>Confirmation card with Đồng ý / Hủy / Xem trước (feature 11).</summary>
@@ -428,8 +439,10 @@ namespace ClaudeCAD.Plugin.UI
             if (_current != null) _current.AddCard(b);       // inside the turn's block: text after it continues there
             else AppendMessage(b);
             ScrollToEnd();
-            AskByCard(b, "⚠", "Cần xác nhận", (affected > 0 ? affected.ToString(CultureInfo.InvariantCulture) + " đối tượng bị ảnh hưởng.\n" : "") + text,
-                "thao tác này sửa / xóa nhiều đối tượng có sẵn", handles, (yes, "Đồng ý", "Lưu một phiên bản bản vẽ rồi làm"), (no, "Không", "Không đụng tới bản vẽ"));
+            var rows = new List<AskRow>();
+            if (affected > 0) rows.Add(new AskRow(affected.ToString(CultureInfo.InvariantCulture) + " đối tượng bị ảnh hưởng", bold: true));
+            _confirmRows = (id, rows);
+            AskByCard("⚠", "Cần xác nhận", text, "thao tác này sửa / xóa nhiều đối tượng có sẵn", rows, handles, null, (yes, "Đồng ý", "Lưu một phiên bản bản vẽ rồi làm"), (no, "Không", "Không đụng tới bản vẽ"));
         });
     }
 }

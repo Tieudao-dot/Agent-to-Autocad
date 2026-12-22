@@ -113,7 +113,7 @@ namespace ClaudeCAD.Plugin
             if (dlg.ShowDialog() != true) return;
             try { File.WriteAllBytes(dlg.FileName, RuleImport.TemplateXlsx()); }
             catch (Exception ex) { Ui.ShowToast("Không lưu được file mẫu: " + ErrorText.Reason(ex), ChatControl.ToastKind.Error, 6); return; }
-            Ui.ShowToast("Đã lưu file mẫu. Điền xong thì bấm 📏 ▸ Thêm bộ quy tắc từ file…", ChatControl.ToastKind.Success, 8);
+            Ui.ShowDone(new DoneItem { Title = "Đã lưu file Excel mẫu", Summary = dlg.FileName + ". Điền xong thì bấm 📏 ▸ Thêm bộ quy tắc từ file…" });
         }
 
         /// <summary>

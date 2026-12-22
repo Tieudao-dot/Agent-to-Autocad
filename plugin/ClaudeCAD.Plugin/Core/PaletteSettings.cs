@@ -20,6 +20,7 @@ namespace ClaudeCAD.Plugin.Core
         public bool FontAuto = true;
         public string Theme = "auto";       // auto | dark | light
         public bool Notify = true;          // feature 15
+        public bool DonePopup = true;       // FB-14: popup khi làm xong
         public bool VisualCheck = true;     // Claude looks at the drawing (capture_view) after big drawing tasks
         public bool PlanFirst = true;       // plan card ("Làm" / "Sửa kế hoạch") before big multi-step tasks
         public bool Suggestions = true;     // next-step buttons after each reply
@@ -79,7 +80,7 @@ namespace ClaudeCAD.Plugin.Core
         public string ToJson() => JsonCodec.Serialize(new Dictionary<string, object>
         {
             ["standard"] = Standard, ["scale"] = Scale, ["model"] = Model, ["effort"] = Effort,
-            ["font_size"] = FontSize, ["font_auto"] = FontAuto, ["theme"] = Theme, ["notify"] = Notify,
+            ["font_size"] = FontSize, ["font_auto"] = FontAuto, ["theme"] = Theme, ["notify"] = Notify, ["done_popup"] = DonePopup,
             ["visual_check"] = VisualCheck, ["plan_first"] = PlanFirst, ["suggestions"] = Suggestions, ["hotkey"] = Hotkey,
             ["versions"] = Versions, ["snapshot_next_to_drawing"] = SnapshotNextToDrawing, ["folder_notice_shown"] = FolderNoticeShown,
             ["history"] = History.Cast<object>().ToList(),
@@ -105,6 +106,7 @@ namespace ClaudeCAD.Plugin.Core
             bool Bool(string k, bool def) => d.TryGetValue(k, out var v) && v is bool x ? x : def;
             s.FontAuto = Bool("font_auto", true);
             s.Notify = Bool("notify", true);
+            s.DonePopup = Bool("done_popup", true);
             s.VisualCheck = Bool("visual_check", true);
             s.PlanFirst = Bool("plan_first", true);
             s.Suggestions = Bool("suggestions", true);

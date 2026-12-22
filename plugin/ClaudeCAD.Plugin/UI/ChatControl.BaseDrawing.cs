@@ -71,6 +71,19 @@ namespace ClaudeCAD.Plugin.UI
             stack.Children.Add(row);
             PlaceCard(Card(stack, "base-standard", big => Swap(onlyBig, onlySmall, big)));
             BaseStandardCards++;
+            var ask = new List<AskRow> { new AskRow($"{layers.Count} layer · {texts.Count} cỡ chữ. \"Dùng cho\" do CAD diễn giải, cậu kiểm lại.") };
+            void Group(string title, List<string> items, bool warn = false)
+            {
+                if (items.Count == 0) return;
+                ask.Add(new AskRow(title, bold: true));
+                ask.AddRange(items.Select(x => new AskRow("• " + x, warn: warn)));
+            }
+            Group("Layer", layers);
+            Group("Cỡ chữ", texts);
+            Group("Khác chuẩn của skill (bản vẽ gốc thắng)", differences, true);
+            Group("Bỏ vì không có trong bản vẽ", rejected);
+            AskByCard("❓", "Chuẩn từ bản vẽ gốc: " + file, "Dùng bảng này làm chuẩn dự án?", "", ask, null, new[] { apply },
+                (apply, "Dùng làm chuẩn dự án", "CAD vẽ theo từ lượt sau"), (rules, "Thêm cỡ chữ vào bộ quy tắc", "Mở bảng duyệt quy tắc"));
         });
     }
 }

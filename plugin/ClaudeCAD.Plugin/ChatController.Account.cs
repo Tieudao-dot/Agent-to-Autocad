@@ -237,7 +237,7 @@ namespace ClaudeCAD.Plugin
                         {
                             var zip = DiagnosticsBundle.Create(info);
                             Ui.AddNote($"✓ Đã tạo báo cáo lỗi: {zip}\nGửi file này cho người hỗ trợ (Zalo, email...). File gồm thông tin máy, log 3 ngày gần đây, kết quả tự kiểm tra và log cài đặt — không có lịch sử chat, bản vẽ hay API key. Muốn kèm kết quả tự kiểm tra mới nhất: gõ CLAUDECHATSELFTEST trước rồi bấm lại.");
-                            Ui.ShowToast("Đã tạo báo cáo lỗi trên Desktop.", ChatControl.ToastKind.Success, 6);
+                            Ui.ShowDone(new DoneItem { Title = "Đã tạo báo cáo lỗi", Summary = zip });
                             try { Process.Start("explorer.exe", "/select,\"" + zip + "\""); } catch { }
                         }
                         catch (Exception ex)

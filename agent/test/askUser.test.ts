@@ -25,6 +25,15 @@ describe('ask_user', () => {
     assert.match(r.content[0]!.text, /End your turn/);
   });
 
+  it('passes the explanation for the upper part of the popup, only when there is one', async () => {
+    sent.length = 0;
+    const questions = [{ question: 'Theo điều nào?' }];
+    await t.handler({ questions, context: ' | a | b | ' } as never, {} as never);
+    await t.handler({ questions, context: '  ' } as never, {} as never);
+    assert.equal(sent[0]!.context, '| a | b |');
+    assert.equal('context' in sent[1]!, false);
+  });
+
   it('limits questions and options', () => {
     const s = z.object(t.inputSchema as z.ZodRawShape);
     const q = (n: number) => ({ question: 'a', options: Array.from({ length: n }, (_, i) => ({ label: `${i}` })) });
