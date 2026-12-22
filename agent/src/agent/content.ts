@@ -73,8 +73,8 @@ export function contextPreamble(msg: UserMessage): string[] {
     lines.push(
       `[Bộ quy tắc dự án đang bật: ${q(rules.name)}${rules.total ? ` (${rules.total} quy tắc; dưới đây là các quy tắc liên quan tới yêu cầu này)` : ''}. ` +
         'These rules come from the user\'s approved project documents; treat them as constraints when drawing. Before drawing, say in one short ' +
-        'line which rules you will apply. At the end, list each applied rule as "đạt" or "chưa đạt" (and why). The plugin checks the drawn ' +
-        'objects against the measurable rules after the turn. Priority: these project rules > the base drawing standard > ' +
+        'line which rules you will apply. At the end, list each applied rule as "đạt" or "chưa đạt" (and why). The plugin checks the whole ' +
+        'drawing against the measurable rules ("rules" in verify_drawing). Priority: these project rules > the base drawing standard > ' +
         'the user\'s request > the skill. If the request itself contradicts a rule and no line below records the user\'s choice, do not draw: ' +
         'call confirm_rule_deviation and end your turn. ' +
         `Rules:\n${rules.text}\n]`,
@@ -98,6 +98,18 @@ export function contextPreamble(msg: UserMessage): string[] {
             `do not ask again, and state each deviation in your final reply:\n- ${dev.items.join('\n- ')}\n]`
         : '[Người dùng đã chọn trên thẻ: VẼ THEO QUY TẮC / bản vẽ gốc — ignore the contradicting values in the request; use the required values ' +
             `below (the limit itself unless the task needs more) and say so in your final reply:\n- ${dev.items.join('\n- ')}\n]`,
+    );
+  }
+  const fix = msg.context?.rule_fix;
+  if (fix) {
+    const list = `\n- ${fix.items.join('\n- ')}\n]`;
+    lines.push(
+      fix.phase === 'propose'
+        ? '[Người dùng muốn SỬA các vi phạm quy tắc dưới đây, chưa đồng ý cách sửa — do not change the drawing for them yet: read what you need, then call ' +
+            'propose_plan (even if plan cards are off), one step per violation saying how it will be fixed (object, old size → new size, what moves ' +
+            `with it) and end your turn. If one cannot be fixed, say why in its step. Only these:${list}`
+        : '[Người dùng đã đồng ý cách sửa — carry it out for exactly these violations and touch nothing else, then call verify_drawing: "rules.must_fix" ' +
+            `counts those still open. In your reply name the ones you could not fix and why:${list}`,
     );
   }
   if (msg.context?.notes) lines.push(`[Ghi chú dự án của người dùng — always apply, they override generic defaults:\n${msg.context.notes}\n]`);

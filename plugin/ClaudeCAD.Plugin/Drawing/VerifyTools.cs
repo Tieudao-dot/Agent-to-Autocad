@@ -248,7 +248,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     try { dxf = id.ObjectClass.DxfName; } catch { continue; }
                     if (!NeighbourClasses.Contains(dxf)) continue;
                     if (inTargets.Contains(id.Handle.ToString())) continue;
-                    if (!(ctx.Tr.GetObject(id, OpenMode.ForRead, false) is Entity e) || e.IsErased) continue;
+                    if (!(ctx.Tr.GetObject(id, OpenMode.ForRead, false) is Entity e) || e.IsErased || e.Layer == RuleGate.MarkLayer) continue;
                     var ext = EntityInfo.Extents(e);
                     if (!ext.HasValue) continue;
                     var mn = ext.Value.MinPoint;

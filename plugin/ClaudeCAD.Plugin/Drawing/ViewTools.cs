@@ -175,12 +175,13 @@ namespace ClaudeCAD.Plugin.Drawing
                     ? "undo_last_turn: bản vẽ đã được sửa tay sau các lượt chat (hoặc các lượt đó không đổi gì), nên hoàn tác nhiều lượt có thể mất phần người dùng tự vẽ. Hoàn tác tối đa một lượt, hoặc nhờ người dùng gõ U."
                     : $"undo_last_turn: chỉ hoàn tác an toàn được {safe} lượt cuối (trước đó có phần sửa tay). Hoàn tác {safe} lượt, hoặc nhờ người dùng gõ U.");
             // one U per turn: each reverts one turn's undo group once AutoCAD is idle
-            for (int i = 0; i < turns; i++) ctx.Doc.SendStringToExecute("_.U ", true, false, false);
+            int steps = host.UndoSteps(turns);
+            for (int i = 0; i < steps; i++) ctx.Doc.SendStringToExecute("_.U ", true, false, false);
             return new Dictionary<string, object>
             {
                 ["queued"] = true,
                 ["turns"] = turns,
-                ["note"] = $"AutoCAD will run U {turns} time(s) right after this tool call; the last {turns} chat turn(s) are undone, each as one group. Do not draw anything else in this turn.",
+                ["note"] = $"AutoCAD will run U {steps} time(s) right after this tool call; the last {turns} chat turn(s) are undone. Do not draw anything else in this turn.",
             };
         }
     }

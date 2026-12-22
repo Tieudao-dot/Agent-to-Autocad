@@ -38,7 +38,9 @@ namespace ClaudeCAD.Plugin
             Ui.SetUndoAvailable(false);
             MainThread.Post(() =>
             {
-                var refused = Interaction.UndoOnce();
+                int steps = _undos.StepsFor(1);
+                var refused = Interaction.UndoOnce(steps);
+                if (refused == null) _undosRunning = steps;
                 if (refused == null) Ui.AddNote("Đã hoàn tác lượt vừa rồi (một lệnh U).");
                 else
                 {
@@ -58,7 +60,9 @@ namespace ClaudeCAD.Plugin
             if (name.Equals("U", StringComparison.OrdinalIgnoreCase))
             {
                 // every U (the button, undo_last_turn, the user's own) removes the top undo group
-                if (_undoableTurns > 0) _undoableTurns--;
+                _undos.Undone();
+                if (--_undosRunning > 0) return;   // lượt có đánh dấu vi phạm: còn một lệnh U nữa
+                _undosRunning = 0;
                 var p = System.Threading.Interlocked.Exchange(ref _afterUndo, null);
                 if (p != null) { Send(p, true); return; }
             }
@@ -68,7 +72,7 @@ namespace ClaudeCAD.Plugin
                 _foreignChangeDuringTurn = true;
                 return;
             }
-            if (!name.Equals("U", StringComparison.OrdinalIgnoreCase)) _undoableTurns = 0; // a manual command is on top of the stack now
+            if (!name.Equals("U", StringComparison.OrdinalIgnoreCase)) _undos.Reset(); // a manual command is on top of the stack now
             if (_undoAvailable)
             {
                 // any other command (or the user's own U) makes "Hoàn tác lượt này" unsafe

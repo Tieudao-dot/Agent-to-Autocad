@@ -120,4 +120,14 @@ describe('context.rules', () => {
     for (const bad of [{ choice: 'x', items }, { choice: 'rule', items: [] }, { choice: 'rule' }, 'rule']) assert.doesNotMatch(pre({ deviation: bad }), /Người dùng đã chọn/);
     assert.match(SYSTEM_PROMPT, /1\. active project rules[\s\S]*2\. the project's base drawing standard[\s\S]*3\. the user's request[\s\S]*4\. skills/);
   });
+
+  it('FB-15: fixing rule violations: first say how (nothing drawn), then carry out the approved fix', () => {
+    const pre = (context: Record<string, unknown>) => contextPreamble(parsePluginMessage({ type: 'user_message', text: 'sửa', context }) as UserMessage).join('\n');
+    const items = ['Hành lang chiều rộng ≥ 1400 mm: thông thủy 1200 mm (handle 2A, 2B)'];
+    const propose = pre({ rule_fix: { phase: 'propose', items }, plan_first: false });
+    assert.match(propose, /do not change the drawing for them yet[\s\S]*propose_plan \(even if plan cards are off\)[\s\S]*handle 2A, 2B/);
+    const apply = pre({ rule_fix: { phase: 'apply', items } });
+    assert.match(apply, /đã đồng ý cách sửa[\s\S]*rules\.must_fix[\s\S]*handle 2A, 2B/);
+    for (const bad of [{ phase: 'x', items }, { phase: 'apply', items: [] }, { phase: 'apply' }, 'apply']) assert.doesNotMatch(pre({ rule_fix: bad }), /vi phạm quy tắc|cách sửa/);
+  });
 });

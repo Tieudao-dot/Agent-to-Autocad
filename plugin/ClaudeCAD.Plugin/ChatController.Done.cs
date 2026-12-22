@@ -15,7 +15,7 @@ namespace ClaudeCAD.Plugin
         private static readonly HashSet<string> FileTools = new HashSet<string> { "plot_pdf", "save_drawing" };
 
         /// <summary>Lượt xong: chỉ báo popup khi có vẽ / sửa hoặc xuất file; lượt chỉ hỏi đáp thì đọc trong khung chat.</summary>
-        private void ShowTurnDone(ChatEntry a, bool wrote)
+        private void ShowTurnDone(ChatEntry a, bool wrote, RuleCheckReport rules = null, List<RuleFinding> kept = null)
         {
             bool files = a.Tools.Any(t => t.State == "done" && FileTools.Contains(t.Tool));
             if (!wrote && !files) return;
@@ -27,6 +27,17 @@ namespace ClaudeCAD.Plugin
                 Summary = string.Join("\n", new[] { a.Changes != null && !a.Changes.IsEmpty ? a.Changes.Headline : files ? "Đã xuất / lưu file" : "", check?.Headline ?? "" }.Where(x => x.Length > 0)),
             };
             if (check != null) item.Rows.AddRange(check.Items.Select(i => new AskRow("• " + i.Message, handles: i.Handles.ToList())));
+            if (rules != null)
+            {
+                item.Summary += $"\nQuy tắc: {rules.Passed} chỗ đạt, {rules.Violations.Count + rules.Omitted} vi phạm" + (rules.Unchecked.Count > 0 ? $", {rules.Unchecked.Count} quy tắc không kiểm được" : "");
+                if (kept != null || rules.Violations.Count > 0)
+                {
+                    item.Glyph = "⚠";
+                    item.Title = $"Đã xong, giữ nguyên {(kept ?? rules.Violations).Count} vi phạm theo lựa chọn của cậu";
+                    item.Rows.AddRange((kept ?? rules.Violations).Select(f => new AskRow("• " + f.Message, warn: true, handles: f.Handles.ToList())));
+                }
+                item.Rows.AddRange(UncheckedRows(rules));
+            }
             Ui.ShowDone(item);
         }
 

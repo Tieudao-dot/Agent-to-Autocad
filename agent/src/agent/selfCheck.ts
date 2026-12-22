@@ -48,11 +48,14 @@ export class SelfCheckTracker {
       }
       // a check of objects the user named (handles) is not the turn's own self-check
       if (Array.isArray(params.handles) && params.handles.length > 0 && this.writes === 0) return;
-      const r = (resp.result ?? {}) as { issues?: unknown; more?: unknown };
+      const r = (resp.result ?? {}) as { issues?: unknown; more?: unknown; rules?: { must_fix?: unknown } };
       const list = Array.isArray(r.issues) ? (r.issues as Array<{ code?: unknown }>) : [];
       const more = r.more && typeof r.more === 'object' ? Object.values(r.more as Record<string, unknown>).reduce<number>((n, v) => n + (typeof v === 'number' ? v : 0), 0) : 0;
-      this.issues = list.length + more;
+      // rule violations the user agreed to have fixed and that are still open (FB-15); other violations are the user's decision
+      const mustFix = typeof r.rules?.must_fix === 'number' ? r.rules.must_fix : 0;
+      this.issues = list.length + more + mustFix;
       this.codes = [...new Set(list.map((i) => (typeof i.code === 'string' ? i.code : '')).filter(Boolean))];
+      if (mustFix > 0) this.codes.push('RULE');
       this.verifiedAt = this.writes;
       this.verifyFailed = false;
       return;

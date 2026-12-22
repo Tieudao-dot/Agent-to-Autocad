@@ -87,9 +87,8 @@ namespace ClaudeCAD.UI.Tests
                 var c = Palette();
                 List<string> zoomed = null;
                 c.ZoomRequested += h => zoomed = h;
-                int fix = 0;
                 c.AddRuleCheckResult("📏 Kiểm tra cả bản vẽ theo \"PCCC\": 3 chỗ đạt, 1 vi phạm, 0 quy tắc không kiểm được.\n\n• hành lang …",
-                    new List<string> { "2A", "2B" }, new List<(string, List<string>)> { ("Hành lang thông thủy 1,2 m, yêu cầu ≥ 1,4 m", new List<string> { "2A", "2B" }) }, () => fix++);
+                    new List<string> { "2A", "2B" }, new List<(string, List<string>)> { ("Hành lang thông thủy 1,2 m, yêu cầu ≥ 1,4 m", new List<string> { "2A", "2B" }) }, new System.Windows.Controls.Button { Content = "Chọn cách xử lý" });
                 Pump();
                 Assert.StartsWith("📏 Kiểm tra", c.LastRuleCheckText);
             });

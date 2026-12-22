@@ -13,12 +13,14 @@ namespace ClaudeCAD.Plugin.Core
         public double Measured;     // mm / mm² / số
         public string Message;      // "Hành lang rộng 1,2 m < 1,4 m"
         public double[] At;         // để phóng tới
+        public bool Gap;            // khoảng thông thủy: At là giữa chỗ hẹp
     }
 
     public sealed class RuleCheckReport
     {
         public int Checked;          // số phép đo đã làm
         public int Passed;
+        public int Omitted;          // vi phạm quá giới hạn mỗi quy tắc, không liệt kê
         public readonly List<RuleFinding> Violations = new List<RuleFinding>();
         public readonly List<KeyValuePair<Rule, string>> Unchecked = new List<KeyValuePair<Rule, string>>();
         public readonly List<string> Notes = new List<string>();
@@ -35,7 +37,6 @@ namespace ClaudeCAD.Plugin.Core
     {
         public const int MaxSegments = 4000;
         public const int MaxFindingsPerRule = 50;
-        public const double Tolerance = 0.005;          // 0,5 %
         public const double ParallelDegrees = 2.0;
 
         private static readonly string[] Passages = { "hanh lang", "loi di", "loi thoat", "duong thoat", "ve thang", "cau thang", "loi ra", "ram doc", "duong di" };
@@ -49,11 +50,7 @@ namespace ClaudeCAD.Plugin.Core
 
         /// <param name="mmPerUnit">số mm của một đơn vị bản vẽ (INSUNITS: mm = 1, cm = 10, m = 1000).</param>
         /// <param name="scale">mẫu số tỷ lệ in (100 cho 1:100) cho chiều cao chữ; null = coi chữ trong model là cỡ thật.</param>
-        /// <param name="perObjectOnly">
-        /// Kiểm nhanh sau lượt vẽ (chỉ có các đối tượng của lượt): chỉ quy tắc đo từng đối tượng. Quy tắc đếm và khoảng thông
-        /// thủy cần cả bản vẽ (5 cửa có sẵn + 1 cửa mới; hành lang vẽ nửa trước) nên ghi "kiểm bằng nút Kiểm tra bản vẽ".
-        /// </param>
-        public static RuleCheckReport Run(IEnumerable<VShape> shapes, IEnumerable<Rule> rules, double mmPerUnit = 1, double? scale = null, bool perObjectOnly = false)
+        public static RuleCheckReport Run(IEnumerable<VShape> shapes, IEnumerable<Rule> rules, double mmPerUnit = 1, double? scale = null)
         {
             var rep = new RuleCheckReport();
             var all = (shapes ?? Enumerable.Empty<VShape>()).ToList();
@@ -64,11 +61,6 @@ namespace ClaudeCAD.Plugin.Core
                 string key = RuleLogic.ParamKey(r.Param);
                 if (key == null) { rep.Unchecked.Add(Pair(r, "thông số \"" + r.Param + "\" không đo được trên bản vẽ 2D")); continue; }
                 if (r.Layers.Count == 0) { rep.Unchecked.Add(Pair(r, "chưa gán layer (mở bảng duyệt quy tắc, chọn layer)")); continue; }
-                if (perObjectOnly && (key == "count" || key == "gap" || (key == "width" && IsPassage(r))))
-                {
-                    rep.Unchecked.Add(Pair(r, "cần cả bản vẽ: bấm Kiểm tra bản vẽ"));
-                    continue;
-                }
                 var on = all.Where(s => r.Layers.Any(l => string.Equals(l, s.Layer, StringComparison.OrdinalIgnoreCase))).ToList();
                 if (key == "count") { Count(r, on, rep); continue; }
                 if (on.Count == 0) { rep.Unchecked.Add(Pair(r, "không có đối tượng nào trên layer " + string.Join(", ", r.Layers))); continue; }
@@ -87,17 +79,36 @@ namespace ClaudeCAD.Plugin.Core
 
         private static KeyValuePair<Rule, string> Pair(Rule r, string why) => new KeyValuePair<Rule, string>(r, why);
 
-        public static bool Ok(string op, double measured, double req, double? req2)
+        /// <summary>
+        /// So chặt, không dung sai: số đo chỉ làm tròn tới step (1 mm, 1 mm²) để bỏ sai số tính toán. 1 399 với ≥ 1 400 là vi phạm.
+        /// Yêu cầu có phần lẻ dưới step (12,5 mm) thì làm tròn 0,01.
+        /// </summary>
+        public static bool Ok(string op, double measured, double req, double? req2, double step = 1)
         {
-            double tol = Math.Abs(req) * Tolerance + 1e-9;
+            measured = Rounded(measured, req, req2, step);
+            double tol = 1e-6 * Math.Max(1, Math.Abs(req) * 1e-6);
             switch (op)
             {
                 case ">=": return measured >= req - tol;
                 case "<=": return measured <= req + tol;
                 case "=": return Math.Abs(measured - req) <= tol;
-                case "between": return measured >= req - tol && measured <= (req2 ?? req) + Math.Abs(req2 ?? req) * Tolerance;
+                case "between": return measured >= req - tol && measured <= (req2 ?? req) + tol;
                 default: return true;
             }
+        }
+
+        private static double Rounded(double measured, double req, double? req2, double step)
+        {
+            bool Whole(double x) => Math.Abs(x / step - Math.Round(x / step)) < 1e-6;
+            double s = Whole(req) && (req2 == null || Whole(req2.Value)) ? step : 0.01;
+            return Math.Round(measured / s, MidpointRounding.AwayFromZero) * s;
+        }
+
+        /// <summary>"thiếu 200 mm" / "thừa 0,1 m".</summary>
+        private static string Delta(Rule r, double measured, double req, double? req2)
+        {
+            double d = r.Op == "between" && req2.HasValue && measured > req2 ? measured - req2.Value : measured - req;
+            return (d < 0 ? "thiếu " : "thừa ") + Show(Math.Abs(d), r.Unit);
         }
 
         private static string Show(double baseValue, string unit)
@@ -106,20 +117,23 @@ namespace ClaudeCAD.Plugin.Core
             {
                 case "m": return RuleLogic.Fmt(Math.Round(baseValue / 1000, 3)) + " m";
                 case "cm": return RuleLogic.Fmt(Math.Round(baseValue / 10, 1)) + " cm";
-                case "m2": return RuleLogic.Fmt(Math.Round(baseValue / 1e6, 2)) + " m2";
+                case "m2": return Math.Abs(baseValue) < 1000 ? RuleLogic.Fmt(baseValue) + " mm2" : RuleLogic.Fmt(baseValue / 1e6) + " m2";
                 case "cái": return RuleLogic.Fmt(baseValue);
                 default: return RuleLogic.Fmt(Math.Round(baseValue, 1)) + " mm";
             }
         }
 
-        private static void Add(RuleCheckReport rep, Rule r, double measured, string what, IEnumerable<string> handles, double[] at)
+        private static void Add(RuleCheckReport rep, Rule r, double measured, string what, IEnumerable<string> handles, double[] at, double step = 1, bool gap = false)
         {
             rep.Checked++;
-            if (Ok(r.Op, measured, RuleLogic.ToBase(r.Value.Value, r.Unit), r.Value2.HasValue ? RuleLogic.ToBase(r.Value2.Value, r.Unit) : (double?)null)) { rep.Passed++; return; }
-            if (rep.Violations.Count(v => v.Rule == r) >= MaxFindingsPerRule) return;
-            var f = new RuleFinding { Rule = r, Measured = measured, At = at };
+            double req = RuleLogic.ToBase(r.Value.Value, r.Unit);
+            double? req2 = r.Value2.HasValue ? RuleLogic.ToBase(r.Value2.Value, r.Unit) : (double?)null;
+            if (Ok(r.Op, measured, req, req2, step)) { rep.Passed++; return; }
+            measured = Rounded(measured, req, req2, step);
+            if (rep.Violations.Count(v => v.Rule == r) >= MaxFindingsPerRule) { rep.Omitted++; return; }
+            var f = new RuleFinding { Rule = r, Measured = measured, At = at, Gap = gap };
             f.Handles.AddRange(handles.Where(h => !string.IsNullOrEmpty(h)));
-            f.Message = $"{what} {Show(measured, r.Unit)}, yêu cầu {RuleLogic.Condition(r)}";
+            f.Message = $"{what} {Show(measured, r.Unit)}, yêu cầu {RuleLogic.Condition(r)}" + ", " + Delta(r, measured, req, req2);
             rep.Violations.Add(f);
         }
 
@@ -147,7 +161,7 @@ namespace ClaudeCAD.Plugin.Core
             foreach (var t in texts)
             {
                 double h = t.TextHeight * mmPerUnit / (scale ?? 1);
-                Add(rep, r, h, "Chữ \"" + Short(t.Text) + "\" cao", new[] { t.Handle }, Center(t));
+                Add(rep, r, h, "Chữ \"" + Short(t.Text) + "\" cao", new[] { t.Handle }, Center(t), 0.01);   // cỡ chữ in 2,5 mm: làm tròn 1 mm sẽ sai
             }
         }
 
@@ -354,7 +368,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 var a = segs[kv.Key.Item1]; var b = segs[kv.Key.Item2];
                 var at = new[] { (a.Ax + a.Bx + b.Ax + b.Bx) / 4 / mmPerUnit, (a.Ay + a.By + b.Ay + b.By) / 4 / mmPerUnit };
-                Add(rep, r, kv.Value, Cap(r.Object) + " thông thủy", new[] { a.Handle, b.Handle }.Distinct(), at);
+                Add(rep, r, kv.Value, Cap(r.Object) + " thông thủy", new[] { a.Handle, b.Handle }.Distinct(), at, gap: true);
             }
             rep.Notes.Add("Khoảng thông thủy đo giữa các cặp đường song song đối diện trên layer " + string.Join(", ", r.Layers) +
                           "; phòng / hốc hẹp cùng layer cũng bị đo. Chọn vùng hành lang trước khi kiểm để bớt báo nhầm.");
@@ -367,6 +381,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             var sb = new StringBuilder();
             sb.Append($"📏 Kiểm tra {where} theo \"{setName}\": {rep.Passed} chỗ đạt, {rep.Violations.Count} vi phạm, {rep.Unchecked.Count} quy tắc không kiểm được.");
+            if (rep.Omitted > 0) sb.Append($" Còn {rep.Omitted} vi phạm nữa không liệt kê (tối đa {MaxFindingsPerRule} mỗi quy tắc).");
             if (!rep.HasRules) return "📏 Bộ quy tắc \"" + setName + "\" chưa có quy tắc nào đang bật.";
             foreach (var g in rep.Violations.GroupBy(v => v.Rule))
             {

@@ -399,7 +399,7 @@ namespace ClaudeCAD.Plugin.UI
                     m.Items.Add(review);
                 }
                 var on = new MenuItem { Header = "Bật bộ quy tắc", IsCheckable = true, IsChecked = _ruleOn, IsEnabled = _ruleName != null,
-                    ToolTip = "Bật: CAD vẽ theo các quy tắc liên quan và kiểm nhanh phần vừa vẽ" };
+                    ToolTip = "Bật: CAD vẽ theo các quy tắc liên quan và kiểm cả bản vẽ trước khi báo xong" };
                 on.Click += (s, e) => RuleSetToggled?.Invoke(on.IsChecked);
                 m.Items.Add(on);
                 var edit = new MenuItem { Header = "Sửa bộ quy tắc…", IsEnabled = _ruleName != null, ToolTip = "Mở bảng duyệt quy tắc: sửa số, xóa dòng, chọn layer" };
@@ -416,6 +416,9 @@ namespace ClaudeCAD.Plugin.UI
                     ToolTip = "Dò bản vẽ theo bộ quy tắc đang bật (đối tượng đang chọn, hoặc cả bản vẽ nếu không chọn gì)" };
                 check.Click += (s, e) => CheckDrawingRequested?.Invoke();
                 m.Items.Add(check);
+                var clear = new MenuItem { Header = "Xóa đánh dấu kiểm tra", ToolTip = "Xóa mây đỏ và nhãn trên layer " + RuleGate.MarkLayer };
+                clear.Click += (s, e) => RuleMarksClearRequested?.Invoke();
+                m.Items.Add(clear);
                 m.Items.Add(new Separator());
                 foreach (var it in RuleFileItems()) m.Items.Add(it);
                 m.Items.Add(new Separator());
@@ -487,9 +490,9 @@ namespace ClaudeCAD.Plugin.UI
 
         /// <summary>
         /// Tin kết quả kiểm bản vẽ theo bộ quy tắc: tóm tắt + mỗi vi phạm một dòng bấm được (phóng tới), "Phóng tới tất cả",
-        /// "Nhờ Claude sửa" (chỉ chèn yêu cầu vào ô nhập; không tự sửa).
+        /// nút mở lại popup chọn cách xử lý (answer; null = không có gì để hỏi).
         /// </summary>
-        public void AddRuleCheckResult(string summary, List<string> allHandles, List<(string message, List<string> handles)> rows, Action askFix) => Ui(() =>
+        public void AddRuleCheckResult(string summary, List<string> allHandles, List<(string message, List<string> handles)> rows, Button answer) => Ui(() =>
         {
             var panel = new StackPanel { Margin = new Thickness(6) };
             var head = new TextBlock { Text = summary.Split('\n')[0], TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
@@ -527,12 +530,7 @@ namespace ClaudeCAD.Plugin.UI
                 z.Margin = new Thickness(0, 0, 4, 0);
                 buttons.Children.Add(z);
             }
-            if (askFix != null)
-            {
-                var f = SmallButton("Nhờ CAD sửa", "Chèn yêu cầu sửa các vi phạm vào ô nhập; cậu xem rồi mới gửi");
-                f.Click += (s, e) => askFix();
-                buttons.Children.Add(f);
-            }
+            if (answer != null) buttons.Children.Add(answer);
             if (buttons.Children.Count > 0) panel.Children.Add(buttons);
             var card = new Border { Child = panel, BorderThickness = new Thickness(1), CornerRadius = Theme.Corner, Margin = new Thickness(4) };
             Theme.Ref(card, Border.BackgroundProperty, Theme.CardBg);

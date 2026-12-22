@@ -285,6 +285,8 @@ export interface UserContext {
   base_standard?: string;
   /** The user's choice on the card shown because the request contradicts a project rule / the base drawing (this message only). */
   deviation?: { choice: 'rule' | 'request'; items: string[] };
+  /** The user chose to fix these rule violations: propose = say how first, apply = the proposed fix was approved. */
+  rule_fix?: { phase: 'propose' | 'apply'; items: string[] };
 }
 
 export interface ManualChanges {
@@ -531,6 +533,11 @@ function parseContext(v: unknown): UserContext | undefined {
   if (dev && typeof dev === 'object' && (dev.choice === 'rule' || dev.choice === 'request') && Array.isArray(dev.items)) {
     const items = dev.items.filter((x): x is string => typeof x === 'string' && x.trim() !== '').slice(0, 6).map((x) => x.trim().slice(0, 400));
     if (items.length > 0) out.deviation = { choice: dev.choice, items };
+  }
+  const fix = c.rule_fix as Record<string, unknown> | undefined;
+  if (fix && typeof fix === 'object' && (fix.phase === 'propose' || fix.phase === 'apply') && Array.isArray(fix.items)) {
+    const items = fix.items.filter((x): x is string => typeof x === 'string' && x.trim() !== '').slice(0, 60).map((x) => x.trim().slice(0, 500));
+    if (items.length > 0) out.rule_fix = { phase: fix.phase, items };
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }

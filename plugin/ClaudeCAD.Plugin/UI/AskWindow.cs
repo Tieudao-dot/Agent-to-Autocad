@@ -206,7 +206,7 @@ namespace ClaudeCAD.Plugin.UI
                 links.Children.Add(b);
             }
             foreach (var b in v.Buttons) Link(b.label, b.tip, b.click);
-            Link("‹ Câu trước", "Trả lời lại câu trước", v.Back);
+            Link("‹ Quay lại", "Về bước trước", v.Back);
             Link("⌖ Xem trên bản vẽ", "Phóng tới và tô sáng các đối tượng liên quan", v.Zoom);
             if (links.Children.Count > 0) body.Children.Add(links);
             return body;

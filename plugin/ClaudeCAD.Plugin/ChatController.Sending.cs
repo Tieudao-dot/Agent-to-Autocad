@@ -56,7 +56,7 @@ namespace ClaudeCAD.Plugin
             _transcriptDoc = doc;
             _transcript = LoadChat(doc);
             _undoAvailable = false;
-            _undoableTurns = 0;
+            _undos.Reset();
             _selection = null;
             Ui.SetSelectionChip(null, false);
             Ui.LoadTranscript(_transcript, false);
@@ -199,7 +199,9 @@ namespace ClaudeCAD.Plugin
                 if (_undoAvailable)
                 {
                     // feature 20: undo the previous turn first, send once AutoCAD finished the U
-                    var refused = Interaction.UndoOnce();
+                    int steps = _undos.StepsFor(1);
+                    var refused = Interaction.UndoOnce(steps);
+                    if (refused == null) _undosRunning = steps;
                     if (refused != null)
                     {
                         _editing = true;
@@ -302,6 +304,7 @@ namespace ClaudeCAD.Plugin
             var baseText = ProjectStandard.ForPrompt(LoadProjectStandard());
             if (baseText != null) ctx["base_standard"] = baseText;
             AddDeviationToContext(ctx, choice);
+            AddRuleFixToContext(ctx);   // FB-15
             if (ctx.Count > 0) payload["context"] = ctx;
             if (edited) payload["edited"] = true;
             if (confirm != null) payload["confirm"] = confirm;
@@ -381,7 +384,7 @@ namespace ClaudeCAD.Plugin
             SaveTranscript();
             Ui.AddUserMessage(userEntry);
             Ui.SetBusy(true);
-            _turnAsked = false;
+            _turnAsked = _turnPlanned = false;
             _trayAttention = null;
             StatusTray.Set(StatusTray.State.Busy);
             Ui.SetToolStatus(toAgent ? "CAD đang suy nghĩ..." : "Đang chạy macro...");
@@ -527,7 +530,7 @@ namespace ClaudeCAD.Plugin
             {
                 bool hadGroup = Undo.IsOpen;
                 bool wrote = hadGroup && !_foreignChangeDuringTurn;
-                if (hadGroup) _undoableTurns = wrote ? _undoableTurns + 1 : 0;
+                if (hadGroup) { if (wrote) _undos.AddTurn(); else _undos.Reset(); }
                 Undo.End();
                 var macroCalls = _recorder.Take();
                 var changes = BuildChangeSummary(turnDb);
@@ -568,7 +571,6 @@ namespace ClaudeCAD.Plugin
                     _transcript?.Entries.Add(assistant);
                     Ui.EndProgress(string.IsNullOrEmpty(errorNote) && !_turnCancelled);
                     Ui.EndAssistant(assistant, wrote, canMacro);
-                    if (wrote) CheckTurnAgainstRules(handles, turnStartDoc); // bộ quy tắc: kiểm nhanh phần vừa vẽ (ChatController.Rules.cs)
                 }
                 else Ui.DiscardAssistant();
                 // an agent error without any reply (login, rate limit, crash) becomes a retry card
@@ -589,7 +591,8 @@ namespace ClaudeCAD.Plugin
                 if (usage != null) ShowUsage(usage);
                 if (!limitHit) MaybeNotify(assistant, errorNote, started); // a turn stopped by the limit is not "xong"
                 ReportTurnOnTray(assistant, errorNote, limitHit);
-                if (!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled && !_turnAsked) ShowTurnDone(assistant, wrote); // FB-14
+                if (!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled && !_turnAsked) FinishTurn(assistant, hadGroup, wrote, handles, changes, turnStartDoc); // FB-14, FB-15
+                KeepProposedFix(_turnPlanned);
                 if (_pendingSwitch)
                 {
                     _pendingSwitch = false;
@@ -613,7 +616,7 @@ namespace ClaudeCAD.Plugin
                     }
                     else ReturnQueuedToInput();
                 }
-                _turnAsked = false;
+                _turnAsked = _turnPlanned = false;
             }));
         }
 

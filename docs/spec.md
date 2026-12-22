@@ -298,8 +298,8 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
 - **Khi vẽ:** mỗi tin chỉ gửi kèm các quy tắc liên quan (tối đa 15); AI báo trước quy tắc sẽ áp, cuối tin ghi đạt / chưa đạt.
   Quy tắc khác chuẩn skill ở cùng thông số thì quy tắc thắng: chuẩn của lượt (công cụ vẽ, Tự kiểm) dùng số của quy tắc, AI và
   người dùng được báo chỗ lệch.
-- **Kiểm:** sau lượt vẽ, máy kiểm nhanh phần vừa vẽ theo quy tắc đo từng đối tượng; nút *Kiểm tra bản vẽ* kiểm cả bản vẽ (cả
-  quy tắc đếm, khoảng thông thủy). Quy tắc cần hiểu không gian (đường thoát nạn theo lối đi) chỉ là ghi chú.
+- **Kiểm:** lượt nào có vẽ cũng kiểm cả không gian model theo mọi quy tắc đo được trước khi báo xong (FB-15); nút *Kiểm tra bản
+  vẽ* kiểm phần đang chọn hoặc cả bản vẽ. So chặt, làm tròn 1 mm. Còn vi phạm thì hỏi sửa / giữ nguyên, chỉ sửa khi người dùng đồng ý. Quy tắc cần hiểu không gian (đường thoát nạn theo lối đi) chỉ là ghi chú.
 - **Lưu trong thư mục dự án (FB-4):** mỗi lần Lưu ghi `<tên bộ>.quytac.json` (dữ liệu) + `.docx`, `.pdf`, `.md` (bản xem) vào
   `Quy tắc ClaudeCAD` của thư mục đầu tiên, và một bản dự phòng trong `%AppData%`. Đọc: `*.quytac.json` trong `Quy tắc
   ClaudeCAD` của **mọi** thư mục dự án + dự phòng; trùng mã lấy bản sửa sau cùng. Vì vậy mở bản vẽ mới, máy khác hay thư mục

@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. ĐỢT 1 CẬU ĐÃ DUYỆT 22/12; đợt 2 đến 5 chờ duyệt
+### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. ĐỢT 1 ĐÃ CODE 22/12 (chờ thử thật, checklist AI); đợt 2 đến 5 chờ duyệt
 
 Nguồn: thread QnA chuyển. Nguyên văn: `docs/spec-kiem-tra-ban-ve.md`. Đã đối chiếu code: đang có dung sai 0,5 % (`RuleCheck.Tolerance`), sau lượt vẽ
 chỉ kiểm phần vừa vẽ và chỉ quy tắc theo từng đối tượng, giới hạn 60 000 đối tượng, hook Tự kiểm tối đa 2 vòng sửa. Cần FB-14 trước.
@@ -588,3 +588,17 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 - Làm xong: lượt có vẽ / xuất file, kiểm tra bản vẽ, lưu bộ quy tắc, chuẩn dự án, macro, file mẫu, báo cáo lỗi. Lượt chỉ hỏi đáp thì không hiện.
   Đứng yên tới khi Đóng / Esc; xong liên tiếp thì gộp; nút Hoàn tác tự mất khi bản vẽ có thay đổi khác; tắt được trong ⚙.
 - Còn dùng hộp thoại Windows (chặn AutoCAD): hỏi ghi đè / xóa macro, ghi đè skill, lưu đè bộ quy tắc người khác vừa sửa.
+
+## 25. FB-15 đợt 1: kiểm cả bản vẽ theo quy tắc trước khi báo xong (22/12/2026)
+
+- `Core/RuleGate.cs` (phân loại, đánh dấu), `Core/UndoLedger.cs`, `ChatController.RuleGate.cs`, `Drawing/RuleMarker.cs`, `UI/ChatControl.Violations.cs`.
+- So chặt: bỏ dung sai 0,5 %, chỉ làm tròn 1 mm / 1 mm². Riêng cỡ chữ in và yêu cầu có phần lẻ (12,5 mm) làm tròn 0,01 mm, vì làm tròn 1 mm sẽ
+  cho chữ 2,6 mm đạt yêu cầu 3 mm.
+- Lượt có vẽ: `verify_drawing` trả thêm `rules` (số vi phạm) để CAD không viết "xong"; hết lượt plugin tự kiểm lại cả không gian model. Còn vi phạm thì
+  hỏi, chưa báo xong. Tách "Do lượt này" / "Đã có từ trước".
+- Sửa: lượt 1 CAD nêu cách sửa bằng thẻ kế hoạch, lệnh vẽ bị khóa; bấm *Làm* thì lượt 2 sửa và tự kiểm, bị giữ lại tối đa 2 vòng. Còn sót thì hỏi lại.
+- Giữ nguyên: nhớ theo đoạn chat (quy tắc + đối tượng + số đo), chỉ hỏi lại khi vi phạm đổi.
+- Đánh dấu: mây đỏ + nhãn trên `CLAUDECAD-KIEMTRA`, không in, tối đa 200 chỗ; đánh dấu cũ bị xóa ở lệnh vẽ đầu tiên của lượt sau hoặc lần kiểm mới. Nằm
+  ngoài nhóm hoàn tác của lượt nên **tự gõ U khi còn vi phạm thì lệnh U đầu chỉ bỏ đánh dấu**; nút *Hoàn tác lượt này* tự chạy đủ. *Chỉ xem*: không đánh dấu.
+- Lượt dừng để hỏi, bị lỗi hoặc bấm Dừng thì chưa kiểm; lượt sau kiểm cả bản vẽ. Gửi tin mới ngay trong lúc đang kiểm thì lần kiểm đó bị bỏ.
+- Chưa có (đợt sau): block lồng nhau, xref, layout, kiểm khi in / lưu, khớp đối tượng theo block.

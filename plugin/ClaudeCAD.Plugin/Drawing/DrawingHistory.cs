@@ -118,10 +118,15 @@ namespace ClaudeCAD.Plugin.Drawing
             if (_pending.HasValue && _pending.Value.doc == doc) DiscardPendingVersion();
         }
 
+        /// <summary>Plugin đang đánh dấu vi phạm (RuleMarker): không tính là thay đổi của ai.</summary>
+        public static bool Muted;
+
         private void On(Database db, DBObject obj, string kind, bool erased)
         {
+            if (Muted) return;
             try
             {
+                if (obj is Entity mark && mark.Layer == RuleGate.MarkLayer) return; // đánh dấu bị U / người dùng xóa
                 if (obj is ViewportTableRecord || obj is Viewport) return; // pan / zoom
                 var listeners = ObjectChanged;
                 if (listeners != null)
@@ -339,6 +344,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport) continue;
                     var layer = e.Layer;
+                    if (layer == RuleGate.MarkLayer) { s.EntityCount--; continue; }
                     s.LayerCounts[layer] = s.LayerCounts.TryGetValue(layer, out var n) ? n + 1 : 1;
                     var h = e.Handle.ToString();
                     if (s.Full || trackedSet.Contains(h)) s.Entries[h] = Entry(tr, e);

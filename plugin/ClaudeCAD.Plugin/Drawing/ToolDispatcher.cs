@@ -71,6 +71,10 @@ namespace ClaudeCAD.Plugin.Drawing
         bool UserAllowsLayer(string layer);
         /// <summary>Previous chat turns that one U each undoes safely (no manual change in between).</summary>
         int UndoableTurns { get; }
+        /// <summary>U commands needed for the last n turns (marks of rule violations are an extra step).</summary>
+        int UndoSteps(int turns);
+        /// <summary>Why writes are refused when it is not "Chỉ xem"; null = the usual message.</summary>
+        string ReadOnlyReason { get; }
     }
 
     /// <summary>
@@ -219,7 +223,7 @@ namespace ClaudeCAD.Plugin.Drawing
             // without a path — it would store the user's unsaved manual edits while "Chỉ xem" is on
             bool changes = writes || def.Name == "undo_last_turn" || def.Name == "save_drawing";
             if (changes && _host.ReadOnly && !ReadOnlyAllowed.Contains(def.Name))
-                throw new ToolException(ErrorCodes.ReadOnly, $"{def.Name}: {ReadOnlyMessage}");
+                throw new ToolException(ErrorCodes.ReadOnly, $"{def.Name}: {_host.ReadOnlyReason ?? ReadOnlyMessage}");
 
             // A zoom changes only the view: it neither takes the version copy nor opens the turn's undo group.
             // (Before, a zoom first opened the undo group and the version copy of the real change that followed

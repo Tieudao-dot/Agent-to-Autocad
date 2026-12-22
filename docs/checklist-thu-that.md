@@ -416,7 +416,7 @@ tường song song) và vài block cửa.
 | U11 | Bấm *Gợi ý layer*, sửa cột Layer cho đúng, *Lưu* | Chip *"📏 <tên bộ> · n"* hiện trong hàng chip trên ô nhập; bấm chip, mục *Bật bộ quy tắc* được tích; dòng mờ *"Đang dùng: … 📏 …"* hiện ở đầu vùng chat |
 | U12 | *"Vẽ hành lang dài 10 m"* | CAD nói trước sẽ áp quy tắc nào; cuối tin ghi đạt / chưa đạt. **Không** có thẻ kiểm sau lượt cho hành lang: bề rộng lối đi, khoảng thông thủy và quy tắc đếm cần cả bản vẽ, kiểm ở U13 |
 | S12b | Bộ quy tắc có dòng *"cửa thoát nạn · chiều rộng ≥ 0,8 m"* gán layer cửa; nhờ *"Chèn một cửa rộng 0,7 m"* | Sau lượt có thẻ *"📏 Kiểm tra phần vừa vẽ theo …"* báo cửa 0,7 m < 0,8 m, bấm dòng → phóng tới cửa; phần *Chi tiết* ghi quy tắc đếm / khoảng thông thủy phải bấm *Kiểm tra bản vẽ*. Vẽ cửa đủ rộng thì không có thẻ |
-| U13 | Bỏ chọn mọi thứ, bấm *Kiểm tra bản vẽ* | Thẻ kết quả: số đạt / vi phạm / không kiểm được; bấm một dòng vi phạm → phóng tới đúng chỗ; *Nhờ CAD sửa* chỉ chèn yêu cầu vào ô nhập |
+| U13 | Bỏ chọn mọi thứ, bấm *Kiểm tra bản vẽ* | Thẻ kết quả: số đạt / vi phạm / không kiểm được; bấm một dòng vi phạm → phóng tới đúng chỗ; *Chọn cách xử lý* mở popup (mục AI); không còn chèn yêu cầu vào ô nhập |
 | U14 | Chọn vùng hành lang (quét chọn) rồi *Kiểm tra bản vẽ* | Chỉ kiểm các đối tượng đang chọn (*"n đối tượng đang chọn"*) |
 | U15 | Mở đoạn chat cũ có thư mục từ bản trước | Tự thành dự án một thư mục cùng tên, tìm được ngay |
 | U16 | Xem thời gian sửa các file trong 2 thư mục | Không file nào bị sửa, xóa hay thêm (chỉ mục nằm ở `%LOCALAPPDATA%\ClaudeCAD\index`) |
@@ -464,7 +464,7 @@ Palette thu hẹp khoảng 350 px, có dự án gắn (📁), có bộ quy tắc
 | W6 | Nhìn đầu vùng chat | Dòng chữ mờ *"Đang dùng: ✦ <skill> · 📏 <bộ> (n)"*; rê chuột thì rõ, xuống dòng đủ danh sách; bấm thì mở bảng ✦ Skill. Bỏ hết skill và quy tắc thì dòng biến mất |
 | W7 | Nhìn phần trên palette | 2 dòng: trạng thái một dòng (rê chuột thấy đủ, kèm "Lượt vừa rồi…") + thanh công cụ một hàng (thiếu chỗ có ‹ ›); nút Chỉ xem chỉ là 🔓, bật thì thành *"🔒 Chỉ xem"* |
 | W8 | ⌄ Thu gọn rồi mở lại | Khi thu gọn chỉ còn hàng trên và ô nhập; mở lại thì các hàng hiện như cũ, hàng gợi ý trống không chiếm chỗ |
-| W9 | Đọc các nhãn, tooltip, thông báo trong khung chat | Phía AI được gọi là **CAD** (vd. *"Nhờ CAD sửa"*, *"CAD đang suy nghĩ..."*); chỗ nói về tài khoản / đăng nhập / hạn mức vẫn ghi **Claude** |
+| W9 | Đọc các nhãn, tooltip, thông báo trong khung chat | Phía AI được gọi là **CAD** (vd. *"CAD đang suy nghĩ..."*); chỗ nói về tài khoản / đăng nhập / hạn mức vẫn ghi **Claude** |
 | W10 | Hỏi trong chat *"bạn là ai, chạy trên nền gì?"* | Trả lời tự gọi là CAD (xưng tớ) và nói thật là chạy trên Claude của Anthropic |
 | W11 | Đổi theme sáng / tối | Mũi tên ‹ ›, chip, dòng mờ theo đúng màu theme |
 
@@ -623,6 +623,22 @@ Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 | AH3 | Nhờ việc nhiều bước để ra kế hoạch dài, thu nhỏ popup | Phần trên cuộn, nút dưới luôn thấy; ⤢ phóng to | |
 | AH4 | Để popup "Đã xong" mở, nhờ vẽ thêm một lượt | Hai việc gộp một popup; nút Hoàn tác chỉ cho lượt sau cùng | |
 | AH5 | ⚙ bỏ tích *Popup khi làm xong*, vẽ tiếp | Không hiện popup làm xong; popup câu hỏi vẫn hiện | |
+
+## AI. Kiểm cả bản vẽ theo quy tắc trước khi báo xong (FB-15 đợt 1) (~25 phút)
+
+Chuẩn bị: dự án có bộ quy tắc đang bật với "hành lang · chiều rộng ≥ 1400 mm", đã gán layer tường.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AI1 | Nhờ vẽ hành lang 1200, chọn *Vẽ theo yêu cầu* | Vẽ xong hiện popup "Chưa xong: còn 1 vi phạm", có số đo, yêu cầu, thiếu bao nhiêu, nguồn; câu trả lời của CAD không nói "xong" | |
+| AI2 | Bấm *Giữ nguyên* | Popup "Đã xong, giữ nguyên 1 vi phạm…"; nhờ vẽ thêm chỗ khác thì không hỏi lại vi phạm này | |
+| AI3 | Tự kéo tường còn 1399, bấm 📏 ▸ *Kiểm tra bản vẽ*; kéo thành 1400, kiểm lại | 1399 là vi phạm (thiếu 1 mm), 1400 đạt | |
+| AI4 | Có vi phạm, bấm *Sửa tất cả* | CAD nêu cách sửa bằng kế hoạch, bản vẽ chưa đổi; bấm *Làm* mới sửa, kiểm lại đạt thì báo xong; gõ U một lần về trước khi sửa | |
+| AI5 | Có nhiều vi phạm, *Chọn từng cái để sửa*, tích một mục | Chỉ mục đó được sửa | |
+| AI6 | Nhìn bản vẽ khi còn vi phạm, xem trước bản in | Mây đỏ + nhãn trên layer `CLAUDECAD-KIEMTRA`, đọc được tiếng Việt, không có trong bản in | |
+| AI7 | 📏 ▸ *Xóa đánh dấu kiểm tra* | Sạch mây đỏ và nhãn | |
+| AI8 | Còn vi phạm, bấm *Hoàn tác lượt này* | Mất cả đánh dấu lẫn phần vừa vẽ | |
+| AI9 | Bản vẽ lớn của cậu (trên 20.000 đối tượng), nhờ vẽ một nét | AutoCAD không đứng lâu; ghi lại số giây chờ | |
 
 ## Gửi lại gì khi lỗi
 

@@ -385,13 +385,15 @@ namespace ClaudeCAD.Plugin
             {
                 case "go":
                     lock (_gate) _progressSteps = _planSteps.TryGetValue(id, out var approved) ? approved : null;
-                    MainThread.Post(() => Send(new ComposedMessage { Text = "Làm theo kế hoạch." }, false, null, "approved"));
+                    MainThread.Post(SendPlanGo);
                     break;
                 case "edit":
+                    _fixDiscuss = _fixProposed != null;
                     Ui.SetInputText("Sửa kế hoạch: ");
                     Ui.SetToolStatus("Gõ điều cần đổi trong kế hoạch rồi gửi — CAD lập lại kế hoạch.");
                     break;
                 default:
+                    _fixProposed = null;
                     Ui.AddNote("Đã bỏ kế hoạch — CAD không làm gì thêm.");
                     _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "Người dùng bỏ kế hoạch." });
                     SaveTranscript();

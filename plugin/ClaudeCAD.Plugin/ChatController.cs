@@ -64,8 +64,6 @@ namespace ClaudeCAD.Plugin
         // drawing interaction
         private PickedSelection _selection;                 // feature 1
         private bool _undoAvailable;                        // feature 5
-        /// <summary>Chat turns at the top of the undo stack, one U each, with no manual change in between (undo_last_turn turns).</summary>
-        private int _undoableTurns;
         private bool _editing;                              // feature 20
         private ComposedMessage _afterUndo;
         private bool _foreignChangeDuringTurn;              // user ran commands while Claude worked
@@ -318,7 +316,7 @@ namespace ClaudeCAD.Plugin
                 else _changes.Erased(h, erased);
                 return;
             }
-            _undoableTurns = 0;
+            _undos.Reset();
             if (!_undoAvailable) return;
             _undoAvailable = false;
             Ui.SetUndoAvailable(false);

@@ -225,7 +225,7 @@ namespace ClaudeCAD.Plugin
                         string id = msg.TryGetValue("id", out var iv) ? iv as string : "";
                         string summary = msg.TryGetValue("summary", out var sv) ? sv as string : "";
                         var steps = msg.TryGetValue("steps", out var stv) && stv is List<object> sl ? sl.OfType<string>().ToList() : new List<string>();
-                        _turnAsked = true;
+                        _turnAsked = _turnPlanned = true;
                         lock (_gate) _planSteps[id] = steps;
                         Ui.AddPlanCard(id, summary, steps);
                         _trayAttention = "có kế hoạch chờ cậu duyệt";
@@ -275,6 +275,7 @@ namespace ClaudeCAD.Plugin
                     // files the user attached to a message: only those, independent of the work-folder gate
                     : AttachedFileTools.IsAttachedTool(toolName) ? await HandleAttachedToolAsync(msg).ConfigureAwait(false)
                     : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
+                if (toolName == DrawingService.VerifyTool) response = await AddRulesToVerify(msg, response).ConfigureAwait(false); // FB-15
                 await _ipc.SendAsync(response).ConfigureAwait(false);
                 // capture_view / folder_read pictures stay in the conversation: they count towards the chat's images
                 if (ImageLimits.ResultHasImage(response)) NoteChatImages(1);

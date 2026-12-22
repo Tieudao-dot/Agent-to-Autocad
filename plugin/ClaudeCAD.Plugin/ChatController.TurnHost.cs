@@ -39,7 +39,12 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>"Chỉ xem" of the drawing whose chat is shown (the turn's drawing).</summary>
-        public bool ReadOnly => _transcript?.ReadOnly == true;
+        public bool ReadOnly => _transcript?.ReadOnly == true || ReadOnlyReason != null;
+
+        /// <summary>Lượt nêu cách sửa vi phạm (FB-15): người dùng chưa đồng ý nên chưa được sửa gì.</summary>
+        public string ReadOnlyReason => !_macroRunning && _transcript?.ReadOnly != true && _fixTurn?.Lock == true
+            ? "the user has not approved how to fix the rule violations yet. Do not change the drawing in this turn: call propose_plan with the fix of each violation, then end your turn."
+            : null;
 
         public void RecordCall(string tool, Dictionary<string, object> parameters, object result) => _recorder.Record(tool, parameters, result);
 
@@ -53,7 +58,9 @@ namespace ClaudeCAD.Plugin
 
         public void RecordSelfCheck(SelfCheckSummary summary) => _selfCheck = summary;
 
-        public int UndoableTurns => _undoableTurns;
+        public int UndoableTurns => _undos.Turns;
+
+        public int UndoSteps(int turns) => _undos.StepsFor(turns);
 
         /// <summary>A macro replays what the user saved: no standard is enforced on it.</summary>
         public DrawingStandard Standard => _macroRunning ? null : _turnStandard;

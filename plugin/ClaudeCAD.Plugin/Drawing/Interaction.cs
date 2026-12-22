@@ -374,14 +374,15 @@ namespace ClaudeCAD.Plugin.Drawing
         /// Queues one U (the last chat turn is one undo group). Refused while a command or
         /// prompt is active, where "_.U" would be typed into it (e.g. LINE's Undo option).
         /// </summary>
-        public static string UndoOnce()
+        /// <param name="times">Số lệnh U (lượt có đánh dấu vi phạm nằm trên thì cần hai).</param>
+        public static string UndoOnce(int times = 1)
         {
             var doc = AcApp.DocumentManager.MdiActiveDocument;
             if (doc == null) return "Không có bản vẽ nào đang mở.";
             if (!string.IsNullOrEmpty(doc.CommandInProgress) || !doc.Editor.IsQuiescent)
                 return $"AutoCAD đang chạy lệnh {doc.CommandInProgress}; bấm Esc để thoát lệnh rồi thử lại.";
             try { Autodesk.AutoCAD.Internal.Utils.SetFocusToDwgView(); } catch { }
-            doc.SendStringToExecute("_.U ", true, false, false);
+            for (int i = 0; i < times; i++) doc.SendStringToExecute("_.U ", true, false, false);
             return null;
         }
     }

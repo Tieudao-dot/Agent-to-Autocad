@@ -325,9 +325,8 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   lưu vào thư mục dự án; chưa Lưu thì không áp dụng.
 - **Bộ quy tắc**: tích các điều khoản có số, bấm *Tạo quy tắc*; CAD đề xuất bảng, cậu duyệt (sửa số, chọn layer, xóa
   dòng) rồi *Lưu*. Chip *"📏 <tên bộ> · n"* trong hàng chip trên ô nhập: bấm để bật / tắt, sửa, đổi bộ, kiểm tra bản vẽ. Khi bật: CAD nhận các quy tắc liên
-  quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; sau lượt vẽ, plugin tự kiểm nhanh phần vừa vẽ
-  theo các quy tắc đo **từng đối tượng** (rộng cửa, dài, bán kính, diện tích, chiều cao chữ) và chỉ hiện thẻ khi có vi phạm.
-  Quy tắc đếm, bề rộng lối đi / khoảng thông thủy (hành lang, vế thang) cần cả bản vẽ: kiểm bằng nút *Kiểm tra bản vẽ*.
+  quan tới yêu cầu, báo trước sẽ áp quy tắc nào, cuối tin ghi đạt / chưa đạt; trước khi báo xong, plugin kiểm
+  cả bản vẽ theo mọi quy tắc đo được (rộng, dài, bán kính, diện tích, chiều cao chữ, số lượng, khoảng thông thủy).
   - **Thứ tự ưu tiên:** bộ quy tắc dự án > chuẩn từ bản vẽ gốc > câu chat của bạn > skill. Bạn không nói số thì CAD tự theo
     thứ tự này, không hỏi; có thông báo khi bộ quy tắc khác skill / bản vẽ gốc.
   - **Yêu cầu trái quy tắc:** gõ *"vẽ hành lang rộng 1,2 m"* khi quy tắc là ≥ 1,4 m thì CAD chưa vẽ mà hiện thẻ ghi yêu cầu, quy tắc
@@ -364,7 +363,9 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
     chưa có); thẻ bản vẽ gốc báo thêm chỗ cỡ chữ của bản vẽ cũ trái bộ quy tắc.
 - **Kiểm tra bản vẽ**: kiểm các đối tượng đang chọn (hoặc cả bản vẽ nếu không chọn gì) theo các quy tắc "đo được" đã gán
   layer: kích thước một đối tượng (rộng / dài / bán kính / diện tích), chiều cao chữ, số lượng trên layer, khoảng thông thủy
-  giữa hai đường song song (hành lang, vế thang). Bấm dòng vi phạm để phóng tới; *Nhờ CAD sửa* chỉ chèn yêu cầu vào ô nhập.
+  giữa hai đường song song (hành lang, vế thang). Bấm dòng vi phạm để phóng tới; còn vi phạm thì popup cho chọn *Sửa tất cả* / *Chọn từng cái* / *Giữ nguyên*.
+  Lượt nào có vẽ cũng được kiểm cả bản vẽ như vậy trước khi báo xong. CAD nêu cách sửa trước, bạn bấm *Làm* mới sửa. Chỗ vi phạm được khoanh mây đỏ trên
+  layer `CLAUDECAD-KIEMTRA` (không in), xóa bằng 📏 ▸ *Xóa đánh dấu kiểm tra*. So chặt: 1399 mm với yêu cầu 1400 mm là vi phạm.
   Kết quả do máy đo, vẫn cần cậu kiểm lại.
 
 ### 5.8 Macro — chạy lại không cần CAD

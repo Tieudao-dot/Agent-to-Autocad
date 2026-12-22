@@ -315,5 +315,50 @@ namespace ClaudeCAD.UI.Tests
                 c.ClearHistory();
             });
         }
+
+        // ---- FB-15 đợt 1: vi phạm quy tắc
+
+        [Fact]
+        public void Violations_PickSome_RefusedKeepsAsking_KeepEndsIt()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                RuleFinding F(string id, string msg, string h) { var f = new RuleFinding { Rule = new Rule { Id = id, Object = "hành lang", Param = "chiều rộng", Op = ">=", Value = 1.4, Unit = "m", Source = "Điều 3" }, Message = msg }; f.Handles.Add(h); return f; }
+                var a = F("1", "Rộng 1,2 m", "1A"); var b = F("2", "Rộng 1,3 m", "1B");
+                List<RuleFinding> fix = null; int kept = 0, cleared = 0; bool accept = false;
+                ViolationAsk Q()
+                {
+                    var q = new ViolationAsk { Title = "Chưa xong: còn 2 vi phạm quy tắc", Summary = "2 chỗ vi phạm", Fix = x => { fix = x; return accept; }, Keep = () => kept++, ClearMarks = () => cleared++ };
+                    q.Groups.Add(("Do lượt này", new List<RuleFinding> { a }));
+                    q.Groups.Add(("Đã có từ trước", new List<RuleFinding> { b }));
+                    q.Extra.Add(new AskRow("Không kiểm được (1)", bold: true));
+                    return q;
+                }
+                c.AddViolations(Q(), "📏 Kiểm tra: 2 vi phạm"); Pump();
+                var w = c.AskWindowForTest;
+                Assert.True(Has(w, "Do lượt này (1)") && Has(w, "Đã có từ trước (1)") && Has(w, "Điều 3") && Has(w, "Không kiểm được (1)"));
+                Assert.Empty(All<CheckBox>(w));
+                Click(Opt(w, "Chọn từng cái"));
+                Click(Opt(w, "Sửa các mục đã chọn"));
+                Assert.Null(fix);                                        // chưa tích gì
+                All<CheckBox>(w).First().IsChecked = true;
+                Click(Opt(w, "Sửa các mục đã chọn"));
+                Assert.Same(a, Assert.Single(fix));
+                Assert.NotNull(c.AskWindowForTest);                      // chưa nhận: còn hỏi
+                Click(All<Button>(w).Single(x => x.Content as string == "‹ Quay lại"));
+                Click(All<Button>(w).Single(x => x.Content as string == "Xóa đánh dấu"));
+                Assert.Equal(1, cleared);
+                accept = true;
+                Click(Opt(w, "Sửa tất cả (2)"));
+                Assert.Equal(2, fix.Count);
+                Assert.Null(c.AskWindowForTest);
+                c.AddViolations(Q(), "📏 Kiểm tra: 2 vi phạm"); Pump();
+                Click(Opt(c.AskWindowForTest, "Giữ nguyên"));
+                Assert.Equal(1, kept);
+                Assert.Null(c.AskWindowForTest);
+                Assert.All(All<Button>(c).Where(x => x.Tag as string == "violations-open"), x => Assert.False(x.IsEnabled));
+            });
+        }
     }
 }

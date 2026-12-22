@@ -188,10 +188,17 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
-        public void Ok_OperatorsWithTolerance()
+        public void Ok_StrictRoundedToOneMillimetre()
         {
-            Assert.True(RuleCheck.Ok(">=", 1399.5, 1400, null));
-            Assert.False(RuleCheck.Ok(">=", 1390, 1400, null));
+            Assert.False(RuleCheck.Ok(">=", 1399, 1400, null));            // FB-15: không dung sai
+            Assert.False(RuleCheck.Ok(">=", 1399.4, 1400, null));
+            Assert.True(RuleCheck.Ok(">=", 1399.9999, 1400, null));        // sai số tính toán, làm tròn 1 mm
+            Assert.True(RuleCheck.Ok(">=", 1401, 1400, null));
+            Assert.False(RuleCheck.Ok("<=", 151, 150, null));
+            Assert.False(RuleCheck.Ok("=", 12.4, 12.5, null));
+            Assert.True(RuleCheck.Ok("=", 12.5, 12.5, null));
+            Assert.False(RuleCheck.Ok("=", 2.4, 2.5, null, 0.01));         // cỡ chữ in
+            Assert.False(RuleCheck.Ok(">=", 9_999_999, 10_000_000, null)); // 1 mm²
             Assert.True(RuleCheck.Ok("<=", 150, 150, null));
             Assert.True(RuleCheck.Ok("between", 1000, 900, 1200));
             Assert.False(RuleCheck.Ok("between", 1300, 900, 1200));
@@ -200,16 +207,13 @@ namespace ClaudeCAD.Core.Tests
         // ------------------------------------------------------------ sửa theo rà code (luồng chính, 16/12)
 
         [Fact]
-        public void A2_QuickCheckAfterTurnSkipsCountAndGapRules()
+        public void A2_CheckNeedsTheWholeDrawing_CountAndGapIncluded()
         {
             var newDoor = new VShape { Handle = "D9", Layer = "A-DOOR", Type = "OTHER", Insert = new[] { 0.0, 0 }, Min = new[] { 0.0, 0 }, Max = new[] { 900.0, 900 } };
             var rules = new List<Rule> { R("cửa thoát nạn", "số lượng", ">=", 2, "cái", "A-DOOR"), R("hành lang", "chiều rộng", ">=", 1.4, "m", "A-WALL"), R("cửa thoát nạn", "chiều rộng", ">=", 0.8, "m", "A-DOOR") };
-            var quick = RuleCheck.Run(new[] { newDoor }, rules, perObjectOnly: true);
-            Assert.Empty(quick.Violations);                                  // 1 cửa mới không phải "có 1 cửa"
-            Assert.Equal(2, quick.Unchecked.Count(u => u.Value.Contains("Kiểm tra bản vẽ")));
-            Assert.Equal(1, quick.Passed);                                   // rộng 900 ≥ 800
             var full = RuleCheck.Run(new[] { newDoor }, rules);
-            Assert.Contains(full.Violations, v => v.Rule == rules[0]);       // nút Kiểm tra bản vẽ vẫn đếm
+            Assert.Contains(full.Violations, v => v.Rule == rules[0]);       // chỉ có 1 cửa trong cả bản vẽ
+            Assert.Equal(1, full.Passed);                                    // rộng 900 ≥ 800
         }
 
         [Fact]

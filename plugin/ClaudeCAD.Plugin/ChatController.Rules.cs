@@ -37,6 +37,7 @@ namespace ClaudeCAD.Plugin
             ui.RuleFilesRequested += ext => Guard("rules", () => OpenRuleFiles(ext));
             ui.RuleExportRequested += () => Guard("rules", ExportRuleSetNow);
             InitRuleImport(ui);   // FB-13
+            InitRuleGate(ui);     // FB-15
             // FB-5 B1: CAD đề xuất bộ quy tắc từ chat → mở bảng duyệt (chưa lưu, chưa áp dụng)
             _folderTools.RuleSetProposed += (name, rules) => Ui.Enqueue(() => Guard("rules", () => OpenProposedRuleSet(name, rules)));
         }
@@ -491,124 +492,6 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex) { Logger.Warn("rules context: " + ex.Message); }
         }
 
-        /// <summary>Sau lượt có vẽ: kiểm nhanh các đối tượng vừa tạo / sửa theo bộ quy tắc đang bật.</summary>
-        /// <remarks>
-        /// Chỉ quy tắc đo TỪNG đối tượng (rộng / dài / bán kính / diện tích / chiều cao chữ) trên phần vừa vẽ; quy tắc đếm và khoảng
-        /// thông thủy cần cả bản vẽ nên để nút Kiểm tra bản vẽ (RuleCheck.Run perObjectOnly). doc = bản vẽ của lượt, không phải
-        /// bản vẽ đang mở lúc kiểm (cậu có thể đã chuyển bản vẽ).
-        /// </remarks>
-        private void CheckTurnAgainstRules(HashSet<string> handles, Autodesk.AutoCAD.ApplicationServices.Document doc)
-        {
-            if (handles == null || handles.Count == 0 || doc == null) return;
-            var set = ActiveRuleSet();
-            if (set == null || !set.Rules.Any(r => r.Enabled && r.Measurable && r.Layers.Count > 0)) return;
-            var list = handles.ToList();
-            MainThread.Post(() => RunCheck(doc, set, list, "phần vừa vẽ", quiet: true));
-        }
-
-        // ------------------------------------------------------------------ kiểm bản vẽ theo quy tắc
-
-        public const int MaxCheckEntities = 60000;
-
-        /// <summary>Nút "Kiểm tra bản vẽ": đối tượng đang chọn, hoặc cả không gian model nếu không chọn gì.</summary>
-        private void CheckDrawing()
-        {
-            var set = ActiveRuleSet();
-            if (set == null) { Ui.ShowToast("Chưa bật bộ quy tắc nào.", ChatControl.ToastKind.Info); return; }
-            if (_busy) { Ui.ShowToast("CAD đang làm, chờ xong lượt rồi kiểm.", ChatControl.ToastKind.Info); return; }
-            MainThread.Post(() =>
-            {
-                List<string> picked = null;
-                string where = "cả bản vẽ";
-                var doc = AcApp.DocumentManager.MdiActiveDocument;
-                try
-                {
-                    var sel = doc?.Editor.SelectImplied();
-                    if (sel != null && sel.Status == PromptStatus.OK && sel.Value != null && sel.Value.Count > 0)
-                    {
-                        picked = sel.Value.GetObjectIds().Select(id => id.Handle.ToString()).ToList();
-                        where = picked.Count + " đối tượng đang chọn";
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Logger.Warn("rule check: selection: " + ex.Message);
-                    where = "cả bản vẽ (không đọc được phần đang chọn)";
-                }
-                RunCheck(doc, set, picked, where, quiet: false);
-            });
-        }
-
-        /// <summary>Luồng chính AutoCAD. handles = null → cả model space.</summary>
-        private void RunCheck(Autodesk.AutoCAD.ApplicationServices.Document doc, RuleSet set, List<string> handles, string where, bool quiet)
-        {
-            if (doc == null || doc.IsDisposed) { if (!quiet) Ui.ShowToast("Không có bản vẽ nào đang mở.", ChatControl.ToastKind.Info); return; }
-            var db = doc.Database;
-            var shapes = new List<VShape>();
-            bool truncated = false;
-            try
-            {
-                using (var tr = db.TransactionManager.StartOpenCloseTransaction())
-                {
-                    IEnumerable<ObjectId> ids;
-                    if (handles != null)
-                    {
-                        var l = new List<ObjectId>();
-                        foreach (var h in handles)
-                        {
-                            try
-                            {
-                                if (long.TryParse(h, System.Globalization.NumberStyles.HexNumber, null, out var hv) && db.TryGetObjectId(new Handle(hv), out var id) && !id.IsErased) l.Add(id);
-                            }
-                            catch (Exception) { }
-                        }
-                        ids = l;
-                    }
-                    else
-                    {
-                        var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
-                        ids = ms.Cast<ObjectId>();
-                    }
-                    foreach (var id in ids)
-                    {
-                        if (shapes.Count >= MaxCheckEntities) { truncated = true; break; }
-                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e)) continue;
-                        try { shapes.Add(DrawingService.ToShape(e)); } catch (Exception) { }
-                    }
-                    tr.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.Warn("rule check: " + ex.Message);
-                if (!quiet) Ui.ShowToast("Không đọc được bản vẽ để kiểm: " + ErrorText.Reason(ex), ChatControl.ToastKind.Warning);
-                return;
-            }
-            var units = db.Insunits;
-            double mmPerUnit = MmPerUnit(units);
-            double? scale = DrawingStandard.ScaleDenominator(_settings.Scale);
-            // đo (khoảng thông thủy là O(n²)) ở luồng nền: AutoCAD không đứng; chỉ việc đọc đối tượng ở trên chạy luồng chính
-            Task.Run(() =>
-            {
-                var rep = RuleCheck.Run(shapes, set.Rules, mmPerUnit, scale, perObjectOnly: quiet);
-                if (truncated) rep.Notes.Add($"Chỉ đọc {MaxCheckEntities} đối tượng đầu: chọn một vùng rồi kiểm lại.");
-                if (units == UnitsValue.Undefined)
-                    rep.Notes.Add("Bản vẽ chưa đặt đơn vị (INSUNITS = 0): coi 1 đơn vị = 1 mm. Nếu bản vẽ vẽ theo mét / cm, gõ lệnh INSUNITS đặt 6 (m) / 5 (cm) rồi kiểm lại.");
-                Logger.Info($"rule check ({(quiet ? "turn" : "button")}): {rep.Checked} measured, {rep.Violations.Count} violation(s), {rep.Unchecked.Count} unchecked");
-                if (quiet && rep.Violations.Count == 0) return;   // sau lượt: chỉ báo khi có vi phạm
-                if (quiet) rep.Notes.Add("Kiểm nhanh sau lượt chỉ đo từng đối tượng vừa vẽ; quy tắc đếm / khoảng thông thủy: bấm Kiểm tra bản vẽ.");
-                string text = RuleCheck.Summary(rep, set.Name, where);
-                var zoom = rep.Violations.SelectMany(v => v.Handles).Distinct().Take(200).ToList();
-                if (!quiet) Ui.ShowDone(new DoneItem
-                {
-                    Turn = true, Glyph = rep.Violations.Count == 0 ? "✓" : "⚠", Title = "Kiểm tra bản vẽ xong", Summary = text.Split('\n')[0].Replace("📏 ", ""), Zoom = zoom,
-                    Rows = rep.Violations.Select(v => new AskRow("• " + v.Message, handles: v.Handles.ToList())).Concat(rep.Unchecked.Select(u => new AskRow($"Không kiểm được: {RuleLogic.Describe(u.Key)}: {u.Value}", muted: true))).ToList(),
-                });
-                Ui.AddRuleCheckResult(text, zoom, rep.Violations.Select(v => (v.Message, v.Handles.ToList())).ToList(),
-                    rep.Violations.Count > 0 ? (Action)(() => AskClaudeToFix(set, rep)) : null);
-            });
-        }
-
         private static double MmPerUnit(UnitsValue u)
         {
             switch (u)
@@ -620,18 +503,6 @@ namespace ClaudeCAD.Plugin
                 case UnitsValue.Decimeters: return 100;
                 default: return 1;
             }
-        }
-
-        /// <summary>"Nhờ Claude sửa": chỉ khi cậu bấm; chèn yêu cầu vào ô nhập để cậu xem rồi gửi.</summary>
-        private void AskClaudeToFix(RuleSet set, RuleCheckReport rep)
-        {
-            var sb = new StringBuilder("Sửa các vi phạm bộ quy tắc \"" + set.Name + "\" sau (chỉ sửa đúng các đối tượng này, giữ nguyên phần khác):\n");
-            foreach (var g in rep.Violations.GroupBy(v => v.Rule).Take(10))
-            {
-                sb.Append("- ").Append(RuleLogic.Describe(g.Key)).Append(":\n");
-                foreach (var v in g.Take(8)) sb.Append("   • ").Append(v.Message).Append(" (handle ").Append(string.Join(", ", v.Handles)).Append(")\n");
-            }
-            Ui.SetInputText(sb.ToString());
         }
     }
 }
