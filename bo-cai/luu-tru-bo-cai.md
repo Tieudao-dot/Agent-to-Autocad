@@ -32,7 +32,8 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 
 | Bộ cài | Phiên bản | Trạng thái | Nguồn | Hạn tải |
 | --- | --- | --- | --- | --- |
-| Bộ cài thử 0.9.16.3 — 21/12/2026 | 0.9.16.3 | 🧪 **bản thử riêng** (chỉ artifact CI, không lên Releases, không báo máy khách) | `trial/0.9.16.3` @ `924f07a` (repo CI riêng), run 50846225606 | 21/03/2027 |
+| Bộ cài thử 0.9.16.4 — 22/12/2026 | 0.9.16.4 | 🧪 **bản thử riêng** (chỉ artifact CI, không lên Releases, không báo máy khách) | `trial/0.9.16.4` @ `e3f7414` (repo CI riêng), run 50977002152 | 22/03/2027 |
+| Bộ cài thử 0.9.16.3 — 21/12/2026 | 0.9.16.3 | 🔁 thay thế bởi bộ cài thử 0.9.16.4 | `trial/0.9.16.3` @ `924f07a` (repo CI riêng), run 50846225606 | 21/03/2027 |
 | Bộ cài thử 0.9.16.2 — 19/12/2026 | 0.9.16.2 | 🔁 thay thế bởi bộ cài thử 0.9.16.3 | `trial/0.9.16.2` @ `f4dcf86` (repo CI riêng), run 50475408969 | 19/03/2027 |
 | **v0.9.16 — 16/12/2026** | 0.9.16 | ✅ **dùng được — bản đang dùng** | `main` @ `bcad2ce`, tag `v0.9.16` | không hết hạn |
 | v0.9.15 — 08/12/2026 | 0.9.15 | 🔁 thay thế bởi v0.9.16 (vẫn tải được) | `main` @ `d611963`, tag `v0.9.15` | không hết hạn |
@@ -87,11 +88,33 @@ khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCA
 
 ---
 
-## Bộ cài thử 0.9.16.3 — 21/12/2026 (Thư mục làm việc, bản thử riêng)
+## Bộ cài thử 0.9.16.4 — 22/12/2026 (Thư mục làm việc, bản thử riêng)
 
 | Mục | Giá trị |
 | --- | --- |
 | Trạng thái | 🧪 **Bản thử riêng — chỉ artifact CI.** Không phát hành, không lên Releases, không báo máy khách. Bản cho người dùng vẫn là **v0.9.16** |
+| Ngày build | 22/12/2026 |
+| Ngày thử / giao | — / — (không giao client) |
+| Phiên bản | **0.9.16.4** (plugin coi như 0.9.16) |
+| Nguồn | Nhánh `trial/0.9.16.4` @ `e3f7414` **chỉ có ở repo CI riêng tư** `truongbk/agent-to-autocad-ci` = `claude/thu-muc-lam-viec` @ `0571a97` của repo chính + số phiên bản + tự bật Thư mục làm việc. CI run **50977002152** |
+| Link tải | **Không có link tải trực tiếp.** Artifact `ClaudeCAD-0.9.16.4` (~348 MB) ở trang run `https://github.com/truongbk/agent-to-autocad-ci/actions/runs/50977002152` → mục **Artifacts**; chỉ tài khoản có quyền vào repo riêng tư đó mới tải được (chỉ dùng cho chủ dự án, không đưa client) |
+| Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 143 169 668 byte · SHA-256 `5621CA74BBED9F4D19FE1098D50CAD1D52989E94CA3D87F4C90C6FBEDDE9444D`. Bundle zip SHA-256 `5FD76E98E27069E097ADEC5FE9ADAD655D41670B2EABFD4D8588190F77CDA595` (số thread Thư mục làm việc gửi, thread lưu trữ chưa tự tải kiểm) |
+| Hạn tải | **22/03/2027** |
+| Thay bản nào | Bộ cài thử 0.9.16.3. Không thay bản phát hành nào |
+
+**Khác 0.9.16.3:** thứ tự ưu tiên bộ quy tắc > bản vẽ gốc > câu chat > skill, Claude hỏi trước khi vẽ trái quy tắc
+(FB-6); bảo vệ bộ quy tắc trong thư mục dùng chung.
+
+**Cài đặt:** như bộ cài thử 0.9.16.2: đóng AutoCAD → giải nén artifact → chạy `ClaudeCAD-Setup.exe` cài đè → mở
+AutoCAD → `CLAUDECHAT`.
+
+---
+
+## Bộ cài thử 0.9.16.3 — 21/12/2026 (Thư mục làm việc, bản thử riêng)
+
+| Mục | Giá trị |
+| --- | --- |
+| Trạng thái | 🔁 **Thay thế** bởi bộ cài thử 0.9.16.4 (22/12). Bản thử riêng, chỉ artifact CI, không lên Releases |
 | Ngày build | 21/12/2026 |
 | Ngày thử / giao | — / — (không giao client) |
 | Phiên bản | **0.9.16.3** (plugin coi như 0.9.16) |
