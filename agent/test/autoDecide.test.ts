@@ -72,8 +72,27 @@ describe('Tự động làm', () => {
     assert.equal(on.sent[0]!.type, 'auto_decision');
     await on.call('request_confirmation', { text: 'In bản vẽ ra PDF?' });
     assert.equal(on.sent[1]!.type, 'confirm_request');
-    for (const t of ['Xuất PDF?', 'Lưu bản vẽ?', 'In ra giấy A3?']) assert.equal(leavesDrawing(t), true, t);
+    for (const t of ['Xuất PDF?', 'Lưu bản vẽ?', 'In ra giấy A3?', 'Save the drawing?', 'Export to DXF?', 'Print layout A3?', 'Ghi ra file mới?', 'Ghi đè nha.dwg?']) assert.equal(leavesDrawing(t), true, t);
     for (const t of ['Xóa 5 chữ in đậm?', 'Xóa layout A3?', 'Sửa lưới trục?']) assert.equal(leavesDrawing(t), false, t);
+  });
+
+  it('a print / save confirmation is shown whatever its words or handles', async () => {
+    const on = setup(true);
+    await on.call('request_confirmation', { text: 'Save the drawing?', handles: many(30) });
+    assert.equal(on.sent[0]!.type, 'confirm_request');
+    await on.call('request_confirmation', { text: 'Đưa bản này ra ổ D nhé?', tool: 'save_drawing' });
+    assert.deepEqual([on.sent[1]!.type, on.sent[1]!.tool], ['confirm_request', 'save_drawing']);
+    // the plugin refused the tool: the next confirmation is about it, no matter how it is worded
+    on.auto.noteOutput('plot_pdf', false);
+    await on.call('request_confirmation', { text: 'Làm bước cuối nhé?', handles: many(3) });
+    assert.deepEqual([on.sent[2]!.type, on.sent[2]!.tool], ['confirm_request', 'plot_pdf']);
+    on.auto.noteOutput('plot_pdf', true);
+    await on.call('request_confirmation', { text: 'Xóa 3 đường thừa?', handles: many(3) });
+    assert.equal(on.sent[3]!.type, 'auto_decision');
+    const off = setup(false);
+    off.auto.noteOutput('plot_pdf', false);
+    await off.call('request_confirmation', { text: 'Xóa 57 đối tượng?' });
+    assert.equal('tool' in off.sent[0]!, false);
   });
 
   it('plans are always shown', async () => {

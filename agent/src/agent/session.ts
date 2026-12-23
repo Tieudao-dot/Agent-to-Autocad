@@ -201,6 +201,7 @@ export class AgentSession {
   noteResult(tool: string, params: Record<string, unknown>, resp: { ok: boolean; result?: unknown }): void {
     this.selfCheck.note(tool, params, resp);
     this.review.note(tool, resp);
+    this.auto.noteOutput(tool, resp.ok);
     if (!resp.ok) return;
     const bulk = this.auto.noteChange(tool, params, resp.result, this.createdThisTurn);
     if (bulk) this.cfg.emit(bulk);

@@ -14,6 +14,8 @@ export class AutoDecide {
   private owed = 0;
   private nagged = false;
   private seq = 0;
+  /** The plugin just refused this tool because the user did not ask for it: the next confirmation is about it. */
+  refused?: OutputTool;
   private modified = new Set<string>();
   private erased = new Set<string>();
 
@@ -22,6 +24,7 @@ export class AutoDecide {
     this.careful = careful && !on;
     this.owed = 0;
     this.nagged = false;
+    this.refused = undefined;
     this.modified = new Set();
     this.erased = new Set();
   }
@@ -36,6 +39,11 @@ export class AutoDecide {
 
   recorded(): void {
     if (this.owed > 0) this.owed--;
+  }
+
+  /** Result of an output tool in this mode. */
+  noteOutput(tool: string, ok: boolean): void {
+    if (this.on && (OUTPUT_TOOLS as readonly string[]).includes(tool)) this.refused = ok ? undefined : (tool as OutputTool);
   }
 
   /** The turn ends with questions answered by Claude itself but not reported: held back once. */
@@ -87,7 +95,16 @@ function doneCalls(tool: string, params: Record<string, unknown>, result: unknow
     .map((c) => [c.tool as string, (c.params as Record<string, unknown>) ?? {}]);
 }
 
-/** A confirmation about output outside the drawing (print / PDF / save): still asked in "Tự động làm". */
-export function leavesDrawing(text: string, handles?: string[]): boolean {
-  return !handles?.length && /^\s*in\s|\bpdf\b|\bplot\b|(?:^|\s)in (?:ấn|ra)(?=\s|$)|(?:^|\s)xuất(?=\s|$)|(?:^|\s)lưu(?=\s|$)|(?:^|\s)ghi (?:ra |đè )?file/iu.test(text.normalize('NFC'));
+/** Tools that put something outside the drawing; the plugin refuses them in "Tự động làm" unless the user asked (Core/OutputGate.cs). */
+export const OUTPUT_TOOLS = ['plot_pdf', 'save_drawing'] as const;
+export type OutputTool = (typeof OUTPUT_TOOLS)[number];
+
+/**
+ * Second layer only (the real gate is by tool, in the plugin): a confirmation whose text is about printing / saving / exporting is shown
+ * also in "Tự động làm", whatever language it is in and whether or not it carries handles.
+ */
+export function leavesDrawing(text: string): boolean {
+  const t = text.normalize('NFC').toLowerCase();
+  const w = (list: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p{L}\\p{N}])`, 'u');
+  return /^\s*in\s/u.test(t) || w('pdf|dxf|dwg|dwf|plot|print|printing|export|save|saving|overwrite|publish|in ấn|in ra|xuất|lưu|ghi ra|ghi đè|ghi file|ghi lại file').test(t);
 }

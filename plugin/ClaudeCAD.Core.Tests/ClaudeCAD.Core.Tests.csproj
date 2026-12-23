@@ -60,6 +60,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\ChatTabs.cs" Link="Core\ChatTabs.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\KeywordSearch.cs" Link="Core\KeywordSearch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\NestedShapes.cs" Link="Core\NestedShapes.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\OutputGate.cs" Link="Core\OutputGate.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\PrintIntent.cs" Link="Core\PrintIntent.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ObjectMatch.cs" Link="Core\ObjectMatch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ReviewRun.cs" Link="Core\ReviewRun.cs" />

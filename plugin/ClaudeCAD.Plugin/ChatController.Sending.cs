@@ -387,7 +387,8 @@ namespace ClaudeCAD.Plugin
                 _turnAuto = AutoIn(payload);
                 _outputDecision = null;
                 _turnAgreed = _agreedNext ?? "";
-                _agreedNext = null;
+                _turnAgreedTool = _agreedToolNext;
+                _agreedNext = _agreedToolNext = null;
                 _versionChecked = false;
                 _turnSuggestions.Clear();
                 _transcript?.Entries.Add(userEntry);

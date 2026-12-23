@@ -76,7 +76,7 @@ namespace ClaudeCAD.Plugin
             _lastUserEntry = null;
             _activationCardShown = false;
             _editing = false;   // đang sửa tin của tab kia: không được hoàn tác từ tab này
-            lock (_gate) _agreedNext = null;
+            lock (_gate) _agreedNext = _agreedToolNext = null;
             _chatGen++;
             _pendingConfirm = null;
             _pendingPlan = null;

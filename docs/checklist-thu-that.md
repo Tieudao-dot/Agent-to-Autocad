@@ -792,7 +792,9 @@ Làm trên bản sao của bản vẽ.
 | AU8 | Bản vẽ còn vi phạm sau khi làm | Popup "Đã xong, còn n vi phạm", nút *Xem vi phạm*; không tự bật câu hỏi | |
 | AU9 | Mở đoạn chat mới (＋), quay lại tab cũ; đóng mở lại bản vẽ | Tab mới không tick; tab cũ vẫn tick | |
 | AU10 | Tick, rút mạng giữa chừng; lần khác bấm ■ | Dừng và báo lỗi / đã dừng; các điều đã quyết vẫn ghi trong khung chat | |
-| AU11 | Tick, giao việc vẽ (không nhắc tới in) | CAD không tự in PDF, không tự lưu file | |
+| AU11 | Tick, giao việc vẽ (không nhắc tới in) | CAD không tự in PDF, không tự lưu file; nếu thấy cần thì hiện thẻ hỏi | |
+| AU12 | Tick, "vẽ xong thì lưu bản vẽ" | Lưu luôn, không hỏi | |
+| AU13 | Tick, "vẽ xong thì lưu thành `<tên file đã có>`" | Hỏi trước khi ghi đè; *Hủy* thì file cũ còn nguyên | |
 
 ## AV. Bớt câu hỏi vặt (FB-26) (~15 phút)
 

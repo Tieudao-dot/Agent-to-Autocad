@@ -49,9 +49,29 @@ Nguồn: thread QnA chuyển 23/12/2026. **Chủ dự án xác nhận 23/12 ("L�
 - Xóa / sửa trên 20: trợ lý đếm đối tượng có sẵn thật sự đã đổi (lệnh lỗi không tính, đối tượng vẽ trong lượt không tính), cộng dồn cả lượt.
 - `ask_user` không hiện popup; CAD phải ghi lại bằng `record_decision`, quên thì bị giữ lại một lần trước khi kết thúc lượt.
 - Vi phạm quy tắc: CAD tự sửa phần do lượt này gây ra (dặn tối đa 2 vòng); phần còn lại chỉ liệt kê, có nút *Xem vi phạm* để sửa / giữ như thường. Vi phạm có sẵn từ trước không tự sửa.
-- In / lưu khi cậu đã yêu cầu mà bản vẽ còn vi phạm: làm luôn, ghi số vi phạm. Cậu chưa yêu cầu in / lưu thì vẫn hỏi.
+- In / lưu khi cậu đã yêu cầu mà bản vẽ còn vi phạm: làm luôn, ghi số vi phạm. Cậu chưa yêu cầu in / lưu thì vẫn hỏi (mục 6).
 - Kế hoạch: các điều đã quyết trước khi đưa kế hoạch đi theo sang báo cáo của lượt làm. Bấm *Bỏ* kế hoạch thì xóa.
 - Ô tick khóa trong lúc lượt đang chạy (muốn ngừng thì ■ Dừng). *Thử lại* sau khi bỏ tick: tin quay về ô nhập để gửi lại, vì tin cũ đã bỏ qua bước hỏi.
 - Lượt lỗi hoặc bị dừng: mục "CAD đã tự quyết" vẫn ghi trong khung chat.
 - Nhãn trên khung chat dùng "CAD" (quy ước 21/12) nên mục báo cáo tên là "CAD đã tự quyết".
 - Giới hạn: phần "AI không hỏi bằng chữ trong câu trả lời" và "ghi đủ mọi giả định" dựa vào lời dặn, máy chỉ kiểm được các câu gọi qua `ask_user`.
+
+## 6. Chốt in / lưu / ghi file theo công cụ (23/12/2026, luồng chính yêu cầu)
+
+Trước đó chỗ này dựa vào dò chữ trong câu xác nhận do AI viết: câu tiếng Anh hoặc có kèm đối tượng thì lọt, và AI gọi thẳng `save_drawing` thì không có gì chặn. `plot_pdf` thì đã có chốt
+riêng ở plugin từ FB-16 (mọi chế độ).
+
+| Công cụ đưa ra ngoài bản vẽ | Làm gì | Khi tự động |
+| --- | --- | --- |
+| `plot_pdf` | In / xuất PDF | Chỉ chạy khi đã yêu cầu; ghi vào file có sẵn do AI chỉ định thì phải được đồng ý ghi đè |
+| `save_drawing` | Lưu; có `path` là Save As | Chỉ chạy khi đã yêu cầu; lưu sang file khác thì tên file phải có trong tin / kế hoạch / thẻ; file đã có thì phải được đồng ý ghi đè |
+
+Đã rà mọi công cụ của trợ lý: không còn công cụ nào khác ghi file hay in (không có xuất DXF, WBLOCK ra file). Hai công cụ trên không chạy được trong `batch_execute`. Bộ quy tắc, chuẩn bản vẽ gốc,
+skill, macro chỉ ghi khi người dùng bấm nút. Bản sao phiên bản và biên bản là của plugin, AI không gọi được. Một test quét thư mục `Drawing`: file mới có lệnh ghi ra ngoài thì test đỏ.
+
+- **Chặn ở plugin** (`Core/OutputGate.cs`), trước khi công cụ chạy, theo tên công cụ.
+- **"Đã yêu cầu"** = tin của lượt có câu yêu cầu rõ (`PrintIntent`, `SaveIntent`); hoặc kế hoạch / thẻ vừa bấm đồng ý có bước đó; hoặc thẻ vừa đồng ý gắn đúng công cụ đó. Đọc chữ của
+  **người dùng** và chữ họ đã bấm đồng ý, không đọc chữ AI tự viết. Chọn cách này vì cờ gắn với việc người dùng gửi / bấm nên AI không tự đặt được; câu không rõ thì hỏi.
+- Bị chặn thì AI hỏi bằng thẻ xác nhận; trợ lý nhớ công cụ vừa bị chặn nên thẻ kế tiếp luôn hiện, dù viết bằng chữ gì hay có kèm đối tượng. Đồng ý in không có nghĩa là đồng ý lưu.
+- Dò chữ vẫn giữ làm lớp phụ, thêm tiếng Anh và DXF / DWG, bỏ ngoại lệ "có kèm đối tượng".
+- Tắt Tự động làm: không đổi. `save_drawing` khi tắt vẫn chỉ dựa vào lời dặn "chỉ lưu khi được yêu cầu", như trước FB-24.

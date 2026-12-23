@@ -47,13 +47,16 @@ namespace ClaudeCAD.Plugin
             : null;
 
         /// <summary>FB-16: tin của lượt yêu cầu in / xuất PDF, hoặc thẻ người dùng vừa đồng ý nói rõ là in. Macro: người dùng tự bấm chạy.</summary>
-        public bool PrintAsked => _macroRunning || PrintIntent.Asked(_turnLabel) || PrintIntent.Asked(_turnAgreed);
+        public bool PrintAsked => _macroRunning || PrintIntent.Asked(_turnLabel) || PrintIntent.Asked(_turnAgreed) || (_turnAuto && _turnAgreedTool == "plot_pdf");
 
         private string _turnAgreed = "", _agreedNext;    // nội dung thẻ xác nhận / kế hoạch vừa được đồng ý
         private readonly Dictionary<string, string> _cardTexts = new Dictionary<string, string>();
+        /// <summary>Thẻ hỏi về một công cụ in / lưu: công cụ nào (FB-24, OutputGate).</summary>
+        private readonly Dictionary<string, string> _cardTools = new Dictionary<string, string>();
+        private string _turnAgreedTool, _agreedToolNext;
 
         /// <summary>Chỉ gọi khi người dùng bấm đồng ý trên thẻ id.</summary>
-        private void Agreed(string id) { lock (_gate) _agreedNext = _cardTexts.TryGetValue(id ?? "", out var t) ? t : null; }
+        private void Agreed(string id) { lock (_gate) { _agreedNext = _cardTexts.TryGetValue(id ?? "", out var t) ? t : null; _agreedToolNext = _cardTools.TryGetValue(id ?? "", out var tool) ? tool : null; } }
 
         public void RecordCall(string tool, Dictionary<string, object> parameters, object result) => _recorder.Record(tool, parameters, result);
 

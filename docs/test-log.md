@@ -585,3 +585,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   hiểu nhầm là người dùng kéo, nên nhớ cỡ to cho popup ngắn; test chạy song song làm lộ ra. Đã sửa và thêm test. Dung lượng artifact của repo CI vẫn hết.
 - CI FB-24 + FB-25 + sửa popup (run 51298458674, commit dbb9e53): test XANH hết: lõi 864/864, UI 101/101, trợ lý 418 pass / 0 fail / 12 skipped. Run vẫn ĐỎ ở bước tải ảnh chụp vì hết dung
   lượng artifact, nên chưa dựng bộ cài. Trên Linux dựng được cả net48, net8, net10. Chưa thử trên AutoCAD thật.
+- CI FB-26 (run 51299671583, commit 9aa4092): test XANH hết: lõi 865/865, UI 103/103, trợ lý 423 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact. Phần sửa skill
+  mẫu (23c5cc3) làm sau lượt này.

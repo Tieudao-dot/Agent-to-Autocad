@@ -123,7 +123,7 @@ namespace ClaudeCAD.Plugin
                         int? count = msg.TryGetValue("count", out var cv) && cv is double cd ? (int)cd : (int?)null;
                         var hs = msg.TryGetValue("handles", out var hv) && hv is List<object> hl ? hl.OfType<string>().ToList() : null;
                         _turnAsked = true;
-                        lock (_gate) _cardTexts[id] = text;
+                        lock (_gate) { _cardTexts[id] = text; if (msg.TryGetValue("tool", out var ct) && ct is string cts) _cardTools[id] = cts; }
                         Ui.AddConfirmCard(id, text, count, hs);
                         if (hs != null && hs.Count > 0) MainThread.Post(() => Guard("confirm details", () => Ui.SetConfirmDetails(id, DescribeObjects(hs))));
                         _trayAttention = "cần cậu xác nhận";
@@ -272,7 +272,7 @@ namespace ClaudeCAD.Plugin
             {
                 // check_updates waits for the network: off the AutoCAD main thread, outside the dispatcher (v0.9.14)
                 string toolName = msg.TryGetValue("tool", out var tn) ? tn as string : null;
-                var response = FileTools.Contains(toolName) && await HoldOutput(toolName).ConfigureAwait(false) is string held
+                var response = FileTools.Contains(toolName) && (NotRequested(toolName, msg) ?? await HoldOutput(toolName).ConfigureAwait(false)) is string held
                     ? ToolDispatcher.Error(msg.TryGetValue("id", out var hid) ? hid as string : null, ErrorCodes.InvalidParams, held)   // FB-15 đợt 3: còn vi phạm, hỏi trước khi in / lưu
                     : toolName == "check_updates"
                     ? ToolDispatcher.Ok(msg.TryGetValue("id", out var idv) ? idv as string : null, await CheckUpdatesNowAsync().ConfigureAwait(false))

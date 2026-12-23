@@ -92,6 +92,8 @@ export interface ConfirmRequestMessage {
   count?: number;
   /** Entities to highlight with "Xem trước". */
   handles?: string[];
+  /** The print / save tool this card is about (OutputGate): agreeing allows exactly that tool. */
+  tool?: string;
 }
 
 /** Session id of the conversation, so the plugin can resume it per drawing. */

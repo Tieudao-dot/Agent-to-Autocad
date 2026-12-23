@@ -29,7 +29,7 @@ const AUTO_ON =
   'common drafting practice and what the drawing already has (= assumption). A request against a rule or the base drawing: draw by the rule. ' +
   'Erasing or changing many objects needs no confirmation, but touch only what the task needs. ' +
   'Call record_decision once for each point you would otherwise have asked about, when you decide it; the palette lists them for the user, so ' +
-  'do not repeat the list in your reply. Printing, exporting or saving files still needs the user\'s own request. Stop early only when a technical error ' +
+  'do not repeat the list in your reply. Printing, exporting or saving files still needs the user\'s own request: without it the tool is refused; ask with request_confirmation (tool = its name) or leave it out. Stop early only when a technical error ' +
   'prevents going on (connection, usage limit, the same tool failing again, AutoCAD busy) and say so.]';
 const AUTO_OFF = '[Tự động làm đã TẮT: from this message on ask and confirm with the user as usual again]';
 

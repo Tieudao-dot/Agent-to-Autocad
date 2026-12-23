@@ -151,6 +151,18 @@ namespace ClaudeCAD.Plugin
                 "); this is already in the report, no record_decision needed. Go on in this turn.";
         }
 
+        /// <summary>In / lưu khi đang tự động mà người dùng chưa yêu cầu: từ chối để AI hỏi bằng thẻ. null = được chạy, hoặc không ở chế độ tự động.</summary>
+        private string NotRequested(string tool, Dictionary<string, object> msg)
+        {
+            if (!_turnAuto || _macroRunning) return null;
+            string path = msg.TryGetValue("params", out var pv) && pv is Dictionary<string, object> p && p.TryGetValue(tool == "plot_pdf" ? "output" : "path", out var v) ? v as string : null;
+            string why = OutputGate.Refusal(tool, path, _turnStartDoc?.Name, System.IO.File.Exists, _turnLabel, _turnAgreed, _turnAgreedTool);
+            if (why == null) return null;
+            Logger.Info($"{tool} not run in auto mode: not requested");
+            return $"{tool}: chưa chạy, {why}. \"Tự động làm\" không áp dụng cho việc ghi ra ngoài bản vẽ. " +
+                $"If the task really needs it, finish the drawing first, then call request_confirmation with tool = \"{tool}\" and a text naming the file (say \"ghi đè\" when it exists), and end your turn. Otherwise go on without it.";
+        }
+
         /// <summary>Lệnh in / lưu vừa chạy xong dù còn vi phạm.</summary>
         private void NoteOutput(Dictionary<string, object> response)
         {

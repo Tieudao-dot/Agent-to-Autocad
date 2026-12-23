@@ -2,7 +2,7 @@ import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import type { SidecarToPlugin } from '../ipc/protocol.js';
 import { CONFIRM_THRESHOLD } from '../agent/confirmation.js';
-import { leavesDrawing, type AutoDecide } from '../agent/autoDecide.js';
+import { leavesDrawing, OUTPUT_TOOLS, type AutoDecide } from '../agent/autoDecide.js';
 import { handles, type AnyTool } from './common.js';
 
 /** Tools answered by the sidecar itself (not forwarded to the plugin). */
@@ -37,9 +37,11 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: Au
         text: z.string().min(1),
         count: z.number().int().min(0).optional(),
         handles: handles.max(5000).optional(),
+        tool: z.enum(OUTPUT_TOOLS).optional().describe('Only when asking to print / save: the tool to run after the yes.'),
       },
       async (args) => {
-        if (auto?.on && !leavesDrawing(args.text, args.handles)) {
+        const output = args.tool ?? (auto?.on ? auto.refused : undefined);
+        if (auto?.on && !output && !leavesDrawing(args.text)) {
           // more than 20 objects: counted and reported by the gate itself once they really changed
           if ((args.handles?.length ?? 0) <= CONFIRM_THRESHOLD) {
             emit({ type: 'auto_decision', key: auto.nextKey(), problem: args.text, choice: 'Làm luôn, không hỏi', basis: 'auto' });
@@ -47,7 +49,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: Au
           return textResult('"Tự động làm" is on: no card is shown and this is already in the report. Go on and do it now, in this turn.');
         }
         const id = `confirm-${++seq}`;
-        emit({ type: 'confirm_request', id, text: args.text, ...(args.count !== undefined ? { count: args.count } : {}), ...(args.handles ? { handles: args.handles } : {}) });
+        emit({ type: 'confirm_request', id, text: args.text, ...(args.count !== undefined ? { count: args.count } : {}), ...(args.handles ? { handles: args.handles } : {}), ...(output ? { tool: output } : {}) });
         return textResult('The confirmation card is shown to the user. End your turn now; their answer comes in the next message.');
       },
       { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
