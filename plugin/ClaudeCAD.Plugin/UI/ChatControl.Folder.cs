@@ -24,6 +24,8 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>"Dự án mới…": tên đã nhập; bộ điều khiển tạo rồi mở hộp chọn thư mục.</summary>
         public event Action<string> ProjectCreateRequested;
         public event Action<string> ProjectRenameRequested;
+        /// <summary>"Xóa dự án…" (id); bộ điều khiển hỏi lại bằng AskDeleteProject.</summary>
+        public event Action<string> ProjectDeleteRequested;
         /// <summary>Bỏ một thư mục khỏi dự án (đường dẫn đầy đủ).</summary>
         public event Action<string> ProjectFolderRemoveRequested;
         /// <summary>🔍 Tìm trong dự án.</summary>
@@ -100,6 +102,7 @@ namespace ClaudeCAD.Plugin.UI
         }
 
         private ContextMenu _projectMenu;
+        public ContextMenu ProjectMenuForTest => _projectMenu;
         public bool ProjectMenuOpen => _projectMenu != null && _projectMenu.IsOpen;
         public IReadOnlyList<string> ProjectMenuItemsForTest =>
             _projectMenu == null ? new List<string>() : _projectMenu.Items.OfType<MenuItem>().Select(m => (string)m.Header).ToList();
@@ -145,12 +148,40 @@ namespace ClaudeCAD.Plugin.UI
                     if (dlg.ShowDialog() == true) ProjectRenameRequested?.Invoke(dlg.Value);
                 }));
                 m.Items.Add(Item("Bỏ dự án khỏi đoạn chat", () => FolderRemoveRequested?.Invoke()));
+                m.Items.Add(Item("Xóa dự án \"" + cur.Name + "\"…", () => ProjectDeleteRequested?.Invoke(cur.Id)));
+            }
+            var rest = projects.Where(p => p.Id != currentId).ToList();
+            if (rest.Count > 0)
+            {
+                var del = new MenuItem { Header = cur != null ? "Xóa dự án khác" : "Xóa dự án" };
+                foreach (var p in rest)
+                {
+                    var it = Item(p.Name + "  (" + p.Folders.Count + " thư mục)…", () => ProjectDeleteRequested?.Invoke(p.Id));
+                    it.ToolTip = string.Join("\n", p.Folders);
+                    del.Items.Add(it);
+                }
+                m.Items.Add(del);
             }
             m.Items.Add(new Separator());
             m.Items.Add(Item("Từ điển viết tắt…", () => AbbreviationsRequested?.Invoke()));
             _projectMenu = m;
             m.IsOpen = true;
         });
+
+        /// <summary>Hỏi lại trước khi xóa dự án. onlyHere = tên các bộ quy tắc không có bản mới nhất trong thư mục dự án.</summary>
+        public void AskDeleteProject(string name, int folders, int ruleSets, List<string> onlyHere, Action delete)
+        {
+            var rows = new List<AskRow>
+            {
+                new AskRow($"{folders} thư mục · {ruleSets} bộ quy tắc", bold: true),
+                new AskRow("File tài liệu và thư mục trên máy KHÔNG bị xóa."),
+            };
+            if (folders > 0) rows.Add(new AskRow($"Thư mục \"{RuleExport.FolderName}\" trong thư mục dự án cũng giữ lại, vì dự án khác hoặc máy khác có thể đang dùng."));
+            if (onlyHere != null && onlyHere.Count > 0)
+                rows.Add(new AskRow($"⚠ {onlyHere.Count} bộ quy tắc chỉ có trên máy này (hoặc bản trên máy này mới hơn), xóa dự án là mất: {string.Join(", ", onlyHere.Take(8))}{(onlyHere.Count > 8 ? "…" : "")}.", warn: true));
+            rows.Add(new AskRow("Đoạn chat đang gắn dự án này trở về chưa gắn dự án; lịch sử chat giữ nguyên.", muted: true));
+            AskDelete("Xóa dự án", $"Xóa dự án \"{name}\"?", rows, "Hủy", "Xóa dự án", delete);
+        }
 
         private void BrowseFolder()
         {

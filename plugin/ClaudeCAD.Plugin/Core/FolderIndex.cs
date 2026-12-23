@@ -349,6 +349,28 @@ namespace ClaudeCAD.Plugin.Core
         public static void StopAll() { lock (Cache) foreach (var x in Cache.Values) { x.StopWatching(); x._stop = true; } }
 
         private volatile bool _stop;
+        private readonly object _fileLock = new object();
+        private bool _gone;
+
+        /// <summary>Không dự án nào còn dùng thư mục này: dừng theo dõi, xóa file chỉ mục trên máy (chữ của tài liệu). Không đụng thư mục.</summary>
+        public static void Forget(string root)
+        {
+            FolderIndex x;
+            lock (Cache)
+            {
+                if (!Cache.TryGetValue(root, out x)) x = new FolderIndex(root);
+                Cache.Remove(root);
+            }
+            x._stop = true;
+            x.StopWatching();
+            lock (x._fileLock)
+            {
+                x._gone = true;   // lượt cập nhật đang chạy dở không ghi lại file vừa xóa
+                try { File.Delete(x.StoreFile); }
+                catch (DirectoryNotFoundException) { }
+                catch (Exception ex) { Logger.Warn("index forget: " + ex.Message); }
+            }
+        }
 
         /// <summary>Test: bỏ bộ nhớ đệm.</summary>
         public static void ResetForTest() { lock (Cache) { foreach (var x in Cache.Values) x.StopWatching(); Cache.Clear(); } }
@@ -583,8 +605,13 @@ namespace ClaudeCAD.Plugin.Core
                         ["g"] = f.Segments.Select(s => (object)new List<object> { s.Label, s.Title, s.Text, (double)s.Page }).ToList(),
                     }).ToList(),
                 };
-                Directory.CreateDirectory(StoreDirectory);
-                SafeFile.WriteAllText(StoreFile, JsonCodec.Serialize(d));
+                string json = JsonCodec.Serialize(d);
+                lock (_fileLock)
+                {
+                    if (_gone) return;
+                    Directory.CreateDirectory(StoreDirectory);
+                    SafeFile.WriteAllText(StoreFile, json);
+                }
             }
             catch (Exception ex) { Logger.Warn("index save: " + ex.Message); }
         }

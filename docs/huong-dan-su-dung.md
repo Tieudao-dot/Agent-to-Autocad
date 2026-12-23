@@ -324,6 +324,9 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
 - **Dự án**: bấm 📁 ▸ *Dự án mới…* đặt tên rồi chọn thư mục tài liệu; *Thêm thư mục…* để thêm (tối đa 10). Đoạn chat chọn
   một dự án; nhiều bản vẽ dùng chung được một dự án. CAD chỉ đọc, không sửa file. Ngoại lệ duy nhất: thư mục
   *Quy tắc ClaudeCAD* chứa bộ quy tắc của dự án (xem dưới).
+- **Xóa dự án**: 📁 ▸ *Xóa dự án "…"…* (dự án đang gắn) hoặc *Xóa dự án khác*. Có hỏi lại. File tài liệu, thư mục trên máy và thư mục
+  `Quy tắc ClaudeCAD` giữ nguyên; các đoạn chat đang gắn dự án trở về chưa gắn, lịch sử chat còn. Popup có dòng ⚠ nếu có bộ quy tắc chỉ nằm trên
+  máy này (chưa ghi được sang thư mục dự án): xóa là mất bộ đó.
 - **🔍 Tìm trong dự án**: gõ từ khóa, kết quả hiện ngay khi ngừng gõ — không phân biệt dấu / hoa thường (`phong chay` ra
   "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*). Bấm Enter thì CAD gợi ý thêm cách nói
   cùng nghĩa (một lần cho mỗi từ khóa, lưu lại). Kết quả theo **điều / khoản / mục**, nhóm theo thư mục. Bấm vào kết quả để

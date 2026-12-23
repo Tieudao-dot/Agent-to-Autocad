@@ -82,6 +82,16 @@ namespace ClaudeCAD.Plugin.Core
             AbsentObjects = from.AbsentObjects;
         }
 
+        /// <summary>Bỏ dự án khỏi đoạn chat; lịch sử, skill, thông số đã chốt giữ nguyên.</summary>
+        public void DetachProject()
+        {
+            ProjectId = null;
+            WorkFolder = null;
+            WorkScope = null;
+            RulesOff.Clear();
+            RuleChoices.Clear();
+        }
+
         private static readonly string[] DrawingFields = { "version", "drawing_key", "drawing_name", "drawing_path", "history_asked", "read_only", "notes", "kept_violations", "absent_objects" };
 
         private void AddTabs(Dictionary<string, object> d)

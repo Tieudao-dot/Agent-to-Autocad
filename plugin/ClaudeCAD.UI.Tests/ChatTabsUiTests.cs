@@ -162,16 +162,62 @@ namespace ClaudeCAD.UI.Tests
                 int deleted = 0;
                 c.AskCloseTab("Vẽ tường", 3, false, () => deleted++);
                 Pump();
-                Button Opt(string start) => All<Button>(c.CloseTabWindowForTest).First(b => b.Tag is string s && s.StartsWith(start));
-                Assert.Contains(All<TextBlock>(c.CloseTabWindowForTest), t => t.Text.Contains("Vẽ tường"));
+                Button Opt(string start) => All<Button>(c.DeleteWindowForTest).First(b => b.Tag is string s && s.StartsWith(start));
+                Assert.Contains(All<TextBlock>(c.DeleteWindowForTest), t => t.Text.Contains("Vẽ tường"));
                 Click(Opt("Giữ lại"));
                 Assert.Equal(0, deleted);
-                Assert.Null(c.CloseTabWindowForTest);
+                Assert.Null(c.DeleteWindowForTest);
                 c.AskCloseTab("Vẽ tường", 3, true, () => deleted++);
                 Pump();
                 Click(Opt("Dừng lượt và xóa hẳn"));
                 Assert.Equal(1, deleted);
-                Assert.Null(c.CloseTabWindowForTest);
+                Assert.Null(c.DeleteWindowForTest);
+            });
+        }
+
+        [Fact]
+        public void ProjectMenu_CanDeleteTheCurrentAndAnyOtherProject()
+        {
+            Sta(() =>
+            {
+                var c = Palette(1);
+                c.SetFolderFeature(true);
+                var asked = new List<string>();
+                c.ProjectDeleteRequested += asked.Add;
+                var items = Enumerable.Range(0, 20).Select(i => new ChatControl.ProjectItem { Id = "p" + i, Name = "DA" + i }).ToList();
+                c.ShowProjectMenu(items, "p3");
+                MenuItem Top(string h) => c.ProjectMenuForTest.Items.OfType<MenuItem>().Single(m => (string)m.Header == h);
+                Top("Xóa dự án \"DA3\"…").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                var other = Top("Xóa dự án khác").Items.OfType<MenuItem>().ToList();
+                Assert.Equal(19, other.Count);                                        // cả các dự án ngoài 15 dòng đầu của menu
+                other.Last().RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.Equal(new[] { "p3", "p19" }, asked);
+                c.ShowProjectMenu(items, null);
+                Assert.Equal(20, Top("Xóa dự án").Items.Count);
+                c.ShowProjectMenu(new List<ChatControl.ProjectItem>(), null);
+                Assert.DoesNotContain(c.ProjectMenuItemsForTest, h => h.StartsWith("Xóa"));
+            });
+        }
+
+        [Fact]
+        public void DeleteProjectPopup_SaysWhatStays_AndWhatIsLost()
+        {
+            Sta(() =>
+            {
+                var c = Palette(1);
+                int deleted = 0;
+                c.AskDeleteProject("Chung cư A", 2, 3, new List<string> { "PCCC" }, () => deleted++);
+                Pump();
+                string text = string.Join("\n", All<TextBlock>(c.DeleteWindowForTest).Select(t => t.Text));
+                foreach (var s in new[] { "Chung cư A", "2 thư mục · 3 bộ quy tắc", "KHÔNG bị xóa", RuleExport.FolderName, "chỉ có trên máy này", "PCCC" }) Assert.Contains(s, text);
+                Button Opt(string start) => All<Button>(c.DeleteWindowForTest).First(b => b.Tag is string s && s.StartsWith(start));
+                Click(Opt("Hủy"));
+                Assert.Equal(0, deleted);
+                c.AskDeleteProject("Chung cư A", 2, 3, new List<string>(), () => deleted++);
+                Pump();
+                Assert.DoesNotContain(All<TextBlock>(c.DeleteWindowForTest), t => t.Text.Contains("chỉ có trên máy này"));
+                Click(Opt("Xóa dự án"));
+                Assert.Equal(1, deleted);
             });
         }
     }

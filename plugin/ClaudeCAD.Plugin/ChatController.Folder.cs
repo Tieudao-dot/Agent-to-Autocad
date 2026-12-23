@@ -60,6 +60,7 @@ namespace ClaudeCAD.Plugin
             ui.FolderMenuRequested += () => Guard("folder", ShowProjectMenu);
             ui.ProjectChosen += id => Guard("folder", () => AttachProject(id));
             ui.ProjectCreateRequested += name => Guard("folder", () => CreateProject(name));
+            ui.ProjectDeleteRequested += id => Guard("folder", () => AskDeleteProject(id));
             ui.ProjectRenameRequested += name => Guard("folder", () => RenameProject(name));
             ui.ProjectFolderRemoveRequested += path => Guard("folder", () => RemoveProjectFolder(path));
             ui.SearchRequested += () => Guard("folder", OpenSearch);
@@ -351,12 +352,56 @@ namespace ClaudeCAD.Plugin
         private void RemoveWorkFolder()
         {
             if (_transcript == null || (_transcript.WorkFolder == null && _transcript.ProjectId == null) || BusyRefused("bỏ dự án")) return;
-            _transcript.WorkFolder = null;
-            _transcript.ProjectId = null;
-            _transcript.WorkScope = null;
-            _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear();
+            _transcript.DetachProject();
             SaveTranscript();
             ShowWorkFolder();
+        }
+
+        /// <summary>"Xóa dự án…": đếm bộ quy tắc ở luồng nền (thư mục có thể trên ổ mạng) rồi hỏi lại.</summary>
+        private void AskDeleteProject(string id)
+        {
+            if (!FolderGate.Enabled || BusyRefused("xóa dự án")) return;
+            var p = _projects.Get(id);
+            if (p == null) { Ui.ShowToast("Dự án này không còn.", ChatControl.ToastKind.Info); return; }
+            Task.Run(() =>
+            {
+                int rules = 0;
+                var onlyHere = new List<string>();
+                try
+                {
+                    var store = Rules(p);
+                    rules = store.All().Count;
+                    // bộ chưa có (hoặc mới hơn bản) trong thư mục dự án: xóa dự án là mất
+                    onlyHere = (store.WriteFolder == null ? store.All() : store.NotInFolder()).Select(s => s.Name).ToList();
+                }
+                catch (Exception ex) { Logger.Warn("project delete: rules not counted: " + ex.Message); }
+                Ui.AskDeleteProject(p.Name, p.Folders.Count, rules, onlyHere, () => Guard("folder", () => DeleteProject(id)));
+            });
+        }
+
+        private void DeleteProject(string id)
+        {
+            if (!FolderGate.Enabled || BusyRefused("xóa dự án")) return;
+            var p = _projects.Get(id);
+            if (p == null) return;
+            var free = _projects.OnlyIn(p);
+            try { _projects.Delete(id); }
+            catch (Exception ex) { Ui.ShowToast("Chưa xóa được dự án: " + ErrorText.Reason(ex), ChatControl.ToastKind.Error, 8); return; }
+            // các bản vẽ khác đang trỏ tới dự án này: không tìm thấy dự án thì tự coi như chưa gắn (CurrentProject)
+            bool here = _transcript?.ProjectId == id;
+            if (_transcript != null && _transcript.Tabs.Any(x => x.ProjectId == id))
+            {
+                foreach (var x in _transcript.Tabs.Where(x => x.ProjectId == id)) x.DetachProject();
+                SaveTranscript();
+            }
+            if (here)
+            {
+                try { _ruleWindow?.Close(); } catch (Exception) { }
+                ShowWorkFolder();
+            }
+            Task.Run(() => { foreach (var f in free) FolderIndex.Forget(f); });
+            Logger.Info("folder: project deleted (" + p.Folders.Count + " folder(s), files untouched)");
+            Ui.ShowToast($"Đã xóa dự án \"{p.Name}\". File tài liệu trên máy vẫn giữ nguyên.", ChatControl.ToastKind.Success, 6);
         }
 
         /// <summary>Phần "folder" của user_message: chỉ khi cổng bật và đoạn chat có dự án dùng được.</summary>

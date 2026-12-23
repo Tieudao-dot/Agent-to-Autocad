@@ -314,6 +314,65 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void DeletingAProject_KeepsFilesAndRuleFolder_DropsOnlyItsOwnData()
+        {
+            var store = new ProjectStore(Path.Combine(_base, "projects-store"));
+            var a = store.Create("A", new[] { _docs, _dwgs });
+            var b = store.Create("B", new[] { _dwgs + Path.DirectorySeparatorChar });
+            var rules = ProjectRules.Of(store, a);
+            var set = new RuleSet { Id = RuleLogic.NewId(), Name = "PCCC" };
+            set.Rules.Add(new Rule { Id = "r", Object = "hành lang", Param = "chiều rộng", Op = ">=", Value = 1.4, Unit = "m" });
+            rules.SaveBackup(set, "MAY", DateTime.UtcNow);
+            Assert.Equal("PCCC", Assert.Single(rules.NotInFolder()).Name);   // chưa ghi sang thư mục: popup phải cảnh báo
+            Directory.CreateDirectory(rules.WriteFolder);
+            File.WriteAllText(ProjectRules.DataFile(rules.WriteFolder, "PCCC"), JsonCodec.Serialize(set.ToJson()));
+            Assert.Empty(rules.NotInFolder());
+            var before = Directory.GetFiles(_base, "*", SearchOption.AllDirectories).Where(f => !f.StartsWith(store.Directory)).OrderBy(f => f).ToList();
+
+            Assert.Equal(new[] { _docs }, store.OnlyIn(a));                  // thư mục dự án B còn dùng: giữ chỉ mục
+            store.Delete(a.Id);
+            Assert.Null(store.Get(a.Id));
+            Assert.Equal("B", Assert.Single(store.All()).Name);
+            Assert.False(Directory.Exists(store.ProjectDir(a.Id)));
+            Assert.Equal(before, Directory.GetFiles(_base, "*", SearchOption.AllDirectories).Where(f => !f.StartsWith(store.Directory)).OrderBy(f => f).ToList());
+            store.Delete(a.Id);                                              // xóa lần nữa: không lỗi
+        }
+
+        [Fact]
+        public void ChatOfADeletedProject_OpensWithoutIt_HistoryStays()
+        {
+            var store = new ProjectStore(Path.Combine(_base, "projects-store"));
+            var p = store.Create("A", new[] { _docs });
+            var t = new ChatTranscript { DrawingKey = "k", ProjectId = p.Id, RulesOff = { "r1" }, WorkScope = new List<string> { "x" }, Skills = new List<string> { "ve-mep" } };
+            t.Entries.Add(new ChatEntry { Role = "user", Text = "vẽ" });
+            string saved = t.ToJson();
+            store.Delete(p.Id);
+            var back = ChatTranscript.FromJson(saved);
+            Assert.Null(store.Get(back.ProjectId));                          // chưa gắn dự án, không ném lỗi
+            back.DetachProject();
+            Assert.Null(back.ProjectId);
+            Assert.Null(back.WorkScope);
+            Assert.Empty(back.RulesOff);
+            Assert.Equal(("vẽ", "ve-mep"), (back.Entries.Single().Text, back.Skills.Single()));
+        }
+
+        [Fact]
+        public void ForgottenIndex_IsDeletedFromDisk_AndNotWrittenBack()
+        {
+            var x = FolderIndex.For(_docs);
+            x.UpdateNow();
+            Assert.True(File.Exists(x.StoreFile));
+            FolderIndex.Forget(_docs);
+            Assert.False(File.Exists(x.StoreFile));
+            Assert.Null(FolderIndex.Peek(_docs));
+            File.WriteAllText(Path.Combine(_docs, "moi.txt"), "chữ mới");
+            x.UpdateNow();                                                   // lượt cập nhật còn dở của chỉ mục cũ
+            Assert.False(File.Exists(x.StoreFile));
+            FolderIndex.For(_docs).UpdateNow();                              // gắn lại thư mục sau này: lập chỉ mục lại bình thường
+            Assert.True(File.Exists(x.StoreFile));
+        }
+
+        [Fact]
         public void Review1_HiddenAndDotFoldersAreUnreadableByTypedPath()
         {
             FolderGate.Set(true);

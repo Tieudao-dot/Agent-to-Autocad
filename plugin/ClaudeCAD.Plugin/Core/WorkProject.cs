@@ -150,8 +150,20 @@ namespace ClaudeCAD.Plugin.Core
             lock (_lock)
             {
                 string dir = ProjectDir(id);
-                if (System.IO.Directory.Exists(dir)) System.IO.Directory.Delete(dir, true);
+                if (!System.IO.Directory.Exists(dir)) return;
+                // project.json trước: phần còn lại có bị khóa thì dự án vẫn ra khỏi danh sách, không thành dự án hỏng một nửa
+                File.Delete(Path.Combine(dir, "project.json"));
+                try { System.IO.Directory.Delete(dir, true); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Logger.Warn("project leftovers: " + ex.Message); }
             }
+        }
+
+        /// <summary>Các thư mục của dự án mà không dự án nào khác dùng (gọi trước khi xóa): chỉ mục của chúng xóa theo được.</summary>
+        public List<string> OnlyIn(WorkProject p)
+        {
+            string N(string f) => f.TrimEnd('\\', '/');
+            var others = new HashSet<string>(All().Where(x => x.Id != p.Id).SelectMany(x => x.Folders).Select(N), StringComparer.OrdinalIgnoreCase);
+            return p.Folders.Where(f => !others.Contains(N(f))).ToList();
         }
 
         private static string NewId() => DateTime.UtcNow.ToString("yyMMddHHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 6);

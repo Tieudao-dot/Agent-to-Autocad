@@ -719,6 +719,16 @@ Từ bản này nút **Đoạn chat mới** ở các mục trên là ＋ trên t
 | AP6 | Dự án có bản vẽ .dwg chứa chữ "lối thoát nạn" | Tab "Theo từ khóa" không có file .dwg | |
 | AP7 | Đổi qua lại 2 tab; bấm Enter để hỏi cách nói cùng nghĩa | Đổi tab không tìm lại; ô đã tích vẫn còn | |
 
+## AQ. Xóa dự án (FB-22) (~5 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AQ1 | Tạo dự án thử, gắn thư mục, tạo 1 bộ quy tắc; 📁 ▸ *Xóa dự án "…"…* ▸ *Hủy* | Popup ghi tên, số thư mục, số bộ quy tắc, file không bị xóa; Hủy thì không đổi gì | |
+| AQ2 | Làm lại, bấm *Xóa dự án* | Dự án mất khỏi menu, chip 📁 về chưa gắn; file tài liệu và thư mục `Quy tắc ClaudeCAD` còn nguyên | |
+| AQ3 | Mở bản vẽ khác từng gắn dự án đó | Chưa gắn dự án, lịch sử chat còn, không báo lỗi | |
+| AQ4 | 📁 ▸ *Xóa dự án khác*, chọn dự án không gắn vào bản vẽ đang mở | Xóa được; dự án đang gắn không đổi | |
+| AQ5 | Bấm xóa trong lúc CAD đang làm | Báo chờ xong lượt | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

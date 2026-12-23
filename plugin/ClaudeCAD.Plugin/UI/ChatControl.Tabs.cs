@@ -32,7 +32,7 @@ namespace ClaudeCAD.Plugin.UI
         private FrameworkElement _activeTab;
         private List<ChatTab> _chatTabs = new List<ChatTab>();
         private readonly List<(ChatTab tab, TextBlock mark)> _tabMarks = new List<(ChatTab, TextBlock)>();
-        private AskWindow _closeTabWindow;
+        private AskWindow _deleteWindow;
 
         private DockPanel BuildTabRow()
         {
@@ -148,23 +148,28 @@ namespace ClaudeCAD.Plugin.UI
         }
 
         /// <summary>Hỏi lại trước khi xóa một đoạn chat.</summary>
-        public void AskCloseTab(string title, int messages, bool running, Action delete) => Ui(() =>
+        public void AskCloseTab(string title, int messages, bool running, Action delete) => AskDelete("Đóng đoạn chat", $"Xóa đoạn chat \"{title}\"?",
+            new List<AskRow> { new AskRow($"Đoạn này có {messages} tin của cậu. Xóa rồi thì không lấy lại được; những gì đã vẽ trên bản vẽ vẫn giữ nguyên." + (running ? " CAD đang làm dở ở đoạn này nên sẽ dừng lượt trước." : "")) },
+            "Giữ lại", running ? "Dừng lượt và xóa hẳn" : "Xóa hẳn", delete);
+
+        /// <summary>Popup hỏi lại trước khi xóa: phần giải thích, nút giữ và nút xóa. Đóng cửa sổ = không xóa.</summary>
+        private void AskDelete(string title, string question, List<AskRow> rows, string keep, string remove, Action delete) => Ui(() =>
         {
-            _closeTabWindow?.Close();
-            var w = new AskWindow(Resources, FontFamily, FontSize) { Title = "ClaudeCAD — đóng đoạn chat" };
-            var v = new AskView { Glyph = "✕", Title = "Đóng đoạn chat", Text = $"Xóa đoạn chat \"{title}\"?" };
-            v.Top.Add(new AskSection { Rows = { new AskRow($"Đoạn này có {messages} tin của cậu. Xóa rồi thì không lấy lại được; những gì đã vẽ trên bản vẽ vẫn giữ nguyên." + (running ? " CAD đang làm dở ở đoạn này nên sẽ dừng lượt trước." : "")) } });
-            v.Options.Add(("Giữ lại", "", () => w.Close()));
-            v.Options.Add((running ? "Dừng lượt và xóa hẳn" : "Xóa hẳn", "", () => { w.Close(); delete(); }));
+            _deleteWindow?.Close();
+            var w = new AskWindow(Resources, FontFamily, FontSize) { Title = "ClaudeCAD — " + char.ToLower(title[0]) + title.Substring(1) };
+            var v = new AskView { Glyph = "✕", Title = title, Text = question };
+            v.Top.Add(new AskSection { Rows = rows });
+            v.Options.Add((keep, "", () => w.Close()));
+            v.Options.Add((remove, "", () => { w.Close(); delete(); }));
             w.Set(v);
-            w.Closed += (s, e) => { if (_closeTabWindow == w) _closeTabWindow = null; };
-            _closeTabWindow = w;
+            w.Closed += (s, e) => { if (_deleteWindow == w) _deleteWindow = null; };
+            _deleteWindow = w;
             ShowWindow(w);
             w.Activate();
         });
 
         // ---- test
-        public AskWindow CloseTabWindowForTest => _closeTabWindow;
+        public AskWindow DeleteWindowForTest => _deleteWindow;
         public void EditTabNameForTest(int i)
         {
             var row = (StackPanel)((Border)_tabScroll.Items.Children[i]).Child;

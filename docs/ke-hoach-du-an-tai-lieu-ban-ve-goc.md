@@ -697,3 +697,12 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 - Rời tab khi CAD đang chờ trả lời: thẻ và popup không giữ được, chỉ nhớ câu hỏi (dấu ⏸) và nhắc lại khi quay về.
 - Tab khác đã sửa bản vẽ: tin kế tiếp ở tab này kèm `other_chat_changed` để CAD đọc lại.
 - "Hoàn tác lượt này" còn dùng được khi quay lại tab nếu chưa có gì khác xảy ra trên bản vẽ. Nhờ CAD hoàn tác bằng lời thì tính theo lượt cuối của bản vẽ, kể cả lượt ở tab khác.
+
+## 31. FB-22: xóa dự án (23/12/2026)
+
+- Menu 📁: *Xóa dự án "…"…* và *Xóa dự án khác* (đủ mọi dự án, kể cả ngoài 15 dòng đầu của menu).
+- Xóa thư mục riêng của dự án trong `%AppData%` (danh sách, bản dự phòng bộ quy tắc kèm bảng khớp, chuẩn từ bản vẽ gốc) và file chỉ mục của các thư mục không dự án nào khác dùng.
+  Không đụng tài liệu, thư mục `Quy tắc ClaudeCAD`, từ điển viết tắt (dùng chung mọi dự án).
+- Bộ quy tắc chưa có bản mới nhất trong thư mục dự án thì popup ghi tên và cảnh báo sẽ mất (ngoài yêu cầu).
+- Gắn lại thư mục cũ vào dự án mới: các bộ trong `Quy tắc ClaudeCAD` phải duyệt lại một lần, vì dấu đã duyệt nằm trong dữ liệu riêng của dự án cũ.
+- Đoạn chat ở bản vẽ khác giữ mã dự án cũ trong file nhưng không tìm thấy dự án nên coi như chưa gắn.
