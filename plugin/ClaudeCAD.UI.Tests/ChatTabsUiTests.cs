@@ -154,6 +154,31 @@ namespace ClaudeCAD.UI.Tests
         }
 
         [Fact]
+        public void Rename_EditsOnlyTheName_AndANameFromCadWaits()
+        {
+            Sta(() =>
+            {
+                var c = Palette(1);
+                List<ChatTab> Tabs(string name) => new List<ChatTab> { new ChatTab("a", "1 · " + name, "vẽ cho tớ lưới trục", true, name: name) };
+                c.SetTabs(Tabs("Lưới")); Layout(c);
+                var got = new List<string>();
+                c.TabRenamed += (id, n) => got.Add(n);
+                TextBox Box() => All<TextBox>(c).SingleOrDefault(b => b.Tag as string == "tab-name");
+                void Leave(TextBox b) => b.RaiseEvent(new System.Windows.Input.KeyboardFocusChangedEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, 0, b, null) { RoutedEvent = System.Windows.Input.Keyboard.LostKeyboardFocusEvent });
+                c.EditTabNameForTest(0);
+                var box = Box();
+                Assert.Equal("Lưới", box.Text);              // không có số
+                c.SetTabs(Tabs("Lưới trục")); Pump();        // CAD đặt tên xong giữa lúc đang gõ
+                Assert.Same(box, Box());
+                Leave(box); Pump();                          // không sửa gì
+                Assert.Empty(got);
+                Assert.Null(Box());
+                Assert.Contains(All<TextBlock>(c), t => t.Text == "1 · Lưới trục");
+                Assert.Contains("vẽ cho tớ lưới trục", (string)Tagged(c, "tab-open").Single().ToolTip);
+            });
+        }
+
+        [Fact]
         public void ClosePopup_KeepDoesNothing_DeleteDeletes()
         {
             Sta(() =>

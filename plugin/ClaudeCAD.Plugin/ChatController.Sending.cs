@@ -420,6 +420,7 @@ namespace ClaudeCAD.Plugin
             Ui.BeginAssistant();
             ShowDecisionsBefore();
             if (!toAgent) return;
+            NameTab();   // FB-25
             _ipc.SendAsync(payload).ContinueWith(t =>
             {
                 if (t.IsFaulted) Logger.Error("send user_message failed", t.Exception?.GetBaseException());

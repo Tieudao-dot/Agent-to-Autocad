@@ -27,7 +27,7 @@ Nguồn: thread QnA chuyển 23/12/2026 (bên đó gọi là FB-16). **Đợt 1 
 2. **Thanh tab** (mới: UI/ChatControl.Tabs.cs).
    - Cuộn ngang khi nhiều tab.
    - Dấu ⏳ khi đang chạy, ⏸ khi có câu hỏi chờ.
-   - Bấm đúp để đổi tên; tên tạm tự đặt theo câu đầu tiên.
+   - Bấm đúp để đổi tên; tên tab dạng "số · việc" (FB-25, 23/12).
 3. **＋ thay cho NewChat:** tạo luồng mới (có kế thừa), không xóa luồng cũ.
 4. **Chuyển tab:** lưu luồng đang mở, nạp luồng kia, nối lại phiên bằng `switch_session` sẵn có (ChatController.Ipc.cs, agent/src/index.ts).
 5. **Popup ✕:** dùng kiểu popup chung (FB-8 / FB-12).

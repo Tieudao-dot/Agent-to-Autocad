@@ -742,3 +742,11 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 
 Yêu cầu, cách làm và giới hạn: `docs/spec-tu-dong-lam.md`. Bỏ chốt hỏi khi xóa / sửa trên 20 đối tượng **chỉ khi tick**, chủ dự án xác nhận 23/12. Hàng nút bên trái ô nhập nay cuộn ngang khi khung
 chat hẹp, để ô tick và nút Gửi không bị che.
+
+## 36. FB-25: tên tab "số · việc" (23/12/2026)
+
+- Yêu cầu từ thread QnA (chủ dự án chọn "Số + việc"). `Core/ChatTabs.cs` (Number, Topic, DraftName, CadName), `NameTab` trong `ChatController.Tabs.cs`, `ask` loại `title` ở trợ lý.
+- Số cấp lúc tạo tab, lưu cùng số lớn nhất từng cấp nên không dùng lại, kể cả sau khi đóng AutoCAD. File cũ: đánh số theo thứ tự.
+- CAD đặt tên ở một lời gọi nhỏ riêng, chạy song song với tin đầu; không được thì thử lại ở tin 2, 3 rồi thôi. Tên tối đa 20 ký tự, tab rộng tối đa 150 (trước 130).
+- Tab có từ trước: dùng tên rút từ câu đầu; tab chưa quá 3 tin thì tin kế tiếp CAD đặt tên.
+- Đặt tên theo bản tóm tắt nhận được khi "Nén và chuyển": chưa làm, vì chuyển ngữ cảnh thuộc FB-17 đợt 2 (chưa duyệt).

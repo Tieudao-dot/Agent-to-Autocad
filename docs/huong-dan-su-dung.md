@@ -140,7 +140,8 @@ Thanh tab nằm dưới hàng công cụ, tối đa 10 đoạn chat mỗi bản 
 - **＋** (hoặc ⊞ **Chat mới**): mở thêm một đoạn trống, đoạn cũ giữ nguyên. Đoạn mới dùng sẵn skill, dự án và các bộ quy tắc đang
   bật của đoạn đang mở; các thông số đã chốt thì CAD hỏi lại.
 - Bấm tab để chuyển. Mỗi đoạn có lịch sử riêng và CAD nhớ đúng ngữ cảnh của đoạn đó. ⏳ là đang chạy, ⏸ là đang chờ cậu trả lời.
-- Tên tab lấy theo câu đầu tiên; bấm đúp để đổi (Enter lưu, Esc bỏ, để trống thì tự đặt lại).
+- Tên tab gồm số và việc, ví dụ *1 · Lưới trục*. Số không đổi khi đóng tab khác. Phần việc do CAD tóm tắt từ câu đầu tiên (vài giây sau khi gửi; mất mạng
+  thì dùng tên tạm). Bấm đúp để tự đặt tên (Enter lưu, Esc bỏ, để trống thì về tên tự động). Rê chuột để xem đủ câu đầu.
 - **✕** xóa hẳn đoạn chat, có hỏi lại. Những gì đã vẽ vẫn giữ nguyên.
 - Ghi chú, 🔒 Chỉ xem, phiên bản và hoàn tác dùng chung cho cả bản vẽ. Sửa bản vẽ ở đoạn này thì đoạn kia sẽ tự đọc lại trước khi làm.
 - CAD đang làm thì chưa chuyển hay mở đoạn khác được: chờ xong hoặc bấm ■.

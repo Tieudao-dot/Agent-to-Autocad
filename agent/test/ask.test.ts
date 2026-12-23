@@ -52,6 +52,15 @@ describe('ask (one-shot, outside the chat)', () => {
     assert.equal(none.ok, false);
   });
 
+  it('title (FB-25): the first message goes in as data, one short name comes back', async () => {
+    const m = parsePluginMessage({ type: 'ask', id: 't', kind: 'title', text: 'vẽ cho tớ lưới trục 5x4' }) as AskMessage;
+    const seen: { prompt?: string } = {};
+    const r = await answerAsk(m, cfg(fakeQuery('["Lưới  trục 5x4", "thừa"]', seen)));
+    assert.deepEqual(r.items, ['Lưới trục 5x4']);
+    assert.match(seen.prompt ?? '', /lưới trục 5x4/);
+    for (const bad of ['Lưới trục', '[""]', '[3]']) assert.equal((await answerAsk(m, cfg(fakeQuery(bad)))).ok, false, bad);
+  });
+
   it('objects (FB-15): names and counts go in as data, matches come back', async () => {
     const text = JSON.stringify({ objects: [{ object: 'cửa' }], layers: [], blocks: [{ name: 'CUA-01', count: 4 }], pad: 'x'.repeat(2000) });
     const m = parsePluginMessage({ type: 'ask', id: 'o', kind: 'objects', text }) as AskMessage;

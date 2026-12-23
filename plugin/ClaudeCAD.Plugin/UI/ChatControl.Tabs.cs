@@ -13,18 +13,20 @@ namespace ClaudeCAD.Plugin.UI
     public sealed class ChatTab
     {
         public readonly string Id, Title, First;
+        /// <summary>Phần tên sửa được (không kèm số).</summary>
+        public readonly string Name;
         public readonly bool Active, Waiting;
-        public ChatTab(string id, string title, string first, bool active, bool waiting = false) { Id = id; Title = title; First = first ?? ""; Active = active; Waiting = waiting; }
+        public ChatTab(string id, string title, string first, bool active, bool waiting = false, string name = null) { Name = name ?? title; Id = id; Title = title; First = first ?? ""; Active = active; Waiting = waiting; }
     }
 
     // ChatControl, part: thanh tab đoạn chat của bản vẽ (FB-17): chuyển, ＋, đổi tên, đóng.
     public sealed partial class ChatControl
     {
         private const string NewChatTip = "Chat mới — mở thêm một đoạn chat cho bản vẽ này; các đoạn cũ vẫn còn trên thanh tab";
-        public const double TabMaxWidth = 130;
+        public const double TabMaxWidth = 150;
 
         public event Action<string> TabChosen, TabCloseRequested;
-        /// <summary>Mã tab, tên mới (trống = tự đặt theo câu đầu tiên).</summary>
+        /// <summary>Mã tab, tên mới (trống = quay về tên tự động).</summary>
         public event Action<string, string> TabRenamed;
 
         private DockPanel _tabRow;
@@ -50,8 +52,15 @@ namespace ClaudeCAD.Plugin.UI
             return _tabRow;
         }
 
+        private bool _tabEditing;
+        private List<ChatTab> _tabsAfterEdit;
+
         public void SetTabs(List<ChatTab> tabs) => Ui(() =>
         {
+            // CAD vừa đặt tên xong trong lúc cậu đang gõ tên: chờ gõ xong rồi mới dựng lại thanh
+            if (_tabEditing && tabs.Select(t => t.Id + t.Active).SequenceEqual(_chatTabs.Select(t => t.Id + t.Active))) { _tabsAfterEdit = tabs; return; }
+            _tabEditing = false;
+            _tabsAfterEdit = null;
             _chatTabs = tabs;
             _tabMarks.Clear();
             _tabScroll.Items.Children.Clear();
@@ -99,7 +108,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             int at = row.Children.IndexOf(open);
             if (at < 0) return;   // đang đổi tên rồi
-            var box = new TextBox { Text = t.Title, Tag = "tab-name", MinWidth = 90, MaxWidth = 180, MaxLength = ChatTranscript.MaxTabName, FontSize = 12, Padding = new Thickness(2, 1, 2, 1) };
+            var box = new TextBox { Text = t.Name, Tag = "tab-name", MinWidth = 90, MaxWidth = 180, MaxLength = ChatTranscript.MaxTabName, FontSize = 12, Padding = new Thickness(2, 1, 2, 1) };
             Theme.Ref(box, BackgroundProperty, Theme.InputBg);
             Theme.Ref(box, ForegroundProperty, Theme.Fg);
             bool done = false;
@@ -107,8 +116,11 @@ namespace ClaudeCAD.Plugin.UI
             {
                 if (done) return;
                 done = true;
-                if (save && box.Text.Trim() != t.Title) TabRenamed?.Invoke(t.Id, box.Text);
-                else if (row.Children.Contains(box)) { row.Children.Remove(box); row.Children.Insert(at, open); }
+                var later = _tabsAfterEdit;
+                _tabEditing = false;
+                _tabsAfterEdit = null;
+                if (save && box.Text.Trim() != t.Name) TabRenamed?.Invoke(t.Id, box.Text);
+                else if (row.Children.Contains(box)) { row.Children.Remove(box); row.Children.Insert(at, open); if (later != null) SetTabs(later); }
             }
             box.PreviewKeyDown += (s, e) =>
             {
@@ -120,6 +132,7 @@ namespace ClaudeCAD.Plugin.UI
             box.LostKeyboardFocus += (s, e) => End(true);
             row.Children.RemoveAt(at);
             row.Children.Insert(at, box);
+            _tabEditing = true;
             box.Focus();
             box.SelectAll();
         }

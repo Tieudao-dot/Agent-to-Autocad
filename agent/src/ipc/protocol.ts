@@ -406,7 +406,7 @@ export interface CancelMessage {
 export interface AskMessage {
   type: 'ask';
   id: string;
-  kind: 'meanings' | 'rules' | 'objects';
+  kind: 'meanings' | 'rules' | 'objects' | 'title';
   text: string;
   excerpts?: Array<{ source: string; text: string }>;
 }
@@ -636,7 +636,7 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
       return { type: 'ask_cancel', id: m.id };
     case 'ask': {
       if (typeof m.id !== 'string' || !m.id || m.id.length > 64) throw new ProtocolError('ask.id must be a short string');
-      if (m.kind !== 'meanings' && m.kind !== 'rules' && m.kind !== 'objects') throw new ProtocolError('ask.kind must be meanings | rules | objects');
+      if (m.kind !== 'meanings' && m.kind !== 'rules' && m.kind !== 'objects' && m.kind !== 'title') throw new ProtocolError('ask.kind must be meanings | rules | objects | title');
       if (typeof m.text !== 'string') throw new ProtocolError('ask.text must be a string');
       const ex = Array.isArray(m.excerpts)
         ? m.excerpts

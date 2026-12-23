@@ -192,7 +192,7 @@ namespace ClaudeCAD.Plugin
         /// </summary>
         private async Task<Dictionary<string, object>> AskAsync(string kind, string text, List<Dictionary<string, object>> excerpts, CancellationToken token)
         {
-            if (!FolderGate.Enabled) throw new InvalidOperationException("Tính năng Thư mục làm việc đang tắt");
+            if (kind != "title" && !FolderGate.Enabled) throw new InvalidOperationException("Tính năng Thư mục làm việc đang tắt");
             if (!Activation.IsAllowed) throw new InvalidOperationException("Máy chưa kích hoạt");
             if (!_ipc.IsConnected) throw new InvalidOperationException("Trợ lý chưa sẵn sàng (chưa kết nối)");
             string id = "ask-" + Guid.NewGuid().ToString("N").Substring(0, 12);

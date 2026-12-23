@@ -54,8 +54,8 @@ namespace ClaudeCAD.Core.Tests
             var c = b.NewTab(); Say(c, "in ra");
             _s.Save(b);
             var t = new ChatStore(_dir).Load(A, "A.dwg");
-            Assert.Equal(("Cửa", "S2", "Rộng bao nhiêu?", true), (t.Title, t.SessionId, t.Waiting, t.Stale));
-            Assert.Equal(new[] { "vẽ tường", "Cửa", "in ra" }, t.Tabs.Select(x => x.Title));
+            Assert.Equal(("2 · Cửa", "S2", "Rộng bao nhiêu?", true), (t.Title, t.SessionId, t.Waiting, t.Stale));
+            Assert.Equal(new[] { "1 · Tường", "2 · Cửa", "3 · In ra" }, t.Tabs.Select(x => x.Title));
             Assert.Same(t, t.Tabs[1]);
             Assert.All(t.Tabs, x => Assert.Same(t.Tabs, x.Tabs));
             Assert.Equal(("S1", "ghi chú", A, true), (t.Tabs[0].SessionId, t.Tabs[0].Notes, t.Tabs[0].DrawingKey, t.Tabs[0].ReadOnly));
@@ -63,7 +63,7 @@ namespace ClaudeCAD.Core.Tests
             _s.Save(t.Tabs[0]);
             t = _s.Peek(A);
             Assert.Equal("S1", t.SessionId);
-            Assert.Equal(new[] { "vẽ tường", "Cửa", "in ra" }, t.Tabs.Select(x => x.Title));
+            Assert.Equal(new[] { "1 · Tường", "2 · Cửa", "3 · In ra" }, t.Tabs.Select(x => x.Title));
         }
 
         [Fact]
@@ -113,18 +113,71 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
-        public void Title_FromTheFirstRequest_StaysWhenHistoryIsTrimmed_UserNameWins()
+        public void Title_DraftStaysWhenHistoryIsTrimmed_CadNameThenUserNameWin()
         {
             var t = new ChatTranscript();
-            Assert.Equal("Chat mới", t.Title);
+            Assert.Equal("1 · Chat mới", t.Title);
             Say(t, "  vẽ\n mặt   bằng ");
-            Assert.Equal("vẽ mặt bằng", t.Title);
+            Assert.Equal("1 · Mặt bằng", t.Title);
             t.Entries.Clear(); Say(t, "khác");
-            Assert.Equal("vẽ mặt bằng", t.Title);
-            t.TabName = ChatTranscript.CleanName("   ");   // xóa tên = tự đặt lại
-            Assert.Equal("khác", t.Title);
+            Assert.Equal("1 · Mặt bằng", t.Title);
+            t.AutoName = "Mặt bằng tầng 1"; t.NamedByCad = true;
+            Assert.Equal("1 · Mặt bằng tầng 1", t.Title);
+            t.TabName = ChatTranscript.CleanName(" Nhà  A ");
+            t.AutoName = "CAD đặt sau";                          // CAD trả lời muộn: không đè tên cậu đặt
+            Assert.Equal("1 · Nhà A", t.Title);
+            var back = ChatTranscript.FromJson(t.ToJson());
+            Assert.Equal(("1 · Nhà A", "CAD đặt sau", true), (back.Title, back.AutoName, back.NamedByCad));
+            t.TabName = ChatTranscript.CleanName("   ");         // xóa trống: về tên tự động
+            Assert.Equal("1 · CAD đặt sau", t.Title);
             Assert.Equal(ChatTranscript.MaxTabName, ChatTranscript.CleanName(new string('a', 300)).Length);
         }
+
+        [Fact]
+        public void Numbers_GrowAndAreNeverReused()
+        {
+            var a = First(); var b = a.NewTab(); var c = b.NewTab();
+            Assert.Equal(new[] { 1, 2, 3 }, a.Tabs.Select(x => x.Number));
+            a.Tabs.Remove(b);
+            Assert.Equal(3, c.Number);
+            var d = a.NewTab();
+            Assert.Equal(4, d.Number);
+            a.Tabs.Remove(d);                                    // đóng tab số lớn nhất rồi đóng / mở lại bản vẽ: vẫn không dùng lại số 4
+            _s.Save(a);
+            var back = _s.Load(A, "A.dwg");
+            Assert.Equal(new[] { 1, 3 }, back.Tabs.Select(x => x.Number));
+            Assert.Equal(5, back.NewTab().Number);
+        }
+
+        [Fact]
+        public void OldFile_NumbersFollowTheOrder_AutoNameIsNotTakenForAUserName()
+        {
+            var a = First(); var b = a.NewTab(); Say(b, "vẽ cửa đi 900"); var c = b.NewTab(); Say(c, "x");
+            var d = JsonCodec.ParseObject(b.ToJson());
+            void Old(System.Collections.Generic.Dictionary<string, object> o, string name) { foreach (var k in new[] { "tab_no", "tab_last_no", "tab_auto_name", "tab_named" }) o.Remove(k); o["tab_name"] = name; }
+            Old(d, "vẽ cửa đi 900");                             // bản cũ tự lấy nguyên câu đầu
+            var others = ((System.Collections.Generic.List<object>)d["other_tabs"]).Cast<System.Collections.Generic.Dictionary<string, object>>().ToList();
+            Old(others[0], "vẽ tường"); Old(others[1], "Tên tớ đặt");
+            var t = ChatTranscript.FromJson(JsonCodec.Serialize(d));
+            Assert.Equal(new[] { "1 · Tường", "2 · Cửa đi 900", "3 · Tên tớ đặt" }, t.Tabs.Select(x => x.Title));
+        }
+
+        [Theory]
+        [InlineData("Vẽ cho tớ mặt bằng nhà 5x20, 3 phòng ngủ", "Mặt bằng nhà 5x20")]
+        [InlineData("cậu ơi, kiểm giúp tớ bản vẽ theo PCCC", "Kiểm bản vẽ theo")]
+        [InlineData("hành lang rộng 1,4 m. Thêm cửa", "Hành lang rộng 1,4 m")]
+        [InlineData("giúp tớ", "Giúp tớ")]
+        [InlineData("vẽ lưới trục 5x4 bước 4000", "Lưới trục 5x4 bước")]
+        [InlineData("  ", null)]
+        public void DraftName_SkipsTheOpening(string text, string name) => Assert.Equal(name, ChatTranscript.DraftName(text));
+
+        [Theory]
+        [InlineData("\"Kiểm PCCC.\"", "Kiểm PCCC")]
+        [InlineData("vẽ cho tớ lưới trục", "Lưới trục")]
+        [InlineData("một cái tên dài quá mức cho phép của tab", "Một cái tên dài quá")]
+        [InlineData(" ", null)]
+        [InlineData(null, null)]
+        public void CadName_IsCleaned(string text, string name) => Assert.Equal(name, ChatTranscript.CadName(text));
 
         [Fact]
         public void Neighbour_RightThenLeft()

@@ -706,6 +706,10 @@ Từ bản này nút **Đoạn chat mới** ở các mục trên là ＋ trên t
 | AO10 | ✕ tab đang chạy → *Dừng lượt và xóa hẳn*; ✕ tab cuối cùng | Dừng rồi mới xóa; tab cuối xóa xong có ngay một tab trống | |
 | AO11 | Đóng / mở lại AutoCAD; Save As sang tên khác | Đủ tab, đúng tên và thứ tự; bản Save As có cả bộ, chat ở bản mới không lẫn vào bản cũ | |
 | AO12 | Mở đủ 10 tab ở khung chat hẹp, bấm ＋ | Thanh tab một hàng, cuộn ngang được, ＋ luôn thấy; tab thứ 11 bị từ chối kèm lý do | |
+| AO13 | Mở 3 tab, mỗi tab gõ một việc khác nhau (FB-25) | "1 · …", "2 · …", "3 · …"; phần việc ngắn, đúng nội dung, không phải mấy chữ đầu câu | |
+| AO14 | Đóng tab 2, mở tab mới | Tab mới là số 4, tab 3 vẫn là 3 | |
+| AO15 | Đổi tên tay tab 1 rồi chat tiếp; sau đó xóa trống tên | Tên tay giữ nguyên; xóa trống thì về tên tự động; số không đổi | |
+| AO16 | Rút mạng, gõ tin đầu ở tab mới | Có tên tạm, không báo lỗi về tên tab | |
 
 ## AP. Tìm trong dự án: tab "Theo từ khóa" (FB-21) (~10 phút)
 

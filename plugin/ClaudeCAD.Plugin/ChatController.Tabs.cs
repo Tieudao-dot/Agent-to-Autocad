@@ -1,4 +1,8 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using ClaudeCAD.Plugin.Core;
 using ClaudeCAD.Plugin.Drawing;
 using ClaudeCAD.Plugin.Sidecar;
@@ -27,7 +31,7 @@ namespace ClaudeCAD.Plugin
         {
             var t = _transcript;
             if (t == null) return;
-            Ui.SetTabs(t.Tabs.Select(x => new ChatTab(x.TabId, x.Title, x.FirstRequest, x == t, x != t && !string.IsNullOrEmpty(x.Waiting))).ToList());
+            Ui.SetTabs(t.Tabs.Select(x => new ChatTab(x.TabId, x.Title, x.FirstRequest, x == t, x != t && !string.IsNullOrEmpty(x.Waiting), x.Topic)).ToList());
         }
 
         /// <summary>Đang có việc gắn với đoạn chat đang mở: chưa rời được (chưa hỗ trợ chạy nhiều đoạn cùng lúc).</summary>
@@ -97,9 +101,38 @@ namespace ClaudeCAD.Plugin
         {
             var x = TabOf(id);
             if (x == null) return;
-            x.TabName = ChatTranscript.CleanName(name);   // để trống = tự đặt lại theo câu đầu tiên
+            x.TabName = ChatTranscript.CleanName(name);   // để trống = quay về tên tự động
             ShowTabs();
             SaveTranscript();
+        }
+
+        /// <summary>
+        /// Nhờ CAD tóm tắt tin đầu thành tên tab (FB-25), ngoài đoạn chat. Không được thì giữ tên tạm, thử lại ở hai tin kế; không báo gì.
+        /// </summary>
+        private void NameTab()
+        {
+            var x = _transcript;
+            string first = x?.FirstRequest;
+            if (first == null || x.NamedByCad || !string.IsNullOrEmpty(x.TabName) || x.Entries.Count(e => e.Role == "user") > 3) return;
+            Task.Run(async () =>
+            {
+                string name = null;
+                try
+                {
+                    var r = await AskAsync("title", first.Length > 500 ? first.Substring(0, 500) : first, null, CancellationToken.None).ConfigureAwait(false);
+                    name = ChatTranscript.CadName(r.TryGetValue("items", out var it) && it is List<object> l ? l.OfType<string>().FirstOrDefault() : null);
+                }
+                catch (Exception ex) { Logger.Info("tab name: " + ex.Message); }
+                if (name == null) return;
+                MainThread.Post(() => Guard("tab name", () =>
+                {
+                    x.AutoName = name;
+                    x.NamedByCad = true;
+                    if (_transcript == null || !_transcript.Tabs.Contains(x)) return;   // đã sang bản vẽ khác, hoặc tab đã đóng
+                    ShowTabs();
+                    SaveTranscript();
+                }));
+            });
         }
 
         private void AskCloseTab(string id)
