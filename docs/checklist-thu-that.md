@@ -182,6 +182,8 @@ là lần chạy thật đầu tiên.
 
 ## K. Skill hỏi thông số trước, tự kiểm theo thông số đã chọn (~5 phút)
 
+> Từ FB-26 (23/12): popup chỉ hỏi thông số chính (tường, cột); tỉ lệ, cửa, layer, chữ, kích thước dùng số mẫu và ghi trong báo cáo cuối. K1: chờ popup hai câu thay vì danh sách 7 dòng. K2: chọn số mẫu trong popup, rồi nhắn "tên phòng 5 mm, chữ kích thước 3 mm".
+
 Cần bộ cài có skill mẫu hỏi thông số và tool `set_chat_standard`: nhánh `claude/tu-kiem-tra` từ 01/12, dự kiến phát
 hành ở 0.9.11. Lỗi ở phần này thì ghi lại, không chặn phát hành. Thiết kế:
 [`docs/ke-hoach-tu-kiem.md`](ke-hoach-tu-kiem.md) mục 11.
@@ -803,6 +805,7 @@ Không tick *Tự động*, ⚙ ▸ *Hỏi kỹ* tắt, trừ khi bước ghi kh
 | AV3 | Thiếu nhịp và chiều cao tầng, không có căn cứ | Một popup hỏi lần lượt cả hai câu, không dừng hai lần | |
 | AV4 | Nhờ xóa 50 đối tượng | Vẫn hỏi | |
 | AV5 | Bật *Hỏi kỹ*, làm lại AV2 | Có hỏi | |
+| AV7 | Đoạn chat mới, gắn skill kiến trúc, nhờ vẽ một phòng | Một popup chỉ hỏi tường và cột; tỉ lệ, layer, cỡ chữ không hỏi, có trong báo cáo cuối | |
 | AV6 | Bộ quy tắc có "cửa", bản vẽ có block CUA-… | Không hỏi khớp đối tượng, báo cáo ghi đã khớp vào đâu; đối tượng tên lạ thì vẫn hỏi | |
 
 ## Gửi lại gì khi lỗi

@@ -19,6 +19,6 @@ Nguồn: thread QnA chuyển 23/12/2026 (chủ dự án xem bảng mức độ r
 - Khớp đối tượng "khá chắc" = AI và phép đoán theo tên layer / block cùng chỉ ra một chỗ, AI không lấy thêm layer / block lạ. Không chắc thì vẫn hỏi. Phần tự khớp chỉ dùng trong phiên, không ghi
   vào bộ quy tắc; cậu trả lời ở menu 📏 thì theo cậu.
 - Lượt dừng ở câu hỏi hoặc kế hoạch: các điều đã quyết đi theo sang lượt sau, ghi chung ở báo cáo cuối.
-- **Giữ nguyên, chờ chủ dự án quyết:** ba skill mẫu (kiến trúc, MEP, hạ tầng) yêu cầu hỏi thông số trước lần vẽ đầu tiên của mỗi đoạn chat, vì số trong đó là số mẫu chưa duyệt. Đây là điều đã
-  chốt trước nên chưa bỏ.
+- **Ba skill mẫu (chủ dự án chọn 23/12: "Chỉ hỏi thông số chính"):** trước lần vẽ đầu tiên chỉ hỏi kiến trúc: tường, cột; MEP: khoảng cách tuyến, ký hiệu thiết bị; hạ tầng: gốc tọa độ, mặt cắt
+  đường. Thông số khác dùng số mẫu và ghi trong báo cáo. Máy đã sửa skill mẫu thì giữ bản của người dùng, vẫn hỏi như trong bản đó.
 - Giới hạn: việc xếp mức do CAD đánh giá, máy không kiểm được CAD xếp đúng hay sai.
