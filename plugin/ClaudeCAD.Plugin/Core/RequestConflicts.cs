@@ -22,6 +22,13 @@ namespace ClaudeCAD.Plugin.Core
         public string Layer;
 
         public string Line => $"{Object} · {Param}: yêu cầu {Requested}, {(Kind == "base" ? "bản vẽ gốc" : "quy tắc")} {Required}" + (Source.Length > 0 ? $" ({Source})" : "");
+
+        /// <summary>"Tự động làm" (FB-24): vẽ theo quy tắc / bản vẽ gốc, ghi lại chỗ đã đổi.</summary>
+        public AutoDecision Decision() => new AutoDecision
+        {
+            Key = "deviation:" + TextMatch.Fold(Object + "|" + Param), Basis = Kind == "base" ? "base" : "rule", Source = Source,
+            Problem = $"{Object} · {Param}: yêu cầu {Requested}, {(Kind == "base" ? "bản vẽ gốc" : "quy tắc")} {Required}", Choice = "Vẽ theo " + (Kind == "base" ? "bản vẽ gốc" : "quy tắc") + ": " + Required,
+        };
     }
 
     /// <summary>

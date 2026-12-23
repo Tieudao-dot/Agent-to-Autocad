@@ -76,6 +76,8 @@ namespace ClaudeCAD.Plugin.Core
         /// Trả null = đã hiện thẻ; khác null = lý do không hỏi (nói cho AI).
         /// </summary>
         public Func<List<RequestConflict>, string> DeviationAsked { get; set; }
+        /// <summary>"Tự động làm" (FB-24): khác null = đã tự quyết, không hiện thẻ; nội dung là lời dặn cho AI.</summary>
+        public Func<List<RequestConflict>, string> DeviationDecided { get; set; }
 
         /// <summary>propose_rule_set đã kiểm xong: plugin mở bảng duyệt (tên gợi ý, quy tắc). Chưa lưu, chưa áp dụng gì.</summary>
         public event Action<string, List<Rule>> RuleSetProposed;
@@ -271,6 +273,8 @@ namespace ClaudeCAD.Plugin.Core
                 Layer = S(d, "layer", 100).Length > 0 ? S(d, "layer", 100) : null,
             }).Where(c => c.Object.Length > 0 && c.Requested.Length > 0 && c.Required.Length > 0).Take(RequestConflicts.Max).ToList();
             if (items.Count == 0) throw ToolException.Invalid("confirm_rule_deviation: cần items (object, param, requested, required, source).");
+            string decided = DeviationDecided?.Invoke(items);
+            if (decided != null) return new Dictionary<string, object> { ["status"] = decided, ["summary"] = "vẽ theo quy tắc: " + items[0].Object + " " + items[0].Required };
             string refused = DeviationAsked == null ? "Không hiện được thẻ hỏi." : DeviationAsked(items);
             if (refused != null) throw ToolException.Invalid(refused);
             return new Dictionary<string, object>

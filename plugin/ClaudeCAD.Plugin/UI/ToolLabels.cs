@@ -21,6 +21,7 @@ namespace ClaudeCAD.Plugin.UI
             ["folder_cad_standard"] = "Đề xuất chuẩn từ bản vẽ gốc",
             ["attach_base_drawing"] = "Gắn bản vẽ gốc làm nền",
             ["list_base_entities"] = "Đọc đối tượng trong nền",
+            ["auto_decision"] = "CAD tự quyết",
             ["batch_execute"] = "Thực thi nhiều lệnh",
             ["draw_line"] = "Vẽ đoạn thẳng",
             ["draw_polyline"] = "Vẽ polyline",

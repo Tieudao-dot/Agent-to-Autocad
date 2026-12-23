@@ -394,6 +394,7 @@ namespace ClaudeCAD.Plugin
                     break;
                 default:
                     _fixProposed = null;
+                    ForgetDecisions();
                     Ui.AddNote("Đã bỏ kế hoạch — CAD không làm gì thêm.");
                     _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "Người dùng bỏ kế hoạch." });
                     SaveTranscript();

@@ -74,7 +74,7 @@ namespace ClaudeCAD.Plugin
         /// <summary>Bộ quy tắc dùng để kiểm; null = không có gì để kiểm.</summary>
         private RuleSet RulesToCheck()
         {
-            var set = ActiveRuleSet();
+            var set = WithAutoMaps(ActiveRuleSet());
             return set != null && set.Rules.Any(r => r.Enabled) ? set : null;
         }
 
@@ -94,7 +94,7 @@ namespace ClaudeCAD.Plugin
                 if (set == null || read.Error != null) return response;
                 var rep = await Task.Run(() => Measure(read, set, scale, absent)).ConfigureAwait(false);
                 var fix = _fixTurn;
-                result["rules"] = RuleGate.ForClaude(rep, set.Name, _transcript?.KeptViolations, fix?.Targets, turn, fix?.Apply == true);
+                result["rules"] = RuleGate.ForClaude(rep, set.Name, _transcript?.KeptViolations, fix?.Targets, turn, fix?.Apply == true, _turnAuto);
             }
             catch (Exception ex) { Logger.Warn("rules in verify: " + ex.Message); }   // lượt vẫn được kiểm lại lúc kết thúc
             return response;
@@ -107,6 +107,7 @@ namespace ClaudeCAD.Plugin
         {
             var fix = _fixTurn;
             _fixTurn = null;
+            bool auto = _turnAuto;
             if (TakeHeldOutput(a, wrote, doc)) return;   // lượt dừng lại trước khi in / lưu: hỏi cậu
             var set = drew ? RulesToCheck() : null;
             if (set == null)
@@ -130,6 +131,19 @@ namespace ClaudeCAD.Plugin
                 var open = rep.Violations.Where(v => !_transcript.KeptViolations.Contains(RuleGate.Key(v))).ToList();
                 if (open.Count == 0) { ShowTurnDone(a, wrote, rep); return; }
                 var mine = open.Where(v => RuleGate.FromTurn(v, handles, layers)).ToList();
+                if (auto)
+                {
+                    // FB-24: không hỏi, chỉ liệt kê; muốn sửa / giữ thì bấm Xem vi phạm
+                    string text = $"⚠ Đã xong, còn {open.Count} vi phạm quy tắc\n" + RuleCheck.Summary(rep, set.Name, "cả bản vẽ");
+                    Ui.AddNote(text);
+                    _transcript.Entries.Add(new ChatEntry { Role = "note", Text = text });
+                    ShowTurnDone(a, wrote, rep, open, () => Guard("rule check", () =>
+                    {
+                        if (_busy || seq != _turnSeq || gen != _chatGen || doc.IsDisposed) { Ui.ShowToast("Bản vẽ hoặc đoạn chat đã đổi: bấm 📏 ▸ Kiểm tra bản vẽ để xem lại.", ChatControl.ToastKind.Info); return; }
+                        AskViolations(doc, set, rep, read, "cả bản vẽ", $"Còn {open.Count} vi phạm quy tắc", Groups(("Do lượt này", mine), ("Đã có từ trước", open.Except(mine).ToList())), _ => { });
+                    }));
+                    return;
+                }
                 AskViolations(doc, set, rep, read, "cả bản vẽ",
                     fix?.Apply == true && RuleGate.StillOpen(open, fix.Targets, handles).Count > 0 ? $"Đã thử sửa, còn {open.Count} vi phạm quy tắc" : mine.Count > 0 ? $"Chưa xong: còn {open.Count} vi phạm quy tắc" : $"Bản vẽ có sẵn {open.Count} vi phạm quy tắc",
                     Groups(("Do lượt này", mine), ("Đã có từ trước", open.Except(mine).ToList())),
@@ -223,6 +237,7 @@ namespace ClaudeCAD.Plugin
             var set = ActiveRuleSet();
             if (set == null) { Ui.ShowToast("Chưa bật bộ quy tắc nào.", ChatControl.ToastKind.Info); return; }
             if (_busy) { Ui.ShowToast("CAD đang làm, chờ xong lượt rồi kiểm.", ChatControl.ToastKind.Info); return; }
+            _turnAuto = false;   // cậu tự bấm kiểm: hỏi như thường
             MainThread.Post(() => Guard("rule check", () =>
             {
                 List<string> picked = null;

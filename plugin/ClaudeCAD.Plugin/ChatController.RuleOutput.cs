@@ -54,6 +54,11 @@ namespace ClaudeCAD.Plugin
                 var rep = await Task.Run(() => Measure(read, set, scale, absent)).ConfigureAwait(false);
                 int n = NotKept(rep).Count;
                 if (n == 0) return null;
+                if (_turnAuto)
+                {
+                    _outputDecision = new AutoDecision { Key = "output:" + tool, Problem = $"Bản vẽ còn {n} vi phạm bộ quy tắc lúc {(print ? "in" : "lưu")}", Choice = $"Vẫn {(print ? "in" : "lưu")} như cậu yêu cầu", Basis = "auto" };
+                    return null;
+                }
                 _heldTool = tool;
                 Logger.Info($"{tool} held: {n} rule violation(s)");
                 return $"{tool}: chưa {(print ? "in" : "lưu")}, bản vẽ còn {n} vi phạm bộ quy tắc của dự án. Sau câu trả lời của bạn, khung chat hỏi người dùng có {(print ? "in" : "lưu")} không. " +

@@ -83,6 +83,14 @@ namespace ClaudeCAD.Plugin.Core
         public List<string> RulesOff = new List<string>();
         /// <summary>Hai bộ trái nhau: chỗ trái (RuleGroup.Clash.Key) → mã bộ người dùng chọn theo.</summary>
         public Dictionary<string, string> RuleChoices = new Dictionary<string, string>();
+        /// <summary>"Tự động làm" (FB-24): sau khi duyệt kế hoạch thì không hỏi gì nữa. Nhớ theo đoạn chat; đoạn chat mới luôn tắt.</summary>
+        public bool AutoDecide;
+        /// <summary>Đã nhắc một lần ở đoạn chat này khi tick.</summary>
+        public bool AutoWarned;
+        /// <summary>Trợ lý đang nghĩ ô tick bật: tắt thì tin kế tiếp phải nói lại.</summary>
+        public bool AutoTold;
+        /// <summary>Đối tượng CAD tự khớp với layer / block khi đang tự động: chỉ trong phiên, không ghi vào bộ quy tắc vì chưa ai xác nhận.</summary>
+        public readonly List<ObjectMap> AutoMaps = new List<ObjectMap>();
         /// <summary>Values the user confirmed in this chat over the skill's tables (set_chat_standard); null = none.</summary>
         public StandardOverrides Confirmed;
         /// <summary>Conversation size after the last turn (tokens, from the sidecar); drives the "Nén ngay" offer.</summary>
@@ -146,6 +154,9 @@ namespace ClaudeCAD.Plugin.Core
                 ["project_id"] = string.IsNullOrEmpty(ProjectId) ? null : ProjectId,
                 ["rules_off"] = RulesOff.Count > 0 ? RulesOff.Cast<object>().ToList() : null,
                 ["rule_choices"] = RuleChoices.Count > 0 ? RuleChoices.ToDictionary(kv => kv.Key, kv => (object)kv.Value) : null,
+                ["auto_decide"] = AutoDecide ? (object)true : null,
+                ["auto_warned"] = AutoWarned ? (object)true : null,
+                ["auto_told"] = AutoTold ? (object)true : null,
                 ["work_scope"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScope.Cast<object>().ToList(),
                 ["work_scope_key"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScopeKey,
                 ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
@@ -195,6 +206,9 @@ namespace ClaudeCAD.Plugin.Core
                 HistoryAsked = d.TryGetValue("history_asked", out var ha) && ha is bool hab && hab,
                 KeptViolations = d.TryGetValue("kept_violations", out var kv) && kv is List<object> kvl ? kvl.OfType<string>().ToList() : new List<string>(),
                 AbsentObjects = d.TryGetValue("absent_objects", out var ao) && ao is List<object> aol ? aol.OfType<string>().ToList() : new List<string>(),
+                AutoDecide = d.TryGetValue("auto_decide", out var ad) && ad is bool adb && adb,
+                AutoWarned = d.TryGetValue("auto_warned", out var aw) && aw is bool awb && awb,
+                AutoTold = d.TryGetValue("auto_told", out var at) && at is bool atb && atb,
                 ReadOnly = d.TryGetValue("read_only", out var ro) && ro is bool rb && rb,
                 Notes = S(d, "notes") ?? "",
                 WorkFolder = S(d, "work_folder"),

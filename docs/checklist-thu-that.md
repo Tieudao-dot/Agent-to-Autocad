@@ -770,6 +770,24 @@ Chạy `CLAUDECHATSELFTEST` trước: dòng *"Đọc đối tượng trong block
 | AT5 | AutoCAD ở màn hình thứ hai (có mức phóng chữ khác màn hình chính nếu được) | Popup hiện giữa đúng màn hình đó, không tràn ra ngoài | |
 | AT6 | Màn hình 1366×768, Ctrl + lăn chuột phóng chữ | Nút vẫn bấm được, các lựa chọn tự cuộn | |
 
+## AU. Tự động làm (FB-24) (~25 phút)
+
+Làm trên bản sao của bản vẽ.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AU1 | Không tick, giao việc thiếu thông tin | Popup hỏi như cũ; xóa trên 20 đối tượng vẫn hiện thẻ xác nhận | |
+| AU2 | Tick *Tự động* cạnh Gửi lần đầu | Dòng nhắc trong khung chat, dòng "⚡ Tự động làm đang bật"; tick lại lần sau không nhắc nữa | |
+| AU3 | Việc nhiều bước, bấm *Làm* | Vẫn có thẻ kế hoạch; sau đó chạy một mạch; popup có mục "CAD đã tự quyết" kèm căn cứ | |
+| AU4 | Quy tắc tường 200, yêu cầu tường 150 | Vẽ 200; báo cáo ghi theo quy tắc nào | |
+| AU5 | Nhờ xóa 50 đối tượng | Không hỏi; báo cáo ghi xóa 50; *Hoàn tác lượt này* khôi phục đủ | |
+| AU6 | Thiếu một kích thước không có trong quy tắc / skill | CAD tự chọn, dòng "⚠ Giả định" đứng đầu mục | |
+| AU7 | Hai bộ quy tắc trái nhau cho cùng một thứ | Không hỏi; báo cáo ghi theo bộ nào và vì sao; bỏ tick rồi vẽ lại thì hỏi | |
+| AU8 | Bản vẽ còn vi phạm sau khi làm | Popup "Đã xong, còn n vi phạm", nút *Xem vi phạm*; không tự bật câu hỏi | |
+| AU9 | Mở đoạn chat mới (＋), quay lại tab cũ; đóng mở lại bản vẽ | Tab mới không tick; tab cũ vẫn tick | |
+| AU10 | Tick, rút mạng giữa chừng; lần khác bấm ■ | Dừng và báo lỗi / đã dừng; các điều đã quyết vẫn ghi trong khung chat | |
+| AU11 | Tick, giao việc vẽ (không nhắc tới in) | CAD không tự in PDF, không tự lưu file | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

@@ -191,6 +191,7 @@ namespace ClaudeCAD.Plugin.UI
                 _progressLabel = null;
             }
             _pickSel.IsEnabled = _pickPt.IsEnabled = !busy;
+            AutoBusy(busy);
             foreach (var b in _macroRows.Children.OfType<FrameworkElement>().SelectMany(r => FindButtons(r)).Where(b => (b.Tag as string) == "run")) b.IsEnabled = !busy;
             if (_lastEditButton != null) _lastEditButton.IsEnabled = !busy;
             if (!busy) _toolStatus.Text = "";

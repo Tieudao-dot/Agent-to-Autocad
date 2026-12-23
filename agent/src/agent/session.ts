@@ -15,6 +15,7 @@ import { InputQueue } from './inputQueue.js';
 import { SKILLS_PLUGIN_NAME, enabledSkills, librarySkills, prepareSkillsPlugin } from './skills.js';
 import { viError } from './errorText.js';
 import { FolderReviewTracker, REVIEW_TOOL } from './folderReview.js';
+import { AutoDecide } from './autoDecide.js';
 import { SelfCheckTracker } from './selfCheck.js';
 import { SYSTEM_PROMPT } from './systemPrompt.js';
 import { TOOL_SEARCH } from '../tools/core.js';
@@ -109,6 +110,8 @@ export class AgentSession {
   private createdThisTurn = new Set<string>();
   /** Self-check before the turn reports done: changes vs. verify_drawing of this turn (selfCheck.ts). */
   private readonly selfCheck = new SelfCheckTracker();
+  /** "Tự động làm": nothing is asked after the plan, what was decided is reported (autoDecide.ts). */
+  private readonly auto = new AutoDecide();
   /** Thorough folder review: every file handed out by the plugin before the turn may end (folderReview.ts). */
   private readonly review = new FolderReviewTracker();
   /** The turn produced text (a turn without any, e.g. one that hit the usage limit, answered nothing). */
@@ -185,7 +188,7 @@ export class AgentSession {
       touched: this.touchedThisTurn,
       created: this.createdThisTurn,
     };
-    const err = confirmationError(tool, params, g);
+    const err = this.auto.on ? undefined : confirmationError(tool, params, g);
     if (err) {
       this.turnAsked = true; // Claude now asks: the user's next "đồng ý" answers it
       return err;
@@ -199,6 +202,8 @@ export class AgentSession {
     this.selfCheck.note(tool, params, resp);
     this.review.note(tool, resp);
     if (!resp.ok) return;
+    const bulk = this.auto.noteChange(tool, params, resp.result, this.createdThisTurn);
+    if (bulk) this.cfg.emit(bulk);
     for (const h of createdHandles(tool, params, resp.result)) this.createdThisTurn.add(h);
   }
 
@@ -211,7 +216,10 @@ export class AgentSession {
     if (!d.block) {
       if (this.selfCheck.endsWithIssues) this.cfg.log(`self-check: turn ends with ${this.selfCheck.issues} issue(s) left`);
       const v = this.review.stopDecision(this.cancelRequested || !this.turnActive);
-      if (!v.block) return {};
+      if (!v.block) {
+        const owed = this.cancelRequested || !this.turnActive ? undefined : this.auto.stopReason();
+        return owed ? { decision: 'block', reason: owed } : {};
+      }
       this.cfg.log(`folder review: turn held back (${this.review.state}, ${this.review.remaining} file(s) left)`);
       return { decision: 'block', reason: v.reason };
     }
@@ -235,7 +243,7 @@ export class AgentSession {
       if (req.type === 'suggestions') this.toolSuggested = true;
       if (req.type === 'confirm_request' || req.type === 'plan_request') this.turnAsked = true; // a card asks too
       this.cfg.emit(req);
-    }, this.folderOn, this.filesOn);
+    }, this.folderOn, this.filesOn, this.auto);
     const plugin = prepareSkillsPlugin(this.cfg.skillsDir, this.cfg.workDir, this.chatSkills);
     this.loadedSkillsKey = skillsKey(this.chatSkills);
     if (plugin) this.cfg.log(`skills loaded: ${plugin.skills.join(', ') || '(none)'}`);
@@ -365,6 +373,7 @@ export class AgentSession {
     this.touchedThisTurn = new Set();
     this.createdThisTurn = new Set();
     this.selfCheck.reset();
+    this.auto.start(msg.context?.auto_decide === true);
     this.review.start(msg.text, this.folderOn);
     this.lastPlan = msg.plan;
     this.turnErrorCode = undefined;

@@ -15,10 +15,11 @@ namespace ClaudeCAD.Plugin
         private static readonly HashSet<string> FileTools = new HashSet<string> { "plot_pdf", "save_drawing" };
 
         /// <summary>Lượt xong: chỉ báo popup khi có vẽ / sửa hoặc xuất file; lượt chỉ hỏi đáp thì đọc trong khung chat.</summary>
-        private void ShowTurnDone(ChatEntry a, bool wrote, RuleCheckReport rules = null, List<RuleFinding> kept = null)
+        private void ShowTurnDone(ChatEntry a, bool wrote, RuleCheckReport rules = null, List<RuleFinding> kept = null, Action review = null)
         {
+            var decisions = ReportDecisions();   // FB-24: ghi vào khung chat cả khi không có popup
             bool files = a.Tools.Any(t => t.State == "done" && FileTools.Contains(t.Tool));
-            if (!wrote && !files) return;
+            if (!wrote && !files && review == null) return;
             var check = a.SelfCheck;
             bool ok = check == null || check.Ok;
             var item = new DoneItem
@@ -26,6 +27,7 @@ namespace ClaudeCAD.Plugin
                 Turn = true, Glyph = ok ? "✓" : "⚠", Title = ok ? "Đã xong" : $"Đã vẽ, còn {check.Remaining} lỗi Tự kiểm", Markdown = a.Text ?? "", CanUndo = wrote, Zoom = a.Handles.ToList(),
                 Summary = string.Join("\n", new[] { a.Changes != null && !a.Changes.IsEmpty ? a.Changes.Headline : files ? "Đã xuất / lưu file" : "", check?.Headline ?? "" }.Where(x => x.Length > 0)),
             };
+            item.Decisions.AddRange(decisions);
             if (check != null) item.Rows.AddRange(check.Items.Select(i => new AskRow("• " + i.Message, handles: i.Handles.ToList())));
             if (rules != null)
             {
@@ -33,7 +35,8 @@ namespace ClaudeCAD.Plugin
                 if (kept != null || rules.Violations.Count > 0)
                 {
                     item.Glyph = "⚠";
-                    item.Title = $"Đã xong, giữ nguyên {(kept ?? rules.Violations).Count} vi phạm theo lựa chọn của cậu";
+                    if (review != null) { item.Title = $"Đã xong, còn {kept.Count} vi phạm quy tắc"; item.MoreLabel = "Xem vi phạm"; item.More = review; }
+                    else item.Title = $"Đã xong, giữ nguyên {(kept ?? rules.Violations).Count} vi phạm theo lựa chọn của cậu";
                     item.Rows.AddRange((kept ?? rules.Violations).Select(f => new AskRow("• " + f.Message, warn: true, handles: f.Handles.ToList())));
                 }
                 item.Rows.AddRange(UncheckedRows(rules));

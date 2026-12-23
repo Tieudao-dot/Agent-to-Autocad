@@ -429,6 +429,16 @@ Bấm **⌄** để palette co lại, chỉ còn hàng công cụ và ô nhập 
 
 Ví dụ: trong lúc CAD vẽ mặt bằng, gõ *"thêm cửa sổ 1200 ở tường phía nam"* rồi Enter.
 
+### 5.10b Tự động làm (bản thử)
+
+Tick **Tự động** cạnh nút Gửi thì sau khi bạn duyệt kế hoạch, CAD làm một mạch, không hỏi giữa chừng.
+
+- CAD tự quyết theo thứ tự: bộ quy tắc, bản vẽ gốc, nội dung chat và kế hoạch, skill, rồi cách làm thông dụng. Yêu cầu trái quy tắc thì vẽ theo quy tắc.
+- **Kể cả xóa hoặc sửa nhiều đối tượng cũng không hỏi.** Xem lại ở mục **CAD đã tự quyết** trong báo cáo cuối; dòng *⚠ Giả định* là chỗ không tài liệu nào nói tới, nên xem trước. Sai thì bấm
+  **Hoàn tác lượt này**.
+- Thẻ kế hoạch vẫn hiện và chờ bạn duyệt. CAD không tự in, không tự lưu file nếu bạn chưa yêu cầu.
+- Chỉ áp dụng cho đoạn chat đang mở, tới khi bỏ tick; đoạn chat mới luôn tắt. Lượt đang chạy thì chưa đổi được: muốn ngừng, bấm **■**.
+
 ### 5.11 Tiện ích khác
 
 - **Sửa** trên tin nhắn cuối: sửa câu rồi gửi lại. Nếu lượt trước đã sửa bản vẽ, plugin tự hoàn tác lượt đó trước.
@@ -439,7 +449,7 @@ Ví dụ: trong lúc CAD vẽ mặt bằng, gõ *"thêm cửa sổ 1200 ở tư�
 
 | Cơ chế | Cách hoạt động |
 | --- | --- |
-| Thẻ xác nhận | Trước khi xóa theo điều kiện hoặc sửa hơn 20 đối tượng, CAD dừng lại hỏi. Thẻ ghi to số đối tượng bị ảnh hưởng. **⌖ Xem trên bản vẽ** chọn sẵn các đối tượng đó để bạn nhìn. Bấm **Đồng ý** hoặc **Hủy** |
+| Thẻ xác nhận | Trước khi xóa theo điều kiện hoặc sửa hơn 20 đối tượng, CAD dừng lại hỏi. Thẻ ghi to số đối tượng bị ảnh hưởng. **⌖ Xem trên bản vẽ** chọn sẵn các đối tượng đó để bạn nhìn. Bấm **Đồng ý** hoặc **Hủy**. Đang tick **Tự động** (mục 5.10b) thì không hỏi, chỉ ghi vào báo cáo |
 | Kế hoạch nhiều bước | Việc lớn (cả mặt bằng, cả hệ MEP, khoảng trên 50 đối tượng): CAD trình thẻ **Kế hoạch** với các bước, kích thước, giả định. Chọn **Làm**, **Sửa kế hoạch** hoặc **Bỏ** |
 | Hoàn tác cả lượt | Mọi thay đổi của một lượt là một bước hoàn tác. Gõ `U` một lần, hoặc bấm **Hoàn tác lượt này** dưới câu trả lời mới nhất. Lượt chỉ hỏi / đo không chiếm bước U |
 | Phiên bản DWG | Ngay trước khi chat sửa bản vẽ, nếu bản sao gần nhất đã cũ hơn 30 phút, plugin lưu một bản sao DWG. Giữ 10 bản gần nhất. Bản vẽ đang mở không bị đụng tới |

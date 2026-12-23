@@ -13,6 +13,8 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>Nội dung đầy đủ (Markdown) ở phần trên.</summary>
         public string Markdown = "";
         public List<AskRow> Rows = new List<AskRow>();
+        /// <summary>Mục "CAD đã tự quyết" (FB-24), đứng trên cùng.</summary>
+        public List<AskRow> Decisions = new List<AskRow>();
         public List<string> Zoom;
         /// <summary>Nút thêm (vd. "Xem vi phạm"); bấm xong đóng popup.</summary>
         public string MoreLabel;
@@ -91,6 +93,7 @@ namespace ClaudeCAD.Plugin.UI
             {
                 var s = new AskSection { Markdown = d.Markdown };
                 if (_done.Count > 1) v.Top.Add(new AskSection { Rows = { new AskRow($"{d.Glyph} {d.At:HH:mm} · {d.Title}" + (d.Summary.Length > 0 ? ": " + d.Summary : ""), bold: true) } });
+                if (d.Decisions.Count > 0) v.Top.Add(new AskSection { Rows = d.Decisions });
                 s.Rows.AddRange(d.Rows);
                 v.Top.Add(s);
             }
@@ -113,7 +116,7 @@ namespace ClaudeCAD.Plugin.UI
         private void DetachDone()
         {
             _undoItem = null; _undoOk = false;
-            foreach (var d in _done) { d.Zoom = null; d.More = null; foreach (var r in d.Rows) r.Handles = null; }
+            foreach (var d in _done) { d.Zoom = null; d.More = null; foreach (var r in d.Rows.Concat(d.Decisions)) r.Handles = null; }
             RefreshDone(false);
         }
 

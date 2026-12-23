@@ -99,7 +99,11 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>Các bộ đang bật gộp thành một (dùng khi vẽ / kiểm); null = không bộ nào bật.</summary>
-        private RuleSet ActiveRuleSet() => RuleGroup.Merge(ActiveSets(), _transcript?.RuleChoices);
+        private RuleSet ActiveRuleSet()
+        {
+            var sets = ActiveSets();
+            return RuleGroup.Merge(sets, RuleChoicesFor(sets));
+        }
 
         private readonly HashSet<string> _ruleReviewShown = new HashSet<string>(StringComparer.Ordinal);
 

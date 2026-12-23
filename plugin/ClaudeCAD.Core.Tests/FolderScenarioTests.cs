@@ -503,6 +503,15 @@ namespace ClaudeCAD.Core.Tests
             Assert.Throws<ToolException>(() => Run("confirm_rule_deviation", ("items", new List<object>())));
             refuse = "đã chọn rồi";
             Assert.Contains("đã chọn rồi", Assert.Throws<ToolException>(() => Run("confirm_rule_deviation", ("items", new List<object> { Item("1,2 m") }))).Message);
+            // FB-24: đang Tự động làm thì không hiện thẻ; không tự quyết (null) thì hỏi như trên
+            asked = null; refuse = null;
+            string decided = "vẽ tiếp";
+            _tools.DeviationDecided = items => decided;
+            Assert.Equal("vẽ tiếp", Run("confirm_rule_deviation", ("items", new List<object> { Item("1,2 m") }))["status"]);
+            Assert.Null(asked);
+            decided = null;
+            Run("confirm_rule_deviation", ("items", new List<object> { Item("1,2 m") }));
+            Assert.Single(asked);
         }
     }
 }

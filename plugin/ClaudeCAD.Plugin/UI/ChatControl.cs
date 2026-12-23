@@ -389,6 +389,9 @@ namespace ClaudeCAD.Plugin.UI
             _toolStatus.Margin = new Thickness(0, 0, 0, 4);
             DockPanel.SetDock(_toolStatus, Dock.Top);
             bottom.Children.Add(_toolStatus);
+            var autoLine = BuildAutoLine();   // FB-24
+            DockPanel.SetDock(autoLine, Dock.Top);
+            bottom.Children.Add(autoLine);
 
             // ---- what the running turn is doing: elapsed time + number of actions (real figures only)
             _busyLine = MutedText("");
@@ -425,7 +428,10 @@ namespace ClaudeCAD.Plugin.UI
             _send = MakeButton("Gửi", "Gửi (Enter). Shift+Enter xuống dòng, / để chọn mẫu lệnh, ↑↓ gọi lại tin đã gửi");
             DockPanel.SetDock(_send, Dock.Right);
             actions.Children.Add(_send);
-            var left = new StackPanel { Orientation = Orientation.Horizontal };
+            var auto = BuildAutoBox();   // FB-24
+            DockPanel.SetDock(auto, Dock.Right);
+            actions.Children.Add(auto);
+            var left = new RowPanel();
             _leftActions = left;
             // Same icon row as the toolbar (screen A1): glyph + "Tên — giải thích ngắn" tooltip.
             _pickSel = IconButton("⬚", "Chọn đối tượng — quét chọn trên bản vẽ để gửi kèm tin nhắn");
@@ -439,7 +445,7 @@ namespace ClaudeCAD.Plugin.UI
             _folderBtn.Visibility = Visibility.Collapsed;
             _folderBtn.Click += (s, e) => FolderButtonClicked();
             foreach (var b in new[] { _pickSel, _pickPt, _addImg, _addFile, _capture, _folderBtn }) { b.Margin = new Thickness(0, 0, 2, 0); left.Children.Add(b); }
-            actions.Children.Add(left);
+            actions.Children.Add(new HScrollRow(left));   // khung chat hẹp: hàng nút cuộn, không che nút Gửi
             _pickSel.Click += (s, e) => PickSelectionRequested?.Invoke();
             _pickPt.Click += (s, e) => PickPointRequested?.Invoke();
             _addImg.Click += (s, e) => BrowseImage();

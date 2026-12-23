@@ -234,7 +234,7 @@ namespace ClaudeCAD.Plugin
             _transcript.ProjectId = p.Id;
             _transcript.WorkFolder = null;
             _transcript.WorkScope = null;
-            _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear();   // FB-19: mọi bộ đã duyệt của dự án tự bật
+            _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear(); _transcript.AutoMaps.Clear();   // FB-19: mọi bộ đã duyệt của dự án tự bật
             SaveTranscript();
             Logger.Info("folder: project attached (" + p.Folders.Count + " folder(s))");
             ShowFolderNoticeOnce();
@@ -249,7 +249,7 @@ namespace ClaudeCAD.Plugin
             _transcript.ProjectId = p.Id;
             _transcript.WorkFolder = null;
             _transcript.WorkScope = null;
-            _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear();
+            _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear(); _transcript.AutoMaps.Clear();
             SaveTranscript();
             ShowWorkFolder();
             Ui.ShowToast("Đã tạo dự án \"" + p.Name + "\". Chọn thư mục tài liệu đầu tiên.", ChatControl.ToastKind.Success);
@@ -323,7 +323,7 @@ namespace ClaudeCAD.Plugin
             {
                 p = _projects.Create(Path.GetFileName(full.TrimEnd('\\', '/')), new[] { full });
                 _transcript.ProjectId = p.Id;
-                _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear();
+                _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear(); _transcript.AutoMaps.Clear();
             }
             else if (!ProjectStore.AddFolder(p, full))
             {

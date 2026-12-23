@@ -737,3 +737,8 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
   ô "Khác…" và hàng nút luôn thấy. Câu hỏi trên khoảng 10 dòng thì tự cuộn.
 - Nhớ: thanh kéo và cỡ chữ theo loại (câu hỏi / đã xong); kích thước chỉ nhớ khi cậu tự kéo, tách popup ngắn và dài. Kích thước nhớ từ bản cũ không dùng nữa.
 - AutoCAD tự nhớ kích thước cửa sổ theo loại và áp lại lúc mở; đã tắt phần đó cho các cửa sổ tự nhớ lấy (cần thử thật).
+
+## 35. FB-24: ô tick "Tự động làm" (23/12/2026)
+
+Yêu cầu, cách làm và giới hạn: `docs/spec-tu-dong-lam.md`. Bỏ chốt hỏi khi xóa / sửa trên 20 đối tượng **chỉ khi tick**, chủ dự án xác nhận 23/12. Hàng nút bên trái ô nhập nay cuộn ngang khi khung
+chat hẹp, để ô tick và nút Gửi không bị che.

@@ -46,7 +46,7 @@ namespace ClaudeCAD.Plugin.Core
         }
 
         /// <summary>Phần "rules" kèm vào kết quả verify_drawing: AI biết còn vi phạm trước khi viết câu trả lời.</summary>
-        public static Dictionary<string, object> ForClaude(RuleCheckReport rep, string setName, ICollection<string> kept, List<RuleFinding> targets, ICollection<string> turnHandles, bool fixing)
+        public static Dictionary<string, object> ForClaude(RuleCheckReport rep, string setName, ICollection<string> kept, List<RuleFinding> targets, ICollection<string> turnHandles, bool fixing, bool auto = false)
         {
             var open = rep.Violations.Where(v => kept == null || !kept.Contains(Key(v))).ToList();
             var must = fixing ? StillOpen(open, targets, turnHandles) : new List<RuleFinding>();
@@ -59,6 +59,8 @@ namespace ClaudeCAD.Plugin.Core
             }).ToList();
             d["note"] = must.Count > 0
                 ? "The user agreed to fix these: correct them now, then call verify_drawing again."
+                : auto
+                ? "\"Tự động làm\" is on: fix the ones with this_turn = true yourself now (at most two rounds), then call verify_drawing again. Leave the others: the palette lists what is left for the user, nobody is asked. In your reply say how many are left and why. read_only ones are inside an attached drawing (xref) and cannot be fixed here."
                 : "Do NOT fix these yourself and do NOT say the task is finished: say what you drew and that this many rule violations are left. After your reply the palette asks the user to fix or keep them. read_only ones are inside an attached drawing (xref): they can only be reported.";
             return d;
         }

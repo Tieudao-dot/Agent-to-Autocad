@@ -147,6 +147,20 @@ export interface AskRequestMessage {
 }
 
 /**
+ * "Tự động làm" (FB-24): something Claude decided without asking. Same key = replaces the earlier line (running totals).
+ * basis: what the decision rests on; "auto" = a confirmation that is skipped in this mode.
+ */
+export interface AutoDecisionMessage {
+  type: 'auto_decision';
+  key: string;
+  problem: string;
+  choice: string;
+  basis: 'rule' | 'base' | 'request' | 'skill' | 'assumption' | 'auto';
+  source?: string;
+  handles?: string[];
+}
+
+/**
  * Step progress of a multi-step task (report_progress tool): the step Claude is starting, 1-based. steps is sent
  * only when the task had no plan card; otherwise the palette uses the steps of the plan the user approved.
  * Not a drawing operation: it is not counted by the confirmation gate and does not show as a tool call.
@@ -213,6 +227,7 @@ export type SidecarToPlugin =
   | RateLimitMessage
   | OptionsMessage
   | SkillsReloadedMessage
+  | AutoDecisionMessage
   | SuggestionsMessage
   | PlanRequestMessage
   | AskRequestMessage
@@ -281,6 +296,8 @@ export interface UserContext {
   manual_changes?: ManualChanges;
   /** Another chat tab of the same drawing changed it since the last turn of this one (FB-17). */
   other_chat_changed?: boolean;
+  /** "Tự động làm" (FB-24): true = decide without asking; false = it was on earlier in this chat and is off again. */
+  auto_decide?: boolean;
   /** Bộ quy tắc dự án đang bật (docs/ke-hoach-tim-kiem-bo-quy-tac.md): tên bộ + các quy tắc liên quan tới tin này. */
   rules?: { name: string; text: string; total?: number; conflicts?: string; others?: string };
   /** Project standard taken from the base drawing (layers, text sizes), approved by the user. */
@@ -521,6 +538,7 @@ function parseContext(v: unknown): UserContext | undefined {
   const manual = parseManualChanges(c.manual_changes);
   if (manual) out.manual_changes = manual;
   if (c.other_chat_changed === true) out.other_chat_changed = true;
+  if (typeof c.auto_decide === 'boolean') out.auto_decide = c.auto_decide;
   const r = c.rules as Record<string, unknown> | undefined;
   if (r && typeof r === 'object' && typeof r.text === 'string' && r.text.trim()) {
     out.rules = {

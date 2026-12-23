@@ -90,6 +90,7 @@ namespace ClaudeCAD.Plugin.Core
             WorkScope = null;
             RulesOff.Clear();
             RuleChoices.Clear();
+            AutoMaps.Clear();
         }
 
         private static readonly string[] DrawingFields = { "version", "drawing_key", "drawing_name", "drawing_path", "history_asked", "read_only", "notes", "kept_violations", "absent_objects" };

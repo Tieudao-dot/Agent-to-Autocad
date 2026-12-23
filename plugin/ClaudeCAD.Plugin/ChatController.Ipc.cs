@@ -218,6 +218,9 @@ namespace ClaudeCAD.Plugin
                         Ui.AddSuggestions(items);
                         break;
                     }
+                case "auto_decision":
+                    OnAutoDecision(msg); // FB-24
+                    break;
                 case "ask_request":
                     OnAskRequest(msg); // popup hỏi (ChatController.Deviation.cs)
                     break;
@@ -278,6 +281,7 @@ namespace ClaudeCAD.Plugin
                     // files the user attached to a message: only those, independent of the work-folder gate
                     : AttachedFileTools.IsAttachedTool(toolName) ? await HandleAttachedToolAsync(msg).ConfigureAwait(false)
                     : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
+                if (FileTools.Contains(toolName)) NoteOutput(response);
                 if (toolName == DrawingService.VerifyTool) response = await AddRulesToVerify(msg, response).ConfigureAwait(false); // FB-15
                 await _ipc.SendAsync(response).ConfigureAwait(false);
                 // capture_view / folder_read pictures stay in the conversation: they count towards the chat's images

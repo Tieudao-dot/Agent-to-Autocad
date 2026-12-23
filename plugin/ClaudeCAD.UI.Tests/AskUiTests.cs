@@ -539,6 +539,64 @@ namespace ClaudeCAD.UI.Tests
             });
         }
 
+        // ---- FB-24: Tự động làm
+
+        [Fact]
+        public void AutoDecide_TickBesideSend_ShowsItIsOn_LockedWhileRunning()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                var log = new List<bool>();
+                c.AutoDecideChanged += on => log.Add(on);
+                var box = All<CheckBox>(c).Single(b => b.Tag as string == "auto-decide");
+                var line = All<TextBlock>(c).Single(b => b.Tag as string == "auto-line");
+                Assert.False(box.IsChecked);
+                Assert.Equal(Visibility.Collapsed, line.Visibility);
+                box.IsChecked = true; Pump();
+                Assert.Equal(new[] { true }, log);
+                Assert.Equal(Visibility.Visible, line.Visibility);
+                c.SetAutoDecide(false); Pump();                          // mở đoạn chat khác: chỉ hiện, không báo ngược
+                Assert.Single(log);
+                Assert.False(box.IsChecked);
+                Assert.Equal(Visibility.Collapsed, line.Visibility);
+                c.SetBusy(true); Pump();
+                Assert.False(box.IsEnabled);
+                c.SetBusy(false); Pump();
+                Assert.True(box.IsEnabled);
+                // khung chat hẹp: ô tick và nút Gửi không bị các nút bên trái che
+                foreach (double w in new[] { 280.0, 400.0 })
+                {
+                    c.Width = w;
+                    c.Measure(new Size(w, 700)); c.Arrange(new Rect(0, 0, w, 700)); c.UpdateLayout();
+                    var send = All<Button>(c).Single(b => b.Content as string == "Gửi");
+                    double boxLeft = box.TranslatePoint(new Point(0, 0), c).X, sendLeft = send.TranslatePoint(new Point(0, 0), c).X;
+                    Assert.True(boxLeft > 0 && boxLeft + box.ActualWidth <= sendLeft + 0.5 && sendLeft + send.ActualWidth <= w, $"{w}: {boxLeft} {box.ActualWidth} {sendLeft} {send.ActualWidth}");
+                }
+            });
+        }
+
+        [Fact]
+        public void Done_ListsWhatWasDecided_AboveTheReply()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                List<string> zoomed = null;
+                c.ZoomRequested += h => zoomed = h.ToList();
+                var item = new DoneItem { Turn = true, Summary = "Thêm 4", Markdown = "Đã vẽ" };
+                item.Decisions.Add(new AskRow("CAD đã tự quyết (2), 1 giả định cần cậu xem lại", bold: true));
+                item.Decisions.Add(new AskRow("⚠ Giả định: Bề rộng cửa → 700", warn: true));
+                item.Decisions.Add(new AskRow("• Sửa 30 đối tượng", handles: new List<string> { "1A" }));
+                c.ShowDone(item); Pump();
+                var w = c.DoneWindowForTest;
+                Assert.True(Has(w, "CAD đã tự quyết (2)") && Has(w, "Giả định: Bề rộng cửa"));
+                var row = All<TextBlock>(w).Single(t => t.Text == "• Sửa 30 đối tượng");
+                row.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+                Assert.Equal(new[] { "1A" }, zoomed);
+            });
+        }
+
         // ---- FB-23: popup cân đối với nội dung
 
         private static AskWindow Popup(int planRows, int options, string detail, Rect screen, double font = 13, string text = "Làm theo kế hoạch này chứ?")

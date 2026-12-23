@@ -135,6 +135,40 @@ namespace ClaudeCAD.Plugin.Core
             return Clashes(sets).Where(c => keys.Contains(c.Key)).Take(QuestionFlow.MaxQuestions).ToList();
         }
 
+        /// <summary>
+        /// "Tự động làm" (FB-24): tự chọn một bên, luôn cùng một kết quả. Bộ lấy từ tài liệu trước bộ chỉ lấy từ bản vẽ; rồi bộ lưu sau cùng;
+        /// rồi bộ đứng trước trong danh sách của dự án.
+        /// </summary>
+        public static (RuleSet set, string why) AutoPick(Clash c)
+        {
+            bool Doc(RuleSet s) => Tags(s).Contains(".doc");
+            var sets = c.Sides.Select(s => s.set).ToList();
+            var from = sets.Any(Doc) && !sets.All(Doc) ? sets.Where(Doc).ToList() : sets;
+            if (from.Count == 1) return (from[0], "bộ lấy từ tài liệu đứng trên bộ lấy từ bản vẽ");
+            var last = from.OrderByDescending(s => s.Updated ?? DateTime.MinValue).First();   // sắp xếp ổn định: bằng nhau thì theo thứ tự danh sách
+            return (last, from.All(s => s.Updated == last.Updated) ? "bộ đứng trước trong danh sách" : "bộ lưu sau cùng");
+        }
+
+        /// <summary>Lựa chọn của người dùng + phần tự chọn cho các chỗ còn lại; bản mới, không sửa vào lựa chọn đã lưu.</summary>
+        public static Dictionary<string, string> WithAuto(IList<RuleSet> sets, IDictionary<string, string> choices)
+        {
+            var all = choices == null ? new Dictionary<string, string>() : new Dictionary<string, string>(choices);
+            foreach (var c in Clashes(sets))
+                if (!all.TryGetValue(c.Key, out var id) || c.Sides.All(s => s.set.Id != id)) all[c.Key] = AutoPick(c).set.Id;
+            return all;
+        }
+
+        public static AutoDecision Decision(Clash c)
+        {
+            var (set, why) = AutoPick(c);
+            string Side(RuleSet s) => Label(s) + " " + string.Join("; ", c.Sides.First(x => x.set == s).rules.Select(RuleLogic.Condition));
+            return new AutoDecision
+            {
+                Key = "clash:" + c.Key, Basis = "rule", Source = Label(set) + ", vì " + why,
+                Problem = $"Hai bộ quy tắc trái nhau, {c.Object} · {c.Param}: " + string.Join(" / ", c.Sides.Select(s => Side(s.set))), Choice = "Theo " + Side(set),
+            };
+        }
+
         /// <summary>Popup hỏi lần lượt; trả lời là nhãn của bộ (Answer → mã bộ bằng Picked).</summary>
         public static QuestionFlow Questions(List<Clash> clashes)
         {

@@ -220,6 +220,7 @@ phụ thuộc thứ tự.
 | Khung chat – bố cục gọn | `ChatControl.Layout.cs` | | Thêm 21/12 (FB-2): dòng trạng thái một dòng (tooltip kèm "Lượt vừa rồi"), dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat, chỗ đặt các hàng cuộn ngang |
 | Khung chat – thẻ hỏi khi trái quy tắc | `ChatControl.Deviation.cs` | | Thêm 22/12 (FB-6): thẻ yêu cầu / quy tắc / nguồn với 2 nút *Vẽ theo quy tắc*, *Vẽ theo yêu cầu* |
 | Khung chat – mở cửa sổ lớn | `ChatControl.Expand.cs` | | Thêm 22/12 (FB-9): nút ⤢ của thẻ / câu trả lời, thông báo dài |
+| Khung chat – ô Tự động làm | `ChatControl.AutoDecide.cs` | | Thêm 23/12 (FB-24): ô tick cạnh Gửi, dòng báo đang bật |
 | Khung chat – thanh tab | `ChatControl.Tabs.cs` | | Thêm 23/12 (FB-17): thanh tab đoạn chat, đổi tên, popup hỏi khi đóng |
 | Khung chat – dùng lại đoạn chat cũ | `ChatControl.OldChats.cs` | | Thêm 22/12 (FB-12): thẻ chọn đoạn chat cũ |
 | Khung chat – thẻ chọn bộ quy tắc | `ChatControl.RuleSets.cs` | | Thêm 22/12 (FB-13): mục thêm bộ quy tắc trong menu 📏, thẻ "Dự án có n bộ quy tắc" |
@@ -256,6 +257,7 @@ phụ thuộc thứ tự.
 | Bộ điều khiển – bản vẽ gốc | `ChatController.BaseDrawing.cs` | | Đề xuất chuẩn từ bản vẽ gốc → thẻ → `standard.md` của dự án, nạp vào lượt sau skill |
 | Bộ điều khiển – hỏi khi trái quy tắc | `ChatController.Deviation.cs` | | Thêm 22/12 (FB-6): giữ tin trái quy tắc, nhận lựa chọn, khóa lệnh vẽ khi AI hỏi, gộp chuẩn của lượt theo thứ tự ưu tiên |
 | Bộ điều khiển – kiểm khi in / lưu | `ChatController.RuleOutput.cs` | | Thêm 23/12 (FB-15 đợt 3): hỏi trước khi CAD in / lưu hộ, báo sau khi tự lưu |
+| Bộ điều khiển – Tự động làm | `ChatController.AutoDecide.cs` | | Thêm 23/12 (FB-24): tự quyết thay các chốt hỏi, mục "CAD đã tự quyết" |
 | Bộ điều khiển – tab đoạn chat | `ChatController.Tabs.cs` | | Thêm 23/12 (FB-17): mở, chuyển, đổi tên, đóng đoạn chat |
 | Bộ điều khiển – lịch sử theo bản vẽ | `ChatController.DrawingKey.cs` | | Thêm 22/12 (FB-12): theo dõi Save / Save As, tìm lại đoạn chat |
 | Bộ điều khiển – bộ quy tắc | `ChatController.Rules.cs` | | Hỏi Claude một lần (`ask`: cách nói cùng nghĩa, đề xuất quy tắc), bảng duyệt, thanh bộ quy tắc, quy tắc gửi kèm tin, kiểm bản vẽ theo quy tắc (nút + sau lượt vẽ) |

@@ -87,6 +87,7 @@ namespace ClaudeCAD.Plugin
                         });
                     }
                     if (q.Items.Count == 0) { next(set); return; }
+                    if (!all && _turnAuto && AutoOn) { next(AcceptGuesses(set, q.Items)); return; }   // FB-24
                     _trayAttention = "cần cậu xác nhận đối tượng của bộ quy tắc";
                     q.Done = (maps, absent, finished) => Guard("object match", () =>
                     {
@@ -137,7 +138,7 @@ namespace ClaudeCAD.Plugin
                         Ui.Enqueue(() => Ui.ShowToast("Chưa ghi được phần khớp đối tượng vào thư mục dự án (" + ErrorText.Reason(ex) + "). Đã lưu trên máy này; lần mở dự án sau sẽ ghi lại.", ChatControl.ToastKind.Warning, 8));
                     }
                 });
-            return RuleGroup.Merge(sets, mine?.RuleChoices);
+            return RuleGroup.Merge(sets, RuleChoicesFor(sets));
         }
 
         /// <summary>Menu 📏 ▸ Khớp đối tượng với layer / block…: xem lại và sửa bảng khớp của bộ đang dùng.</summary>

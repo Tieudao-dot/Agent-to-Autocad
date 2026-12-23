@@ -254,8 +254,11 @@ namespace ClaudeCAD.Plugin
             if (RefuseOnVersionTab(doc, m.Text)) return;
             if (doc != _transcriptDoc) LoadTranscriptFor(doc);
             // FB-6: câu chat trái bộ quy tắc / bản vẽ gốc → hỏi trước, chưa gửi, chưa vẽ
-            if (choice == null && confirm == null && plan == null && !m.Auto && HoldForRuleChoice(m, edited, doc)) return;   // FB-19
-            if (choice == null && confirm == null && plan == null && HoldForDeviation(m, edited, doc)) return;
+            bool fresh = choice == null && confirm == null && plan == null;
+            if (!AutoOn && fresh && !m.Auto && HoldForRuleChoice(m, edited, doc)) return;   // FB-19
+            if (!AutoOn && fresh && HoldForDeviation(m, edited, doc)) return;
+            StartDecisions();
+            if (AutoOn && fresh && !m.Auto) choice = DecideBeforeSend(m);   // FB-24: tự quyết thay vì hỏi
             _sentDeviation = choice;
             if (_transcript?.Fork == true) SendSwitchSession();   // Save As trong lúc đang chat: từ tin này là phiên riêng
 
@@ -323,6 +326,7 @@ namespace ClaudeCAD.Plugin
             if (baseText != null) ctx["base_standard"] = baseText;
             AddDeviationToContext(ctx, choice);
             AddRuleFixToContext(ctx);   // FB-15
+            AddAutoToContext(ctx);      // FB-24
             if (ctx.Count > 0) payload["context"] = ctx;
             if (edited) payload["edited"] = true;
             if (confirm != null) payload["confirm"] = confirm;
@@ -379,6 +383,8 @@ namespace ClaudeCAD.Plugin
                 _turnDb = doc?.Database;
                 _turnStartDoc = doc;
                 _turnLabel = userEntry?.Text ?? "";
+                _turnAuto = AutoIn(payload);
+                _outputDecision = null;
                 _turnAgreed = _agreedNext ?? "";
                 _agreedNext = null;
                 _versionChecked = false;
@@ -412,6 +418,7 @@ namespace ClaudeCAD.Plugin
             StatusTray.Set(StatusTray.State.Busy);
             Ui.SetToolStatus(toAgent ? "CAD đang suy nghĩ..." : "Đang chạy macro...");
             Ui.BeginAssistant();
+            ShowDecisionsBefore();
             if (!toAgent) return;
             _ipc.SendAsync(payload).ContinueWith(t =>
             {
@@ -435,6 +442,12 @@ namespace ClaudeCAD.Plugin
             {
                 Ui.AddErrorCard("Vẫn chưa kết nối được với trợ lý.", true);
                 _sidecar.EnsureStarted();
+                return;
+            }
+            if (!RefreshAuto(_lastPayload))
+            {
+                Ui.SetInputText(copy.Text);
+                Ui.ShowToast("Cậu vừa tắt Tự động làm: gửi lại tin trong ô nhập để CAD hỏi như bình thường (đính kèm lại nếu có).", ChatControl.ToastKind.Info, 8);
                 return;
             }
             MainThread.Post(() => StartTurn(AcApp.DocumentManager.MdiActiveDocument, _lastPayload, copy));
@@ -543,7 +556,7 @@ namespace ClaudeCAD.Plugin
                 }
                 _undoAvailable = wrote;
                 if (hadGroup) MarkOtherTabsStale();
-                bool empty = assistant == null || (assistant.Text.Length == 0 && assistant.Tools.Count == 0);
+                bool empty = assistant == null || (assistant.Text.Length == 0 && assistant.Tools.All(t => t.Tool == AutoTool));
                 if (!empty)
                 {
                     assistant.Changes = changes;
@@ -583,7 +596,9 @@ namespace ClaudeCAD.Plugin
                 if (!limitHit) MaybeNotify(assistant, errorNote, started); // a turn stopped by the limit is not "xong"
                 ReportTurnOnTray(assistant, errorNote, limitHit);
                 if (!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled && !_turnAsked) FinishTurn(assistant, hadGroup, wrote, handles, changes, turnStartDoc); // FB-14, FB-15
+                else if (_turnAuto && !_turnPlanned) ReportDecisions();   // lượt lỗi / bị dừng: vẫn cho biết đã tự quyết gì
                 if (reviewed != null) Ui.ShowDone(new DoneItem { Turn = true, Title = "Đã rà soát hết thư mục", Summary = $"{reviewed.Total} file: đọc được {reviewed.Read}, không đọc được {reviewed.Bad} (lý do ở bảng 📋 trong khung chat).", Markdown = assistant?.Text ?? "" });
+                _decisionsKept = _turnAuto && _turnPlanned;
                 KeepProposedFix(_turnPlanned);
                 if (_pendingSwitch)
                 {

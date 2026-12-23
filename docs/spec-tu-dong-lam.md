@@ -1,6 +1,6 @@
 # FB-24: ô tick "Tự động làm" cạnh nút Gửi
 
-Nguồn: thread QnA chuyển 23/12/2026. **CHƯA LÀM, chờ chủ dự án xác nhận với thread này.** Số FB là của sổ thread này.
+Nguồn: thread QnA chuyển 23/12/2026. **Chủ dự án xác nhận 23/12 ("Làm luôn, tự quyết hết"); code xong cùng ngày, chưa phát hành.** Số FB là của sổ thread này.
 
 Ý chủ dự án: tick thì chỉ cần đưa yêu cầu và duyệt plan; trong lúc làm có vấn đề phát sinh thì AI tự quyết dựa trên bộ quy tắc và skill đang áp dụng.
 
@@ -39,3 +39,19 @@ Nguồn: thread QnA chuyển 23/12/2026. **CHƯA LÀM, chờ chủ dự án xác
 
 ## 4. Rủi ro
 - Bỏ chốt xóa trên 20 đối tượng là thay đổi về an toàn. Khi ô tick tắt, mọi chốt hiện có phải giữ nguyên.
+
+## 5. Cách làm (23/12/2026)
+- File: `Core/AutoDecide.cs` (dòng quyết định, danh sách của lượt), `ChatController.AutoDecide.cs`, `UI/ChatControl.AutoDecide.cs`; trợ lý: `agent/src/agent/autoDecide.ts`, tool `record_decision`.
+- Tin mang `context.auto_decide`: `true` khi bật; `false` đúng một lần ở tin đầu sau khi tắt; không có gì nếu chưa từng bật. Mọi nhánh mới nằm sau cờ này nên tắt thì các chốt chạy như cũ.
+- **Hai bộ quy tắc trái nhau, tiêu chí cố định:** bộ lấy từ tài liệu trước bộ chỉ lấy từ bản vẽ; cùng loại thì bộ lưu sau cùng; vẫn bằng nhau thì bộ đứng trước trong danh sách. Chỗ cậu đã
+  chọn từ trước thì theo cậu. Phần tự chọn không lưu, bỏ tick thì hỏi lại.
+- Khớp đối tượng CAD tự đoán: chỉ dùng trong phiên, không ghi vào bộ quy tắc vì chưa ai xác nhận. Đối tượng đã đoán ở lượt trước không ghi lại ở báo cáo lượt sau.
+- Xóa / sửa trên 20: trợ lý đếm đối tượng có sẵn thật sự đã đổi (lệnh lỗi không tính, đối tượng vẽ trong lượt không tính), cộng dồn cả lượt.
+- `ask_user` không hiện popup; CAD phải ghi lại bằng `record_decision`, quên thì bị giữ lại một lần trước khi kết thúc lượt.
+- Vi phạm quy tắc: CAD tự sửa phần do lượt này gây ra (dặn tối đa 2 vòng); phần còn lại chỉ liệt kê, có nút *Xem vi phạm* để sửa / giữ như thường. Vi phạm có sẵn từ trước không tự sửa.
+- In / lưu khi cậu đã yêu cầu mà bản vẽ còn vi phạm: làm luôn, ghi số vi phạm. Cậu chưa yêu cầu in / lưu thì vẫn hỏi.
+- Kế hoạch: các điều đã quyết trước khi đưa kế hoạch đi theo sang báo cáo của lượt làm. Bấm *Bỏ* kế hoạch thì xóa.
+- Ô tick khóa trong lúc lượt đang chạy (muốn ngừng thì ■ Dừng). *Thử lại* sau khi bỏ tick: tin quay về ô nhập để gửi lại, vì tin cũ đã bỏ qua bước hỏi.
+- Lượt lỗi hoặc bị dừng: mục "CAD đã tự quyết" vẫn ghi trong khung chat.
+- Nhãn trên khung chat dùng "CAD" (quy ước 21/12) nên mục báo cáo tên là "CAD đã tự quyết".
+- Giới hạn: phần "AI không hỏi bằng chữ trong câu trả lời" và "ghi đủ mọi giả định" dựa vào lời dặn, máy chỉ kiểm được các câu gọi qua `ask_user`.

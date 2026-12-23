@@ -50,6 +50,7 @@ namespace ClaudeCAD.Plugin
         private void OnChatShown()
         {
             int gen = _chatGen;
+            Ui.SetAutoDecide(AutoOn);   // FB-24
             Ui.Enqueue(() => { if (gen == _chatGen && !_compacting && _transcript != null && CompactAdvice.TooLong(_transcript.ContextTokens, _busy)) Ui.AddCompactCard(CompactAdvice.OfferText(_transcript.ContextTokens)); });
         }
 

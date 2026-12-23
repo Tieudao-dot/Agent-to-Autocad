@@ -49,6 +49,7 @@ namespace ClaudeCAD.Plugin
             _folderTools.CoverageReported += text => Ui.Enqueue(() => Ui.AddNote(text));
             FolderTools.IndexWaitMs = 25_000;
             InitReview(ui);   // FB-18
+            InitAutoDecide(ui);   // FB-24
         }
 
         private const string WaitForAnswer = "The user is answering your question in a popup. Nothing may be drawn now: stop calling tools and end your turn; the answer arrives as the next message.";
@@ -78,15 +79,22 @@ namespace ClaudeCAD.Plugin
         {
             try
             {
-                if (!FolderGate.Enabled || _transcript == null || _transcript.ReadOnly) return false;
-                var set = ActiveRuleSet();
-                var items = RequestConflicts.Find(m.Text, ActiveSets().Count > 1 ? null : set?.Name, set?.Rules, RuleSkillConflicts.Apply(LoadProjectStandard(), set?.Rules), PrintScale);
+                if (_transcript == null || _transcript.ReadOnly) return false;
+                var items = DeviationsIn(m);
                 if (items.Count == 0) return false;
                 Logger.Info($"request held: {items.Count} conflict(s) with the project rules / base drawing");
                 AskDeviation(m, edited, items, doc);
                 return true;
             }
             catch (Exception ex) { Logger.Warn("request conflicts: " + ex.Message); return false; }
+        }
+
+        /// <summary>Chỗ tin này trái bộ quy tắc / bản vẽ gốc.</summary>
+        private List<RequestConflict> DeviationsIn(ComposedMessage m)
+        {
+            if (!FolderGate.Enabled) return new List<RequestConflict>();
+            var set = ActiveRuleSet();
+            return RequestConflicts.Find(m.Text, ActiveSets().Count > 1 ? null : set?.Name, set?.Rules, RuleSkillConflicts.Apply(LoadProjectStandard(), set?.Rules), PrintScale);
         }
 
         private void AskDeviation(ComposedMessage m, bool edited, List<RequestConflict> items, Document doc)
