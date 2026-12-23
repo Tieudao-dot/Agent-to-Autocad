@@ -149,6 +149,9 @@ namespace ClaudeCAD.Plugin.Core
             "ít", "nhất", "qua", "bởi", "tính", "gồm", "quy", "định", "yêu", "cầu", "sau", "trước", "đối", "chỉ", "thể", "rằng", "vì", "nhằm", "giữa",
         };
 
+        /// <summary>"số" chỉ thừa ở cuối ("cửa thoát nạn số 1"); ở đầu thì có nghĩa ("số lối thoát nạn").</summary>
+        private static bool StopLast(string w) => w == "số" || Stop.Contains(w);
+
         private static void Mine(IndexSegment s, IndexSegment.FoldCache fc, List<(int pos, int len)> at, Passage p, HashSet<string> mine, Dictionary<string, Phrase> phrases)
         {
             string f = fc.Folded;
@@ -175,7 +178,7 @@ namespace ClaudeCAD.Plugin.Core
                         if (n < 2 || n > MaxWords || !seen.Add((i, j))) continue;
                         string key = f.Substring(a[i], z[j] - a[i]);
                         if (mine.Contains(key)) continue;
-                        if (i < i0 && Stop.Contains(Written(s.Text, fc.Map, a[i], z[i])) || j > j0 && Stop.Contains(Written(s.Text, fc.Map, a[j], z[j]))) continue;
+                        if (i < i0 && Stop.Contains(Written(s.Text, fc.Map, a[i], z[i])) || j > j0 && StopLast(Written(s.Text, fc.Map, a[j], z[j]))) continue;
                         if (!phrases.TryGetValue(key, out var ph)) phrases[key] = ph = new Phrase { Folded = key };
                         ph.Times++;
                         if (ph.Passages.Count == 0 || ph.Passages[ph.Passages.Count - 1] != p) ph.Passages.Add(p);

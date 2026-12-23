@@ -552,3 +552,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 
 - CI FB-17 (run 51254645846, commit 38a5b0b): ĐỎ 1 test UI, `ManyTabs_OneRowThatScrolls_PlusStaysInView`: khung chat vừa dựng thì tab đang mở chưa được cuộn vào tầm nhìn.
   Sửa trong plugin (cuộn lại khi thanh tab có bề rộng). Lõi 783/783, trợ lý 403 pass / 0 fail / 12 skipped, UI 86/87.
+- CI FB-21 (run 51255728511, commit fc010dd): bản sửa cuộn thanh tab chat ĐẠT; ĐỎ 1 test UI của tab "Theo từ khóa": "cửa thoát nạn số 1, số 2…" ra cụm thừa chữ "số" ở cuối.
+  Sửa trong bộ rút cụm từ, thêm test lõi. Lõi 791/791, trợ lý 403 pass, UI 87/88.

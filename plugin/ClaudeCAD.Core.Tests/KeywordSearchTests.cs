@@ -45,6 +45,13 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void NumberedItems_DoNotLeaveATrailingNumberWord()
+        {
+            var r = Run("lối thoát nạn", Doc("a.docx", "Cửa thoát nạn số 1", "Cửa thoát nạn số 2", "Số lối thoát nạn", "Số lối thoát nạn"));
+            Assert.Equal(new[] { "cửa thoát nạn", "số lối thoát nạn", "thoát nạn" }, r.Related.Select(k => k.Text).OrderBy(x => x, System.StringComparer.Ordinal));
+        }
+
+        [Fact]
         public void OnceIsNotEnough_AndAtMostThirty()
         {
             Assert.Empty(Run("hành lang", Doc("a.docx", "hành lang bên")).Related);
