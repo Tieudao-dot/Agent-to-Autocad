@@ -1,7 +1,7 @@
-# Ghi chú phát hành ClaudeCAD 0.9.17
+# Ghi chú phát hành ClaudeCAD 0.9.18
 
 *Soạn 23/12/2026 trên nhánh `claude/release`, kéo thẳng từ `claude/thu-muc-lam-viec` @ `49288bc` (đã chứa `main`
-v0.9.16, bộ cài tiếng Việt, tìm kiếm / bộ quy tắc, công tắc theo máy) rồi nâng số. Kế hoạch:
+v0.9.16, bộ cài tiếng Việt, tìm kiếm / bộ quy tắc, công tắc theo máy) rồi nâng số (0.9.17 chỉ dùng cho bản ứng viên `rc-0.9.17` dựng ở kho CI riêng, địa chỉ cập nhật trỏ nhầm về kho đó, nên không phát hành; 0.9.18 là bản dựng lại với địa chỉ trỏ về kho chính). Kế hoạch:
 `docs/ke-hoach-dua-ban-thu-len-main.md` (nhánh `claude/wizardly-heisenberg-ugup5c`). Đây là **bản thử** (Pre-release) trên `main`:
 chưa mở cho mọi máy, chưa thử trên AutoCAD thật. Các số 0.9.16.1 đến 0.9.16.9 đã dùng cho bản thử, không dùng lại.*
 
@@ -32,7 +32,7 @@ chưa mở cho mọi máy, chưa thử trên AutoCAD thật. Các số 0.9.16.1 
 
 ## B. Dòng "Lịch sử phiên bản" trong `bo-cai/README.md`
 
-Đã đổi dòng "Bản kế tiếp" thành `**0.9.17**` (thêm câu mở đầu về "Dự án" mặc định tắt).
+Đã đổi dòng "Bản kế tiếp" thành `**0.9.18**` (thêm câu mở đầu về "Dự án" mặc định tắt).
 
 ---
 
@@ -53,4 +53,4 @@ Bản thử, chưa thử trên AutoCAD thật; gặp lỗi xin báo lại.
 
 - Cả khối "Dự án" ở hai trạng thái Tắt và Bật; bộ cài tiếng Việt (D-5 trong [`test-log.md`](test-log.md)); cài đè khi
   AutoCAD vừa đóng (AC-1 đến AC-5).
-- Lỗi thì bản sửa lấy số 0.9.18 (không đăng lại số đã dùng).
+- Lỗi thì bản sửa lấy số 0.9.19 (không đăng lại số đã dùng).

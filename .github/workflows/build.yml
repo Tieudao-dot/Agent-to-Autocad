@@ -27,6 +27,12 @@ on:
 permissions:
   contents: write
 
+# Addresses that go INTO the product (update-config.json, latest.json) and into the release description always name the
+# product repository, wherever this workflow runs (e.g. a CI-only fork); steps that act on the repository being run
+# keep using github.repository.
+env:
+  PRODUCT_REPO: Tieudao-dot/Agent-to-Autocad
+
 jobs:
   windows:
     if: ${{ !inputs.promote }}
@@ -108,8 +114,12 @@ jobs:
       - name: Bundle + zip + update manifest
         run: |
           $v = '${{ steps.ver.outputs.version }}'
-          $url = "https://github.com/${{ github.repository }}/releases/download/v$v/ClaudeCAD-$v.zip"
-          node bundle/make-bundle.mjs --zip --node-dir $env:NODE_DIR --download-url $url --update-url "https://github.com/${{ github.repository }}/releases/latest/download/latest.json"
+          $url = "https://github.com/${{ env.PRODUCT_REPO }}/releases/download/v$v/ClaudeCAD-$v.zip"
+          node bundle/make-bundle.mjs --zip --node-dir $env:NODE_DIR --download-url $url --update-url "https://github.com/${{ env.PRODUCT_REPO }}/releases/latest/download/latest.json"
+          Write-Host "----- update-config.json (inside the bundle) -----"
+          Get-Content bundle/out/ClaudeCAD.bundle/Contents/update-config.json -Raw -Encoding utf8 | Write-Host
+          Write-Host "----- latest.json -----"
+          Get-Content bundle/out/latest.json -Raw -Encoding utf8 | Write-Host
 
       # each folder of the bundle must hold the build PackageContents.xml expects there: the right .NET and the
       # right AutoCAD libraries (24.x = 2022-2024, 25.x = 2025-2026, 26.x = 2027). Catches a dll copied to the wrong place.
@@ -228,9 +238,9 @@ jobs:
           @(
             "ClaudeCAD $v",
             "",
-            "Tải trực tiếp (bấm là tải): https://github.com/${{ github.repository }}/releases/download/v$v/ClaudeCAD-Setup.exe",
+            "Tải trực tiếp (bấm là tải): https://github.com/${{ env.PRODUCT_REPO }}/releases/download/v$v/ClaudeCAD-Setup.exe",
             "",
-            "Hướng dẫn cài: https://github.com/${{ github.repository }}/blob/main/bo-cai/README.md",
+            "Hướng dẫn cài: https://github.com/${{ env.PRODUCT_REPO }}/blob/main/bo-cai/README.md",
             "",
             "Kiểm tra file tải về (PowerShell: Get-FileHash .\ClaudeCAD-Setup.exe):",
             "- ClaudeCAD-Setup.exe: $($f.Length) bytes",
