@@ -199,6 +199,18 @@ namespace ClaudeCAD.Plugin.Core
             return m.IsEmpty ? null : m;
         }
 
+        /// <summary>
+        /// Đoán khá chắc (FB-26): AI và phép đoán theo tên cùng chỉ ra một chỗ, và AI không chọn thêm gì ngoài đó hay kiểu hình học riêng.
+        /// </summary>
+        public static bool Sure(ObjectMap ai, string obj, List<DrawingName> names)
+        {
+            var g = ai == null || ai.IsEmpty ? null : Guess(obj, names);
+            if (g == null || ai.Shape.Length > 0) return false;
+            bool Within(List<string> mine, List<string> guess, bool block) =>
+                names.Where(n => n.IsBlock == block && mine.Any(p => ObjectMap.Like(p, n.Name))).All(n => guess.Contains(n.Name, StringComparer.OrdinalIgnoreCase));
+            return Within(ai.Layers, g.Layers, false) && Within(ai.Blocks, g.Blocks, true);
+        }
+
         /// <summary>Ghi các kết quả đã xác nhận vào bộ quy tắc, nhớ các tên đã hỏi. Đối tượng đã có bảng khớp thì gộp thêm (add) hoặc thay.</summary>
         public static void Apply(RuleSet set, IEnumerable<ObjectMap> confirmed, IEnumerable<DrawingName> names, bool add)
         {

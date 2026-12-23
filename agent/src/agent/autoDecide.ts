@@ -3,10 +3,13 @@ import type { AutoDecisionMessage } from '../ipc/protocol.js';
 
 /**
  * "Tự động làm" (FB-24, docs/spec-tu-dong-lam.md): the user ticked the box next to Gửi, so nothing is asked after the plan.
- * With the box off (`on` = false) nothing here has any effect: every question and gate works as before.
+ * With the box off (`on` = false) every gate works as before; only questions Claude itself marks as medium are not shown (FB-26,
+ * docs/spec-muc-do-cau-hoi.md), unless the user chose "Hỏi kỹ".
  */
 export class AutoDecide {
   on = false;
+  /** "Hỏi kỹ" (⚙): only small points are decided without asking. */
+  careful = false;
   /** Questions Claude wanted to ask and whose own answer it has not recorded yet. */
   private owed = 0;
   private nagged = false;
@@ -14,8 +17,9 @@ export class AutoDecide {
   private modified = new Set<string>();
   private erased = new Set<string>();
 
-  start(on: boolean): void {
+  start(on: boolean, careful = false): void {
     this.on = on;
+    this.careful = careful && !on;
     this.owed = 0;
     this.nagged = false;
     this.modified = new Set();
@@ -36,7 +40,7 @@ export class AutoDecide {
 
   /** The turn ends with questions answered by Claude itself but not reported: held back once. */
   stopReason(): string | undefined {
-    if (!this.on || this.owed === 0 || this.nagged) return undefined;
+    if (this.owed === 0 || this.nagged) return undefined;
     this.nagged = true;
     return `You decided ${this.owed} question(s) yourself in this turn without reporting them: call record_decision for each, then finish your reply.`;
   }

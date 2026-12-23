@@ -91,6 +91,8 @@ namespace ClaudeCAD.Plugin.Core
         public bool AutoTold;
         /// <summary>Đối tượng CAD tự khớp với layer / block khi đang tự động: chỉ trong phiên, không ghi vào bộ quy tắc vì chưa ai xác nhận.</summary>
         public readonly List<ObjectMap> AutoMaps = new List<ObjectMap>();
+        /// <summary>Phần AutoMaps CAD không chắc: chỉ dùng khi đang Tự động làm, tắt thì hỏi.</summary>
+        public readonly HashSet<string> UnsureMaps = new HashSet<string>();
         /// <summary>Values the user confirmed in this chat over the skill's tables (set_chat_standard); null = none.</summary>
         public StandardOverrides Confirmed;
         /// <summary>Conversation size after the last turn (tokens, from the sidecar); drives the "Nén ngay" offer.</summary>

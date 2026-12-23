@@ -32,6 +32,7 @@ namespace ClaudeCAD.Plugin
             _settings.FontSize = s.FontSize;
             _settings.VisualCheck = s.VisualCheck;
             _settings.PlanFirst = s.PlanFirst;
+            _settings.AskCareful = s.AskCareful;
             _settings.Suggestions = s.Suggestions;
             _settings.Hotkey = s.Hotkey;
             PluginApp.HotkeyEnabled = s.Hotkey;

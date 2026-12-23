@@ -148,7 +148,7 @@ namespace ClaudeCAD.Plugin
                     fix?.Apply == true && RuleGate.StillOpen(open, fix.Targets, handles).Count > 0 ? $"Đã thử sửa, còn {open.Count} vi phạm quy tắc" : mine.Count > 0 ? $"Chưa xong: còn {open.Count} vi phạm quy tắc" : $"Bản vẽ có sẵn {open.Count} vi phạm quy tắc",
                     Groups(("Do lượt này", mine), ("Đã có từ trước", open.Except(mine).ToList())),
                     left => ShowTurnDone(a, wrote, rep, left));
-            });
+            }, afterTurn: true);
         }
 
         /// <summary>Vi phạm nằm trong bản vẽ nền tách thành nhóm riêng: chỉ báo, không sửa.</summary>
@@ -159,7 +159,7 @@ namespace ClaudeCAD.Plugin
             return res;
         }
 
-        private void Check(Document doc, RuleSet set, List<string> handles, Func<bool> current, Action<DrawingRead, RuleCheckReport> done)
+        private void Check(Document doc, RuleSet set, List<string> handles, Func<bool> current, Action<DrawingRead, RuleCheckReport> done, bool afterTurn = false)
         {
             MainThread.Post(() => Guard("rule check", () =>
             {
@@ -167,7 +167,7 @@ namespace ClaudeCAD.Plugin
                 var read = ReadShapes(doc, handles);
                 // vùng chọn: thiếu đối tượng là chuyện thường, không hỏi khớp
                 if (read.Error != null || handles != null) Measured(doc, set, read, current, done);
-                else MatchObjects(set, read, false, current, s => Measured(doc, s, read, current, done));
+                else MatchObjects(set, read, false, current, s => Measured(doc, s, read, current, done), afterTurn);
             }));
         }
 

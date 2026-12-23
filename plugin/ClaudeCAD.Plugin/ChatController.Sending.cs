@@ -308,6 +308,7 @@ namespace ClaudeCAD.Plugin
             if (notes != null) ctx["notes"] = notes;
             if (!_settings.VisualCheck) ctx["visual_check"] = false;
             if (!_settings.PlanFirst) ctx["plan_first"] = false;
+            if (_settings.AskCareful) ctx["ask_level"] = "careful";   // FB-26
             if (!_settings.Suggestions) ctx["suggestions"] = false;
             Dictionary<string, object> manual = null;
             string manualShort = null;
@@ -597,9 +598,9 @@ namespace ClaudeCAD.Plugin
                 if (!limitHit) MaybeNotify(assistant, errorNote, started); // a turn stopped by the limit is not "xong"
                 ReportTurnOnTray(assistant, errorNote, limitHit);
                 if (!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled && !_turnAsked) FinishTurn(assistant, hadGroup, wrote, handles, changes, turnStartDoc); // FB-14, FB-15
-                else if (_turnAuto && !_turnPlanned) ReportDecisions();   // lượt lỗi / bị dừng: vẫn cho biết đã tự quyết gì
+                else if (!_turnPlanned && !_turnAsked) ReportDecisions();   // lượt lỗi / bị dừng: vẫn cho biết đã tự quyết gì
                 if (reviewed != null) Ui.ShowDone(new DoneItem { Turn = true, Title = "Đã rà soát hết thư mục", Summary = $"{reviewed.Total} file: đọc được {reviewed.Read}, không đọc được {reviewed.Bad} (lý do ở bảng 📋 trong khung chat).", Markdown = assistant?.Text ?? "" });
-                _decisionsKept = _turnAuto && _turnPlanned;
+                _decisionsKept = _turnPlanned || _turnAsked;
                 KeepProposedFix(_turnPlanned);
                 if (_pendingSwitch)
                 {

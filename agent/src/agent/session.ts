@@ -373,7 +373,7 @@ export class AgentSession {
     this.touchedThisTurn = new Set();
     this.createdThisTurn = new Set();
     this.selfCheck.reset();
-    this.auto.start(msg.context?.auto_decide === true);
+    this.auto.start(msg.context?.auto_decide === true, msg.context?.ask_level === 'careful');
     this.review.start(msg.text, this.folderOn);
     this.lastPlan = msg.plan;
     this.turnErrorCode = undefined;

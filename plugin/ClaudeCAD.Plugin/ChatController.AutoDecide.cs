@@ -14,7 +14,7 @@ namespace ClaudeCAD.Plugin
 
         private readonly AutoDecisions _decisions = new AutoDecisions();
         private ChatTranscript _decisionsOf;     // đoạn chat của danh sách trên
-        private bool _decisionsKept;             // lượt vừa rồi dừng ở kế hoạch: danh sách đi tiếp sang lượt làm
+        private bool _decisionsKept;             // lượt vừa rồi dừng ở kế hoạch / câu hỏi: danh sách đi tiếp sang lượt làm
         private bool _decisionsShown = true;
         private readonly List<AutoDecision> _decisionsBefore = new List<AutoDecision>();   // quyết lúc gửi tin, dòng Thao tác ghi khi lượt mở
         private volatile bool _turnAuto;
@@ -72,7 +72,7 @@ namespace ClaudeCAD.Plugin
             return true;
         }
 
-        /// <summary>Tin mới: bỏ danh sách của lượt trước (báo nốt nếu chưa hiện), trừ khi lượt trước chỉ mới đưa kế hoạch.</summary>
+        /// <summary>Tin mới: bỏ danh sách của lượt trước (báo nốt nếu chưa hiện), trừ khi lượt trước dừng ở kế hoạch hoặc câu hỏi.</summary>
         private void StartDecisions()
         {
             _decisionsBefore.Clear();
@@ -124,7 +124,7 @@ namespace ClaudeCAD.Plugin
         private void OnAutoDecision(Dictionary<string, object> msg)
         {
             var d = AutoDecisions.Parse(msg);
-            if (d != null && _busy && _turnAuto) Decide(d);
+            if (d != null && _busy) Decide(d);   // không tick vẫn có: chỗ mức vừa CAD tự quyết (FB-26)
         }
 
         private void Decide(AutoDecision d)
@@ -164,17 +164,18 @@ namespace ClaudeCAD.Plugin
         /// <summary>Bộ quy tắc gộp + phần CAD tự khớp trong phiên.</summary>
         private RuleSet WithAutoMaps(RuleSet set)
         {
-            if (set != null && AutoOn && _transcript.AutoMaps.Count > 0)
-                ObjectMatch.Apply(set, _transcript.AutoMaps.Select(m => ObjectMap.FromJson(m.ToJson())), new List<DrawingName>(), true);
+            if (set != null && _transcript != null && _transcript.AutoMaps.Count > 0 && (AutoOn || !_settings.AskCareful))
+                ObjectMatch.Apply(set, _transcript.AutoMaps.Where(m => AutoOn || !_transcript.UnsureMaps.Contains(m.Key)).Select(m => ObjectMap.FromJson(m.ToJson())), new List<DrawingName>(), true);
             return set;
         }
 
-        /// <summary>Dùng phương án CAD đoán cho lần kiểm này và cả phiên; không ghi vào bộ quy tắc, tắt ô tick thì hỏi lại như thường.</summary>
-        private RuleSet AcceptGuesses(RuleSet set, List<ObjectMatchAsk.Item> items)
+        /// <summary>Dùng phương án CAD đoán cho lần kiểm này và cả phiên; không ghi vào bộ quy tắc.</summary>
+        private RuleSet AcceptGuesses(RuleSet set, IEnumerable<ObjectMatchAsk.Item> items)
         {
-            foreach (var i in items.Where(i => i.Proposal != null && !i.Proposal.IsEmpty))
+            foreach (var i in items.Where(i => i.Proposal != null && !i.Proposal.IsEmpty).ToList())
             {
                 _transcript.AutoMaps.Add(i.Proposal);
+                if (AutoOn && !i.Sure) _transcript.UnsureMaps.Add(i.Proposal.Key);
                 _decisionsShown = false;
                 _decisions.Add(new AutoDecision
                 {

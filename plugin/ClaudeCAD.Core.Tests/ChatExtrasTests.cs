@@ -352,6 +352,9 @@ namespace ClaudeCAD.Core.Tests
             Assert.False(back.VisualCheck);
             Assert.False(back.Hotkey);
             Assert.True(back.PlanFirst);
+            Assert.False(back.AskCareful);   // FB-26: mặc định không hỏi vặt
+            s.AskCareful = true;
+            Assert.True(PaletteSettings.FromJson(s.ToJson()).AskCareful);
         }
 
         [Fact]

@@ -15,6 +15,8 @@ namespace ClaudeCAD.Plugin.UI
             public string Object = "", Why = "";
             /// <summary>Đề xuất (AI hoặc đoán theo tên); null = không đoán được.</summary>
             public ObjectMap Proposal;
+            /// <summary>Đoán khá chắc: không cần hỏi, trừ khi bật Hỏi kỹ.</summary>
+            public bool Sure;
             public List<string> Rules = new List<string>();
         }
         public readonly List<Item> Items = new List<Item>();

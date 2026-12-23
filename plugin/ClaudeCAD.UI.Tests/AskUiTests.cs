@@ -539,6 +539,38 @@ namespace ClaudeCAD.UI.Tests
             });
         }
 
+        // ---- FB-26: Hỏi kỹ
+
+        [Fact]
+        public void AskCareful_IsASetting_OffByDefault()
+        {
+            Sta(() =>
+            {
+                var c = new ChatControl { Width = 400, Height = 700 };
+                PaletteSettings got = null;
+                c.SettingsChanged += s => got = s;
+                c.ApplySettings(new PaletteSettings());
+                var f = typeof(ChatControl).GetField("_askCareful", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var box = (CheckBox)f.GetValue(c);   // nằm trong popup ⚙ chưa mở
+                Assert.False(box.IsChecked);
+                box.IsChecked = true; Pump();
+                Assert.True(got.AskCareful);
+                c.ApplySettings(new PaletteSettings { AskCareful = true });
+                Assert.True(box.IsChecked);
+            });
+        }
+
+        [Fact]
+        public void Done_WithoutDecisions_HasNoSuchSection()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.ShowDone(new DoneItem { Turn = true, Summary = "Thêm 4", Markdown = "Đã vẽ" }); Pump();
+                Assert.False(Has(c.DoneWindowForTest, "tự quyết"));
+            });
+        }
+
         // ---- FB-24: Tự động làm
 
         [Fact]

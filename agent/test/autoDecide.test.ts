@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { AutoDecide, leavesDrawing } from '../src/agent/autoDecide.js';
 import { toSdkUserMessage } from '../src/agent/content.js';
+import { SYSTEM_PROMPT } from '../src/agent/systemPrompt.js';
 import { AgentSession, type QueryFn } from '../src/agent/session.js';
 import { parsePluginMessage } from '../src/ipc/protocol.js';
 import { interactionTools } from '../src/tools/interaction.js';
@@ -58,8 +59,6 @@ describe('Tự động làm', () => {
     assert.equal(on.auto.stopReason(), undefined); // held back once only
     await on.call('record_decision', { problem: 'Chưa có bề rộng cửa', choice: '700', basis: 'assumption' });
     assert.deepEqual({ ...on.sent[0], key: '' }, { type: 'auto_decision', key: '', problem: 'Chưa có bề rộng cửa', choice: '700', basis: 'assumption' });
-    assert.match(await off.call('record_decision', { problem: 'a', choice: 'b', basis: 'rule' }), /is off/);
-    assert.equal(off.sent.length, 1);
   });
 
   it('request_confirmation: card when off, and for print / save also when on', async () => {
@@ -113,5 +112,50 @@ describe('Tự động làm', () => {
     s.noteResult('copy_entities', { handles: ['1'] }, { ok: true, result: { handles: many(40, 500) } });
     s.noteResult('set_entity_props', { handles: many(40, 500) }, { ok: true, result: {} });
     assert.equal(events.filter((e) => e.type === 'auto_decision').length, 0);
+  });
+});
+
+describe('FB-26: small questions are not asked', () => {
+  const q = (question: string, level?: string) => ({ question, ...(level ? { level } : {}) });
+
+  it('the prompt sorts open points into four levels', () => {
+    const s10 = SYSTEM_PROMPT.slice(SYSTEM_PROMPT.indexOf('# 10. Ask only when needed'), SYSTEM_PROMPT.indexOf('# Loading more tools'));
+    assert.match(s10, /1\. Small[\s\S]*say nothing[\s\S]*2\. Medium[\s\S]*record_decision[\s\S]*Do not ask[\s\S]*3\. Major[\s\S]*ONE call[\s\S]*4\. Critical[\s\S]*always ask/);
+    assert.match(s10, /project rules > base drawing standard > the chat and the approved plan > the skill > common practice/);
+  });
+
+  it('medium questions are left out and must be recorded; major ones are shown together', async () => {
+    const t = setup(false);
+    assert.match(await t.call('ask_user', { questions: [q('Cửa WC rộng?', 'medium')] }), /decide each one yourself/);
+    assert.equal(t.sent.length, 0);
+    assert.match(t.auto.stopReason() ?? '', /1 question/);
+    await t.call('record_decision', { problem: 'Cửa WC', choice: '700', basis: 'skill', source: 've-kien-truc' });
+    assert.equal(t.sent[0]!.type, 'auto_decision');
+    assert.match(await t.call('ask_user', { questions: [q('Nhịp?', 'major'), q('Cao tầng?', 'major'), q('Màu?', 'medium')] }), /1 medium question/);
+    assert.deepEqual(t.sent[1]!.questions, [{ question: 'Nhịp?' }, { question: 'Cao tầng?' }]);
+  });
+
+  it('a question without a level is always shown', async () => {
+    const t = setup(false);
+    await t.call('ask_user', { questions: [q('Vẽ ở đâu?')] });
+    assert.equal(t.sent[0]!.type, 'ask_request');
+  });
+
+  it('"Hỏi kỹ": medium questions are shown, nothing is recorded; "Tự động làm" wins over it', async () => {
+    const t = setup(false);
+    t.auto.start(false, true);
+    await t.call('ask_user', { questions: [q('Cửa WC rộng?', 'medium')] });
+    assert.equal(t.sent[0]!.type, 'ask_request');
+    assert.match(await t.call('record_decision', { problem: 'a', choice: 'b', basis: 'rule' }), /ask_user instead/);
+    assert.equal(t.sent.length, 1);
+    t.auto.start(true, true);
+    assert.equal(t.auto.careful, false);
+    assert.match(text({ ask_level: 'careful' }), /Hỏi kỹ/);
+    assert.doesNotMatch(text({ ask_level: 'careful', auto_decide: true }), /Hỏi kỹ/);
+    for (const c of [{}, { ask_level: 'x' }]) assert.doesNotMatch(text(c), /Hỏi kỹ/);
+  });
+
+  it('erasing 50 objects still needs a confirmation', () => {
+    for (const c of [{}, { ask_level: 'careful' }]) assert.match(session(c).s.gate('erase_entities', { handles: many(50) }) ?? '', /Confirmation required/);
   });
 });

@@ -298,6 +298,8 @@ export interface UserContext {
   other_chat_changed?: boolean;
   /** "Tự động làm" (FB-24): true = decide without asking; false = it was on earlier in this chat and is off again. */
   auto_decide?: boolean;
+  /** "Hỏi kỹ" in ⚙ (FB-26): only small points are decided without asking. */
+  ask_level?: 'careful';
   /** Bộ quy tắc dự án đang bật (docs/ke-hoach-tim-kiem-bo-quy-tac.md): tên bộ + các quy tắc liên quan tới tin này. */
   rules?: { name: string; text: string; total?: number; conflicts?: string; others?: string };
   /** Project standard taken from the base drawing (layers, text sizes), approved by the user. */
@@ -538,6 +540,7 @@ function parseContext(v: unknown): UserContext | undefined {
   const manual = parseManualChanges(c.manual_changes);
   if (manual) out.manual_changes = manual;
   if (c.other_chat_changed === true) out.other_chat_changed = true;
+  if (c.ask_level === 'careful') out.ask_level = 'careful';
   if (typeof c.auto_decide === 'boolean') out.auto_decide = c.auto_decide;
   const r = c.rules as Record<string, unknown> | undefined;
   if (r && typeof r === 'object' && typeof r.text === 'string' && r.text.trim()) {

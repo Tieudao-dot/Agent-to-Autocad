@@ -33,6 +33,19 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void Sure_OnlyWhenTheNameSaysTheSameAsTheAi()
+        {
+            var names = ObjectMatch.Inventory(new[] { Block("1", "0", "CUA-1"), Block("2", "0", "BAN-01"), Line("3", "TUONG", 0), Line("4", "NET-MANH", 0) });
+            Assert.True(ObjectMatch.Sure(Map("cửa", new string[0], new[] { "CUA-*" }), "cửa", names));
+            Assert.True(ObjectMatch.Sure(Map("tường", new[] { "TUONG" }, new string[0]), "tường", names));
+            Assert.False(ObjectMatch.Sure(Map("cửa", new string[0], new[] { "BAN-01" }), "cửa", names));                     // tên không nói vậy
+            Assert.False(ObjectMatch.Sure(Map("tường", new[] { "TUONG", "NET-MANH" }, new string[0]), "tường", names));      // AI lấy thêm layer lạ
+            Assert.False(ObjectMatch.Sure(Map("tường", new[] { "TUONG" }, new string[0], "closed"), "tường", names));
+            Assert.False(ObjectMatch.Sure(Map("hành lang", new[] { "NET-MANH" }, new string[0]), "hành lang", names));
+            Assert.False(ObjectMatch.Sure(null, "cửa", names));
+        }
+
+        [Fact]
         public void Check_UsesTheMap_UnknownIsUnchecked_AbsentCountStillFails()
         {
             var width = R("1", "Cửa thoát", "chiều rộng", 900, "mm"); var count = R("2", "cửa thoát", "số lượng", 2, "cái");

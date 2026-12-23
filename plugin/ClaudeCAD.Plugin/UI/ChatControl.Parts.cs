@@ -245,6 +245,8 @@ namespace ClaudeCAD.Plugin.UI
             Row(work, "Mức suy nghĩ", _effort, "Càng cao CAD càng cân nhắc kỹ nhưng chậm và tốn token hơn");
             _visualCheck = CheckRow(work, "Tự kiểm tra bằng ảnh", "CAD chụp vùng vừa vẽ (capture_view) để tự soát lỗi; tốn thêm ít token cho mỗi ảnh");
             _planFirst = CheckRow(work, "Kế hoạch trước việc lớn", "Thẻ kế hoạch có nút Làm / Sửa kế hoạch trước khi CAD vẽ việc nhiều bước");
+            _askCareful = CheckRow(work, "Hỏi kỹ", "Bật: CAD hỏi cả những chỗ mức vừa (kích thước phụ, tỉ lệ…). Tắt: CAD tự quyết các chỗ đó và ghi trong báo cáo cuối; việc lớn và việc khó hoàn tác vẫn luôn hỏi", on: false);
+            _askCareful.Tag = "ask-careful";
             _suggestCheck = CheckRow(work, "Gợi ý bước tiếp theo", "2–3 nút gợi ý dưới câu trả lời; bấm là gửi");
             p.Children.Add(new Category("CÁCH CLAUDE LÀM VIỆC", work).Root);
 

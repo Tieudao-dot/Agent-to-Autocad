@@ -55,9 +55,9 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: Au
 
     tool(
       'ask_user',
-      'Ask the user what you need to know before you can go on: a popup shows the questions one at a time. Use it whenever you must stop for ' +
-        'an answer (missing size / position / parameters, a skill that says to ask first, two clauses that contradict each other), instead of ' +
-        'writing the question in your reply. options: 2-4 short answers with real values, the one you recommend first (do not write "đề xuất" ' +
+      'Ask the user what you need to know before you can go on: a popup shows the questions one at a time. Only for major and critical points ' +
+        '(main sizes nothing tells you, two really different meanings, a skill that says to ask first, two clauses that contradict each other); put ALL ' +
+        'questions of the task in one call. Small and medium points: decide yourself (record_decision). Never write a question in your reply instead. options: 2-4 short answers with real values, the one you recommend first (do not write "đề xuất" ' +
         'yourself; the user can always type another answer). why: one short reason. handles: objects the question is about. All in Vietnamese. ' +
         'context: optional short Markdown explanation shown above the questions (a comparison table, the two clauses quoted, a list) when the user needs it to decide. ' +
         'Not for destructive operations (request_confirmation), plans (propose_plan), requests against a project rule (confirm_rule_deviation), ' +
@@ -66,6 +66,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: Au
         questions: z.array(z.object({
           question: z.string().min(1).max(500),
           why: z.string().max(300).optional(),
+          level: z.enum(['medium', 'major', 'critical']).optional(),
           options: z.array(z.object({ label: z.string().min(1).max(120), detail: z.string().max(200).optional() })).max(4).optional(),
           handles: handles.max(5000).optional(),
         })).min(1).max(8),
@@ -79,9 +80,19 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: Au
               'common practice and the drawing), call record_decision for each, and go on in this turn.',
           );
         }
+        // FB-26: points Claude itself calls medium are not worth a stop, unless the user chose "Hỏi kỹ"
+        const shown = args.questions.filter((x) => auto === undefined || auto.careful || x.level !== 'medium');
+        const own = args.questions.length - shown.length;
+        if (own > 0) auto?.questionSkipped(own);
+        if (shown.length === 0) {
+          return textResult('Medium points are not asked: decide each one yourself now (rules > base drawing > chat and plan > skill > common practice), call record_decision for each, and go on in this turn.');
+        }
         const id = `ask-${++seq}`;
-        emit({ type: 'ask_request', id, questions: args.questions, ...(args.context?.trim() ? { context: args.context.trim() } : {}) });
-        return textResult('The questions are shown to the user in a popup. End your turn now without repeating them; the answers come in the next message.');
+        emit({ type: 'ask_request', id, questions: shown.map(({ level: _level, ...x }) => x), ...(args.context?.trim() ? { context: args.context.trim() } : {}) });
+        return textResult(
+          (own > 0 ? `${own} medium question(s) were left out: decide those yourself and call record_decision for each. ` : '') +
+            'The questions are shown to the user in a popup. End your turn now without repeating them; the answers come in the next message.',
+        );
       },
       { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
     ) as unknown as AnyTool,
@@ -162,7 +173,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: Au
 
     tool(
       'record_decision',
-      'Only while "Tự động làm" is on: report one point you decided yourself instead of asking the user. All text in short Vietnamese. basis: rule / base / ' +
+      'Report one medium point you decided yourself instead of asking the user (with "Tự động làm" on: any point you would have asked about); it is listed in the final report. Not for small points. All text in short Vietnamese. basis: rule / base / ' +
         'request / skill, with source = where it says so (rule set + clause, skill name); assumption = nothing says it, you followed common practice.',
       {
         problem: z.string().min(1).max(200).describe('e.g. "Chưa có bề rộng cửa WC"'),
@@ -172,7 +183,8 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: Au
         handles: handles.max(500).optional(),
       },
       async (args) => {
-        if (!auto?.on) return textResult('"Tự động làm" is off: ask the user as usual instead (ask_user).');
+        if (!auto) return textResult('ok');
+        if (auto.careful) return textResult('The user chose "Hỏi kỹ": ask this with ask_user instead of deciding it.');
         auto.recorded();
         emit({
           type: 'auto_decision', key: auto.nextKey(), problem: args.problem, choice: args.choice, basis: args.basis,

@@ -750,3 +750,7 @@ chat hẹp, để ô tick và nút Gửi không bị che.
 - CAD đặt tên ở một lời gọi nhỏ riêng, chạy song song với tin đầu; không được thì thử lại ở tin 2, 3 rồi thôi. Tên tối đa 20 ký tự, tab rộng tối đa 150 (trước 130).
 - Tab có từ trước: dùng tên rút từ câu đầu; tab chưa quá 3 tin thì tin kế tiếp CAD đặt tên.
 - Đặt tên theo bản tóm tắt nhận được khi "Nén và chuyển": chưa làm, vì chuyển ngữ cảnh thuộc FB-17 đợt 2 (chưa duyệt).
+
+## 37. FB-26: giảm câu hỏi vặt (23/12/2026)
+
+Bảng mức, cách làm, giới hạn: `docs/spec-muc-do-cau-hoi.md`.

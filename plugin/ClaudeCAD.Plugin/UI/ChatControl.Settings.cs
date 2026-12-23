@@ -33,6 +33,7 @@ namespace ClaudeCAD.Plugin.UI
                 _donePopup.IsChecked = s.DonePopup;
                 _visualCheck.IsChecked = s.VisualCheck;
                 _planFirst.IsChecked = s.PlanFirst;
+                _askCareful.IsChecked = s.AskCareful;
                 _suggestCheck.IsChecked = s.Suggestions;
                 _hotkey.IsChecked = s.Hotkey;
                 _versionsCheck.IsChecked = s.Versions;
@@ -57,6 +58,7 @@ namespace ClaudeCAD.Plugin.UI
             _settings.DonePopup = _donePopup.IsChecked == true;
             _settings.VisualCheck = _visualCheck.IsChecked == true;
             _settings.PlanFirst = _planFirst.IsChecked == true;
+            _settings.AskCareful = _askCareful.IsChecked == true;
             _settings.Suggestions = _suggestCheck.IsChecked == true;
             _settings.Hotkey = _hotkey.IsChecked == true;
             _settings.Versions = _versionsCheck.IsChecked == true;

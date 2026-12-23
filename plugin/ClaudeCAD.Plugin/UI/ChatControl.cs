@@ -132,7 +132,7 @@ namespace ClaudeCAD.Plugin.UI
         private List<SkillInfo> _skills = new List<SkillInfo>();
         private HashSet<string> _chatSkills = new HashSet<string>(StringComparer.Ordinal);
         private ComboBox _model, _effort, _theme;
-        private CheckBox _notify, _donePopup, _visualCheck, _planFirst, _suggestCheck, _hotkey, _versionsCheck, _sideSnapshot;
+        private CheckBox _notify, _donePopup, _visualCheck, _planFirst, _askCareful, _suggestCheck, _hotkey, _versionsCheck, _sideSnapshot;
         private Button _versionsBtn;
         private Popup _versionsPopup;
         private readonly StackPanel _versionRows = new StackPanel();

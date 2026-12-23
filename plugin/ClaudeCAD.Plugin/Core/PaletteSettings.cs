@@ -23,6 +23,7 @@ namespace ClaudeCAD.Plugin.Core
         public bool DonePopup = true;       // FB-14: popup khi làm xong
         public bool VisualCheck = true;     // Claude looks at the drawing (capture_view) after big drawing tasks
         public bool PlanFirst = true;       // plan card ("Làm" / "Sửa kế hoạch") before big multi-step tasks
+        public bool AskCareful;             // "Hỏi kỹ" (FB-26): việc mức vừa cũng hỏi, CAD chỉ tự quyết việc nhỏ
         public bool Suggestions = true;     // next-step buttons after each reply
         public bool Hotkey = true;          // Ctrl+Shift+Space opens the palette
         public bool Versions = true;        // copy of the DWG before chat changes it (every 30 min max, 10 kept)
@@ -81,7 +82,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             ["standard"] = Standard, ["scale"] = Scale, ["model"] = Model, ["effort"] = Effort,
             ["font_size"] = FontSize, ["font_auto"] = FontAuto, ["theme"] = Theme, ["notify"] = Notify, ["done_popup"] = DonePopup,
-            ["visual_check"] = VisualCheck, ["plan_first"] = PlanFirst, ["suggestions"] = Suggestions, ["hotkey"] = Hotkey,
+            ["visual_check"] = VisualCheck, ["plan_first"] = PlanFirst, ["ask_careful"] = AskCareful, ["suggestions"] = Suggestions, ["hotkey"] = Hotkey,
             ["versions"] = Versions, ["snapshot_next_to_drawing"] = SnapshotNextToDrawing, ["folder_notice_shown"] = FolderNoticeShown,
             ["history"] = History.Cast<object>().ToList(),
             ["last_skills"] = LastSkills?.Cast<object>().ToList(),
@@ -109,6 +110,7 @@ namespace ClaudeCAD.Plugin.Core
             s.DonePopup = Bool("done_popup", true);
             s.VisualCheck = Bool("visual_check", true);
             s.PlanFirst = Bool("plan_first", true);
+            s.AskCareful = Bool("ask_careful", false);
             s.Suggestions = Bool("suggestions", true);
             s.Hotkey = Bool("hotkey", true);
             s.Versions = Bool("versions", true);

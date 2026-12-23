@@ -440,6 +440,15 @@ Tick **Tự động** cạnh nút Gửi thì sau khi bạn duyệt kế hoạch,
 - Thẻ kế hoạch vẫn hiện và chờ bạn duyệt. CAD không tự in, không tự lưu file nếu bạn chưa yêu cầu.
 - Chỉ áp dụng cho đoạn chat đang mở, tới khi bỏ tick; đoạn chat mới luôn tắt. Lượt đang chạy thì chưa đổi được: muốn ngừng, bấm **■**.
 
+### 5.10c CAD hỏi khi nào (bản thử)
+
+- Việc nhỏ (layer, màu, kiểu chữ…): CAD tự chọn.
+- Việc vừa, có căn cứ (kích thước phụ, tỉ lệ…): CAD tự chọn và ghi ở mục **CAD đã tự quyết** trong báo cáo cuối.
+- Việc lớn (nhịp, chiều cao tầng, yêu cầu hiểu hai nghĩa…): hỏi, gom các câu vào một popup.
+- Việc khó hoàn tác (xóa / sửa trên 20 đối tượng, trái bộ quy tắc, in): luôn hỏi, trừ khi bạn tick **Tự động**.
+
+Muốn được hỏi cả việc vừa: ⚙ ▸ **Cách CAD làm việc** ▸ **Hỏi kỹ**.
+
 ### 5.11 Tiện ích khác
 
 - **Sửa** trên tin nhắn cuối: sửa câu rồi gửi lại. Nếu lượt trước đã sửa bản vẽ, plugin tự hoàn tác lượt đó trước.

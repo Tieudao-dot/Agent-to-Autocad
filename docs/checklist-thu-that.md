@@ -792,6 +792,19 @@ Làm trên bản sao của bản vẽ.
 | AU10 | Tick, rút mạng giữa chừng; lần khác bấm ■ | Dừng và báo lỗi / đã dừng; các điều đã quyết vẫn ghi trong khung chat | |
 | AU11 | Tick, giao việc vẽ (không nhắc tới in) | CAD không tự in PDF, không tự lưu file | |
 
+## AV. Bớt câu hỏi vặt (FB-26) (~15 phút)
+
+Không tick *Tự động*, ⚙ ▸ *Hỏi kỹ* tắt, trừ khi bước ghi khác.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AV1 | Nhờ vẽ một việc, không nêu layer, màu (đoạn chat không gắn skill mẫu) | Không hỏi, vẽ theo chuẩn đang có | |
+| AV2 | Thiếu một kích thước phụ có trong bộ quy tắc | Không hỏi; popup "đã xong" có "CAD đã tự quyết" kèm căn cứ | |
+| AV3 | Thiếu nhịp và chiều cao tầng, không có căn cứ | Một popup hỏi lần lượt cả hai câu, không dừng hai lần | |
+| AV4 | Nhờ xóa 50 đối tượng | Vẫn hỏi | |
+| AV5 | Bật *Hỏi kỹ*, làm lại AV2 | Có hỏi | |
+| AV6 | Bộ quy tắc có "cửa", bản vẽ có block CUA-… | Không hỏi khớp đối tượng, báo cáo ghi đã khớp vào đâu; đối tượng tên lạ thì vẫn hỏi | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

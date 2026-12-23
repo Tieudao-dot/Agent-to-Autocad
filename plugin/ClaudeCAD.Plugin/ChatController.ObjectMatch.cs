@@ -38,7 +38,7 @@ namespace ClaudeCAD.Plugin
         /// Trước khi đo: còn đối tượng chưa biết nằm ở đâu thì hỏi. next chạy với bộ quy tắc mới nhất, kể cả khi cậu bấm Để sau.
         /// Người dùng gõ tin khác thay vì trả lời thì next không chạy (lượt sau hỏi và kiểm lại).
         /// </summary>
-        private void MatchObjects(RuleSet set, DrawingRead read, bool all, Func<bool> current, Action<RuleSet> next)
+        private void MatchObjects(RuleSet set, DrawingRead read, bool all, Func<bool> current, Action<RuleSet> next, bool afterTurn = false)
         {
             var project = CurrentProject();
             var names = ObjectMatch.Inventory(read.Shapes);
@@ -82,12 +82,19 @@ namespace ClaudeCAD.Plugin
                         if (all && have == null && main.Count > 0) have = new ObjectMap { Object = o, Layers = main.SelectMany(r => r.Layers).Distinct(StringComparer.OrdinalIgnoreCase).ToList() };
                         q.Items.Add(new ObjectMatchAsk.Item
                         {
+                            Sure = proposed && ObjectMatch.Sure(a.map, o, names),
                             Object = o, Proposal = have ?? guess, Why = have != null ? "Đang dùng cho bộ quy tắc này." : proposed ? a.why : "Đoán theo tên, chưa hỏi được CAD.",
                             Rules = rules.Take(8).Select(r => (TextMatch.Fold(r.Object) == key ? "" : r.Object + ": ") + r.Param + " " + RuleLogic.Condition(r) + (r.Source.Length > 0 ? " [" + r.Source + "]" : "")).ToList(),
                         });
                     }
                     if (q.Items.Count == 0) { next(set); return; }
                     if (!all && _turnAuto && AutoOn) { next(AcceptGuesses(set, q.Items)); return; }   // FB-24
+                    if (!all && afterTurn && !_settings.AskCareful && q.Items.Any(i => i.Sure))   // FB-26: chỗ khá chắc không hỏi, ghi vào báo cáo
+                    {
+                        set = AcceptGuesses(set, q.Items.Where(i => i.Sure));
+                        q.Items.RemoveAll(i => i.Sure);
+                        if (q.Items.Count == 0) { next(set); return; }
+                    }
                     _trayAttention = "cần cậu xác nhận đối tượng của bộ quy tắc";
                     q.Done = (maps, absent, finished) => Guard("object match", () =>
                     {
@@ -107,6 +114,8 @@ namespace ClaudeCAD.Plugin
             if (mine != null)
             {
                 foreach (var m in maps) mine.AbsentObjects.Remove(set.Id + "|" + m.Key);
+                var answered = new HashSet<string>(maps.Select(m => m.Key).Concat(absent.Select(TextMatch.Fold)));
+                mine.AutoMaps.RemoveAll(m => answered.Contains(m.Key));   // cậu đã trả lời: bỏ phần CAD tự đoán
                 foreach (var o in absent) { string k = set.Id + "|" + TextMatch.Fold(o); if (!mine.AbsentObjects.Contains(k)) mine.AbsentObjects.Add(k); }
                 string note = "Đối tượng của bộ quy tắc \"" + set.Name + "\":\n" + string.Join("\n", maps.Select(m => $"• {m.Object} → {m.Describe()}").Concat(absent.Select(o => $"• {o} → không có trong bản vẽ này")));
                 Ui.AddNote(note);

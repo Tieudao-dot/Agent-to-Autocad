@@ -155,7 +155,12 @@ export function contextPreamble(msg: UserMessage): string[] {
     );
   }
   if (auto) lines.push(AUTO_ON);
-  else if (msg.context?.auto_decide === false) lines.push(AUTO_OFF);
+  else {
+    if (msg.context?.auto_decide === false) lines.push(AUTO_OFF);
+    if (msg.context?.ask_level === 'careful') {
+      lines.push('[Người dùng chọn "Hỏi kỹ": medium points are asked too (ask_user, all in one call), do not use record_decision; only small ones are yours to decide]');
+    }
+  }
   const sel = msg.attachments?.selection;
   if (sel && sel.handles.length > 0) {
     const n = sel.count ?? sel.handles.length;
