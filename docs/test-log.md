@@ -576,3 +576,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 
 - CI run 51291617598, commit d6ed026: ĐỎ 1 test UI: popup đủ chỗ mà thanh kéo vẫn còn cao 7 px. Sửa: ẩn hẳn thanh kéo khi đủ chỗ. Lõi 845/845, trợ lý 409 pass / 0 fail / 12 skipped, UI 97/98.
   Dung lượng artifact của repo CI vẫn báo hết.
+- CI chạy lại (run 51292891770, commit ab6b37c): test XANH hết (lõi 845/845, UI 98/98, trợ lý 409 pass / 0 fail / 12 skipped); run vẫn ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact, nên
+  chưa dựng bộ cài. Trên Linux dựng được cả net48, net8, net10. Chưa thử trên AutoCAD thật.
