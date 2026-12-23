@@ -554,3 +554,6 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   Sửa trong plugin (cuộn lại khi thanh tab có bề rộng). Lõi 783/783, trợ lý 403 pass / 0 fail / 12 skipped, UI 86/87.
 - CI FB-21 (run 51255728511, commit fc010dd): bản sửa cuộn thanh tab chat ĐẠT; ĐỎ 1 test UI của tab "Theo từ khóa": "cửa thoát nạn số 1, số 2…" ra cụm thừa chữ "số" ở cuối.
   Sửa trong bộ rút cụm từ, thêm test lõi. Lõi 791/791, trợ lý 403 pass, UI 87/88.
+- CI FB-17 đợt 1 + FB-21 (run 51256635152, commit f077e08): XANH. Lõi 792/792, UI 88/88, trợ lý 403 pass / 0 fail / 12 skipped.
+- CI FB-22 xóa dự án (run 51258534106, commit 0dab475, gồm cả FB-17 đợt 1 và FB-21): XANH. Lõi 795/795, UI 90/90, trợ lý 403 pass / 0 fail / 12 skipped.
+  Cả ba phần chưa thử trên AutoCAD thật.
