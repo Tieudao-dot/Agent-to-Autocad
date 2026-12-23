@@ -81,9 +81,10 @@ namespace ClaudeCAD.Plugin.UI
             _name.TextChanged += (s, e) => _nameError.Visibility = Visibility.Collapsed;
             top.Children.Add(Muted(isNew
                 ? "CAD đề xuất từ các điều khoản cậu tích. Kiểm từng dòng: sửa số, chọn layer áp dụng (cột Layer, cách nhau bằng dấu phẩy), xóa dòng không dùng. " +
-                  "Chỉ dòng \"đo được\" có layer mới được máy tự kiểm; \"ghi chú\" chỉ nhắc CAD khi vẽ. Chưa lưu thì chưa áp dụng."
+                  "Dòng \"đo được\" chưa có layer thì lúc kiểm plugin hỏi cậu đối tượng nằm ở layer / block nào; \"ghi chú\" chỉ nhắc CAD khi vẽ. Chưa lưu thì chưa áp dụng."
                 : "Sửa số, chọn layer, bật / tắt từng quy tắc. Lưu để áp dụng cho vẽ và kiểm tra bản vẽ."));
             if (_layers.Count > 0) top.Children.Add(Muted("Layer trong bản vẽ: " + string.Join(", ", _layers.Take(40)) + (_layers.Count > 40 ? " …" : "")));
+            if (set.Objects.Count > 0) top.Children.Add(Muted("Đối tượng đã khớp (sửa ở chip 📏 ▸ Khớp đối tượng với layer / block…): " + string.Join("; ", set.Objects.Select(o => o.Object + " → " + o.Describe()))));
             DockPanel.SetDock(top, Dock.Top);
             dock.Children.Add(top);
 

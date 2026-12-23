@@ -416,6 +416,9 @@ namespace ClaudeCAD.Plugin.UI
                     ToolTip = "Dò bản vẽ theo bộ quy tắc đang bật (đối tượng đang chọn, hoặc cả bản vẽ nếu không chọn gì)" };
                 check.Click += (s, e) => CheckDrawingRequested?.Invoke();
                 m.Items.Add(check);
+                var match = new MenuItem { Header = "Khớp đối tượng với layer / block…", IsEnabled = _ruleName != null && _ruleOn, ToolTip = "Xem và sửa: mỗi đối tượng của bộ quy tắc nằm ở layer / block nào" };
+                match.Click += (s, e) => ObjectMatchRequested?.Invoke();
+                m.Items.Add(match);
                 var clear = new MenuItem { Header = "Xóa đánh dấu kiểm tra", ToolTip = "Xóa mây đỏ và nhãn trên layer " + RuleGate.MarkLayer };
                 clear.Click += (s, e) => RuleMarksClearRequested?.Invoke();
                 m.Items.Add(clear);

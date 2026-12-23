@@ -38,6 +38,7 @@ namespace ClaudeCAD.Plugin
 
         private void InitRuleGate(ChatControl ui)
         {
+            ui.ObjectMatchRequested += () => Guard("object match", EditObjectMatch);
             ui.RuleMarksClearRequested += () => Guard("rule marks", ClearRuleMarks);
             Undo.Started += doc => Quiet("old rule marks", () => RuleMarker.Replace(doc, new List<RuleGate.Mark>()));   // trong nhóm hoàn tác của lượt
         }
@@ -74,7 +75,13 @@ namespace ClaudeCAD.Plugin
                     foreach (var id in ids.Take(MaxCheckEntities))
                     {
                         if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e.Layer.Equals(RuleGate.MarkLayer, StringComparison.OrdinalIgnoreCase)) continue;
-                        try { r.Shapes.Add(DrawingService.ToShape(e)); } catch (Exception) { }
+                        try
+                        {
+                            var shape = DrawingService.ToShape(e);
+                            if (e is BlockReference br) shape.Block = ((BlockTableRecord)tr.GetObject(br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord, OpenMode.ForRead)).Name;
+                            r.Shapes.Add(shape);
+                        }
+                        catch (Exception) { }
                     }
                     tr.Commit();
                 }
@@ -86,9 +93,9 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>Luồng nền: khoảng thông thủy là O(n²), AutoCAD không đứng.</summary>
-        private static RuleCheckReport Measure(DrawingRead read, RuleSet set, double? scale)
+        private static RuleCheckReport Measure(DrawingRead read, RuleSet set, double? scale, List<string> absent)
         {
-            var rep = RuleCheck.Run(read.Shapes, set.Rules, read.MmPerUnit, scale);
+            var rep = RuleCheck.Run(read.Shapes, set.Rules, read.MmPerUnit, scale, set.Objects, absent);
             if (read.Total > MaxCheckEntities) rep.Notes.Add($"Chỉ kiểm được {MaxCheckEntities} / {read.Total} đối tượng, {read.Total - MaxCheckEntities} đối tượng chưa kiểm: chọn từng vùng rồi bấm Kiểm tra bản vẽ.");
             if (read.NoUnits) rep.Notes.Add("Bản vẽ chưa đặt đơn vị (INSUNITS = 0): coi 1 đơn vị = 1 mm. Nếu bản vẽ vẽ theo mét / cm, gõ lệnh INSUNITS đặt 6 (m) / 5 (cm) rồi kiểm lại.");
             return rep;
@@ -108,14 +115,14 @@ namespace ClaudeCAD.Plugin
             {
                 if (_macroRunning || !(response.TryGetValue("ok", out var ok) && ok is bool b && b) || !(response["result"] is Dictionary<string, object> result)) return response;
                 if (msg.TryGetValue("params", out var pv) && pv is Dictionary<string, object> pd && pd.TryGetValue("handles", out var hv) && hv is List<object> hl && hl.Count > 0) return response;
-                var (set, read, turn, scale) = await MainThread.InvokeAsync(() =>
+                var (set, read, turn, scale, absent) = await MainThread.InvokeAsync(() =>
                 {
                     var changed = TurnChanges().Keys.ToList();
                     var s = changed.Count == 0 && !Undo.IsOpen ? null : RulesToCheck();
-                    return (s, s == null ? null : ReadShapes(ResolveDocument(), null), changed, PrintScale);
+                    return (s, s == null ? null : ReadShapes(ResolveDocument(), null), changed, PrintScale, s == null ? null : AbsentIn(s));
                 }).ConfigureAwait(false);
                 if (set == null || read.Error != null) return response;
-                var rep = await Task.Run(() => Measure(read, set, scale)).ConfigureAwait(false);
+                var rep = await Task.Run(() => Measure(read, set, scale, absent)).ConfigureAwait(false);
                 var fix = _fixTurn;
                 result["rules"] = RuleGate.ForClaude(rep, set.Name, _transcript?.KeptViolations, fix?.Targets, turn, fix?.Apply == true);
             }
@@ -165,25 +172,33 @@ namespace ClaudeCAD.Plugin
             {
                 if (!current()) return;
                 var read = ReadShapes(doc, handles);
-                var scale = PrintScale;
-                Task.Run(() =>
-                {
-                    RuleCheckReport rep = null;
-                    if (read.Error == null)
-                        try { rep = Measure(read, set, scale); }
-                        catch (Exception ex) { Logger.Error("rule check failed", ex); read.Error = ErrorText.Reason(ex); }
-                    MainThread.Post(() => Guard("rule check", () =>
-                    {
-                        if (!current()) { Logger.Info("rule check dropped: the chat went on"); return; }
-                        if (rep != null)
-                        {
-                            Logger.Info($"rule check: {read.Shapes.Count} object(s), {rep.Checked} measured, {rep.Violations.Count} violation(s), {rep.Unchecked.Count} unchecked");
-                            if (_transcript?.ReadOnly != true && RuleMarker.Replace(doc, RuleGate.Marks(rep.Violations, read.Shapes, read.MmPerUnit, scale))) _undos.AddMark();
-                        }
-                        done(read, rep);
-                    }));
-                });
+                // vùng chọn: thiếu đối tượng là chuyện thường, không hỏi khớp
+                if (read.Error != null || handles != null) Measured(doc, set, read, current, done);
+                else MatchObjects(set, read, false, current, s => Measured(doc, s, read, current, done));
             }));
+        }
+
+        private void Measured(Document doc, RuleSet set, DrawingRead read, Func<bool> current, Action<DrawingRead, RuleCheckReport> done)
+        {
+            var scale = PrintScale;
+            var absent = AbsentIn(set);
+            Task.Run(() =>
+            {
+                RuleCheckReport rep = null;
+                if (read.Error == null)
+                    try { rep = Measure(read, set, scale, absent); }
+                    catch (Exception ex) { Logger.Error("rule check failed", ex); read.Error = ErrorText.Reason(ex); }
+                MainThread.Post(() => Guard("rule check", () =>
+                {
+                    if (!current()) { Logger.Info("rule check dropped: the chat went on"); return; }
+                    if (rep != null)
+                    {
+                        Logger.Info($"rule check: {read.Shapes.Count} object(s), {rep.Checked} measured, {rep.Violations.Count} violation(s), {rep.Unchecked.Count} unchecked");
+                        if (_transcript?.ReadOnly != true && RuleMarker.Replace(doc, RuleGate.Marks(rep.Violations, read.Shapes, read.MmPerUnit, scale))) _undos.AddMark();
+                    }
+                    done(read, rep);
+                }));
+            });
         }
 
         private void AskViolations(Document doc, RuleSet set, RuleCheckReport rep, DrawingRead read, string where, string title, List<(string, List<RuleFinding>)> groups, Action<List<RuleFinding>> kept)

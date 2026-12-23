@@ -24,7 +24,7 @@ namespace ClaudeCAD.Plugin.Core
         /// <param name="layers">layer có đối tượng thêm / sửa / xóa trong lượt (quy tắc đếm: xóa một cửa cũng làm thiếu).</param>
         public static bool FromTurn(RuleFinding f, ICollection<string> handles, ICollection<string> layers) =>
             IsCount(f.Rule)
-                ? layers != null && f.Rule.Layers.Any(l => layers.Contains(l, StringComparer.OrdinalIgnoreCase))
+                ? layers != null && f.Layers.Any(l => layers.Contains(l, StringComparer.OrdinalIgnoreCase))
                 : handles != null && f.Handles.Any(h => handles.Contains(h, StringComparer.OrdinalIgnoreCase));
 
         /// <summary>Vi phạm người dùng đã đồng ý sửa mà vẫn còn: cùng quy tắc, đụng đối tượng cũ hoặc đối tượng lượt sửa vừa vẽ lại.</summary>

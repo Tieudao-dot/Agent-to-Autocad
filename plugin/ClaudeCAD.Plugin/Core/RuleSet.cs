@@ -90,10 +90,15 @@ namespace ClaudeCAD.Plugin.Core
         {
             if (s == null) return null;
             var d = new Dictionary<string, object> { ["name"] = s.Name ?? "", ["rules"] = s.Rules.Select(r => (object)r.ToJson()).ToList() };
+            if (s.Objects.Count > 0) d["objects"] = s.Objects.Select(o => (object)o.ToJson()).ToList();   // bộ chưa có bảng khớp giữ nguyên mã băm cũ
             using (var sha = System.Security.Cryptography.SHA256.Create())
                 return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(JsonCodec.Serialize(d)))).Replace("-", "");
         }
         public readonly List<Rule> Rules = new List<Rule>();
+        /// <summary>Bảng khớp đối tượng với layer / block, người dùng đã xác nhận (FB-15 đợt 2).</summary>
+        public readonly List<ObjectMap> Objects = new List<ObjectMap>();
+        /// <summary>Tên layer / block đã từng hỏi: chỉ tên mới mới làm hỏi thêm.</summary>
+        public readonly List<string> SeenNames = new List<string>();
 
         public Dictionary<string, object> ToJson() => new Dictionary<string, object>
         {
@@ -101,6 +106,8 @@ namespace ClaudeCAD.Plugin.Core
             ["updated"] = Updated.HasValue ? Updated.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture) : null,
             ["updated_by"] = UpdatedBy,
             ["rules"] = Rules.Select(r => (object)r.ToJson()).ToList(),
+            ["objects"] = Objects.Count > 0 ? Objects.Select(o => (object)o.ToJson()).ToList() : null,
+            ["seen_names"] = SeenNames.Count > 0 ? SeenNames.Cast<object>().ToList() : null,
         };
 
         public static RuleSet FromJson(Dictionary<string, object> d)
@@ -116,6 +123,9 @@ namespace ClaudeCAD.Plugin.Core
             s.UpdatedBy = d.TryGetValue("updated_by", out var ub) && ub is string ubs && ubs.Length <= 64 ? ubs : null;
             if (d.TryGetValue("rules", out var rl) && rl is List<object> rows)
                 foreach (var r in rows.OfType<Dictionary<string, object>>().Take(RuleLogic.MaxRules)) { var x = Rule.FromJson(r); if (x != null) s.Rules.Add(x); }
+            if (d.TryGetValue("objects", out var ol) && ol is List<object> maps)
+                foreach (var o in maps.OfType<Dictionary<string, object>>().Take(RuleLogic.MaxRules)) { var x = ObjectMap.FromJson(o); if (x != null && !x.IsEmpty && ObjectMatch.MapOf(x.Object, s.Objects) == null) s.Objects.Add(x); }
+            if (d.TryGetValue("seen_names", out var sl) && sl is List<object> seen) s.SeenNames.AddRange(seen.OfType<string>().Take(ObjectMatch.MaxSeen));
             RuleLogic.MarkConflicts(s.Rules);
             return s;
         }

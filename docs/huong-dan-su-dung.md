@@ -366,6 +366,8 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   giữa hai đường song song (hành lang, vế thang). Bấm dòng vi phạm để phóng tới; còn vi phạm thì popup cho chọn *Sửa tất cả* / *Chọn từng cái* / *Giữ nguyên*.
   Lượt nào có vẽ cũng được kiểm cả bản vẽ như vậy trước khi báo xong. CAD nêu cách sửa trước, bạn bấm *Làm* mới sửa. Chỗ vi phạm được khoanh mây đỏ trên
   layer `CLAUDECAD-KIEMTRA` (không in), xóa bằng 📏 ▸ *Xóa đánh dấu kiểm tra*. So chặt: 1399 mm với yêu cầu 1400 mm là vi phạm.
+  Lần đầu, plugin hỏi mỗi đối tượng ("cửa", "hành lang"…) nằm ở layer / block nào: CAD đoán, bạn bấm *Đúng* hoặc *Chọn lại*; lưu cho cả dự án. Sửa lại ở
+  📏 ▸ *Khớp đối tượng với layer / block…*.
   Kết quả do máy đo, vẫn cần cậu kiểm lại.
 
 ### 5.8 Macro — chạy lại không cần CAD

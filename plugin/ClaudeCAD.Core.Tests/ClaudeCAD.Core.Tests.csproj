@@ -57,6 +57,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\ErrorText.cs" Link="Core\ErrorText.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ChatKeys.cs" Link="Core\ChatKeys.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\PrintIntent.cs" Link="Core\PrintIntent.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ObjectMatch.cs" Link="Core\ObjectMatch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleGate.cs" Link="Core\RuleGate.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\UndoLedger.cs" Link="Core\UndoLedger.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleImport.cs" Link="Core\RuleImport.cs" />

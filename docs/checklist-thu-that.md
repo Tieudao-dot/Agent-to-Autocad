@@ -650,6 +650,21 @@ Chuẩn bị: dự án có bộ quy tắc đang bật với "hành lang · chi�
 | AK4 | "Xuất PDF trang A1" | Có file .pdf đúng khổ của trang, CAD ghi đường dẫn | |
 | AK5 | "Chuẩn bị trang để in" | Không tự in; nếu CAD thấy cần thì hỏi bằng popup, bấm Đồng ý mới có file | |
 
+## AL. Đối tượng của quy tắc nằm ở layer / block nào (FB-15 đợt 2) (~15 phút)
+
+Chuẩn bị: bộ quy tắc đang bật có "cửa · chiều rộng ≥ 900 mm", cột Layer để trống; bản vẽ có cửa là block.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AL1 | 📏 ▸ *Kiểm tra bản vẽ* | Popup "Đối tượng nào trong bản vẽ?", đoán đúng block cửa; bấm dòng thì thấy cửa trên bản vẽ | |
+| AL2 | Bấm *Đúng* | Kiểm tiếp ngay theo block đó; khung chat ghi "cửa → block …" | |
+| AL3 | Kiểm lại lần nữa; mở bản vẽ khác cùng dự án, dùng cùng tên block, kiểm | Không hỏi lại | |
+| AL4 | Bản vẽ khác có block cửa tên lạ (vd. `CUA-KINH`) | Chỉ hỏi thêm đối tượng cửa | |
+| AL5 | *Chọn lại*, tích layer / block khác | Kiểm theo cái vừa chọn | |
+| AL6 | *Không có trong bản vẽ* | Quy tắc đo ghi "cậu xác nhận không có"; không hỏi lại ở lượt sau | |
+| AL7 | 📏 ▸ *Khớp đối tượng với layer / block…* | Hiện cái đang dùng, sửa được | |
+| AL8 | Rút mạng rồi kiểm (bản vẽ chưa khớp) | Vẫn hỏi, ghi "Đoán theo tên, chưa hỏi được CAD" | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

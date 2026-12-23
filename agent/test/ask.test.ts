@@ -52,6 +52,18 @@ describe('ask (one-shot, outside the chat)', () => {
     assert.equal(none.ok, false);
   });
 
+  it('objects (FB-15): names and counts go in as data, matches come back', async () => {
+    const text = JSON.stringify({ objects: [{ object: 'cửa' }], layers: [], blocks: [{ name: 'CUA-01', count: 4 }], pad: 'x'.repeat(2000) });
+    const m = parsePluginMessage({ type: 'ask', id: 'o', kind: 'objects', text }) as AskMessage;
+    assert.equal(m.text, text);
+    const seen: { prompt?: string } = {};
+    const r = await answerAsk(m, cfg(fakeQuery('[{"object":"cửa","layers":[],"blocks":["CUA-*"],"shape":""}, "x"]', seen)));
+    assert.equal(r.ok, true);
+    assert.equal(r.rules?.length, 1);
+    assert.match(seen.prompt ?? '', /CUA-01/);
+    assert.equal((await answerAsk(m, cfg(fakeQuery('không')))).ok, false);
+  });
+
   it('a failing query becomes an error result, never a throw', async () => {
     const failing: QueryFn = () => (async function* () { throw new Error('offline'); })();
     const r = await answerAsk({ type: 'ask', id: 'x', kind: 'meanings', text: 'pccc' }, cfg(failing));

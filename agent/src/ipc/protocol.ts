@@ -387,7 +387,7 @@ export interface CancelMessage {
 export interface AskMessage {
   type: 'ask';
   id: string;
-  kind: 'meanings' | 'rules';
+  kind: 'meanings' | 'rules' | 'objects';
   text: string;
   excerpts?: Array<{ source: string; text: string }>;
 }
@@ -615,7 +615,7 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
       return { type: 'ask_cancel', id: m.id };
     case 'ask': {
       if (typeof m.id !== 'string' || !m.id || m.id.length > 64) throw new ProtocolError('ask.id must be a short string');
-      if (m.kind !== 'meanings' && m.kind !== 'rules') throw new ProtocolError('ask.kind must be meanings | rules');
+      if (m.kind !== 'meanings' && m.kind !== 'rules' && m.kind !== 'objects') throw new ProtocolError('ask.kind must be meanings | rules | objects');
       if (typeof m.text !== 'string') throw new ProtocolError('ask.text must be a string');
       const ex = Array.isArray(m.excerpts)
         ? m.excerpts
@@ -624,7 +624,7 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
             .slice(0, 20)
             .map((e) => ({ source: typeof e.source === 'string' ? e.source.slice(0, 300) : '', text: (e.text as string).slice(0, 6000) }))
         : undefined;
-      return { type: 'ask', id: m.id, kind: m.kind, text: m.text.slice(0, 500), ...(ex && ex.length ? { excerpts: ex } : {}) };
+      return { type: 'ask', id: m.id, kind: m.kind, text: m.text.slice(0, m.kind === 'objects' ? 80_000 : 500), ...(ex && ex.length ? { excerpts: ex } : {}) };
     }
     default:
       throw new ProtocolError(`unknown message type: ${JSON.stringify(m.type)}`);

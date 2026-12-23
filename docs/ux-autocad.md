@@ -227,6 +227,8 @@ phụ thuộc thứ tự.
 | Bộ điều khiển – nội dung popup làm xong | `ChatController.Done.cs` | | Thêm 22/12 (FB-14): lượt xong, danh sách đối tượng của câu xác nhận |
 | Khung chat – popup vi phạm quy tắc | `ChatControl.Violations.cs` | | Thêm 22/12 (FB-15): Sửa tất cả / Chọn từng cái / Giữ nguyên |
 | Bộ điều khiển – kiểm quy tắc trước khi báo xong | `ChatController.RuleGate.cs` | | Thêm 22/12 (FB-15): đọc + đo bản vẽ, hỏi, nhờ sửa, đánh dấu |
+| Khung chat – popup đối tượng của quy tắc | `ChatControl.ObjectMatch.cs` | | Thêm 23/12 (FB-15 đợt 2): Đúng / Chọn lại / Không có trong bản vẽ |
+| Bộ điều khiển – khớp đối tượng với layer / block | `ChatController.ObjectMatch.cs` | | Thêm 23/12 (FB-15 đợt 2): nhờ AI đoán, hỏi, lưu theo dự án |
 | Khung chat – popup hỏi | `ChatControl.Ask.cs` | | Thêm 22/12 (FB-10): câu đang chờ, thanh mở lại popup, thẻ câu hỏi của CAD |
 | Popup hỏi | `AskWindow.cs` | | Thêm 22/12 (FB-10): nội dung một câu |
 | Cửa sổ lớn | `CardWindow.cs` | | Thêm 22/12 (FB-9): cửa sổ dùng chung, đổi cỡ chữ, nhớ vị trí |

@@ -14,6 +14,8 @@ namespace ClaudeCAD.Plugin.Core
         public string Handle;
         public string Type;
         public string Layer;
+        /// <summary>Tên block (block động: tên gốc); null = không phải block.</summary>
+        public string Block;
         /// <summary>Created or changed by the turn: checked. false = a neighbour, used only as context.</summary>
         public bool OfTurn;
         /// <summary>Created by the turn (COUNT counts these).</summary>

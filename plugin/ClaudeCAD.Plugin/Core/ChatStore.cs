@@ -58,6 +58,8 @@ namespace ClaudeCAD.Plugin.Core
         public bool HistoryAsked;
         /// <summary>Vi phạm quy tắc người dùng đã chọn giữ nguyên (RuleGate.Key): không hỏi lại.</summary>
         public List<string> KeptViolations = new List<string>();
+        /// <summary>Đối tượng người dùng xác nhận không có trong bản vẽ này: "mã bộ|đối tượng đã bỏ dấu".</summary>
+        public List<string> AbsentObjects = new List<string>();
         /// <summary>Có gì đáng giữ khi bản vẽ đổi tên (skill mặc định của đoạn chat mới không tính).</summary>
         public bool HasContent => Entries.Count > 0 || !string.IsNullOrEmpty(SessionId) || !string.IsNullOrEmpty(Notes) || !string.IsNullOrEmpty(ProjectId) || !string.IsNullOrEmpty(WorkFolder) || ReadOnly;
         /// <summary>"Chỉ xem": Claude may read but not change this drawing.</summary>
@@ -126,6 +128,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["fork_session"] = Fork ? (object)true : null,
                 ["history_asked"] = HistoryAsked ? (object)true : null,
                 ["kept_violations"] = KeptViolations.Count > 0 ? KeptViolations.Cast<object>().ToList() : null,
+                ["absent_objects"] = AbsentObjects.Count > 0 ? AbsentObjects.Cast<object>().ToList() : null,
                 ["read_only"] = ReadOnly,
                 ["notes"] = Notes ?? "",
                 ["skills"] = Skills?.Cast<object>().ToList(),
@@ -173,6 +176,7 @@ namespace ClaudeCAD.Plugin.Core
                 Fork = d.TryGetValue("fork_session", out var fk) && fk is bool fkb && fkb,
                 HistoryAsked = d.TryGetValue("history_asked", out var ha) && ha is bool hab && hab,
                 KeptViolations = d.TryGetValue("kept_violations", out var kv) && kv is List<object> kvl ? kvl.OfType<string>().ToList() : new List<string>(),
+                AbsentObjects = d.TryGetValue("absent_objects", out var ao) && ao is List<object> aol ? aol.OfType<string>().ToList() : new List<string>(),
                 ReadOnly = d.TryGetValue("read_only", out var ro) && ro is bool rb && rb,
                 Notes = S(d, "notes") ?? "",
                 WorkFolder = S(d, "work_folder"),

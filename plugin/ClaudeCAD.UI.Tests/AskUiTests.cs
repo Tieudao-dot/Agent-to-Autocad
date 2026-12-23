@@ -360,5 +360,53 @@ namespace ClaudeCAD.UI.Tests
                 Assert.All(All<Button>(c).Where(x => x.Tag as string == "violations-open"), x => Assert.False(x.IsEnabled));
             });
         }
+
+        // ---- FB-15 đợt 2: đối tượng nào trong bản vẽ
+
+        [Fact]
+        public void ObjectMatch_OneAtATime_PickAgain_Absent_Later()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                List<ObjectMap> maps = null; List<string> absent = null; bool? all = null;
+                ObjectMatchAsk Q(params string[] objects)
+                {
+                    maps = null; absent = null; all = null;
+                    var q = new ObjectMatchAsk { Done = (m, a, f) => { maps = m; absent = a; all = f; } };
+                    q.Names.Add(new DrawingName { Name = "A-DOOR", Count = 4, Kinds = "4 line", Handles = { "1" } });
+                    q.Names.Add(new DrawingName { Name = "CUA-1", IsBlock = true, Count = 2, Kinds = "2 block", Handles = { "2" } });
+                    foreach (var o in objects) q.Items.Add(new ObjectMatchAsk.Item { Object = o, Proposal = new ObjectMap { Object = o, Blocks = { "CUA-*" } }, Rules = { "chiều rộng ≥ 900 mm" } });
+                    return q;
+                }
+                c.AddObjectMatch(Q("cửa", "bình", "thang")); Pump();
+                var w = c.AskWindowForTest;
+                Assert.True(Has(w, "Đối tượng 1/3") && Has(w, "block CUA-*") && Has(w, "chiều rộng ≥ 900 mm") && Has(w, "Block CUA-1 · 2 đối tượng"));
+                Click(Opt(w, "Chọn lại"));
+                var ticks = All<CheckBox>(w).ToList();
+                Assert.Equal(new bool?[] { true, false }, ticks.Select(x => x.IsChecked).ToArray());   // cái đang đề xuất đứng đầu, tích sẵn
+                ticks[0].IsChecked = false; ticks[1].IsChecked = true;
+                Click(Opt(w, "Dùng các mục đã tích"));
+                Assert.True(Has(w, "Đối tượng 2/3"));
+                Click(Opt(w, "Không có trong bản vẽ"));
+                Click(Opt(w, "Đúng"));
+                Assert.Null(c.AskWindowForTest);
+                Assert.Equal(new[] { "layer A-DOOR", "block CUA-*" }, maps.Select(m => m.Describe()).ToArray());
+                Assert.Equal(new[] { "bình" }, absent.ToArray());
+                Assert.True(all);
+
+                c.AddObjectMatch(Q("cửa", "bình")); Pump();
+                Click(Opt(c.AskWindowForTest, "Đúng hết 2"));
+                Assert.Equal(2, maps.Count);
+                c.AddObjectMatch(Q("cửa", "bình")); Pump();
+                Click(Opt(c.AskWindowForTest, "Để sau"));
+                Assert.Empty(maps);
+                Assert.False(all);
+                c.AddObjectMatch(Q("cửa")); Pump();
+                c.AddUserMessage(new ChatEntry { Role = "user", Text = "vẽ tiếp" }); Pump();   // gõ tin khác: bỏ câu hỏi, chưa kiểm
+                Assert.Null(c.AskWindowForTest);
+                Assert.Null(maps);
+            });
+        }
     }
 }

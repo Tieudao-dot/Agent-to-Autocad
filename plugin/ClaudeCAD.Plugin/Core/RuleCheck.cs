@@ -10,6 +10,7 @@ namespace ClaudeCAD.Plugin.Core
     {
         public Rule Rule;
         public readonly List<string> Handles = new List<string>();
+        public readonly List<string> Layers = new List<string>();   // quy tắc đếm: layer có đối tượng này
         public double Measured;     // mm / mm² / số
         public string Message;      // "Hành lang rộng 1,2 m < 1,4 m"
         public double[] At;         // để phóng tới
@@ -49,8 +50,10 @@ namespace ClaudeCAD.Plugin.Core
         }
 
         /// <param name="mmPerUnit">số mm của một đơn vị bản vẽ (INSUNITS: mm = 1, cm = 10, m = 1000).</param>
+        /// <param name="maps">bảng khớp đối tượng với layer / block (FB-15 đợt 2).</param>
+        /// <param name="absent">đối tượng (đã bỏ dấu) người dùng xác nhận không có trong bản vẽ này.</param>
         /// <param name="scale">mẫu số tỷ lệ in (100 cho 1:100) cho chiều cao chữ; null = coi chữ trong model là cỡ thật.</param>
-        public static RuleCheckReport Run(IEnumerable<VShape> shapes, IEnumerable<Rule> rules, double mmPerUnit = 1, double? scale = null)
+        public static RuleCheckReport Run(IEnumerable<VShape> shapes, IEnumerable<Rule> rules, double mmPerUnit = 1, double? scale = null, IReadOnlyList<ObjectMap> maps = null, ICollection<string> absent = null)
         {
             var rep = new RuleCheckReport();
             var all = (shapes ?? Enumerable.Empty<VShape>()).ToList();
@@ -60,19 +63,22 @@ namespace ClaudeCAD.Plugin.Core
                 if (r.Kind == "note" || !r.Value.HasValue) { rep.Unchecked.Add(Pair(r, "quy tắc ghi chú, cần người kiểm")); continue; }
                 string key = RuleLogic.ParamKey(r.Param);
                 if (key == null) { rep.Unchecked.Add(Pair(r, "thông số \"" + r.Param + "\" không đo được trên bản vẽ 2D")); continue; }
-                if (r.Layers.Count == 0) { rep.Unchecked.Add(Pair(r, "chưa gán layer (mở bảng duyệt quy tắc, chọn layer)")); continue; }
-                var on = all.Where(s => r.Layers.Any(l => string.Equals(l, s.Layer, StringComparison.OrdinalIgnoreCase))).ToList();
-                if (key == "count") { Count(r, on, rep); continue; }
-                if (on.Count == 0) { rep.Unchecked.Add(Pair(r, "không có đối tượng nào trên layer " + string.Join(", ", r.Layers))); continue; }
+                bool none = absent != null && absent.Contains(TextMatch.Fold(r.Object));
+                var filter = ObjectMatch.Filter(r, maps);
+                if (filter == null && !none) { rep.Unchecked.Add(Pair(r, "chưa xác định đối tượng (chưa biết nằm ở layer / block nào)")); continue; }
+                string where = filter == null ? "bản vẽ" : ObjectMatch.Where(r, maps);
+                var on = filter == null ? new List<VShape>() : all.Where(filter).ToList();
+                if (key == "count") { Count(r, on, where, rep); continue; }   // thiếu hẳn vẫn là vi phạm "phải có ít nhất"
+                if (on.Count == 0) { rep.Unchecked.Add(Pair(r, none ? "cậu xác nhận không có trong bản vẽ này" : "không có đối tượng nào trên " + where)); continue; }
                 double req = RuleLogic.ToBase(r.Value.Value, r.Unit);
                 if ((key == "width" && IsPassage(r)) || key == "gap")
                 {
                     if (r.Op != ">=") { rep.Unchecked.Add(Pair(r, "khoảng cách tối đa giữa hai đường: chưa kiểm tự động")); continue; }
-                    Gaps(r, on, req, mmPerUnit, rep);
+                    Gaps(r, on, req, mmPerUnit, where, rep);
                     continue;
                 }
-                if (key == "text_height") { TextHeights(r, on, req, mmPerUnit, scale, rep); continue; }
-                Sizes(r, key, on, req, mmPerUnit, rep);
+                if (key == "text_height") { TextHeights(r, on, req, mmPerUnit, scale, where, rep); continue; }
+                Sizes(r, key, on, req, mmPerUnit, where, rep);
             }
             return rep;
         }
@@ -139,7 +145,7 @@ namespace ClaudeCAD.Plugin.Core
 
         // ------------------------------------------------------------------ (3) đếm
 
-        private static void Count(Rule r, List<VShape> on, RuleCheckReport rep)
+        private static void Count(Rule r, List<VShape> on, string where, RuleCheckReport rep)
         {
             double n = on.Count;
             rep.Checked++;
@@ -147,16 +153,17 @@ namespace ClaudeCAD.Plugin.Core
             if (Ok(r.Op, n, req, r.Value2)) { rep.Passed++; return; }
             var f = new RuleFinding { Rule = r, Measured = n, At = on.Count > 0 ? Center(on[0]) : null };
             f.Handles.AddRange(on.Take(20).Select(s => s.Handle));
-            f.Message = $"Có {n} {r.Object} trên layer {string.Join(", ", r.Layers)}, yêu cầu {RuleLogic.Condition(r)}";
+            f.Layers.AddRange(on.Select(s => s.Layer).Concat(r.Layers).Distinct(StringComparer.OrdinalIgnoreCase));
+            f.Message = $"Có {n} {r.Object} trên {where}, yêu cầu {RuleLogic.Condition(r)}";
             rep.Violations.Add(f);
         }
 
         // ------------------------------------------------------------------ (2) chiều cao chữ
 
-        private static void TextHeights(Rule r, List<VShape> on, double req, double mmPerUnit, double? scale, RuleCheckReport rep)
+        private static void TextHeights(Rule r, List<VShape> on, double req, double mmPerUnit, double? scale, string where, RuleCheckReport rep)
         {
             var texts = on.Where(s => s.Type == "TEXT" && s.TextHeight > 0).ToList();
-            if (texts.Count == 0) { rep.Unchecked.Add(Pair(r, "không có chữ trên layer " + string.Join(", ", r.Layers))); return; }
+            if (texts.Count == 0) { rep.Unchecked.Add(Pair(r, "không có chữ trên " + where)); return; }
             if (scale == null) rep.Notes.Add("Chiều cao chữ so theo cỡ trong model (chưa biết tỷ lệ in; đặt ô Tỷ lệ để so theo cỡ in).");
             foreach (var t in texts)
             {
@@ -173,7 +180,7 @@ namespace ClaudeCAD.Plugin.Core
 
         // ------------------------------------------------------------------ (1) kích thước một đối tượng
 
-        private static void Sizes(Rule r, string key, List<VShape> on, double req, double mmPerUnit, RuleCheckReport rep)
+        private static void Sizes(Rule r, string key, List<VShape> on, double req, double mmPerUnit, string where, RuleCheckReport rep)
         {
             int measured = 0;
             foreach (var s in on)
@@ -184,7 +191,7 @@ namespace ClaudeCAD.Plugin.Core
                 double m = key == "area" ? v.Value * mmPerUnit * mmPerUnit : v.Value * mmPerUnit;
                 Add(rep, r, m, Cap(r.Object) + " " + Label(key), new[] { s.Handle }, Center(s));
             }
-            if (measured == 0) rep.Unchecked.Add(Pair(r, "đối tượng trên layer " + string.Join(", ", r.Layers) + " không có dạng đo được " + Label(key)));
+            if (measured == 0) rep.Unchecked.Add(Pair(r, "đối tượng trên " + where + " không có dạng đo được " + Label(key)));
         }
 
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? "Đối tượng" : char.ToUpper(s[0]) + s.Substring(1);
@@ -304,7 +311,7 @@ namespace ClaudeCAD.Plugin.Core
         /// chen giữa), chồng lên nhau đủ dài. Khoảng cách dưới ngưỡng tường (≥ 35 % yêu cầu, ≥ 300 mm) mới tính, để hai mặt của
         /// cùng một bức tường không bị báo.
         /// </summary>
-        private static void Gaps(Rule r, List<VShape> on, double req, double mmPerUnit, RuleCheckReport rep)
+        private static void Gaps(Rule r, List<VShape> on, double req, double mmPerUnit, string where, RuleCheckReport rep)
         {
             var segs = new List<Seg>();
             foreach (var s in on)
@@ -323,7 +330,7 @@ namespace ClaudeCAD.Plugin.Core
             }
             for (int i = 0; i < segs.Count; i++) { var x = segs[i]; x.Ax *= mmPerUnit; x.Ay *= mmPerUnit; x.Bx *= mmPerUnit; x.By *= mmPerUnit; segs[i] = x; }
             segs.RemoveAll(x => Math.Sqrt((x.Bx - x.Ax) * (x.Bx - x.Ax) + (x.By - x.Ay) * (x.By - x.Ay)) < 100);   // đoạn < 10 cm: đầu tường, mép cửa
-            if (segs.Count < 2) { rep.Unchecked.Add(Pair(r, "không đủ đường thẳng trên layer " + string.Join(", ", r.Layers) + " để đo khoảng thông thủy")); return; }
+            if (segs.Count < 2) { rep.Unchecked.Add(Pair(r, "không đủ đường thẳng trên " + where + " để đo khoảng thông thủy")); return; }
             if (segs.Count > MaxSegments) { rep.Unchecked.Add(Pair(r, $"bản vẽ có {segs.Count} đoạn thẳng trên layer (quá {MaxSegments}): chọn vùng hành lang rồi kiểm lại")); return; }
 
             double minGap = Math.Max(0.35 * req, 300);
@@ -370,7 +377,7 @@ namespace ClaudeCAD.Plugin.Core
                 var at = new[] { (a.Ax + a.Bx + b.Ax + b.Bx) / 4 / mmPerUnit, (a.Ay + a.By + b.Ay + b.By) / 4 / mmPerUnit };
                 Add(rep, r, kv.Value, Cap(r.Object) + " thông thủy", new[] { a.Handle, b.Handle }.Distinct(), at, gap: true);
             }
-            rep.Notes.Add("Khoảng thông thủy đo giữa các cặp đường song song đối diện trên layer " + string.Join(", ", r.Layers) +
+            rep.Notes.Add("Khoảng thông thủy đo giữa các cặp đường song song đối diện trên " + where +
                           "; phòng / hốc hẹp cùng layer cũng bị đo. Chọn vùng hành lang trước khi kiểm để bớt báo nhầm.");
         }
 

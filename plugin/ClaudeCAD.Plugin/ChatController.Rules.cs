@@ -362,6 +362,8 @@ namespace ClaudeCAD.Plugin
             var dup = RuleExport.DuplicateOf(all, set.Id, set.Name);
             if (dup != null) return RuleReviewWindow.NameErrorPrefix + RuleExport.DuplicateMessage(dup);
             var current = all.FirstOrDefault(x => x.Id == set.Id);
+            // bảng duyệt chỉ sửa quy tắc: giữ bảng khớp đối tượng của bộ (FB-15 đợt 2)
+            if (current != null && set.Objects.Count == 0) { set.Objects.AddRange(current.Objects); set.SeenNames.AddRange(current.SeenNames); }
             if (current?.ReviewReason != null && RuleSet.ContentHash(current) == RuleSet.ContentHash(set))
             {
                 // xem lại bản máy khác sửa, không đổi gì: duyệt để dùng trên máy này, không ghi lại thư mục dùng chung

@@ -249,7 +249,7 @@ lần như QnA ghi); không truyền thì trang lấy máy in mặc định củ
 Cần thử thật: khổ giấy (A1, A3) đặt được khi máy in là None tới mức nào, vì danh sách khổ giấy của AutoCAD phụ thuộc máy in.
 Token ước (không phải số đo): 80.000–120.000; CI 1 lần.
 
-### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. ĐỢT 1 ĐÃ CODE 22/12 (chờ thử thật, checklist AI); đợt 2 đến 5 chờ duyệt
+### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. ĐỢT 1 (22/12), ĐỢT 2 (23/12) ĐÃ CODE (chờ thử thật, checklist AI, AL); đợt 3 đến 5 chờ duyệt
 
 Nguồn: thread QnA chuyển. Nguyên văn: `docs/spec-kiem-tra-ban-ve.md`. Đã đối chiếu code: đang có dung sai 0,5 % (`RuleCheck.Tolerance`), sau lượt vẽ
 chỉ kiểm phần vừa vẽ và chỉ quy tắc theo từng đối tượng, giới hạn 60 000 đối tượng, hook Tự kiểm tối đa 2 vòng sửa. Cần FB-14 trước.
@@ -633,3 +633,15 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
   hoặc kế hoạch có ghi rõ việc in thì được in. "Để in", "khung in", "đọc file PDF" không tính. Macro người dùng tự chạy thì không chặn.
 - In mà không nói khổ: theo khổ của trang (trước đây luôn A3); không biết khổ hoặc trang đang xoay thì A3.
 - `plot_pdf` chỉ ra file; chưa in được ra máy in giấy (có từ trước).
+
+## 27. FB-15 đợt 2: đối tượng của quy tắc nằm ở layer / block nào (23/12/2026)
+
+- `Core/ObjectMatch.cs`, `ChatController.ObjectMatch.cs`, `UI/ChatControl.ObjectMatch.cs`; loại câu hỏi mới `objects` của kênh `ask` (gửi tên layer / block và
+  số lượng, không gửi hình).
+- Hỏi khi: quy tắc đo được mà bản vẽ không có gì khớp, hoặc có layer / block mới tên gần với đối tượng. Quy tắc đã ghi layer và có đối tượng thì không hỏi.
+- AI đoán, plugin bỏ tên không có trong bản vẽ; AI không trả lời được thì đoán theo tên. Không đoán được thì không hỏi, để ở nhóm "Không kiểm được — chưa xác
+  định đối tượng"; tự chọn ở 📏 ▸ *Khớp đối tượng với layer / block…*.
+- Popup từng đối tượng: *Đúng* / *Chọn lại* / *Không có trong bản vẽ*; thêm *Đúng hết … đề xuất còn lại* và *Để sau* (ngoài yêu cầu, để đỡ phải bấm nhiều).
+- Lưu trong `.quytac.json` (`objects`, `seen_names`). Máy khác nhận bảng khớp mới thì phải xem lại bộ một lần như khi quy tắc bị sửa. "Không có trong bản vẽ"
+  chỉ lưu theo đoạn chat của bản vẽ đó; quy tắc "phải có ít nhất" vẫn tính là thiếu.
+- Block động lấy tên gốc. Bề rộng block vẫn là khung bao (block xoay chéo đo sai), thuộc tính / tham số động chưa đọc: để đợt 3.
