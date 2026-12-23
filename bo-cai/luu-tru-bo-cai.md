@@ -13,6 +13,16 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 - Plugin đọc `latest.json` ở link trên để báo cập nhật: khi repo riêng tư, máy khách có thể không được báo bản mới
   (chưa kiểm trên máy thật; việc của thread gộp nhánh & phát hành).
 
+## ⚠️ 23/12/2026 — đã xóa toàn bộ artifact CI của kho chính
+
+- Theo yêu cầu chủ dự án, luồng chính đã xóa **toàn bộ artifact CI** trên kho chính `Tieudao-dot/Agent-to-Autocad`
+  lúc khoảng 14:15 UTC ngày 23/12/2026: 366 artifact, khoảng 58 GB, tạo từ 05/11 đến 16/12. Lý do: kho vượt dung lượng
+  lưu trữ Actions, CI kho chính bị chặn.
+- Hệ quả: **mọi bộ cài thử dạng artifact / run của kho chính trong sổ không còn tải được** (các bản thử 0.9.4–0.9.8,
+  bộ cài 11/11, 15/11…). Từng mục bên dưới đã ghi chú.
+- **Trang Releases không đổi:** các bản chính thức v0.9.3 → v0.9.16 vẫn còn đủ tệp (cần đăng nhập vì kho riêng tư).
+- Thread lưu trữ đã kiểm 23/12: kho chính còn 0 artifact, bản mới nhất vẫn là v0.9.16.
+
 ## Quy tắc ghi link tải (bắt buộc với mọi bản)
 
 - **Chỉ ghi / gửi link tải trực tiếp:** bấm vào là trình duyệt tải ngay tệp `ClaudeCAD-Setup.exe`, không qua trang
@@ -44,6 +54,8 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 
 | Bộ cài | Phiên bản | Trạng thái | Nguồn | Hạn tải |
 | --- | --- | --- | --- | --- |
+| Bản ứng viên rc-0.9.18 — 23/12/2026 | 0.9.18 | 🧪 **bản ứng viên** (pre-release ở repo CI riêng tư; chưa có Release trên kho chính) | tag `rc-0.9.18` (repo CI riêng) | không tự hết hạn |
+| Bản ứng viên rc-0.9.17 — 23/12/2026 | 0.9.17 | ⛔ **không giao đi** (địa chỉ cập nhật trỏ kho CI) | tag `rc-0.9.17` (repo CI riêng) | — |
 | Bộ cài thử 0.9.16.9 — 23/12/2026 | 0.9.16.9 | 🧪 **bản thử riêng** (trang Releases của repo CI riêng tư, không báo máy khách) | `claude/thu-muc-lam-viec` @ `08204ca`, `trial/0.9.16.9` @ `9bd3e7a` (repo CI riêng), run 51310850198 | không tự hết hạn |
 | Bộ cài thử 0.9.16.8 — 23/12/2026 | 0.9.16.8 | 🔁 thay thế bởi bộ cài thử 0.9.16.9 (vẫn còn link) | `claude/thu-muc-lam-viec` @ `171fc0e`, tag `trial-0.9.16.8` (repo CI riêng), run 51283925414 | không tự hết hạn |
 | Bộ cài thử 0.9.16.7 — 23/12/2026 | 0.9.16.7 | 🔁 thay thế bởi bộ cài thử 0.9.16.8 (artifact vẫn còn) | `trial/0.9.16.7` @ `6860ca3` (repo CI riêng), run 51239809320 | 23/03/2027 |
@@ -62,17 +74,17 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 | v0.9.9 (đăng lại) — 30/11/2026 | 0.9.9 | 🔁 thay thế bởi v0.9.10 (vẫn tải được) | `main` @ `1123803`, run 46340274817 | không hết hạn |
 | v0.9.9 (bản đầu) — 29/11/2026 | 0.9.9 | ⛔ đã bị thay, **không còn tải được** (SHA-256 `842EE931…`) | `main` @ `3ffb990`, run 46294416824 | — |
 | v0.9.8 — 25/11/2026 | 0.9.8 | 🔁 thay thế bởi v0.9.9 (vẫn tải được) | `main` @ `0f728f9`, tag `v0.9.8`, run 45556187621 | không hết hạn |
-| Bản thử 0.9.8 (lần 2) — 25/11/2026 | 0.9.8 | 🔁 thay thế bởi v0.9.8 | `claude/release-0.9.5` @ `bca3934`, run 45540291856 | 23/02/2027 |
-| Bản thử 0.9.8 (lần 1) — 25/11/2026 | 0.9.8 | 🔁 thay thế (bởi bản thử lần 2, rồi v0.9.8) | `dfa8fab`, run 45534974010 | 23/02/2027 |
+| Bản thử 0.9.8 (lần 2) — 25/11/2026 | 0.9.8 | 🔁 thay thế bởi v0.9.8 | `claude/release-0.9.5` @ `bca3934`, run 45540291856 | đã xóa 23/12/2026 |
+| Bản thử 0.9.8 (lần 1) — 25/11/2026 | 0.9.8 | 🔁 thay thế (bởi bản thử lần 2, rồi v0.9.8) | `dfa8fab`, run 45534974010 | đã xóa 23/12/2026 |
 | v0.9.7 — 22/11/2026 | 0.9.7 | 🔁 thay thế bởi v0.9.8 (vẫn tải được) | `main` @ `6e90240`, tag `v0.9.7`, run 45036552875 | không hết hạn |
 | v0.9.6 — 22/11/2026 | 0.9.6 | 🔁 thay thế bởi v0.9.7 (vẫn tải được) | `main` @ `8e38ee5`, tag `v0.9.6`, run 45034681870 | không hết hạn |
-| Bản thử 0.9.6 (lần 2) — 22/11/2026 | 0.9.6 | 🔁 thay thế bởi v0.9.6 (cùng code) | `claude/release-0.9.5` @ `5fe6adc`, run 45019784560 | 20/02/2027 |
-| Bản thử 0.9.6 (lần 1) — 22/11/2026 | 0.9.6 | 🔁 thay thế (bởi bản thử lần 2, rồi v0.9.6) | `23e8ed6`, run 45011984540 | 20/02/2027 |
-| Bản thử 22/11/2026 (`5838cf1`) | 0.9.5 trong bộ cài (nội dung mới hơn v0.9.5) | 🔁 thay thế bởi bản thử 0.9.6 | `claude/release-0.9.5` @ `5838cf1`, run 45007148184 | theo CI (~90 ngày) |
+| Bản thử 0.9.6 (lần 2) — 22/11/2026 | 0.9.6 | 🔁 thay thế bởi v0.9.6 (cùng code) | `claude/release-0.9.5` @ `5fe6adc`, run 45019784560 | đã xóa 23/12/2026 |
+| Bản thử 0.9.6 (lần 1) — 22/11/2026 | 0.9.6 | 🔁 thay thế (bởi bản thử lần 2, rồi v0.9.6) | `23e8ed6`, run 45011984540 | đã xóa 23/12/2026 |
+| Bản thử 22/11/2026 (`5838cf1`) | 0.9.5 trong bộ cài (nội dung mới hơn v0.9.5) | 🔁 thay thế bởi bản thử 0.9.6 | `claude/release-0.9.5` @ `5838cf1`, run 45007148184 | đã xóa 23/12/2026 |
 | v0.9.5 — 18/11/2026 | 0.9.5 | 🔁 thay thế bởi v0.9.6 (vẫn tải được) | `main` @ `fc06894`, tag `v0.9.5`, run 44319064734 | không hết hạn |
-| 11/11/2026 | 0.9.4 trong csproj, nội dung tích hợp 0.9.5 | 🔁 thay thế bởi v0.9.5 (cùng code), đã giao client | `claude/release-0.9.5` @ `7f1a278`, run 43000757496 | 09/02/2027 |
-| 15/11/2026 | như trên + BiMat | ⏸ tạm hoãn, không giao | `76f1cce`, run 43665981360 | (chưa ghi) |
-| Trước 11/11/2026 | thử 0.9.4 / 0.9.5 | ⛔ không dùng | run 42993287282 trở về trước | — |
+| 11/11/2026 | 0.9.4 trong csproj, nội dung tích hợp 0.9.5 | 🔁 thay thế bởi v0.9.5 (cùng code), đã giao client | `claude/release-0.9.5` @ `7f1a278`, run 43000757496 | đã xóa 23/12/2026 |
+| 15/11/2026 | như trên + BiMat | ⏸ tạm hoãn, không giao | `76f1cce`, run 43665981360 | đã xóa 23/12/2026 |
+| Trước 11/11/2026 | thử 0.9.4 / 0.9.5 | ⛔ không dùng | run 42993287282 trở về trước | đã xóa 23/12/2026 |
 | v0.9.3 — 09/11/2026 | 0.9.3 | 🔁 thay thế bởi v0.9.5 (vẫn tải được) | tag `v0.9.3` @ `47baddb` | không hết hạn |
 
 
@@ -102,6 +114,33 @@ phải đăng nhập Claude một lần (bước 5). Tự kiểm: bước 6 và 
 **Gỡ cài đặt:** nhấn **Win+R**, gõ `ms-settings:appsfeatures` → Enter → tìm **ClaudeCAD for AutoCAD** → **⋯** →
 **Uninstall**. Kết quả đúng: ClaudeCAD biến khỏi danh sách; mở AutoCAD không còn khung chat. Bản 0.9.9 trở lên tự báo về Sheet
 khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B.
+
+---
+
+## Bản ứng viên rc-0.9.18 — 23/12/2026 (pre-release ở repo CI riêng tư)
+
+| Mục | Giá trị |
+| --- | --- |
+| Trạng thái | 🧪 **Bản ứng viên, chưa phát hành.** Pre-release trên repo CI riêng tư `truongbk/agent-to-autocad-ci`; **chưa có Release trên kho chính**; chưa thử trên AutoCAD thật. Bản cho người dùng vẫn là **v0.9.16** |
+| Ngày ghi sổ | 23/12/2026 (ngày build chính xác, commit nguồn, CI run: **chưa có** — luồng chính chưa gửi) |
+| Phiên bản | **0.9.18** |
+| Nguồn | Tag `rc-0.9.18` trên repo CI riêng tư |
+| Link tải | Trang tải (suy từ tên tag, thread lưu trữ chưa mở được để kiểm): `https://github.com/truongbk/agent-to-autocad-ci/releases/tag/rc-0.9.18` → mục **Assets** → `ClaudeCAD-Setup.exe`. Kho riêng tư: phải đăng nhập tài khoản GitHub có quyền; không đưa client |
+| Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 143 386 994 byte · SHA-256 `FE9674F91625BBC3187582DDA9FDA8BF1D9F409AB80DF0B8DA673090417F1292` (số luồng chính gửi, thread lưu trữ chưa tự tải kiểm) |
+| Thay bản nào | Thay bản ứng viên rc-0.9.17. Không thay bản phát hành nào |
+
+**Cài đặt:** đóng AutoCAD → chạy `ClaudeCAD-Setup.exe` cài đè → mở AutoCAD → ⚙ ghi 0.9.18.
+
+---
+
+## Bản ứng viên rc-0.9.17 — 23/12/2026 (không giao đi)
+
+| Mục | Giá trị |
+| --- | --- |
+| Trạng thái | ⛔ **Không giao đi:** địa chỉ cập nhật trong bản này trỏ về kho CI. Thay bằng rc-0.9.18 |
+| Phiên bản | 0.9.17 |
+| Nguồn | Tag `rc-0.9.17` trên repo CI riêng tư `truongbk/agent-to-autocad-ci` (pre-release) |
+| Kiểm tra tệp | Chưa có kích thước / SHA-256 |
 
 ---
 
@@ -570,9 +609,9 @@ tin nhắn tới từng máy; kiểm tra trạng thái máy mỗi giờ; báo v�
 | Ngày thử / giao | — / — |
 | Phiên bản | **0.9.8** (⚙ ghi 0.9.8) |
 | Nguồn | Nhánh `claude/release-0.9.5` @ `bca3934` (đã gộp `claude/skill-docx-gdocs` @ `dd83838`). CI `release: false` run **45540291856**, artifact `ClaudeCAD-0.9.8` id **14988664201** (339 850 784 byte cả gói) |
-| Link tải | **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Tra nội bộ bằng run / artifact id ở trên |
+| Link tải | ⛔ **Artifact đã xóa 23/12/2026 (dọn dung lượng Actions kho chính) — không còn tải được.** Trước đó: **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Tra nội bộ bằng run / artifact id ở trên |
 | Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 141 457 468 byte · SHA-256 `529B8D12C8AC76073AB592E2925FB0B4515B77C48768FE9EC3928E06B261BB7F` (thread lưu trữ tải gói về tự tính, 25/11) |
-| Hạn tải | **23/02/2027** |
+| Hạn tải | Đã xóa 23/12/2026 (hạn gốc: 23/02/2027) |
 | Thay bản nào | Thay bản thử 0.9.8 lần 1 (`dfa8fab`, run 45534974010). Không thay bản phát hành nào |
 
 **Khác lần 1:**
@@ -596,9 +635,9 @@ bộ cài nhắc bằng tiếng Việt → đóng AutoCAD, bấm **Retry**); kh�
 | Ngày thử / giao | — / — |
 | Phiên bản | **0.9.8** (⚙ ghi 0.9.8) |
 | Nguồn | Nhánh `claude/release-0.9.5` @ `dfa8fab` (main v0.9.7 + `claude/skill-docx-gdocs` @ `c8d12a9`). CI `release: false` run **45534974010**, artifact `ClaudeCAD-0.9.8` id **14987282622** (339 786 417 byte cả gói) |
-| Link tải | **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Tra nội bộ bằng run / artifact id ở trên |
+| Link tải | ⛔ **Artifact đã xóa 23/12/2026 (dọn dung lượng Actions kho chính) — không còn tải được.** Trước đó: **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Tra nội bộ bằng run / artifact id ở trên |
 | Kiểm tra tệp | **Chưa có** kích thước / SHA-256 của `ClaudeCAD-Setup.exe` (máy cloud của cả thread phát hành lẫn thread lưu trữ bị chặn mạng tới máy chủ lưu artifact). Ai tải được gói thì tính bằng `Get-FileHash` rồi bổ sung |
-| Hạn tải | **23/02/2027** |
+| Hạn tải | Đã xóa 23/12/2026 (hạn gốc: 23/02/2027) |
 | Thay bản nào | Không thay bản phát hành nào |
 
 **Gồm (so với v0.9.7):**
@@ -686,9 +725,9 @@ sang `<tên>-sua`, bản gốc vẫn nhận cập nhật.
 | Ngày thử / giao | — / — |
 | Phiên bản | **0.9.6** (⚙ ghi 0.9.6) |
 | Nguồn | Nhánh `claude/release-0.9.5` @ `5fe6adc` (nội dung 0.9.6). CI `release: false` run **45019784560**, artifact `ClaudeCAD-0.9.6` id **14754005211** (339 745 687 byte cả gói) |
-| Link tải | **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Tra nội bộ bằng run / artifact id ở trên |
+| Link tải | ⛔ **Artifact đã xóa 23/12/2026 (dọn dung lượng Actions kho chính) — không còn tải được.** Trước đó: **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Tra nội bộ bằng run / artifact id ở trên |
 | Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 141 419 468 byte · SHA-256 `2EE2E290DB5E8D7E39D4FF7D4A2809E7674B736A95B4C247351C0FE66BDBB4D6` (thread phát hành tải về tự tính) |
-| Hạn tải | **20/02/2027** |
+| Hạn tải | Đã xóa 23/12/2026 (hạn gốc: 20/02/2027) |
 | Thay bản nào | Thay bản thử 0.9.6 lần 1 (`23e8ed6`, run 45011984540). Không thay v0.9.5 |
 
 **Khác bản thử 0.9.6 lần 1:** bấm **Sửa** trên skill Default / Admin thì plugin chép sang `<tên>-sua` (nhãn You); bản
@@ -709,9 +748,9 @@ thử 0.9.6 lần 1) — máy đã kích hoạt không hỏi lại key. Kiểm t
 | Ngày thử / giao | — / — |
 | Phiên bản | **0.9.6** (⚙ trong khung chat ghi 0.9.6) |
 | Nguồn | Nhánh `claude/release-0.9.5` @ `23e8ed6` (tên nhánh cũ, nội dung 0.9.6). CI `release: false` run **45011984540**, artifact `ClaudeCAD-0.9.6` id **14750885454** (339 741 644 byte cả gói: `ClaudeCAD-Setup.exe`, `ClaudeCAD-0.9.6.zip`, `install.ps1`, `latest.json`) |
-| Link tải | **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Tra nội bộ bằng run / artifact id ở trên |
+| Link tải | ⛔ **Artifact đã xóa 23/12/2026 (dọn dung lượng Actions kho chính) — không còn tải được.** Trước đó: **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Tra nội bộ bằng run / artifact id ở trên |
 | Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 141 426 439 byte · SHA-256 `26C532D45014B429EA7EEDE7112410EBC2606CCEC86175E67193C1528090E4DD` (thread phát hành tải về tự tính) |
-| Hạn tải | **20/02/2027** |
+| Hạn tải | Đã xóa 23/12/2026 (hạn gốc: 20/02/2027) |
 | Thay bản nào | Thay bản thử 22/11 (`5838cf1`, run 45007148184). Không thay v0.9.5 |
 
 **Gồm (so với v0.9.5):**
@@ -742,9 +781,9 @@ Cài ngầm và gỡ cài đặt: như bản 11/11.
 | Ngày thử / giao | — / — |
 | Phiên bản | Bộ cài ghi **0.9.5** (chưa nâng số) nhưng nội dung **khác** bản phát hành v0.9.5 |
 | Nguồn | `claude/release-0.9.5` @ `5838cf1`. CI `release: false` run **45007148184**, artifact `ClaudeCAD-0.9.5` id **14748308368** (339 503 313 byte cả gói) |
-| Link tải | **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Bản cho người dùng vẫn là v0.9.5 |
+| Link tải | ⛔ **Artifact đã xóa 23/12/2026 (dọn dung lượng Actions kho chính) — không còn tải được.** Trước đó: **Không có link tải trực tiếp** (bản thử trên CI, cần đăng nhập GitHub). Bản cho người dùng vẫn là v0.9.5 |
 | Kiểm tra tệp | Chưa có kích thước / SHA-256 của `ClaudeCAD-Setup.exe` trong gói |
-| Hạn tải | Theo CI (thường 90 ngày kể từ 22/11/2026) |
+| Hạn tải | Đã xóa 23/12/2026 (hạn gốc: Theo CI (thường 90 ngày kể từ 22/11/2026)) |
 | Thay bản nào | Không thay bản nào |
 
 **Khác v0.9.5:**
@@ -775,7 +814,7 @@ nhập GitHub). Máy đã kích hoạt thì cài đè không hỏi lại key.
 | Tệp khác (cho IT) | `ClaudeCAD-0.9.5.zip`: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.5/ClaudeCAD-0.9.5.zip · `install.ps1`: https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.5/install.ps1 |
 | Hạn tải | Không hết hạn |
 | AutoCAD | 2022–2027 (2027 chưa thử trên máy thật) |
-| Bản thử tương đương | `ClaudeCAD-0.9.5` của run 44317706091, artifact 14434370313 — giống hệt bản phát hành về code (cần đăng nhập GitHub, hết hạn theo CI) |
+| Bản thử tương đương | `ClaudeCAD-0.9.5` của run 44317706091, artifact 14434370313 — giống hệt bản phát hành về code (cần đăng nhập GitHub, hết hạn theo CI) — **artifact đã xóa 23/12/2026, không còn tải được** |
 
 **Gồm:** kích hoạt theo máy + quản lý thiết bị qua Sheet "Thiết bị" (khóa kích hoạt mới đổi 11/11), giao diện kiểu
 AutoCAD, AutoCAD 2022–2027, sửa lỗi parse `install.ps1` của 0.9.3. **Không có** BiMat / "Đã gỡ lúc" (tạm hoãn, xem
@@ -803,8 +842,8 @@ bản 15/11).
 | Phiên bản | Tệp `ClaudeCAD-0.9.4` (~340 MB). Trong csproj / bộ cài là **0.9.4**; nội dung là **bản tích hợp 0.9.5**, chưa phát hành chính thức |
 | Nhánh / commit | `claude/release-0.9.5` @ `7f1a278` (*Merge claude/device-management again: activation key pair rotated before release*) |
 | Run CI / artifact | Run **43000757496**, artifact id **13847355266** |
-| Link tải | Không có link tải trực tiếp (bản thử trên CI, cần đăng nhập GitHub). Cần cài mới thì dùng link của v0.9.5 (cùng code) |
-| Hạn tải | **09/02/2027** |
+| Link tải | ⛔ **Artifact đã xóa 23/12/2026 (dọn dung lượng Actions kho chính) — không còn tải được.** Trước đó: Không có link tải trực tiếp (bản thử trên CI, cần đăng nhập GitHub). Cần cài mới thì dùng link của v0.9.5 (cùng code) |
+| Hạn tải | Đã xóa 23/12/2026 (hạn gốc: 09/02/2027) |
 | AutoCAD | 2022–2027 (một bộ cài chung). 2026 dùng bản .NET 8 chung với 2025; 2027 có bản .NET 10 riêng — **2027 chưa thử trên máy thật** |
 
 **Gồm:**
@@ -885,8 +924,8 @@ Ghi chú vận hành:
 | Phiên bản | Như bản 11/11 (0.9.4 trong csproj, tích hợp 0.9.5) + phần BiMat |
 | Commit | `76f1cce` |
 | Run CI / artifact | Run **43665981360**, artifact id **14142895023** |
-| Link tải | Không có — bản thử trên CI, tạm hoãn, không giao |
-| Hạn tải | chưa ghi (artifact CI thường giữ 90 ngày kể từ ngày build) |
+| Link tải | ⛔ **Artifact đã xóa 23/12/2026 (dọn dung lượng Actions kho chính) — không còn tải được.** Trước đó: Không có — bản thử trên CI, tạm hoãn, không giao |
+| Hạn tải | Đã xóa 23/12/2026 (hạn gốc: chưa ghi (artifact CI thường giữ 90 ngày kể từ ngày build)) |
 
 **Khác bản 11/11:** thêm BiMat và ghi cột "Đã gỡ lúc" vào Sheet "Thiết bị" khi gỡ cài đặt. Phần này được giữ ở nhánh
 `claude/device-management` (`53bb1bf`) để làm sau và đang được gỡ khỏi nhánh phát hành — **không dùng bản này**.
@@ -899,7 +938,7 @@ Các bước cài giống bản 11/11.
 | Mục | Giá trị |
 | --- | --- |
 | Trạng thái | ⛔ **Không dùng** |
-| Nguồn | Các run CI thử của nhánh gộp, từ run **42993287282** trở về trước |
+| Nguồn | Các run CI thử của nhánh gộp, từ run **42993287282** trở về trước — **artifact đã xóa 23/12/2026** |
 | Lý do | Mang **khóa kích hoạt cũ** (khóa đổi ngày 11/11): key / duyệt máy từ máy chủ hiện tại không khớp |
 
 Máy nào đã lỡ cài một bản này: cài đè bằng bộ cài 11/11 rồi kích hoạt lại.
