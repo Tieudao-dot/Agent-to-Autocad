@@ -40,8 +40,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: Au
         tool: z.enum(OUTPUT_TOOLS).optional().describe('Only when asking to print / save: the tool to run after the yes.'),
       },
       async (args) => {
-        const output = args.tool ?? (auto?.on ? auto.refused : undefined);
-        if (auto?.on && !output && !leavesDrawing(args.text)) {
+        if (auto?.on && !args.tool && !auto.refused && !leavesDrawing(args.text)) {
           // more than 20 objects: counted and reported by the gate itself once they really changed
           if ((args.handles?.length ?? 0) <= CONFIRM_THRESHOLD) {
             emit({ type: 'auto_decision', key: auto.nextKey(), problem: args.text, choice: 'Làm luôn, không hỏi', basis: 'auto' });
@@ -49,7 +48,7 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: Au
           return textResult('"Tự động làm" is on: no card is shown and this is already in the report. Go on and do it now, in this turn.');
         }
         const id = `confirm-${++seq}`;
-        emit({ type: 'confirm_request', id, text: args.text, ...(args.count !== undefined ? { count: args.count } : {}), ...(args.handles ? { handles: args.handles } : {}), ...(output ? { tool: output } : {}) });
+        emit({ type: 'confirm_request', id, text: args.text, ...(args.count !== undefined ? { count: args.count } : {}), ...(args.handles ? { handles: args.handles } : {}), ...(args.tool ? { tool: args.tool } : {}) });
         return textResult('The confirmation card is shown to the user. End your turn now; their answer comes in the next message.');
       },
       { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },

@@ -794,6 +794,8 @@ Làm trên bản sao của bản vẽ.
 | AU10 | Tick, rút mạng giữa chừng; lần khác bấm ■ | Dừng và báo lỗi / đã dừng; các điều đã quyết vẫn ghi trong khung chat | |
 | AU11 | Tick, giao việc vẽ (không nhắc tới in) | CAD không tự in PDF, không tự lưu file; nếu thấy cần thì hiện thẻ hỏi | |
 | AU12 | Tick, "vẽ xong thì lưu bản vẽ" | Lưu luôn, không hỏi | |
+| AU14 | **Không tick**: giao việc vẽ, không nhắc tới lưu; sau đó nhắn "lưu bản vẽ" | Lần đầu CAD không tự lưu (cần thì hiện thẻ hỏi); lần sau lưu luôn | |
+| AU15 | Bản vẽ còn vi phạm quy tắc, "lưu thành A-101.dwg", chọn *Vẫn lưu* | Lưu đúng file đó, không hỏi thêm lần nữa | |
 | AU13 | Tick, "vẽ xong thì lưu thành `<tên file đã có>`" | Hỏi trước khi ghi đè; *Hủy* thì file cũ còn nguyên | |
 
 ## AV. Bớt câu hỏi vặt (FB-26) (~15 phút)

@@ -18,6 +18,7 @@ namespace ClaudeCAD.Plugin
         private bool _decisionsShown = true;
         private readonly List<AutoDecision> _decisionsBefore = new List<AutoDecision>();   // quyết lúc gửi tin, dòng Thao tác ghi khi lượt mở
         private volatile bool _turnAuto;
+        private string _outputAllowed;           // lệnh in / lưu gần nhất đã qua chốt: công cụ|đường dẫn
         private AutoDecision _outputDecision;    // in / lưu khi còn vi phạm: ghi khi lệnh chạy xong
 
         private bool AutoOn => _transcript?.AutoDecide == true;
@@ -151,15 +152,17 @@ namespace ClaudeCAD.Plugin
                 "); this is already in the report, no record_decision needed. Go on in this turn.";
         }
 
-        /// <summary>In / lưu khi đang tự động mà người dùng chưa yêu cầu: từ chối để AI hỏi bằng thẻ. null = được chạy, hoặc không ở chế độ tự động.</summary>
+        /// <summary>In / lưu mà người dùng chưa yêu cầu: từ chối để AI hỏi bằng thẻ (lưu: mọi chế độ; in: khi đang tự động). null = được chạy.</summary>
         private string NotRequested(string tool, Dictionary<string, object> msg)
         {
-            if (!_turnAuto || _macroRunning) return null;
+            if (_macroRunning || !_busy || !OutputGate.Applies(tool, _turnAuto)) return null;
             string path = msg.TryGetValue("params", out var pv) && pv is Dictionary<string, object> p && p.TryGetValue(tool == "plot_pdf" ? "output" : "path", out var v) ? v as string : null;
+            // cậu vừa chọn "Vẫn lưu" cho đúng lệnh đã được phép ở lượt trước (FB-15 đợt 3)
+            if (_outputOk && _outputAllowed == tool + "|" + path) return null;
             string why = OutputGate.Refusal(tool, path, _turnStartDoc?.Name, System.IO.File.Exists, _turnLabel, _turnAgreed, _turnAgreedTool);
-            if (why == null) return null;
-            Logger.Info($"{tool} not run in auto mode: not requested");
-            return $"{tool}: chưa chạy, {why}. \"Tự động làm\" không áp dụng cho việc ghi ra ngoài bản vẽ. " +
+            if (why == null) { _outputAllowed = tool + "|" + path; return null; }
+            Logger.Info($"{tool} not run: not requested");
+            return $"{tool}: chưa chạy, {why}. " + (_turnAuto ? "\"Tự động làm\" không áp dụng cho việc ghi ra ngoài bản vẽ. " : "") +
                 $"If the task really needs it, finish the drawing first, then call request_confirmation with tool = \"{tool}\" and a text naming the file (say \"ghi đè\" when it exists), and end your turn. Otherwise go on without it.";
         }
 

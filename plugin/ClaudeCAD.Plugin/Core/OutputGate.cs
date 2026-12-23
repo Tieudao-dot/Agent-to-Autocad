@@ -35,8 +35,8 @@ namespace ClaudeCAD.Plugin.Core
     }
 
     /// <summary>
-    /// "Tự động làm" (FB-24): công cụ đưa thứ gì ra ngoài bản vẽ chỉ chạy khi người dùng đã yêu cầu, vì Hoàn tác lượt không gỡ được. Chặn theo tên
-    /// công cụ, không theo chữ AI viết; nghi ngờ thì hỏi. Chỉ dùng khi lượt đang tự động.
+    /// Công cụ đưa thứ gì ra ngoài bản vẽ chỉ chạy khi người dùng đã yêu cầu, vì Hoàn tác lượt không gỡ được. Chặn theo tên công cụ, không theo chữ
+    /// AI viết; nghi ngờ thì hỏi. Lưu: mọi chế độ. In: khi đang Tự động làm (chế độ thường có chốt PrintAsked trong plot_pdf).
     /// </summary>
     public static class OutputGate
     {
@@ -66,7 +66,18 @@ namespace ClaudeCAD.Plugin.Core
             return null;
         }
 
-        private static bool Same(string a, string b)
+        /// <summary>Chốt này áp cho công cụ nào ở chế độ hiện tại (chủ dự án chọn 23/12: lưu thì chặn cả khi tắt Tự động làm).</summary>
+        public static bool Applies(string tool, bool auto) => tool == "save_drawing" || (auto && Tools.Contains(tool));
+
+        /// <summary>Thẻ hỏi về một công cụ phải nói rõ việc đó: AI viết thiếu thì thêm vào, để người dùng biết đang đồng ý cái gì.</summary>
+        public static string CardText(string text, string tool)
+        {
+            if (tool == "plot_pdf" && !PrintIntent.Asked(text)) return text + " (CAD sẽ in / xuất PDF)";
+            if (tool == "save_drawing" && !SaveIntent.Asked(text)) return text + " (CAD sẽ lưu bản vẽ)";
+            return text;
+        }
+
+        internal static bool Same(string a, string b)
         {
             try { return !string.IsNullOrEmpty(b) && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); }
             catch (Exception) { return false; }

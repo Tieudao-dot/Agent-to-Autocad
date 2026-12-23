@@ -123,7 +123,9 @@ namespace ClaudeCAD.Plugin
                         int? count = msg.TryGetValue("count", out var cv) && cv is double cd ? (int)cd : (int?)null;
                         var hs = msg.TryGetValue("handles", out var hv) && hv is List<object> hl ? hl.OfType<string>().ToList() : null;
                         _turnAsked = true;
-                        lock (_gate) { _cardTexts[id] = text; if (msg.TryGetValue("tool", out var ct) && ct is string cts) _cardTools[id] = cts; }
+                        string forTool = msg.TryGetValue("tool", out var ct) ? ct as string : null;
+                        if (forTool != null) text = OutputGate.CardText(text, forTool);
+                        lock (_gate) { _cardTexts[id] = text; if (forTool != null) _cardTools[id] = forTool; }
                         Ui.AddConfirmCard(id, text, count, hs);
                         if (hs != null && hs.Count > 0) MainThread.Post(() => Guard("confirm details", () => Ui.SetConfirmDetails(id, DescribeObjects(hs))));
                         _trayAttention = "cần cậu xác nhận";

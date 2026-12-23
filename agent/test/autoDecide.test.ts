@@ -85,7 +85,7 @@ describe('Tự động làm', () => {
     // the plugin refused the tool: the next confirmation is about it, no matter how it is worded
     on.auto.noteOutput('plot_pdf', false);
     await on.call('request_confirmation', { text: 'Làm bước cuối nhé?', handles: many(3) });
-    assert.deepEqual([on.sent[2]!.type, on.sent[2]!.tool], ['confirm_request', 'plot_pdf']);
+    assert.deepEqual([on.sent[2]!.type, on.sent[2]!.tool], ['confirm_request', undefined]); // shown; only an explicit tool says what the yes allows
     on.auto.noteOutput('plot_pdf', true);
     await on.call('request_confirmation', { text: 'Xóa 3 đường thừa?', handles: many(3) });
     assert.equal(on.sent[3]!.type, 'auto_decision');
