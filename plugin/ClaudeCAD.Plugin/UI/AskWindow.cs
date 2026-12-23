@@ -56,7 +56,7 @@ namespace ClaudeCAD.Plugin.UI
         private readonly string _key;
         private string _sizeKey;            // popup ngắn và popup dài nhớ kích thước riêng
         private Rect _placed;               // chỗ và kích thước plugin đặt lần cuối
-        private bool _hasTop, _userSized, _viewChanged;
+        private bool _hasTop, _userSized, _viewChanged, _placing;
 
         public AskWindow(ResourceDictionary theme, System.Windows.Media.FontFamily font, double fontSize, bool done = false)
         {
@@ -78,7 +78,7 @@ namespace ClaudeCAD.Plugin.UI
             WindowStartupLocation = WindowStartupLocation.Manual;
             SizeChanged += (s, e) =>
             {
-                if (IsLoaded && WindowState == WindowState.Normal && (Math.Abs(ActualWidth - _placed.Width) > 2 || Math.Abs(ActualHeight - _placed.Height) > 2)) _userSized = true;
+                if (!_placing && IsLoaded && WindowState == WindowState.Normal && (Math.Abs(ActualWidth - _placed.Width) > 2 || Math.Abs(ActualHeight - _placed.Height) > 2)) _userSized = true;
             };
             Loaded += (s, e) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => FitToContent(true)));   // đo lại khi cửa sổ đã có khung thật
             Closing += (s, e) => { if (!e.Cancel) Remember(); };
@@ -131,7 +131,13 @@ namespace ClaudeCAD.Plugin.UI
             else Put(new Rect(area.Left + (area.Width - size.width) / 2, area.Top + (area.Height - size.height) / 2, size.width, size.height));
         }
 
-        private void Put(Rect r) { _placed = r; Left = r.Left; Top = r.Top; Width = r.Width; Height = r.Height; }
+        private void Put(Rect r)
+        {
+            // đổi Width xong là SizeChanged chạy ngay, lúc đó Height còn cũ: không phải người dùng kéo
+            _placing = true;
+            try { _placed = r; Left = r.Left; Top = r.Top; Width = r.Width; Height = r.Height; }
+            finally { _placing = false; }
+        }
 
         /// <summary>Đổi nội dung khi popup đang mở (câu kế, việc xong kế): chỉ nới ra cho đủ, không co lại; đã tự kéo kích thước thì giữ nguyên.</summary>
         private void FitToContent(bool exact)
@@ -139,6 +145,7 @@ namespace ClaudeCAD.Plugin.UI
             if (_sizeKey == null || _userSized || WindowState != WindowState.Normal) return;
             var area = Area();
             var size = WindowPlacement.SizeFor(HeightAt(Math.Min(WindowPlacement.NarrowWidth, area.Width)), HeightAt, _hasTop, area.Width, area.Height, MinWidth, MinHeight);
+            if (size.isLong) _sizeKey = _key + "-long";   // popup ngắn vừa thành dài: không nhớ cỡ này cho popup ngắn
             double w = exact ? size.width : Math.Max(size.width, _placed.Width), h = exact ? size.height : Math.Max(size.height, _placed.Height);
             if (Math.Abs(w - _placed.Width) <= 2 && Math.Abs(h - _placed.Height) <= 2) return;
             // nở đều từ giữa, không ra ngoài màn hình

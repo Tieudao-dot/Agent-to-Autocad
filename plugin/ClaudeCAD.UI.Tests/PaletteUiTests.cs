@@ -16,6 +16,7 @@ using Xunit;
 
 namespace ClaudeCAD.UI.Tests
 {
+    [Collection("WindowPlacement")]   // có mở popup: dùng chung file nhớ kích thước với các lớp kia
     public class PaletteUiTests
     {
         private static void Sta(Action a)

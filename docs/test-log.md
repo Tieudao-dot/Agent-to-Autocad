@@ -578,3 +578,8 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   Dung lượng artifact của repo CI vẫn báo hết.
 - CI chạy lại (run 51292891770, commit ab6b37c): test XANH hết (lõi 845/845, UI 98/98, trợ lý 409 pass / 0 fail / 12 skipped); run vẫn ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact, nên
   chưa dựng bộ cài. Trên Linux dựng được cả net48, net8, net10. Chưa thử trên AutoCAD thật.
+
+## 23/12/2026: FB-24 (Tự động làm) và FB-25 (tên tab)
+
+- CI FB-24 (run 51297658868, commit 4de0080): lõi 851/851, trợ lý 417 pass / 0 fail / 12 skipped, UI 99/100. Test đỏ là của FB-23 (popup ngắn mở rộng 860 thay vì 560): popup tự nới cỡ bị
+  hiểu nhầm là người dùng kéo, nên nhớ cỡ to cho popup ngắn; test chạy song song làm lộ ra. Đã sửa và thêm test. Dung lượng artifact của repo CI vẫn hết.

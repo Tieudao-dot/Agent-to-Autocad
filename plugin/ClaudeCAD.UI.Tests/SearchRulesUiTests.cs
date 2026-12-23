@@ -11,6 +11,7 @@ using Xunit;
 namespace ClaudeCAD.UI.Tests
 {
     /// <summary>Tìm theo từ khóa & bộ quy tắc (docs/ke-hoach-tim-kiem-bo-quy-tac.md): chip tìm, cửa sổ tìm, bảng duyệt, thanh bộ quy tắc, tin kết quả kiểm.</summary>
+    [Collection("WindowPlacement")]   // có mở popup: dùng chung file nhớ kích thước với các lớp kia
     public class SearchRulesUiTests
     {
         private static void Sta(Action a)

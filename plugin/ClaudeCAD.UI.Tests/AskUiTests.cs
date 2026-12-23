@@ -708,6 +708,10 @@ namespace ClaudeCAD.UI.Tests
                 v.Top.Add(new AskSection { Rows = Enumerable.Range(1, 40).Select(n => new AskRow("Dòng " + n)).ToList() });
                 w.Set(v); Pump();
                 Assert.True(w.Height > h + 200 && w.Width > 800);
+                w.Left += 40; Pump();                                                   // dời chỗ để chắc chắn được nhớ
+                w.Close(); Pump();
+                w = Popup(0, 2, "", new Rect(0, 0, 1000, 720));                         // tự nới không phải là người dùng kéo: popup ngắn sau vẫn gọn
+                Assert.Equal(560, w.Width, 0);
                 w.Close();
             });
         }
