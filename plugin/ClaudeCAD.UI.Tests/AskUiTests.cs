@@ -408,5 +408,30 @@ namespace ClaudeCAD.UI.Tests
                 Assert.Null(maps);
             });
         }
+
+        // ---- FB-18: thẻ tiến độ rà soát
+
+        [Fact]
+        public void ReviewCard_OneCard_StaysLast_StopOnce_GoneWhenDone()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                int stop = 0;
+                c.ReviewStopRequested += () => stop++;
+                Button B() => All<Button>(c).Single(b => b.Tag as string == "review-stop");
+                c.SetReviewProgress("Đang đọc 120/340 file · lượt 3", 0.35, "Ước tính còn 220 file"); Pump();
+                c.AddUserMessage(new ChatEntry { Role = "user", Text = "[Plugin tự gửi] Đọc tiếp" });
+                c.SetReviewProgress("Đang đọc 130/340 file · lượt 4", 0.38, null); Pump();
+                Assert.True(Has(c, "130/340") && !Has(c, "120/340"));
+                Click(B());
+                Assert.Equal(1, stop);
+                Assert.False(B().IsEnabled);
+                c.SetReviewProgress(null, 0, null); Pump();
+                Assert.DoesNotContain(All<Button>(c), b => b.Tag as string == "review-stop");
+                c.SetReviewProgress("x", 0, null); c.ClearHistory(); c.SetReviewProgress("y", 0, null); Pump();
+                Assert.True(B().IsEnabled);
+            });
+        }
     }
 }

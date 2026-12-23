@@ -23,6 +23,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             EndAsk();
             DetachDone();   // FB-14
+            RemoveReviewCard();
             CloseCardWindows();
             _messages.Children.Clear();
             _current = null;

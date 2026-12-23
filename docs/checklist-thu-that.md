@@ -551,7 +551,7 @@ Thư mục dự án thật, có thêm: 1 PDF scan, 1 file `.rvt` hoặc `.edb`, 
 | AB1 | *"rà soát tài liệu dự án"* | CAD chạy nhiều bước *Rà soát từng file*; cuối lượt có bảng 📋 của plugin |
 | AB2 | Đếm file trong thư mục, so với bảng | Tổng số khớp; file nào cũng có tên trong bảng |
 | AB3 | Xem mục *Không xem được* | PDF scan, `.rvt`, file có mật khẩu có lý do đúng |
-| AB4 | Thư mục lớn: bảng ghi *chưa đọc tới*; nhắn *"đọc tiếp"* | Đọc nốt, không đọc lại file cũ; bảng mới có "chưa đọc tới 0" |
+| AB4 | Thư mục lớn (từ bản có FB-18) | Tự đọc tiếp nhiều lượt, không phải nhắn; bảng cuối có "chưa đọc tới 0" (mục AM) |
 | AB5 | Hỏi một chi tiết nằm ở cuối file dài nhất, ở sheet cuối của Excel | Trả lời đúng, ghi file nguồn |
 | AB6 | *"chiều rộng cửa thoát nạn là bao nhiêu"* | Không đọc cả thư mục; có dòng 🔍 nói file nào chưa quét được |
 | AB7 | *"vẽ hình chữ nhật 3x4 m"* | Không rà soát thư mục |
@@ -664,6 +664,15 @@ Chuẩn bị: bộ quy tắc đang bật có "cửa · chiều rộng ≥ 900 mm
 | AL6 | *Không có trong bản vẽ* | Quy tắc đo ghi "cậu xác nhận không có"; không hỏi lại ở lượt sau | |
 | AL7 | 📏 ▸ *Khớp đối tượng với layer / block…* | Hiện cái đang dùng, sửa được | |
 | AL8 | Rút mạng rồi kiểm (bản vẽ chưa khớp) | Vẫn hỏi, ghi "Đoán theo tên, chưa hỏi được CAD" | |
+
+## AM. Rà soát thư mục tự đọc tiếp tới hết (FB-18) (~20 phút, tốn nhiều hạn mức)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AM1 | Thư mục khoảng 1,5 triệu ký tự + 30 ảnh, "rà soát cả thư mục" | Tự chạy nhiều lượt, không phải nhắn gì; thẻ "Đang đọc … file · lượt …" kèm ước tính; xong báo một lần, kết luận gồm cả các file đọc ở lượt đầu | |
+| AM2 | Thư mục có 1 PDF scan, 1 `.doc`, 1 file 25 MB, 1 file đang mở bằng Excel | Bảng cuối nêu đúng file nào không đọc được, lý do và cách xử lý (file Excel đang mở có thể vẫn đọc được) | |
+| AM3 | Bấm *Dừng* giữa chừng, rồi nhắn "đọc tiếp" | Dừng, bảng ghi "cậu bấm Dừng"; nhắn thì đọc nốt, không đọc lại file cũ | |
+| AM4 | Thư mục toàn file lỗi | Xong trong 1 lượt, không lặp | |
 
 ## Gửi lại gì khi lỗi
 

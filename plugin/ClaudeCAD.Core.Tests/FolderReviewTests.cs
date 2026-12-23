@@ -115,7 +115,10 @@ namespace ClaudeCAD.Core.Tests
             for (int i = 0; i < FolderReview.MaxImagesPerTurn + 3; i++) W($"p{i:D2}.png", "x");
             var got = All(out var last);
             Assert.Equal("paused", last["state"]);
-            Assert.Contains("đọc tiếp", _reports.Single());
+            Assert.Empty(_reports);                                     // plugin tự chạy tiếp: chưa báo gì cho khách
+            Assert.Contains("tự chạy lượt kế", (string)last["next"]);
+            _tools.ReportReview("cậu bấm Dừng");
+            Assert.Contains("cậu bấm Dừng; nhắn \"đọc tiếp\"", _reports.Single());
             foreach (var f in Directory.GetFiles(_root).Select(Path.GetFileName).Where(n => !got.ContainsKey(n))) Assert.Contains("• " + f, _reports.Single());
 
             var seen = new HashSet<string>(got.Keys);
@@ -179,6 +182,8 @@ namespace ClaudeCAD.Core.Tests
             var r = Step(("report", true));
             Assert.Empty(Items(r));
             Assert.Equal(0, _imageCalls);
+            Assert.False(_tools.ReviewedThisTurn().Progressed);
+            _tools.ReportReview("x");
             Assert.Contains("• a.txt", _reports.Single());
             Assert.Contains("chưa đọc tới 2", _reports.Single());
         }
@@ -212,6 +217,90 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal(80, ((Dictionary<string, object>)r["files_with_hits"]).Count);
             Assert.True(r.ContainsKey("truncated"));
             foreach (var n in new[] { "anh.png", "m.rvt", "k.pem" }) { Assert.Contains(n, (string)r["not_searched"]); Assert.Contains(n, _reports.Single()); }
+        }
+
+        // ---- FB-18: plugin tự chạy nhiều lượt
+
+        [Fact]
+        public void RunsTurnAfterTurn_UntilTheListIsEmpty_OneReport()
+        {
+            for (int i = 0; i < 60; i++) W($"f{i:D2}.txt", new string('x', 24000));   // 1,44 triệu ký tự
+            for (int i = 0; i < 30; i++) W($"p{i:D2}.png", "x");
+            var run = new ReviewRun();
+            var seen = new HashSet<string>();
+            string estimate = null;
+            while (true)
+            {
+                foreach (var k in All(out _).Keys) Assert.True(seen.Add(k));
+                var next = run.AfterTurn(_tools.ReviewedThisTurn(), null);
+                if (next != ReviewRun.Next.Continue) { Assert.Equal(ReviewRun.Next.Finish, next); break; }
+                Assert.Empty(_reports);
+                estimate = estimate ?? run.Estimate(_tools.ReviewStatusNow());
+                Assert.StartsWith("[Plugin tự gửi] Đọc tiếp: lượt " + run.Turn, run.Message(_tools.ReviewStatusNow()));
+                _tools.NewTurn();
+                Assert.Null(_tools.ReviewedThisTurn());
+            }
+            Assert.Equal(90, seen.Count);
+            Assert.InRange(run.Turn, 4, 6);
+            Assert.Contains("30 ảnh", estimate);
+            Assert.Single(_reports);
+        }
+
+        [Fact]
+        public void Run_StopsOnNoProgress_Limit_ProblemOrStop()
+        {
+            ReviewStatus S(int pending, bool progressed = true) => new ReviewStatus { Total = 100, Pending = pending, Progressed = progressed };
+            var r = new ReviewRun();
+            Assert.Equal(ReviewRun.Next.Stop, r.AfterTurn(S(5, false), null));
+            Assert.Contains("không đọc thêm được", r.StopReason);
+            r = new ReviewRun();
+            for (int i = 1; i < ReviewRun.MaxTurns; i++) Assert.Equal(ReviewRun.Next.Continue, r.AfterTurn(S(50), null));
+            Assert.Equal(ReviewRun.Next.Stop, r.AfterTurn(S(50), null));
+            Assert.Contains("20 lượt", r.StopReason);
+            r = new ReviewRun();
+            Assert.Equal(ReviewRun.Next.Stop, r.AfterTurn(S(5), "lượt bị lỗi"));
+            r = new ReviewRun { StopAsked = true };
+            r.AfterTurn(S(5), "lượt bị lỗi");
+            Assert.Equal("cậu bấm Dừng", r.StopReason);
+            Assert.Equal(ReviewRun.Next.Finish, r.AfterTurn(S(0), null));
+            Assert.Null(new ReviewRun().Estimate(new ReviewStatus { Total = 5, Pending = 2, PendingBytes = 1000 }));
+        }
+
+        [Fact]
+        public void OnlyUnreadableFiles_EndsInOneTurn()
+        {
+            W("hong.docx", "không phải zip"); W("m.rvt", "x"); W("cu.doc", "x");
+            All(out var last);
+            Assert.Equal("done", last["state"]);
+            Assert.Equal(ReviewRun.Next.Finish, new ReviewRun().AfterTurn(_tools.ReviewedThisTurn(), null));
+            foreach (var n in new[] { "hong.docx", "m.rvt", "cu.doc" }) Assert.Contains(n, _reports.Single());
+        }
+
+        [Fact]
+        public void LockedFile_TriedAgainBeforeReporting()
+        {
+            W("a.dwg", "x"); W("b.dwg", "x");
+            int a = 0, b = 0;
+            _tools.CadReader = f =>
+            {
+                if (f.EndsWith("a.dwg")) { if (++a == 1) throw new FolderException("khóa"); return new CadDrawing(); }
+                b++;
+                throw new FolderException("khóa");
+            };
+            All(out _);
+            Assert.Equal((1, 1), (a, b));                                 // lỗi nội dung: thử lại vô ích
+            string p = W("mo.txt", "đang mở");
+            using (new FileStream(p, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    _tools.NewTurn();
+                    All(out _);
+                    Assert.Contains("đã thử lại vẫn không được", _reports.Last());
+                }
+            }
+            _tools.NewTurn();
+            Assert.Equal("đang mở", OperatingSystem.IsWindows() ? All(out _)["mo.txt"] : "đang mở");
         }
     }
 }

@@ -48,6 +48,7 @@ export function toolSearchEnv(env: NodeJS.ProcessEnv = process.env): string {
 /** What the summary of "Nén ngay" must keep: the work goes on in the same drawing after it. */
 export const COMPACT_INSTRUCTIONS =
   'Keep: what the user asked and any task still in progress; values the user confirmed (scale, text heights, layers, styles); ' +
+  'every note taken from the files of a folder review (file + clause / page + numbers), in full while the review goes on; ' +
   'names of layers / styles / blocks created; handles of the main objects drawn; what the user refused or corrected. ' +
   'Drop: long tool results, object lists, pictures.';
 

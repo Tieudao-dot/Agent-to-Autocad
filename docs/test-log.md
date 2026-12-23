@@ -529,3 +529,7 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Nhánh `trial/0.9.16.6` @c6e1a84 (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @77fa8e2 + số 0.9.16.6 + `FolderTrialOn=true`.
 - Run 51067398106 xanh: lõi 764/764, UI 77/77, trợ lý 401 pass / 0 fail / 12 skipped, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.6` (id 17550109054,
   ~348 MB, hết hạn 22/03/2027). Setup.exe 143288286 byte, SHA-256 A550F5F9776FB892E6CC9D94C386FDB8F19555C28BF53D6B757820489458F50F.
+
+## 23/12/2026: FB-15 đợt 2 (khớp đối tượng với layer / block)
+
+- CI (run 51233613235, commit bf6f27e): XANH. Lõi 769/769, UI 78/78, trợ lý 402 pass / 0 fail / 12 skipped. Chưa thử trên AutoCAD thật: checklist AL.

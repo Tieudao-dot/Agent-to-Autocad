@@ -22,6 +22,8 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>File Word / Excel / PDF / chữ đính kèm (đã kiểm, đã quyết nhúng hay đọc từng phần).</summary>
         public List<AttachedFile> Files = new List<AttachedFile>();
         public bool IncludeSelection;
+        /// <summary>Plugin tự gửi (rà soát đọc tiếp): không vào lịch sử ô nhập.</summary>
+        public bool Auto;
         /// <summary>Layers unticked under the selection chip: their objects are not sent.</summary>
         public List<string> ExcludedLayers = new List<string>();
         /// <summary>Layers chosen in the layer picker ("Layer: A-WALL, A-DOOR").</summary>

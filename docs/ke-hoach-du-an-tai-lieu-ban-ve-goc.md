@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-18 (23/12/2026): rà soát thư mục tự đọc tiếp tới hết, không bắt nhắn "đọc tiếp". CHỜ CẬU XÁC NHẬN, chưa code
+### FB-18 (23/12/2026): rà soát thư mục tự đọc tiếp tới hết, không bắt nhắn "đọc tiếp". ĐÃ CODE 23/12 (chờ thử thật, checklist AM)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-17). Nguyên văn yêu cầu và tiêu chí: `docs/spec-ra-soat-tu-doc-tiep.md`. Tóm tắt: hết mức một lượt thì plugin tự gửi
 lượt kế, tự nén khi ngữ cảnh gần đầy, thẻ tiến độ có nút Dừng, tối đa 20 lượt, chỉ báo file lỗi kỹ thuật kèm cách xử lý, báo xong một lần.
@@ -651,3 +651,13 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 - Lưu trong `.quytac.json` (`objects`, `seen_names`). Máy khác nhận bảng khớp mới thì phải xem lại bộ một lần như khi quy tắc bị sửa. "Không có trong bản vẽ"
   chỉ lưu theo đoạn chat của bản vẽ đó; quy tắc "phải có ít nhất" vẫn tính là thiếu.
 - Block động lấy tên gốc. Bề rộng block vẫn là khung bao (block xoay chéo đo sai), thuộc tính / tham số động chưa đọc: để đợt 3.
+
+## 28. FB-18: rà soát thư mục tự đọc tiếp tới hết (23/12/2026)
+
+- `Core/ReviewRun.cs` (quyết chạy tiếp / dừng, ước tính), `ChatController.Review.cs`, `UI/ChatControl.Review.cs` (thẻ tiến độ + Dừng).
+- Hết mức một lượt (400.000 ký tự, 15 ảnh, giữ nguyên) mà sổ còn file thì plugin tự gửi "[Plugin tự gửi] Đọc tiếp…". File đã đọc không phát lại.
+- Trước lượt kế, hội thoại trên 500.000 token hoặc từ 45 ảnh thì tự nén; câu dặn nén giữ đủ ghi chú rà soát. Nén lỗi vẫn đọc tiếp.
+- Dừng khi: bấm Dừng, lượt lỗi, hết hạn mức, CAD hỏi cậu, cậu nhắn tin khác, đổi bản vẽ, mất kết nối, lượt không đọc thêm được gì, đủ 20 lượt. Khi đó mới hiện
+  bảng 📋 kèm lý do dừng; "đọc tiếp" đọc nốt. Hết sổ thì hiện bảng một lần và popup "Đã rà soát hết thư mục".
+- File bị khóa được thử lại một lần cuối đợt rồi mới báo, kèm cách xử lý.
+- Sổ rà soát nằm trong bộ nhớ: đóng AutoCAD giữa đợt thì lần sau đọc lại từ đầu (như trước).

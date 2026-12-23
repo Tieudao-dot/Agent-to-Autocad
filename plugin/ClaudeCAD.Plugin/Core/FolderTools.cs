@@ -89,7 +89,7 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Lượt mới: đếm lại số lần gọi.</summary>
         public void NewTurn()
         {
-            lock (_lock) { _calls = 0; _images = 0; _proposals = 0; _reviewShown = null; _searchShown = false; }
+            lock (_lock) { _calls = 0; _images = 0; _proposals = 0; _reviewShown = null; _searchShown = false; _reviewed = false; }
             Review(false)?.NewTurn();
         }
 
@@ -99,6 +99,29 @@ namespace ClaudeCAD.Plugin.Core
         private readonly object _noChat = new object();
         private string _reviewShown;
         private bool _searchShown;
+        private bool _reviewed;          // lượt này có chạy folder_review
+
+        /// <summary>Sau mỗi bước rà soát (thẻ tiến độ).</summary>
+        public event Action<ReviewStatus> ReviewStepped;
+
+        /// <summary>Số liệu sổ rà soát nếu lượt này có chạy folder_review; null = không.</summary>
+        public ReviewStatus ReviewedThisTurn() { lock (_lock) if (!_reviewed) return null; return ReviewStatusNow(); }
+
+        public ReviewStatus ReviewStatusNow() => Review(false)?.Status();
+
+        /// <summary>Đợt rà soát dừng khi chưa hết sổ: hiện bảng, ghi vì sao dừng.</summary>
+        public void ReportReview(string stopped)
+        {
+            var r = Review(false);
+            if (r != null) ShowReviewReport(r.Report(stopped));
+        }
+
+        private void ShowReviewReport(string text)
+        {
+            bool show;
+            lock (_lock) { show = _reviewShown != text; _reviewShown = text; }
+            if (show) CoverageReported?.Invoke(text);
+        }
 
         /// <summary>Đoạn chat hiện tại (sổ rà soát đi theo đoạn chat: đoạn chat khác chưa đọc gì thì phải đọc lại).</summary>
         public Func<object> ReviewKey { get; set; }
@@ -118,14 +141,10 @@ namespace ClaudeCAD.Plugin.Core
             var review = Review(true);
             var r = review.Step(set, scope, p.Has("sub") ? p.Str("sub") : null, p.Bool("restart", false), p.Bool("report", false), CadReader, _encodeImage);
             Logger.Info("folder_review: " + r["summary"] + " · " + r["state"]);
-            bool ends = (string)r["state"] != "more";
-            if (ends || p.Bool("report", false))
-            {
-                string text = r.TryGetValue("report", out var t) ? (string)t : review.Report();
-                bool show;
-                lock (_lock) { show = _reviewShown != text; _reviewShown = text; }
-                if (show) CoverageReported?.Invoke(text);
-            }
+            lock (_lock) _reviewed = true;
+            // hết sổ mới hiện bảng; chưa hết thì bộ điều khiển quyết chạy tiếp hay dừng rồi mới hiện (ReportReview)
+            if (r.TryGetValue("report", out var t)) ShowReviewReport((string)t);
+            ReviewStepped?.Invoke(review.Status());
             return r;
         }
 

@@ -48,6 +48,7 @@ namespace ClaudeCAD.Plugin
             _folderTools.ReviewKey = () => _transcript;
             _folderTools.CoverageReported += text => Ui.Enqueue(() => Ui.AddNote(text));
             FolderTools.IndexWaitMs = 25_000;
+            InitReview(ui);   // FB-18
         }
 
         private const string WaitForAnswer = "The user is answering your question in a popup. Nothing may be drawn now: stop calling tools and end your turn; the answer arrives as the next message.";

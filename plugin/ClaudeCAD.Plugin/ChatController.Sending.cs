@@ -314,8 +314,7 @@ namespace ClaudeCAD.Plugin
             var entry = new ChatEntry { Role = "user", Text = m.Text, SelectionCount = selCount, ImageCount = m.Images.Count, Layers = m.Layers.ToList(), FileNames = m.Files.Select(f => f.Name).ToList() };
             _lastPayload = payload;
             _lastUserEntry = entry;
-            _settings.AddHistory(m.Text);
-            _settings.Save();
+            if (!m.Auto) { ForgetReview(); _settings.AddHistory(m.Text); _settings.Save(); }
             if (selCount > 0) { _selection = null; Ui.SetSelectionChip(null, false); }
             if (manualShort != null)
             {
@@ -588,12 +587,22 @@ namespace ClaudeCAD.Plugin
                 }
                 SaveTranscript();
                 if (_turnCancelled) Ui.EndAsk(); // bấm Dừng: không hiện popup của lượt đã bỏ
+                // rà soát thư mục (FB-18): chưa hết sổ thì tự chạy lượt kế, lượt vừa rồi chưa phải là kết quả
+                bool goOn = ReviewGoesOn(_turnCancelled ? "cậu bấm Dừng" : limitHit ? "hết hạn mức tài khoản" : !string.IsNullOrEmpty(errorNote) || empty ? "lượt bị lỗi" : _turnAsked ? "CAD đang chờ cậu trả lời" : _queued != null ? "cậu vừa nhắn tin khác" : null, out var reviewed);
                 Ui.SetBusy(false);
+                if (goOn)
+                {
+                    StatusTray.Set(StatusTray.State.Busy);
+                    if (usage != null) ShowUsage(usage);
+                    Ui.Enqueue(() => MainThread.Post(() => Guard("review", ContinueReview)));
+                    return;
+                }
                 if (_settings.Suggestions && suggestions.Count > 0 && string.IsNullOrEmpty(errorNote) && !limitHit) Ui.AddSuggestions(suggestions);
                 if (usage != null) ShowUsage(usage);
                 if (!limitHit) MaybeNotify(assistant, errorNote, started); // a turn stopped by the limit is not "xong"
                 ReportTurnOnTray(assistant, errorNote, limitHit);
                 if (!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled && !_turnAsked) FinishTurn(assistant, hadGroup, wrote, handles, changes, turnStartDoc); // FB-14, FB-15
+                if (reviewed != null) Ui.ShowDone(new DoneItem { Turn = true, Title = "Đã rà soát hết thư mục", Summary = $"{reviewed.Total} file: đọc được {reviewed.Read}, không đọc được {reviewed.Bad} (lý do ở bảng 📋 trong khung chat).", Markdown = assistant?.Text ?? "" });
                 KeepProposedFix(_turnPlanned);
                 if (_pendingSwitch)
                 {

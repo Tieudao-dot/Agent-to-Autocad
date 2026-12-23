@@ -22,8 +22,8 @@ namespace ClaudeCAD.Plugin.Core
         public readonly List<string> Gaps = new List<string>();
         /// <summary>Số phần đã đưa cho CAD / tổng số phần (0 = chưa mở).</summary>
         public int Unit, Units;
-        /// <summary>Lỗi tạm (file đang mở ở chương trình khác): lượt sau thử lại.</summary>
-        public bool Retry;
+        /// <summary>Lỗi tạm (file đang mở ở chương trình khác): thử lại một lần cuối đợt, và ở lượt sau.</summary>
+        public bool Retry, Retried;
     }
 
     /// <summary>
@@ -33,7 +33,7 @@ namespace ClaudeCAD.Plugin.Core
     /// </summary>
     public sealed class FolderReview
     {
-        /// <summary>Mức đọc mỗi lượt: hết mức thì dừng, báo file nào còn lại, "đọc tiếp" đọc nốt.</summary>
+        /// <summary>Mức đọc mỗi lượt (giữ ngữ cảnh gọn); hết mức thì plugin tự chạy lượt kế (FB-18, ReviewRun).</summary>
         public const int MaxCharsPerTurn = 400_000;
         public const int MaxImagesPerTurn = 15;
         private const int StepMs = 10_000;
@@ -51,6 +51,8 @@ namespace ClaudeCAD.Plugin.Core
         private int _chars, _images;
         private bool _listed;            // đã liệt kê lại thư mục trong lượt này
         private bool _budget;            // dừng vì hết mức của lượt
+        private long _sent;              // ký tự đã phát từ đầu
+        private string _turnMark = "";   // tiến độ lúc đầu lượt
         private string _docKey;
         private List<Unit> _doc;
         private List<string> _docGaps;
@@ -67,7 +69,8 @@ namespace ClaudeCAD.Plugin.Core
         {
             lock (_lock)
             {
-                if (_newTurn) { _newTurn = false; _chars = 0; _images = 0; _listed = false; _budget = false; }
+                bool fresh = !Started;
+                if (_newTurn) { _newTurn = false; _chars = 0; _images = 0; _listed = false; _budget = false; fresh = true; }
                 sub = string.IsNullOrWhiteSpace(sub) || sub.Trim() == "." ? null : sub.Trim().Replace('\\', '/').Trim('/');
                 if (restart) { _entries.Clear(); _doc = null; _listed = false; }
                 if (!Started || !_listed || !string.Equals(sub, _sub, StringComparison.OrdinalIgnoreCase))
@@ -76,6 +79,7 @@ namespace ClaudeCAD.Plugin.Core
                     List(set, scope);
                 }
                 Started = true;
+                if (fresh) _turnMark = Mark();   // sau khi liệt kê: file bị loại ngay từ đầu không tính là "đọc thêm"
                 var items = new List<object>();
                 if (!reportOnly)
                 {
@@ -89,7 +93,11 @@ namespace ClaudeCAD.Plugin.Core
                             // trước khi kết luận "đã hết": liệt kê lại một lần, file thêm / sửa trong lúc rà soát cũng phải đọc
                             List(set, scope);
                             if (_entries.Any(x => x.State == ReviewState.Pending)) continue;
-                            break;
+                            // file bị khóa lúc đầu có thể đã đóng: thử lại một lần rồi mới báo
+                            var locked = _entries.Where(x => x.State == ReviewState.Failed && x.Retry && !x.Retried && x.Reason != Gone).ToList();
+                            if (locked.Count == 0) break;
+                            foreach (var x in locked) { x.State = ReviewState.Pending; x.Retried = true; x.Unit = 0; }
+                            continue;
                         }
                         if (e.Kind == "image")
                         {
@@ -124,7 +132,7 @@ namespace ClaudeCAD.Plugin.Core
                             if (u.Label != null) item["what"] = u.Label;
                             if (u.Profile != null) item["profile"] = u.Profile; else item["text"] = u.Text;
                             items.Add(item);
-                            chars += u.Size; _chars += u.Size;
+                            chars += u.Size; _chars += u.Size; _sent += u.Size;
                             e.Unit++;
                         }
                         if (e.Unit >= _doc.Count)
@@ -166,7 +174,7 @@ namespace ClaudeCAD.Plugin.Core
                 }
                 else if (f.Bytes == 0) { e.State = ReviewState.Done; e.Gaps.Add("file trống (0 byte)"); }
                 else if (f.Bytes > (f.Kind == "cad" ? CadProfile.MaxFileBytes : FolderReader.MaxFileBytes))
-                    Exclude(e, $"nặng hơn giới hạn {(f.Kind == "cad" ? CadProfile.MaxFileBytes : FolderReader.MaxFileBytes) / 1024 / 1024} MB");
+                    Exclude(e, $"nặng hơn giới hạn {(f.Kind == "cad" ? CadProfile.MaxFileBytes : FolderReader.MaxFileBytes) / 1024 / 1024} MB. Tách nhỏ hoặc lưu bản nhẹ hơn");
                 now.Add(e);
             }
             // file có trong sổ mà không còn trong thư mục: đã đọc xong thì giữ, chưa đọc thì báo
@@ -183,7 +191,11 @@ namespace ClaudeCAD.Plugin.Core
         }
 
         private static void Exclude(ReviewEntry e, string why) { e.State = ReviewState.Excluded; e.Reason = why; }
-        private static void Fail(ReviewEntry e, string why, bool retry = false) { e.State = ReviewState.Failed; e.Reason = why; e.Retry = retry; }
+        private static void Fail(ReviewEntry e, string why, bool retry = false)
+        {
+            e.State = ReviewState.Failed; e.Retry = retry;
+            e.Reason = why + (retry && e.Retried ? "; đã thử lại vẫn không được. Đóng file đó rồi nhắn \"đọc tiếp\"" : "");
+        }
 
         /// <summary>Tài liệu trước, rồi số liệu, bản vẽ, ảnh (ảnh có mức riêng, để cuối không chặn file khác).</summary>
         private static int Rank(string kind) => kind == "image" ? 3 : kind == "cad" ? 2 : kind == "data" ? 1 : 0;
@@ -301,17 +313,36 @@ namespace ClaudeCAD.Plugin.Core
             if (items.Count > 0) r["items"] = items;
             if (state == "more")
                 r["next"] = $"Còn {pending} file. Ghi lại ý cần dùng của phần này rồi gọi folder_review tiếp ngay; chưa được trả lời khách, chưa được kết luận.";
+            else if (state == "paused")
+                r["next"] = $"Hết mức đọc của lượt này, còn {pending} file: plugin tự chạy lượt kế ngay sau lượt này, khách không phải làm gì. Kết thúc lượt bằng ghi chú gọn theo từng file vừa đọc (tên file + điều / trang + số liệu cần dùng); chưa kết luận chung, không mời khách nhắn gì.";
             else
             {
                 r["report"] = Report();
-                r["next"] = (state == "done" ? "Đã tới hết sổ." : "Hết mức đọc của lượt này, chưa hết thư mục: nói rõ kết quả mới là một phần, mời khách nhắn \"đọc tiếp\".") +
+                r["next"] = "Đã tới hết sổ. Trả lời cho TOÀN BỘ thư mục, gồm cả ghi chú của các lượt trước." +
                     " Plugin đã tự hiện bảng báo cáo này cho khách. Trong câu trả lời: nêu số file đã đọc, file không xem được / đọc thiếu và lý do đúng như bảng; ý nào cũng ghi file nguồn; không nói gì về nội dung file chưa đọc.";
             }
             return r;
         }
 
+        private string Mark() => _sent + "|" + _entries.Count(e => e.State != ReviewState.Pending);
+
+        public ReviewStatus Status()
+        {
+            lock (_lock)
+            {
+                var left = _entries.Where(e => e.State == ReviewState.Pending).ToList();
+                return new ReviewStatus
+                {
+                    Total = _entries.Count + _skipped.Count, Read = Count(ReviewState.Done), Pending = left.Count, Bad = _entries.Count + _skipped.Count - left.Count - Count(ReviewState.Done),
+                    PendingImages = left.Count(e => e.Kind == "image"), PendingBytes = left.Where(e => e.Kind != "image").Sum(e => e.Bytes),
+                    ReadBytes = _entries.Where(e => e.State == ReviewState.Done && e.Kind != "image").Sum(e => e.Bytes), Chars = _sent, Progressed = Mark() != _turnMark,
+                };
+            }
+        }
+
         /// <summary>Bảng báo cáo cho khách: do plugin lập từ sổ, có tên MỌI file.</summary>
-        public string Report()
+        /// <param name="stopped">vì sao dừng khi chưa hết sổ.</param>
+        public string Report(string stopped = null)
         {
             lock (_lock)
             {
@@ -325,7 +356,7 @@ namespace ClaudeCAD.Plugin.Core
                 if (_outsideSub > 0) sb.Append($"\n⚠ Ngoài thư mục con này còn {_outsideSub} file chưa xem.");
                 if (left.Count > 0)
                 {
-                    sb.Append("\n\nCHƯA ĐỌC TỚI (").Append(_budget ? $"hết mức đọc một lượt: {MaxCharsPerTurn / 1000}.000 ký tự, {MaxImagesPerTurn} ảnh; nhắn \"đọc tiếp\" để đọc nốt" : "lượt dừng trước khi đọc hết; nhắn \"đọc tiếp\"").Append("):");
+                    sb.Append("\n\nCHƯA ĐỌC TỚI (").Append(stopped ?? "lượt dừng trước khi đọc hết").Append("; nhắn \"đọc tiếp\" để đọc nốt):");
                     foreach (var e in left) sb.Append("\n• ").Append(e.Path).Append(e.Unit > 0 ? $" (mới đọc {e.Unit}/{e.Units} phần)" : "");
                 }
                 if (bad.Count > 0) sb.Append("\n\nKHÔNG XEM ĐƯỢC:").Append(Group(bad));

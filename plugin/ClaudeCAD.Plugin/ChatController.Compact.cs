@@ -35,7 +35,7 @@ namespace ClaudeCAD.Plugin
         private void MaybeOfferCompact()
         {
             var t = _transcript;
-            if (t == null || _compacting) return;
+            if (t == null || _compacting || _review != null) return;   // đang rà soát: plugin tự nén khi cần
             bool running;
             lock (_gate) running = _busy;
             if (_compactAdvice.OnSize(t.ContextTokens, running)) Ui.AddCompactCard(CompactAdvice.OfferText(t.ContextTokens));
@@ -104,6 +104,9 @@ namespace ClaudeCAD.Plugin
             if (!_compacting) return;
             _compacting = false;
             Ui.SetCompacting(false);
+            var after = _afterCompact;
+            _afterCompact = null;
+            if (after != null) Ui.Enqueue(() => Guard("after compact", after));
             if (_compactGen != _chatGen) return; // another chat is shown now: nothing to report there
             string note;
             if (ok && post.HasValue)
