@@ -587,3 +587,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   lượng artifact, nên chưa dựng bộ cài. Trên Linux dựng được cả net48, net8, net10. Chưa thử trên AutoCAD thật.
 - CI FB-26 (run 51299671583, commit 9aa4092): test XANH hết: lõi 865/865, UI 103/103, trợ lý 423 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact. Phần sửa skill
   mẫu (23c5cc3) làm sau lượt này.
+- CI chốt in / lưu của Tự động làm (run 51300587301, commit b601f29, gồm cả skill mẫu mới): test XANH hết: lõi 885/885, UI 103/103, trợ lý 424 pass / 0 fail / 12 skipped; ĐỎ ở bước tải
+  ảnh chụp vì hết dung lượng artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
