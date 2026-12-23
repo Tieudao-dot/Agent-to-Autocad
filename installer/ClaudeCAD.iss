@@ -48,10 +48,11 @@ ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
 ; always write %TEMP%\Setup Log yyyy-mm-dd #nnn.txt — "Gửi báo cáo lỗi" in the palette attaches it
 SetupLogging=yes
-UninstallDisplayName=ClaudeCAD for AutoCAD
+UninstallDisplayName=ClaudeCAD cho AutoCAD
 
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
+; Vietnamese only (own translation, installer\Vietnamese.isl): every page, button and box of Setup and of the uninstaller
+Name: "vietnamese"; MessagesFile: "Vietnamese.isl"
 
 [Files]
 ; program files are replaced on upgrade
@@ -71,7 +72,7 @@ Source: "acad-check.ps1"; Flags: dontcopy
 Filename: "{#ClaudeExe}"; Parameters: "auth login --claudeai"; Description: "Đăng nhập Claude ngay (trình duyệt mở ra, bấm đồng ý một lần — không cần mở AutoCAD)"; Flags: postinstall runasoriginaluser skipifsilent nowait; Check: NeedsLogin
 
 [Messages]
-FinishedLabel=ClaudeCAD đã được cài.%n%nĐể dùng ngay: giữ ô "Đăng nhập Claude ngay" rồi bấm Finish — trình duyệt mở trang cấp quyền, cậu bấm đồng ý bằng tài khoản Claude Pro/Max (một cửa sổ đen hiện lên trong lúc đăng nhập và tự đóng khi xong). Sau đó mở AutoCAD 2022–2027 là dùng được.%n%nNếu bỏ qua bước này, lần đầu mở AutoCAD plugin sẽ tự mở trang đăng nhập.
+FinishedLabel=ClaudeCAD đã được cài.%n%nĐể dùng ngay: giữ ô "Đăng nhập Claude ngay" rồi bấm Hoàn tất — trình duyệt mở trang cấp quyền, bạn bấm đồng ý bằng tài khoản Claude Pro/Max (một cửa sổ đen hiện lên trong lúc đăng nhập và tự đóng khi xong). Sau đó mở AutoCAD 2022–2027 là dùng được.%n%nNếu bỏ qua bước này, lần đầu mở AutoCAD plugin sẽ tự mở trang đăng nhập.
 
 [Code]
 #if FileExists(AddBackslash(SourcePath) + BundleDir + "\Contents\node\node.exe")
@@ -228,11 +229,13 @@ begin
   Log('AutoCAD releases found: supported [' + Trim(Supported) + '] newer [' + Trim(Newer) + ']');
   if Supported <> '' then exit;
   if Newer <> '' then
-    Result := SuppressibleMsgBox('Máy này có AutoCAD bản mới hơn 2027 (' + Trim(Newer) + '). ClaudeCAD bản này chỉ chạy trên AutoCAD 2022–2027 nên sẽ không tự nạp vào bản đó.' + #13#10#13#10 +
-              'Vẫn cài tiếp?', mbConfirmation, MB_YESNO, IDYES) = IDYES
+    Result := SuppressibleTaskDialogMsgBox('AutoCAD bản mới hơn 2027',
+              'Máy này có AutoCAD bản mới hơn 2027 (' + Trim(Newer) + '). ClaudeCAD bản này chỉ chạy trên AutoCAD 2022–2027 nên sẽ không tự nạp vào bản đó.' + #13#10#13#10 +
+              'Vẫn cài tiếp?', mbConfirmation, MB_YESNO, ['Cài tiếp', 'Không cài'], 0, IDYES) = IDYES
   else
-    Result := SuppressibleMsgBox('Không tìm thấy AutoCAD 2022–2027 bản đầy đủ trên máy này. ClaudeCAD chỉ chạy trên AutoCAD bản đầy đủ (và các bản chuyên ngành như Civil 3D), không chạy trên AutoCAD LT.' + #13#10#13#10 +
-              'Vẫn cài tiếp? (Cài AutoCAD sau cũng được, ClaudeCAD tự nạp khi mở AutoCAD.)', mbConfirmation, MB_YESNO, IDYES) = IDYES;
+    Result := SuppressibleTaskDialogMsgBox('Không tìm thấy AutoCAD',
+              'Không tìm thấy AutoCAD 2022–2027 bản đầy đủ trên máy này. ClaudeCAD chỉ chạy trên AutoCAD bản đầy đủ (và các bản chuyên ngành như Civil 3D), không chạy trên AutoCAD LT.' + #13#10#13#10 +
+              'Vẫn cài tiếp? (Cài AutoCAD sau cũng được, ClaudeCAD tự nạp khi mở AutoCAD.)', mbConfirmation, MB_YESNO, ['Cài tiếp', 'Không cài'], 0, IDYES) = IDYES;
 end;
 
 function InitializeSetup(): Boolean;
@@ -247,9 +250,10 @@ begin
   Major := NodeMajor();
   if Major < 18 then
   begin
-    if MsgBox('ClaudeCAD needs Node.js 18 or newer, which was not found on this computer.' + #13#10 +
-              'Open the Node.js download page now? (Setup continues; install Node.js before using ClaudeCAD.)',
-              mbConfirmation, MB_YESNO) = IDYES then
+    if TaskDialogMsgBox('Chưa có Node.js',
+              'ClaudeCAD cần Node.js bản 18 trở lên, nhưng máy này chưa có.' + #13#10 +
+              'Mở trang tải Node.js ngay bây giờ? (Bộ cài vẫn tiếp tục; hãy cài Node.js trước khi dùng ClaudeCAD.)',
+              mbConfirmation, MB_YESNO, ['Mở trang tải', 'Để sau'], 0) = IDYES then
       ShellExec('open', 'https://nodejs.org/en/download', '', '', SW_SHOWNORMAL, ewNoWait, ErrCode);
   end;
 end;
@@ -411,9 +415,9 @@ begin
   begin
     Requested := True;
     if Pos('"sent":false', Body) > 0 then
-      SetStatus('Yêu cầu của máy này đã được gửi cho chủ plugin trước đó. Dán key vào ô trên, hoặc chờ duyệt rồi bấm Next cài tiếp.')
+      SetStatus('Yêu cầu của máy này đã được gửi cho chủ plugin trước đó. Dán key vào ô trên, hoặc chờ duyệt rồi bấm Tiếp để cài tiếp.')
     else
-      SetStatus('Đã gửi yêu cầu kích hoạt (mã máy + tên thiết bị) cho chủ plugin. Dán key vào ô trên, hoặc chờ duyệt rồi bấm Next cài tiếp.');
+      SetStatus('Đã gửi yêu cầu kích hoạt (mã máy + tên thiết bị) cho chủ plugin. Dán key vào ô trên, hoặc chờ duyệt rồi bấm Tiếp để cài tiếp.');
   end;
 end;
 
@@ -473,7 +477,7 @@ begin
   if '{#ActivationUrl}' = '' then begin Err := 'Bộ cài này chưa có máy chủ kích hoạt — xin chủ plugin mã kích hoạt offline (dòng dài bắt đầu bằng CCL1|).'; exit; end;
   if not HttpGet('{#ActivationUrl}?action=activate&machine=' + MachineCode() + '&key=' + UrlEncode(K), Body) then
   begin
-    Err := 'Không kết nối được máy chủ kích hoạt. Kiểm tra mạng rồi bấm Next lại.';
+    Err := 'Không kết nối được máy chủ kích hoạt. Kiểm tra mạng rồi bấm Tiếp lại.';
     exit;
   end;
   Lic := JsonValue(Body, 'license');
@@ -505,7 +509,7 @@ begin
   if '{#ActivationUrl}' <> '' then
     Intro.Caption := 'ClaudeCAD chỉ dùng được khi máy này được chủ plugin cho phép. Yêu cầu được gửi tự động;' + #13#10 +
                      '{#ContactPas} để được duyệt nhanh.' + #13#10 +
-                     'Có key thì dán vào ô dưới. Chưa có key vẫn bấm Next cài tiếp được — sau khi được duyệt,' + #13#10 +
+                     'Có key thì dán vào ô dưới. Chưa có key vẫn bấm Tiếp cài tiếp được — sau khi được duyệt,' + #13#10 +
                      'mở AutoCAD là tự dùng được (hoặc bấm "Kiểm tra lại" trong khung chat Claude).'
   else
     Intro.Caption := 'ClaudeCAD chỉ cài được khi có mã kích hoạt do chủ plugin cấp, riêng cho từng máy.' + #13#10 +
@@ -588,9 +592,10 @@ begin
   if (Trim(KeyEdit.Text) = '') and ('{#ActivationUrl}' <> '') then
   begin
     { the sheet way: install without a key; the plugin unlocks once the owner sets the machine Active }
-    Result := MsgBox('Chưa nhập key. Cài tiếp và chờ chủ plugin duyệt máy này?' + #13#10 +
+    Result := TaskDialogMsgBox('Chưa nhập key',
+                     'Chưa nhập key. Cài tiếp và chờ chủ plugin duyệt máy này?' + #13#10 +
                      'Sau khi được duyệt: mở AutoCAD là tự dùng được (hoặc bấm "Kiểm tra lại" trong khung chat Claude).',
-                     mbConfirmation, MB_YESNO) = IDYES;
+                     mbConfirmation, MB_YESNO, ['Cài tiếp', 'Quay lại nhập key'], 0) = IDYES;
     if Result then Log('activation: continuing without a key (the owner approves via the device sheet)');
     exit;
   end;
@@ -600,7 +605,7 @@ begin
   else
   begin
     SetStatus(Err);
-    MsgBox(Err, mbError, MB_OK);
+    TaskDialogMsgBox('Kích hoạt chưa được', Err, mbError, MB_OK, ['Đóng'], 0);
   end;
 end;
 
@@ -814,9 +819,9 @@ var
   Lines: TArrayOfString;
   Pids: String;
 begin
-  if MsgBox('Hãy lưu bản vẽ trước.' + #13#10#13#10 +
+  if TaskDialogMsgBox('Hãy lưu bản vẽ trước',
        'Bộ cài sẽ yêu cầu AutoCAD đóng. Bản vẽ nào chưa lưu, AutoCAD sẽ hỏi lưu như khi bấm nút đóng cửa sổ.',
-       mbConfirmation, MB_OKCANCEL) <> IDOK then
+       mbConfirmation, MB_OKCANCEL, ['Đóng AutoCAD', 'Hủy'], 0) <> IDOK then
   begin
     Log('acad check: close for the user cancelled');
     exit;
@@ -887,9 +892,10 @@ begin
     else
     begin
       { a plugin dll is held open although no AutoCAD of this user runs }
-      if MsgBox('Tệp của ClaudeCAD đang bị một chương trình khác giữ nên chưa cập nhật được.' + #13#10 + AcadOthersNote() + #13#10#13#10 +
-           'Đóng AutoCAD (ở mọi tài khoản đang đăng nhập) rồi bấm Retry (Thử lại).',
-           mbError, MB_RETRYCANCEL) = IDRETRY then Answer := IDNO
+      if TaskDialogMsgBox('Tệp của ClaudeCAD đang bị giữ',
+           'Một chương trình khác đang giữ tệp của ClaudeCAD nên chưa cập nhật được.' + #13#10 + AcadOthersNote() + #13#10#13#10 +
+           'Đóng AutoCAD (ở mọi tài khoản đang đăng nhập) rồi bấm Thử lại.',
+           mbError, MB_RETRYCANCEL, ['Thử lại', 'Hủy'], 0) = IDRETRY then Answer := IDNO
       else Answer := IDCANCEL;
     end;
     Log('upgrade: answer ' + IntToStr(Answer) + ' (6 = close for me, 7 = retry, 2 = cancel)');

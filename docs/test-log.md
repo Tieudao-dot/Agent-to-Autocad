@@ -211,6 +211,7 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | D-2 | `CLAUDECHATSELFTEST` đạt hết → thư mục `%TEMP%\ClaudeCAD-selftest-*` bị xóa, ảnh `selftest-*.png` nằm cạnh báo cáo; có mục ✗ → thư mục được giữ | ⬜ chưa chạy | |
 | D-3 | Mở ⚙ hai lần trong 30 giây → lần hai hiện tài khoản ngay | ⬜ chưa chạy | |
 | D-4 | (bản sau 0.9.14) ⚙ ▸ Model lần lượt chọn **Mặc định**, **Opus**, **Sonnet**, **Haiku**; mỗi lần gửi "vẽ một đường thẳng" → Claude trả lời, không có thẻ đỏ "Fallback model cannot be the same as the main model". Đổi sang Sonnet giữa một đoạn chat đang mở rồi gửi tiếp → không lỗi | ⬜ chưa chạy | Lỗi khách báo trên 0.9.14 (có từ 0.9.9) |
+| D-5 | (bản sau 0.9.16) Chạy `ClaudeCAD-Setup.exe` từ đầu tới cuối: mọi trang (kích hoạt, sẵn sàng, đang cài, hoàn tất), nút, hộp báo đều tiếng Việt. Thử: hủy giữa chừng (hộp "Thoát cài đặt"), cài khi AutoCAD đang mở (hộp Thử lại / Hủy), không nhập key (hộp Cài tiếp / Quay lại nhập key), rồi gỡ cài đặt (Settings ▸ Apps: tên "ClaudeCAD cho AutoCAD"; hộp xác nhận, tiến trình, kết quả). Không còn câu tiếng Anh nào (SmartScreen của Windows nằm ngoài tầm) | ⬜ chưa chạy | FB-11; chỉ có test tĩnh `installer-vi.test.ts` |
 | I-1 | Tải `ClaudeCAD-Setup.exe` từ link releases/latest, chạy trên máy **chưa có Node.js và Claude Code** → cài xong không hỏi gì thêm (ngoài SmartScreen) | ⬜ chưa chạy | |
 | I-2 | Mở AutoCAD lần đầu sau khi cài → không có cảnh báo SECURELOAD; khung chat tự mở với thẻ **Bắt đầu** (Node đi kèm ✓, trợ lý ✓, tài khoản ✗) | ⬜ chưa chạy | |
 | I-3 | Bấm **Đăng nhập Claude** → cửa sổ đen + trình duyệt đăng nhập Pro/Max → "✓ Đã đăng nhập Claude", gửi tin nhắn được ngay | ⬜ chưa chạy | |
@@ -562,3 +563,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 
 - CI run 51279697826, commit c91d380: test XANH (lõi 837/837, UI 93/93, trợ lý 403 pass / 0 fail / 12 skipped), nhưng run ĐỎ ở bước tải ảnh chụp lên: tài khoản CI hết dung lượng
   lưu artifact (74 file, khoảng 11 GB). Các bước sau **chưa chạy**: dựng 3 bản plugin, bundle, đọc PDF net48, bộ cài. Bản net48 và net8 dựng được trên máy Linux; bản net10 chưa dựng.
+- Gộp `claude/release` @7c38378 (bộ cài tiếng Việt, file .exe riêng kèm SHA-256) vào nhánh. Giữ cả bản sửa "vừa đóng AutoCAD không bị chặn nhầm"; hai hộp hỏi của phần đó đổi sang nút tiếng
+  Việt cố định. Trên Linux: lõi 837/837, trợ lý 409 pass / 0 fail / 12 skipped, dựng được cả net48, net8, net10. Bộ cài (Inno Setup) và UI test phải chờ CI Windows.
