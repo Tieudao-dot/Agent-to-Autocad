@@ -73,7 +73,7 @@ namespace ClaudeCAD.UI.Tests
                 var c = Palette();
                 c.SetFolderFeature(true);
                 c.SetWorkFolder("ShopTAKH", 71);
-                c.SetRuleBar(true, "PCCC dự án A", true, 7, 1);
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("1", "PCCC dự án A", 7, true) });
                 c.AddSuggestions(Suggestions);
                 Layout(c);
 
@@ -157,10 +157,10 @@ namespace ClaudeCAD.UI.Tests
                 var c = Palette();
                 c.SetFolderFeature(true);
                 c.SetWorkFolder("ShopTAKH", 71);
-                c.SetRuleBar(true, null, false, 0, 0);
+                c.SetRuleBar(true);
                 Assert.True(c.RuleBarVisible);
                 Assert.Contains("Chưa có bộ quy tắc", c.RuleBarText);
-                c.SetRuleBar(true, "PCCC dự án A", false, 7, 2);
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("1", "PCCC dự án A", 7, false) });
                 Assert.Contains("đang tắt", c.RuleBarText);
                 var chip = Field<FrameworkElement>(c, "_ruleChip");
                 Assert.True(chip.Opacity < 1);                                 // bộ đang tắt: chip mờ
@@ -185,10 +185,10 @@ namespace ClaudeCAD.UI.Tests
                 }, new[] { "chuan-nha-pho", "mep-ha-tang" });
                 c.SetFolderFeature(true);
                 c.SetWorkFolder("ShopTAKH", 71);
-                c.SetRuleBar(true, "PCCC dự án A", true, 7, 1);
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("1", "PCCC dự án A", 7, true) });
                 Layout(c);
                 Assert.True(c.ContextStripVisible);
-                Assert.Equal("Đang dùng: ✦ chuan-nha-pho, mep-ha-tang · 📏 PCCC dự án A (7)", c.ContextStripText);
+                Assert.Equal("Đang dùng: ✦ chuan-nha-pho, mep-ha-tang · 📏 PCCC dự án A · 7", c.ContextStripText);
                 Assert.DoesNotContain("khong-dung", c.ContextStripFullText);
                 Assert.True(c.ContextStripOpacity < 0.6);                      // mờ
                 c.HoverContextStripForTest(true);
@@ -196,7 +196,7 @@ namespace ClaudeCAD.UI.Tests
                 Assert.Contains("📏 Bộ quy tắc: PCCC dự án A · 7 quy tắc (đang bật)", c.ContextStripFullText);
                 c.HoverContextStripForTest(false);
                 c.SetSkills(new List<SkillInfo> { new SkillInfo { Name = "chuan-nha-pho" } }, new string[0]);
-                Assert.Equal("Đang dùng: 📏 PCCC dự án A (7)", c.ContextStripText);
+                Assert.Equal("Đang dùng: 📏 PCCC dự án A · 7", c.ContextStripText);
             });
         }
 

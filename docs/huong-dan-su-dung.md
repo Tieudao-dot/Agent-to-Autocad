@@ -339,12 +339,12 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
     xem, in, gửi người khác; sửa tay các file này không đổi quy tắc, sửa trong bảng duyệt rồi Lưu). Đổi tên bộ thì file tên cũ
     được thay. Plugin chỉ ghi / xóa đúng các file này; thư mục không vào kết quả tìm. Máy cũng giữ một bản dự phòng: thư mục
     không ghi được (ổ mạng mất) thì vẫn lưu, lần mở dự án sau ghi lại.
-  - **Mở bản vẽ mới / máy khác:** gắn thư mục dự án có sẵn *Quy tắc ClaudeCAD* thì plugin tự đọc các bộ quy tắc nhưng **không
-    tự áp dụng**; khung chat hiện thẻ *"📏 Dự án "…" có n bộ quy tắc"*, mỗi bộ một nút *Dùng*. Chọn sau: chip 📏 ▸
-    *Chọn bộ quy tắc cho bản vẽ này…*. Hai người cùng sửa một bộ trong thư mục dùng chung: lưu đè bản người kia vừa sửa thì plugin hỏi trước.
+  - **Mở bản vẽ mới / máy khác:** gắn thư mục dự án có sẵn *Quy tắc ClaudeCAD* thì mọi bộ quy tắc đã duyệt **tự bật**; khung chat
+    hiện thẻ *"📏 Dự án "…" có n bộ quy tắc, đã bật n bộ"*. Không muốn dùng bộ nào thì bỏ tích ở chip 📏. Bộ mang nhãn `.doc` (từ tài liệu) hoặc `.dwg` (từ bản vẽ). Hai
+    bộ quy định trái nhau thì plugin hỏi theo bộ nào trước khi vẽ. Hai người cùng sửa một bộ trong thư mục dùng chung: lưu đè bản người kia vừa sửa thì plugin hỏi trước.
   - **Gắn bộ quy tắc cho bản vẽ, từng bước:**
     1. Bấm 📁, chọn thư mục dự án. Đúng thì chip 📁 hiện tên dự án.
-    2. Dự án đã có bộ quy tắc: thẻ "📏 Dự án … có n bộ quy tắc" hiện ra, bấm *Dùng* ở bộ cần theo. Đúng thì chip ghi *📏 <tên bộ>*.
+    2. Dự án đã có bộ quy tắc: các bộ tự bật. Đúng thì chip ghi *📏 <tên bộ>* hoặc *📏 3 bộ .doc .dwg*; bỏ tích bộ không cần.
     3. Chưa có bộ nào: bấm chip 📏, chọn một cách:
        *Thêm bộ quy tắc từ file…*, *Tìm điều khoản để tạo quy tắc (🔍)…* hoặc *Nhờ CAD lập từ tài liệu dự án*.
     4. Xem bảng duyệt, sửa chỗ sai, bấm *Lưu*.

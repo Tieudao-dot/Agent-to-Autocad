@@ -674,6 +674,20 @@ Chuẩn bị: bộ quy tắc đang bật có "cửa · chiều rộng ≥ 900 mm
 | AM3 | Bấm *Dừng* giữa chừng, rồi nhắn "đọc tiếp" | Dừng, bảng ghi "cậu bấm Dừng"; nhắn thì đọc nốt, không đọc lại file cũ | |
 | AM4 | Thư mục toàn file lỗi | Xong trong 1 lượt, không lặp | |
 
+## AN. Mọi bộ quy tắc tự bật, nhãn .doc / .dwg (FB-19) (~20 phút)
+
+Từ bản có FB-19, các bước cũ ghi "chưa áp dụng bộ nào" (W, X, AG6) thay bằng mục này.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AN1 | Dự án có 2 bộ (một từ PDF, một từ bản vẽ gốc); mở bản vẽ mới, gắn dự án | Cả hai bật sẵn; chip "📏 2 bộ .doc .dwg · …" | |
+| AN2 | Thêm thư mục vào dự án, chép thêm file vào thư mục | Các bộ vẫn bật | |
+| AN3 | Tạo bộ thứ 3 từ file Word, rồi mở bản vẽ khác đã gắn dự án | Bộ thứ 3 tự bật ở cả hai, nhãn .doc | |
+| AN4 | Nhận bộ từ máy khác | Chip có ⚠, bộ đó chưa dùng tới khi *Xem lại và dùng* rồi Lưu | |
+| AN5 | Hai bộ ghi tường = 200 và = 220, nhờ vẽ tường | Popup "theo bộ quy tắc nào?", chưa vẽ gì; chọn xong vẽ theo bộ đó; lần sau không hỏi lại | |
+| AN6 | Bấm chip 📏, bỏ tích một bộ, nhờ vẽ / kiểm | CAD không dùng bộ đó, bảng kiểm không có quy tắc của bộ đó | |
+| AN7 | Mở đoạn chat có từ bản cũ | Bộ từng tắt vẫn tắt, bộ khác bật | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

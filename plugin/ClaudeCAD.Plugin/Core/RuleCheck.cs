@@ -61,6 +61,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 rep.HasRules = true;
                 if (r.Kind == "note" || !r.Value.HasValue) { rep.Unchecked.Add(Pair(r, "quy tắc ghi chú, cần người kiểm")); continue; }
+                if (r.Undecided) { rep.Unchecked.Add(Pair(r, "bộ quy tắc khác quy định trái, cậu chưa chọn theo bộ nào")); continue; }
                 string key = RuleLogic.ParamKey(r.Param);
                 if (key == null) { rep.Unchecked.Add(Pair(r, "thông số \"" + r.Param + "\" không đo được trên bản vẽ 2D")); continue; }
                 bool none = absent != null && absent.Contains(TextMatch.Fold(r.Object));

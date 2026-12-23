@@ -67,7 +67,8 @@ namespace ClaudeCAD.Plugin.UI
         }
 
         /// <summary>ask_user: CAD thiếu thông tin / gặp hai điều khoản mâu thuẫn. Hỏi lần lượt, xong câu cuối gửi một tin.</summary>
-        public void AddAskCard(QuestionFlow flow) => Ui(() =>
+        /// <param name="answered">khác null: câu hỏi của plugin, chỉ chọn trong các đáp án, trả lời xong thì gọi hàm này thay vì gửi tin.</param>
+        public void AddAskCard(QuestionFlow flow, Action<QuestionFlow> answered = null) => Ui(() =>
         {
             ExpandForDecision();
             var stack = new StackPanel();
@@ -93,7 +94,7 @@ namespace ClaudeCAD.Plugin.UI
                 NextAsk();
                 reply.IsEnabled = false;
                 _openConfirmButtons.Remove(reply);
-                SendRequested?.Invoke(new ComposedMessage { Text = message });
+                if (answered != null) answered(flow); else SendRequested?.Invoke(new ComposedMessage { Text = message });
             }
             p = new PendingAsk
             {
@@ -107,9 +108,9 @@ namespace ClaudeCAD.Plugin.UI
                     for (int i = 0; i < q.Options.Count; i++)
                     {
                         var o = q.Options[i];
-                        v.Options.Add((o.Label + (i == 0 && q.Options.Count > 1 ? "  (đề xuất)" : ""), o.Detail, () => { if (flow.Answer(o.Label)) Next(); }));
+                        v.Options.Add((o.Label + (i == 0 && q.Options.Count > 1 && answered == null ? "  (đề xuất)" : ""), o.Detail, () => { if (flow.Answer(o.Label)) Next(); }));
                     }
-                    v.Other = t => { if (!flow.Answer(t)) return false; Next(); return true; };
+                    if (answered == null) v.Other = t => { if (!flow.Answer(t)) return false; Next(); return true; };
                     if (q.Handles.Count > 0) v.Zoom = () => ZoomRequested?.Invoke(q.Handles);
                     if (flow.Index > 0) v.Back = () => { if (flow.Back()) _askWindow?.Set(p.View()); };
                     return v;

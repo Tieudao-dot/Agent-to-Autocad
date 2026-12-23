@@ -181,33 +181,82 @@ namespace ClaudeCAD.UI.Tests
         }
 
         [Fact]
-        public void RuleSetsCard_UseReviewRestore_AndExplainsWhenEmpty()
+        public void RuleSetsCard_OnByDefault_SwitchReviewRestore_AndExplainsWhenEmpty()
         {
             Sta(() =>
             {
                 var c = Palette();
-                var chosen = new List<string>(); string restored = null; int import = 0;
-                c.RuleSetChosen += chosen.Add;
+                var switched = new List<(string, bool)>(); var edit = new List<string>(); string restored = null; int import = 0;
+                c.RuleSetSwitched += (id, on) => switched.Add((id, on));
+                c.RuleSetEditRequested += edit.Add;
                 c.RuleViewRestoreRequested += f => restored = f;
                 c.RuleFileImportRequested += () => import++;
                 Assert.Equal("Thêm bộ quy tắc từ file…", c.RuleAddItemsForTest()[0]);
-                c.AddRuleSetsCard("A", "D:\\TC\\Quy tắc ClaudeCAD", new List<(string, string, int, string)> { ("1", "PCCC", 7, null), ("2", "Kết cấu", 3, "máy khác") }, null,
+                c.AddRuleSetsCard("A", "D:\\TC\\Quy tắc ClaudeCAD", new List<RuleChip> { new RuleChip("1", "PCCC", 7, true, new List<string> { ".doc" }), new RuleChip("2", "Kết cấu", 3, true, null, "máy khác") },
                     new List<string> { "D:\\TC\\cu.md" }, new List<string> { "tc.pdf" }, new List<string>()); Pump();
-                Assert.True(Has(c, "có 2 bộ quy tắc") && Has(c, "tc.pdf") && Has(c, "máy khác tạo hoặc sửa"));
+                Assert.True(Has(c, "có 2 bộ quy tắc, đã bật 1 bộ") && Has(c, "PCCC .doc · 7") && Has(c, "tc.pdf") && Has(c, "máy khác tạo hoặc sửa"));
                 Button B(string t) => All<Button>(c).Last(b => b.Content as string == t);
+                Click(B("Tắt"));
                 Click(B("Dùng"));
-                Assert.False(B("Đang dùng").IsEnabled);
+                Assert.Equal(new[] { ("1", false), ("1", true) }, switched.ToArray());
                 Click(B("Xem lại và dùng"));
-                Assert.True(B("Xem lại và dùng").IsEnabled);                 // chưa duyệt thì chưa coi là đang dùng
-                Assert.Equal(new[] { "1", "2" }, chosen.ToArray());
+                Assert.Equal(new[] { "2" }, edit.ToArray());
                 Click(B("Khôi phục"));
                 Assert.EndsWith("cu.md", restored);
                 c.ClearHistory();
-                c.AddRuleSetsCard("B", "D:\\B\\Quy tắc ClaudeCAD", new List<(string, string, int, string)>(), null, new List<string>(), new List<string>(), new List<string>()); Pump();
+                c.AddRuleSetsCard("B", "D:\\B\\Quy tắc ClaudeCAD", new List<RuleChip>(), new List<string>(), new List<string>(), new List<string>()); Pump();
                 Assert.True(Has(c, "chưa có bộ quy tắc nào") && Has(c, ".quytac.json"));
                 Click(B("Thêm bộ quy tắc từ file…"));
                 Assert.Equal(1, import);
                 Assert.NotNull(B("Quét lại thư mục quy tắc"));
+            });
+        }
+
+        [Fact]
+        public void RuleChip_ManySets_TicksInTheMenu()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.SetFolderFeature(true);
+                var switched = new List<(string, bool)>(); var edit = new List<string>();
+                c.RuleSetSwitched += (id, on) => switched.Add((id, on));
+                c.RuleSetEditRequested += edit.Add;
+                var doc = new List<string> { ".doc" }; var dwg = new List<string> { ".dwg" };
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("a", "QCVN", 7, true, doc) }); Pump();
+                Assert.Equal("📏 QCVN .doc · 7", c.RuleChipLabelForTest);
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("a", "QCVN", 7, true, doc), new RuleChip("b", "Bản vẽ mẫu", 3, true, dwg), new RuleChip("c", "Tắt", 9, false, doc), new RuleChip("d", "Máy B", 5, true, null, "sửa trên MAY-B") }, 1); Pump();
+                Assert.Equal("📏 2 bộ .doc .dwg · 10 · ⚠ 1 bộ cần xem lại", c.RuleChipLabelForTest);
+                var ticks = c.RuleTicksForTest();
+                Assert.Equal(new[] { true, true, false, false }, ticks.Select(t => t.IsChecked).ToArray());
+                Assert.Contains("xem lại", (string)ticks[3].Header);
+                ticks[1].IsChecked = false;
+                ticks[1].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                ticks[3].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.Equal(new[] { ("b", false) }, switched.ToArray());
+                Assert.Equal(new[] { "d" }, edit.ToArray());
+            });
+        }
+
+        [Fact]
+        public void PluginQuestion_OnlyItsOptions_AnswerDoesNotBecomeAMessage()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                int sent = 0; QuestionFlow got = null;
+                c.SendRequested += m => sent++;
+                var f = new QuestionFlow();
+                var q = new UserQuestion { Text = "tường · chiều rộng: theo bộ quy tắc nào?" };
+                q.Options.Add(new QuestionOption { Label = "Theo A .doc" }); q.Options.Add(new QuestionOption { Label = "Theo B .dwg" });
+                f.Items.Add(q);
+                c.AddAskCard(f, x => got = x); Pump();
+                Assert.DoesNotContain(All<TextBox>(c.AskWindowForTest), t => t.Tag as string == "other");
+                Assert.False(Has(c.AskWindowForTest, "đề xuất"));
+                Click(Opt(c.AskWindowForTest, "Theo B"));
+                Assert.Equal("Theo B .dwg", got.Items[0].Answer);
+                Assert.Equal(0, sent);
+                Assert.Null(c.AskWindowForTest);
             });
         }
 

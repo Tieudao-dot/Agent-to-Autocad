@@ -110,20 +110,24 @@ namespace ClaudeCAD.Plugin
                 mine.Entries.Add(new ChatEntry { Role = "note", Text = note });
                 SaveTranscript();
             }
+            // lưu vào từng bộ có đối tượng đó (nhiều bộ cùng bật, FB-19)
             var store = Rules(project);
-            var fresh = store.Get(set.Id);
-            // bộ vừa bị xóa / máy khác vừa sửa: dùng cho lần kiểm này, không ghi đè bản kia
-            bool write = fresh != null && fresh.ReviewReason == null;
-            var target = write ? fresh : set;
-            ObjectMatch.Apply(target, maps, names, add);
-            if (!write) { Ui.AddNote("⚠ Bộ quy tắc vừa được sửa ở nơi khác nên phần khớp đối tượng chưa lưu vào dự án, chỉ dùng cho lần kiểm này.", true); return target; }
-            try { store.SaveBackup(target, Environment.MachineName, DateTime.UtcNow); }
-            catch (Exception ex) { Ui.AddNote("⚠ Không lưu được phần khớp đối tượng: " + ErrorText.Reason(ex) + ". Chỉ dùng cho lần kiểm này.", true); return target; }
-            var copy = RuleSet.FromJson(target.ToJson());
-            if (store.WriteFolder != null)
+            var sets = ActiveSets();
+            var keys = new HashSet<string>(maps.Select(m => m.Key).Concat(absent.Select(TextMatch.Fold)));
+            var copies = new List<RuleSet>();
+            foreach (var target in sets)
+            {
+                var own = new HashSet<string>(target.Rules.Select(r => TextMatch.Fold(r.Object)));
+                if (!own.Overlaps(keys)) continue;
+                // mỗi bộ một bản riêng: Apply gộp thẳng vào danh sách của map
+                ObjectMatch.Apply(target, maps.Where(m => own.Contains(m.Key)).Select(m => ObjectMap.FromJson(m.ToJson())), names, add);
+                try { store.SaveBackup(target, Environment.MachineName, DateTime.UtcNow); copies.Add(RuleSet.FromJson(target.ToJson())); }
+                catch (Exception ex) { Ui.AddNote($"⚠ Không lưu được phần khớp đối tượng của bộ \"{target.Name}\": " + ErrorText.Reason(ex) + ". Chỉ dùng cho lần kiểm này.", true); }
+            }
+            if (store.WriteFolder != null && copies.Count > 0)
                 Task.Run(() =>
                 {
-                    try { store.SaveToFolder(copy, RuleExport.FindFont()); }
+                    try { foreach (var c in copies) store.SaveToFolder(c, RuleExport.FindFont()); }
                     catch (Exception ex)
                     {
                         Logger.Warn("object match files: " + ex.Message);
@@ -131,7 +135,7 @@ namespace ClaudeCAD.Plugin
                         Ui.Enqueue(() => Ui.ShowToast("Chưa ghi được phần khớp đối tượng vào thư mục dự án (" + ErrorText.Reason(ex) + "). Đã lưu trên máy này; lần mở dự án sau sẽ ghi lại.", ChatControl.ToastKind.Warning, 8));
                     }
                 });
-            return target;
+            return RuleGroup.Merge(sets, mine?.RuleChoices);
         }
 
         /// <summary>Menu 📏 ▸ Khớp đối tượng với layer / block…: xem lại và sửa bảng khớp của bộ đang dùng.</summary>

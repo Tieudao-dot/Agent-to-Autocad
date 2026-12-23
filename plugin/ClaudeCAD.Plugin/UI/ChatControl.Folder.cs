@@ -312,45 +312,49 @@ namespace ClaudeCAD.Plugin.UI
         // ================================================================= thanh bộ quy tắc (đợt 3)
 
         // FB-2: thanh riêng ở đầu khung chat đổi thành chip 📏 trong hàng chip; bấm chip mở menu bật / sửa / đổi / kiểm tra.
-        private bool _ruleVisible, _ruleOn;
-        private string _ruleName;
-        private int _ruleCount, _ruleSets;
+        private bool _ruleVisible;
+        private List<RuleChip> _ruleSets = new List<RuleChip>();
+        private int _ruleChoices;
         private string _ruleText = "";
-        private string _ruleReview;
         private FrameworkElement _ruleChip;
 
-        /// <summary>Bật / tắt bộ quy tắc đang chọn cho đoạn chat.</summary>
-        public event Action<bool> RuleSetToggled;
-        /// <summary>Mở menu đổi bộ quy tắc (bộ điều khiển gọi ShowRuleSetMenu).</summary>
-        public event Action RuleSetMenuRequested;
-        public event Action<string> RuleSetChosen;     // null = không dùng bộ nào
-        public event Action RuleSetEditRequested;
+        private List<RuleChip> RulesOn => _ruleSets.Where(s => s.On && s.Review == null).ToList();
+        private List<RuleChip> RulesToReview => _ruleSets.Where(s => s.On && s.Review != null).ToList();
+
+        /// <summary>Tích / bỏ tích một bộ cho đoạn chat này (mã bộ, bật).</summary>
+        public event Action<string, bool> RuleSetSwitched;
+        /// <summary>Mở bảng duyệt của bộ (sửa, hoặc xem lại bộ máy khác vừa sửa).</summary>
+        public event Action<string> RuleSetEditRequested;
+        /// <summary>Quên các lựa chọn "theo bộ nào" khi hai bộ trái nhau.</summary>
+        public event Action RuleChoicesResetRequested;
         public event Action CheckDrawingRequested;
-        /// <summary>FB-3: null = mở thư mục "Quy tắc ClaudeCAD"; ".docx" / ".pdf" / ".md" = mở file của bộ đang chọn.</summary>
-        public event Action<string> RuleFilesRequested;
-        /// <summary>FB-3: xuất lại file quy tắc của bộ đang chọn vào thư mục dự án (hỏi nếu chưa đồng ý).</summary>
+        /// <summary>(mã bộ, đuôi): mở file ".docx" / ".pdf" / ".md" của bộ; đuôi null = mở thư mục "Quy tắc ClaudeCAD".</summary>
+        public event Action<string, string> RuleFilesRequested;
+        /// <summary>FB-3: ghi lại file quy tắc của các bộ vào thư mục dự án.</summary>
         public event Action RuleExportRequested;
 
-        /// <summary>
-        /// Bộ quy tắc của đoạn chat: hiện khi tính năng bật và đoạn chat có dự án. name = bộ đang chọn (null = chưa có /
-        /// không dùng), sets = số bộ của dự án, rules = số quy tắc đang bật của bộ.
-        /// </summary>
-        /// <param name="review">khác null: bộ đang chọn cần xem lại (máy khác sửa / chưa duyệt trên máy này), chưa dùng.</param>
-        public void SetRuleBar(bool visible, string name, bool on, int rules, int sets, string review = null) => Ui(() =>
+        /// <summary>Các bộ quy tắc của dự án (FB-19: mọi bộ đã duyệt tự bật). choices = số chỗ hai bộ trái nhau cậu đã chọn.</summary>
+        public void SetRuleBar(bool visible, List<RuleChip> sets = null, int choices = 0) => Ui(() =>
         {
-            _ruleReview = review;
             _ruleVisible = visible;
-            _ruleName = name;
-            _ruleOn = on && name != null;
-            _ruleCount = rules;
-            _ruleSets = sets;
-            _ruleText = name == null
-                ? (sets == 0 ? "📏 Chưa có bộ quy tắc — bấm để thêm từ file, tìm điều khoản hoặc quét lại" : "📏 Không dùng bộ quy tắc nào")
-                : review != null ? $"📏 Bộ quy tắc: {name} · ⚠ cần xem lại — {review}"
-                : $"📏 Bộ quy tắc: {name} · {rules} quy tắc" + (on ? "" : " (đang tắt)");
+            _ruleSets = sets ?? new List<RuleChip>();
+            _ruleChoices = choices;
+            _ruleText = _ruleSets.Count == 0 ? "📏 Chưa có bộ quy tắc — bấm để thêm từ file, tìm điều khoản hoặc quét lại"
+                : string.Join("\n", _ruleSets.Select(s => $"📏 {s.Label} · {s.Rules} quy tắc" + (!s.On ? " (đang tắt)" : s.Review != null ? $" · ⚠ cần xem lại — {s.Review}" : " (đang bật)")));
             RefreshChips();
             RefreshContextStrip();
         });
+
+        /// <summary>"PCCC .doc · 7", "3 bộ .doc .dwg · 25".</summary>
+        private string RuleChipLabel()
+        {
+            if (_ruleSets.Count == 0) return "📏 Chưa có quy tắc";
+            var on = RulesOn;
+            int review = RulesToReview.Count;
+            string warn = review == 0 ? "" : on.Count == 0 ? " · ⚠ xem lại" : $" · ⚠ {review} bộ cần xem lại";
+            if (on.Count == 0) return (review > 0 ? $"📏 {review} bộ" : "📏 Đang tắt quy tắc") + warn;
+            return "📏 " + (on.Count == 1 ? on[0].Label : string.Join(" ", new[] { on.Count + " bộ" }.Concat(on.SelectMany(s => s.Tags).Distinct().OrderBy(t => t)))) + " · " + on.Sum(s => s.Rules) + warn;
+        }
 
         private bool RuleChipWanted => _ruleVisible && _folderFeature;
 
@@ -359,10 +363,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             _ruleChip = null;
             if (!RuleChipWanted) return;
-            string label = _ruleName == null
-                ? (_ruleSets == 0 ? "📏 Chưa có quy tắc" : "📏 Không dùng quy tắc")
-                : _ruleReview != null ? $"📏 {_ruleName} · ⚠ xem lại"
-                : $"📏 {_ruleName} · {_ruleCount}" + (_ruleOn ? "" : " (tắt)");
+            string label = RuleChipLabel();
             var t = new TextBlock { Text = label + " ▾", VerticalAlignment = VerticalAlignment.Center, FontSize = 11, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis };
             Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);
             var b = new Border
@@ -372,8 +373,8 @@ namespace ClaudeCAD.Plugin.UI
                 Padding = new Thickness(8, 2, 8, 2),
                 Margin = new Thickness(0, 0, 4, 4),
                 Cursor = System.Windows.Input.Cursors.Hand,
-                Opacity = _ruleName != null && !_ruleOn ? 0.65 : 1,
-                ToolTip = _ruleText + "\nBấm để bật / tắt, sửa, đổi bộ quy tắc hoặc kiểm tra bản vẽ",
+                Opacity = _ruleSets.Count > 0 && RulesOn.Count == 0 && RulesToReview.Count == 0 ? 0.65 : 1,
+                ToolTip = _ruleText + "\nBấm để tắt bớt, sửa bộ quy tắc hoặc kiểm tra bản vẽ",
             };
             Theme.Ref(b, Border.BackgroundProperty, Theme.ChipBg);
             b.MouseLeftButtonUp += (s, e) => OpenRuleMenu();
@@ -384,7 +385,8 @@ namespace ClaudeCAD.Plugin.UI
         private void OpenRuleMenu()
         {
             var m = new ContextMenu { PlacementTarget = _ruleChip, Placement = PlacementMode.Top };
-            if (_ruleName == null && _ruleSets == 0)
+            bool any = RulesOn.Count > 0;
+            if (_ruleSets.Count == 0)
             {
                 foreach (var it in RuleAddItems()) m.Items.Add(it);
                 m.Items.Add(new Separator());
@@ -392,31 +394,21 @@ namespace ClaudeCAD.Plugin.UI
             }
             else
             {
-                if (_ruleReview != null)
+                foreach (var t in RuleTicks()) m.Items.Add(t);
+                m.Items.Add(new Separator());
+                m.Items.Add(PerSet("Sửa bộ quy tắc…", "Mở bảng duyệt quy tắc: sửa số, xóa dòng, chọn layer", id => RuleSetEditRequested?.Invoke(id)));
+                if (_ruleChoices > 0)
                 {
-                    var review = new MenuItem { Header = "Xem lại và dùng \"" + _ruleName + "\"…", FontWeight = FontWeights.SemiBold, ToolTip = "Bộ này do máy khác tạo hoặc sửa: xem bảng rồi Lưu thì mới được dùng" };
-                    review.Click += (s, e) => RuleSetEditRequested?.Invoke();
-                    m.Items.Add(review);
-                }
-                var on = new MenuItem { Header = "Bật bộ quy tắc", IsCheckable = true, IsChecked = _ruleOn, IsEnabled = _ruleName != null,
-                    ToolTip = "Bật: CAD vẽ theo các quy tắc liên quan và kiểm cả bản vẽ trước khi báo xong" };
-                on.Click += (s, e) => RuleSetToggled?.Invoke(on.IsChecked);
-                m.Items.Add(on);
-                var edit = new MenuItem { Header = "Sửa bộ quy tắc…", IsEnabled = _ruleName != null, ToolTip = "Mở bảng duyệt quy tắc: sửa số, xóa dòng, chọn layer" };
-                edit.Click += (s, e) => RuleSetEditRequested?.Invoke();
-                m.Items.Add(edit);
-                if (_ruleSets > 0)
-                {
-                    var sw = new MenuItem { Header = "Chọn bộ quy tắc cho bản vẽ này…", ToolTip = "Chọn bộ quy tắc khác của dự án" };
-                    sw.Click += (s, e) => RuleSetMenuRequested?.Invoke();
-                    m.Items.Add(sw);
+                    var again = new MenuItem { Header = $"Chọn lại chỗ hai bộ trái nhau ({_ruleChoices})", ToolTip = "Bỏ lựa chọn \"theo bộ nào\" của đoạn chat này; lần vẽ tới plugin hỏi lại" };
+                    again.Click += (s, e) => RuleChoicesResetRequested?.Invoke();
+                    m.Items.Add(again);
                 }
                 m.Items.Add(new Separator());
-                var check = new MenuItem { Header = "Kiểm tra bản vẽ", IsEnabled = _ruleName != null && _ruleOn,
-                    ToolTip = "Dò bản vẽ theo bộ quy tắc đang bật (đối tượng đang chọn, hoặc cả bản vẽ nếu không chọn gì)" };
+                var check = new MenuItem { Header = "Kiểm tra bản vẽ", IsEnabled = any,
+                    ToolTip = "Dò bản vẽ theo các bộ quy tắc đang bật (đối tượng đang chọn, hoặc cả bản vẽ nếu không chọn gì)" };
                 check.Click += (s, e) => CheckDrawingRequested?.Invoke();
                 m.Items.Add(check);
-                var match = new MenuItem { Header = "Khớp đối tượng với layer / block…", IsEnabled = _ruleName != null && _ruleOn, ToolTip = "Xem và sửa: mỗi đối tượng của bộ quy tắc nằm ở layer / block nào" };
+                var match = new MenuItem { Header = "Khớp đối tượng với layer / block…", IsEnabled = any, ToolTip = "Xem và sửa: mỗi đối tượng của bộ quy tắc nằm ở layer / block nào" };
                 match.Click += (s, e) => ObjectMatchRequested?.Invoke();
                 m.Items.Add(match);
                 var clear = new MenuItem { Header = "Xóa đánh dấu kiểm tra", ToolTip = "Xóa mây đỏ và nhãn trên layer " + RuleGate.MarkLayer };
@@ -434,20 +426,26 @@ namespace ClaudeCAD.Plugin.UI
         private List<MenuItem> RuleFileItems()
         {
             var items = new List<MenuItem>();
-            var open = new MenuItem { Header = "Mở file quy tắc", IsEnabled = _ruleName != null, ToolTip = "Bản xem của bộ quy tắc trong thư mục \"" + RuleExport.FolderName + "\" của dự án" };
-            foreach (var ext in new[] { ".docx", ".pdf", ".md" })
+            var open = new MenuItem { Header = "Mở file quy tắc", IsEnabled = _ruleSets.Count > 0, ToolTip = "Bản xem của bộ quy tắc trong thư mục \"" + RuleExport.FolderName + "\" của dự án" };
+            foreach (var set in _ruleSets)
             {
-                var x = ext;
-                var sub = new MenuItem { Header = ext == ".docx" ? "Word (.docx)" : ext == ".pdf" ? "PDF (.pdf)" : "Markdown (.md)" };
-                sub.Click += (s, e) => RuleFilesRequested?.Invoke(x);
-                open.Items.Add(sub);
+                // một bộ: ba đuôi nằm thẳng trong menu con; nhiều bộ: mỗi bộ một menu con
+                var parent = _ruleSets.Count == 1 ? open : new MenuItem { Header = set.Label };
+                if (parent != open) open.Items.Add(parent);
+                foreach (var ext in new[] { ".docx", ".pdf", ".md" })
+                {
+                    string x = ext, id = set.Id;
+                    var sub = new MenuItem { Header = ext == ".docx" ? "Word (.docx)" : ext == ".pdf" ? "PDF (.pdf)" : "Markdown (.md)" };
+                    sub.Click += (s, e) => RuleFilesRequested?.Invoke(id, x);
+                    parent.Items.Add(sub);
+                }
             }
             items.Add(open);
             var folder = new MenuItem { Header = "Mở thư mục quy tắc" };
-            folder.Click += (s, e) => RuleFilesRequested?.Invoke(null);
+            folder.Click += (s, e) => RuleFilesRequested?.Invoke(null, null);
             items.Add(folder);
-            var export = new MenuItem { Header = "Xuất file quy tắc vào thư mục dự án", IsEnabled = _ruleName != null,
-                ToolTip = "Ghi lại .docx, .pdf, .md của bộ đang chọn (bản xem; sửa trong bảng duyệt rồi Lưu là tự ghi lại)" };
+            var export = new MenuItem { Header = "Xuất file quy tắc vào thư mục dự án", IsEnabled = _ruleSets.Count > 0,
+                ToolTip = "Ghi lại .docx, .pdf, .md của các bộ quy tắc (bản xem; sửa trong bảng duyệt rồi Lưu là tự ghi lại)" };
             export.Click += (s, e) => RuleExportRequested?.Invoke();
             items.Add(export);
             return items;
@@ -461,28 +459,53 @@ namespace ClaudeCAD.Plugin.UI
             return list;
         }
 
-        public void RaiseRuleFilesForTest(string ext) => RuleFilesRequested?.Invoke(ext);
+        public void RaiseRuleFilesForTest(string id, string ext) => RuleFilesRequested?.Invoke(id, ext);
+        /// <summary>Test: các ô tích bộ quy tắc trong menu 📏.</summary>
+        public List<MenuItem> RuleTicksForTest() => RuleTicks();
+        public string RuleChipLabelForTest => RuleChipLabel();
         public void RaiseRuleExportForTest() => RuleExportRequested?.Invoke();
 
         public bool RuleBarVisible => _ruleChip != null && _chips.Children.Contains(_ruleChip);
         public string RuleBarText => _ruleText;
 
-        public void ShowRuleSetMenu(List<KeyValuePair<string, string>> sets, string currentId) => Ui(() =>
+        /// <summary>Mỗi bộ một ô tích, tích sẵn; bỏ tích thì đoạn chat này không dùng bộ đó. Bộ chưa duyệt: bấm để xem lại.</summary>
+        private List<MenuItem> RuleTicks()
         {
-            var m = new ContextMenu { PlacementTarget = _ruleChip, Placement = PlacementMode.Top };
-            foreach (var kv in sets)
+            var items = new List<MenuItem>();
+            foreach (var s in _ruleSets)
             {
-                var it = new MenuItem { Header = kv.Value, IsChecked = kv.Key == currentId };
-                string id = kv.Key;
-                it.Click += (s, e) => RuleSetChosen?.Invoke(id);
-                m.Items.Add(it);
+                string id = s.Id;
+                MenuItem it;
+                if (s.Review != null)
+                {
+                    it = new MenuItem { Header = $"⚠ {s.Label}: xem lại và dùng…", ToolTip = s.Review };
+                    it.Click += (o, e) => RuleSetEditRequested?.Invoke(id);
+                }
+                else
+                {
+                    it = new MenuItem { Header = $"{s.Label} · {s.Rules} quy tắc", IsCheckable = true, IsChecked = s.On, StaysOpenOnClick = true, ToolTip = "Bỏ tích: đoạn chat này không vẽ theo và không kiểm theo bộ này" };
+                    var me = it;
+                    it.Click += (o, e) => RuleSetSwitched?.Invoke(id, me.IsChecked);
+                }
+                items.Add(it);
             }
-            m.Items.Add(new Separator());
-            var none = new MenuItem { Header = "Không dùng bộ quy tắc", IsChecked = currentId == null };
-            none.Click += (s, e) => RuleSetChosen?.Invoke(null);
-            m.Items.Add(none);
-            m.IsOpen = true;
-        });
+            return items;
+        }
+
+        /// <summary>Một bộ: bấm là làm; nhiều bộ: menu con chọn bộ.</summary>
+        private MenuItem PerSet(string header, string tip, Action<string> run)
+        {
+            var it = new MenuItem { Header = header, ToolTip = tip };
+            if (_ruleSets.Count == 1) { it.Click += (s, e) => run(_ruleSets[0].Id); return it; }
+            foreach (var set in _ruleSets)
+            {
+                string id = set.Id;
+                var sub = new MenuItem { Header = set.Label };
+                sub.Click += (s, e) => { e.Handled = true; run(id); };
+                it.Items.Add(sub);
+            }
+            return it;
+        }
 
         public void ClickCheckDrawingForTest() => CheckDrawingRequested?.Invoke();
 

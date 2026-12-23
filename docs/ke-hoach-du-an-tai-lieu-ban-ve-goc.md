@@ -227,7 +227,7 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
-### FB-19 (23/12/2026): tự bật mọi bộ quy tắc của dự án, nhãn .doc / .dwg, tắt bớt bằng ô tích. CHỜ CẬU XÁC NHẬN, chưa code
+### FB-19 (23/12/2026): tự bật mọi bộ quy tắc của dự án, nhãn .doc / .dwg, tắt bớt bằng ô tích. ĐÃ CODE 23/12 (chờ thử thật, checklist AN)
 
 Nguồn: thread QnA chuyển. Nguyên văn yêu cầu và tiêu chí: `docs/spec-tu-bat-bo-quy-tac.md`. **Đảo lại quy ước FB-4 R5** (gắn dự án thì không tự bật bộ nào). Hai bộ
 trái nhau thì hỏi bằng popup trước khi vẽ (QnA đặt, cậu chưa chốt). Token ước (không phải số đo): 250.000–350.000; CI 1–2 lần.
@@ -666,3 +666,16 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
   bảng 📋 kèm lý do dừng; "đọc tiếp" đọc nốt. Hết sổ thì hiện bảng một lần và popup "Đã rà soát hết thư mục".
 - File bị khóa được thử lại một lần cuối đợt rồi mới báo, kèm cách xử lý.
 - Sổ rà soát nằm trong bộ nhớ: đóng AutoCAD giữa đợt thì lần sau đọc lại từ đầu (như trước).
+
+## 29. FB-19: mọi bộ quy tắc của dự án tự bật (23/12/2026). Thay quy ước FB-4 R5
+
+- `Core/RuleGroup.cs` (gộp các bộ đang bật, nhãn, chỗ trái nhau); `ChatStore.RulesOff` / `RuleChoices` thay `RuleSetId` / `RulesOn`.
+- Lưu danh sách **tắt** thay vì danh sách bật (khác yêu cầu `rule_set_ids`): nhờ vậy bộ tạo sau tự bật ở mọi đoạn chat gắn dự án. Đoạn chat cũ: bộ từng tắt vẫn tắt,
+  còn lại bật hết.
+- Bộ chưa duyệt trên máy này không tự bật; quy tắc lẻ đang tắt vẫn tắt.
+- Nhãn `.doc` / `.dwg`: ghi lúc tạo (`origin`) + suy từ nguồn của các quy tắc; bộ gõ tay không có nguồn thì không nhãn. Đổi nhãn không bắt duyệt lại.
+- Nhiều bộ cùng bật: nguồn của mỗi quy tắc ghi thêm "bộ <tên> <nhãn>", nên popup, bảng kiểm, tin gửi AI đều nói rõ của bộ nào.
+- Hai bộ **trái nhau** = không có giá trị nào thỏa cả hai (tường = 200 và = 220). Hỏi trước khi vẽ, nhớ theo đoạn chat, đổi ở chip 📏. Chưa chọn thì không kiểm chỗ đó.
+  ≥ 1,2 m với ≥ 1,4 m không hỏi: áp cả hai nên số chặt hơn tự thắng.
+- Cỡ chữ từ bản vẽ gốc: vào bộ `.dwg` riêng, không trộn vào bộ lấy từ tài liệu.
+- Đoạn chat mới vẫn phải gắn lại dự án như trước; gắn xong là các bộ bật.

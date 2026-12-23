@@ -74,7 +74,7 @@ namespace ClaudeCAD.Plugin
                     if (rules.Count > 0)
                     {
                         Logger.Info($"rule file imported: {rules.Count} rule(s), {skipped} row(s) skipped");
-                        var s = new RuleSet { Id = RuleLogic.NewId(), Name = RuleImport.NameOf(file) };
+                        var s = new RuleSet { Id = RuleLogic.NewId(), Name = RuleImport.NameOf(file), Origin = "doc" };
                         s.Rules.AddRange(rules);
                         int notes = rules.Count(r => r.Kind == "note");
                         Ui.ShowToast($"Lấy được {rules.Count} quy tắc từ bảng trong file, không dùng AI. Kiểm từng dòng rồi Lưu." + (notes > 0 ? $" {notes} dòng thiếu số hoặc đơn vị nên để dạng ghi chú." : "")
@@ -117,7 +117,7 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>
-        /// Đọc lại các bộ quy tắc của dự án và hiện thẻ chọn (không tự bật bộ nào). asked: người dùng bấm Quét lại nên trả lời cả khi
+        /// Đọc lại các bộ quy tắc của dự án và hiện thẻ các bộ (mọi bộ đã duyệt tự bật, FB-19). asked: người dùng bấm Quét lại nên trả lời cả khi
         /// không có bộ nào; tự chạy lúc gắn dự án thì chỉ hiện khi có gì để chọn.
         /// </summary>
         private void ScanRules(bool asked)
@@ -125,7 +125,7 @@ namespace ClaudeCAD.Plugin
             var p = CurrentProject();
             if (p == null || _transcript == null) return;
             var store = Rules(p);
-            string id = p.Id, cur = _transcript.RuleSetId;
+            string id = p.Id;
             Task.Run(() =>
             {
                 var problems = new List<string>();
@@ -148,7 +148,7 @@ namespace ClaudeCAD.Plugin
                     if (now == null || now.Id != id) return;
                     ShowRuleBar(now);
                     if (!asked && sets.Count == 0 && views.Count == 0) return;
-                    Ui.AddRuleSetsCard(now.Name, store.WriteFolder, sets.Select(s => (s.Id, s.Name, s.Rules.Count(r => r.Enabled), s.ReviewReason)).ToList(), cur, views, others.Select(Path.GetFileName).ToList(), problems);
+                    Ui.AddRuleSetsCard(now.Name, store.WriteFolder, ChipsOf(sets), views, others.Select(Path.GetFileName).ToList(), problems);
                 }));
             });
         }

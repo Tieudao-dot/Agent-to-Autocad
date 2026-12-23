@@ -240,6 +240,7 @@ namespace ClaudeCAD.Plugin
             if (RefuseOnVersionTab(doc, m.Text)) return;
             if (doc != _transcriptDoc) LoadTranscriptFor(doc);
             // FB-6: câu chat trái bộ quy tắc / bản vẽ gốc → hỏi trước, chưa gửi, chưa vẽ
+            if (choice == null && confirm == null && plan == null && !m.Auto && HoldForRuleChoice(m, edited, doc)) return;   // FB-19
             if (choice == null && confirm == null && plan == null && HoldForDeviation(m, edited, doc)) return;
             _sentDeviation = choice;
             if (_transcript?.Fork == true) SendSwitchSession();   // Save As trong lúc đang chat: từ tin này là phiên riêng

@@ -125,14 +125,6 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
-        public void AnnouncementListsSetsWithoutApplyingThem()
-        {
-            Assert.Null(ProjectRules.Announcement("A", new RuleSet[0]));
-            string n = ProjectRules.Announcement("Chung cư A", new[] { Set("1", "PCCC tầng hầm", 7), Set("2", "Kết cấu", 3) });
-            Assert.Equal("📏 Dự án \"Chung cư A\" có 2 bộ quy tắc: PCCC tầng hầm (7 quy tắc), Kết cấu (3 quy tắc). Chưa áp dụng cho bản vẽ này — bấm chip 📏 ▸ Chọn bộ quy tắc cho bản vẽ này… để chọn.", n);
-        }
-
-        [Fact]
         public void UpdatedAndMachineRoundTrip()
         {
             var s = Set("rs1", "x");

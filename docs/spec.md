@@ -316,8 +316,9 @@ chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu
 - **Tên file trùng:** plugin không bao giờ ghi đè file không phải của bộ quy tắc đó. Trong `Quy tắc ClaudeCAD` đã có file cùng tên
   (người dùng tự đặt, hay của bộ khác) thì bộ được ghi thành `<tên> (2)`, `(3)`…; "của bộ" = tên plugin đã ghi lần trước hoặc
   `<tên>.quytac.json` mang đúng mã bộ.
-- **Không tự áp dụng khi gắn dự án:** gắn dự án vào đoạn chat chưa chọn bộ nào (bản vẽ mới) thì không bật bộ nào; khung chat chỉ
-  hiện thẻ các bộ dự án đang có, mỗi bộ một nút Dùng. Chọn sau ở chip 📏 ▸ Chọn bộ quy tắc cho bản vẽ này. Tạo / sửa bộ trong đoạn chat thì bật cho đoạn chat đó.
+- **Tự bật khi gắn dự án (FB-19, thay quy ước cũ "không tự áp dụng"):** mọi bộ đã duyệt của dự án bật cho mọi đoạn chat gắn dự án, kể cả bộ tạo sau. Bộ chưa duyệt
+  trên máy này không bật. Bỏ tích ở chip 📏 để tắt một bộ cho đoạn chat đó. Bộ mang nhãn `.doc` (từ tài liệu) / `.dwg` (từ bản vẽ). Hai bộ quy định trái nhau thì
+  hỏi theo bộ nào trước khi vẽ và nhớ trong đoạn chat.
 - **Thêm từ file:** bảng đúng cột thì đọc thẳng vào bảng duyệt (không AI); số, đơn vị không chắc thành ghi chú. Văn bản thì soạn sẵn câu nhờ AI đọc,
   người dùng tự gửi. Mọi đường đều qua bảng duyệt, không có bộ nào tự bật.
 - **Cổng:** cùng cổng Thư mục làm việc (`FolderGate`); tắt cổng thì không có bộ quy tắc.

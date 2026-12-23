@@ -58,7 +58,7 @@ namespace ClaudeCAD.Plugin.UI
             Action<Rule> openSource, ResourceDictionary theme)
         {
             _set = set; _save = save; _layers = layers ?? new List<string>(); _suggest = suggest;
-            Title = "ClaudeCAD — " + (isNew ? "Duyệt bộ quy tắc mới" : "Bộ quy tắc \"" + set.Name + "\"");
+            Title = "ClaudeCAD — " + (isNew ? "Duyệt bộ quy tắc mới" : "Bộ quy tắc \"" + set.Name + "\"") + string.Concat(RuleGroup.Tags(set).Select(t => " " + t));
             Width = 1100; Height = 560; MinWidth = 600; MinHeight = 300;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ShowInTaskbar = false;
@@ -225,7 +225,7 @@ namespace ClaudeCAD.Plugin.UI
             _grid.CommitEdit(DataGridEditingUnit.Row, true);
             var rules = FromRows(_rows, out var err);
             if (rules == null) { _error.Text = err; return; }
-            var set = new RuleSet { Id = _set.Id, Name = string.IsNullOrWhiteSpace(_name.Text) ? "Bộ quy tắc" : _name.Text.Trim() };
+            var set = new RuleSet { Id = _set.Id, Origin = _set.Origin, Name = string.IsNullOrWhiteSpace(_name.Text) ? "Bộ quy tắc" : _name.Text.Trim() };
             var dup = NameCheck?.Invoke(set.Name);
             if (dup != null) { ShowNameError(dup); return; }
             set.Rules.AddRange(rules);

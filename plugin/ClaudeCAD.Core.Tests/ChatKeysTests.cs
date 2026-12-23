@@ -18,7 +18,7 @@ namespace ClaudeCAD.Core.Tests
 
         private static ChatTranscript Chat(string key, string name, params string[] said)
         {
-            var t = new ChatTranscript { DrawingKey = key, DrawingName = name, SessionId = "S", ProjectId = "p1", RuleSetId = "r1", RulesOn = true, Notes = "ghi chú", ReadOnly = true, Skills = new[] { "ve-mep" }.ToList() };
+            var t = new ChatTranscript { DrawingKey = key, DrawingName = name, SessionId = "S", ProjectId = "p1", RulesOff = { "r1" }, RuleChoices = { ["k"] = "r2" }, Notes = "ghi chú", ReadOnly = true, Skills = new[] { "ve-mep" }.ToList() };
             foreach (var x in said) t.Entries.Add(new ChatEntry { Role = "user", Text = x });
             return t;
         }
@@ -35,7 +35,7 @@ namespace ClaudeCAD.Core.Tests
             Assert.Null(_s.Peek(Temp));
             var back = new ChatStore(_dir).Load(A, "A.dwg");
             Assert.Equal(2, back.Entries.Count);
-            Assert.Equal(("S", "p1", "r1", true, "ghi chú", true, "ve-mep"), (back.SessionId, back.ProjectId, back.RuleSetId, back.RulesOn, back.Notes, back.ReadOnly, back.Skills.Single()));
+            Assert.Equal(("S", "p1", "r1", "r2", "ghi chú", true, "ve-mep"), (back.SessionId, back.ProjectId, back.RulesOff.Single(), back.RuleChoices["k"], back.Notes, back.ReadOnly, back.Skills.Single()));
             Assert.Equal(@"D:\Du an\A.dwg", back.DrawingPath);
         }
 

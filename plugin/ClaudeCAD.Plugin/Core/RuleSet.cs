@@ -29,6 +29,8 @@ namespace ClaudeCAD.Plugin.Core
         public readonly List<string> Layers = new List<string>();
         /// <summary>Tính lại mỗi lần (không lưu): hai điều khoản cho số khác nhau.</summary>
         public string Conflict;
+        /// <summary>Không lưu: bộ khác đang bật quy định trái, người dùng chưa chọn theo bộ nào (RuleGroup).</summary>
+        public bool Undecided;
 
         public bool Measurable => Kind == "measure" && Value.HasValue && RuleLogic.ParamKey(Param) != null;
 
@@ -79,6 +81,8 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Lần lưu cuối (UTC) và máy đã lưu (FB-4: hai người sửa cùng bộ trong thư mục dùng chung thì hỏi trước khi đè).</summary>
         public DateTime? Updated;
         public string UpdatedBy;
+        /// <summary>Tạo từ đâu: "doc" (tài liệu, file quy tắc), "dwg" (bản vẽ); null = suy từ nguồn của các quy tắc.</summary>
+        public string Origin;
         /// <summary>
         /// Không lưu: bộ trong thư mục dự án khác bản máy này đã duyệt / lưu lần cuối (máy khác sửa, hoặc chưa duyệt trên máy
         /// này). Khác null thì KHÔNG gửi kèm tin và KHÔNG dùng để kiểm cho tới khi người dùng xem lại (ProjectRules.All).
@@ -104,7 +108,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             ["id"] = Id, ["name"] = Name, ["export_name"] = ExportName,
             ["updated"] = Updated.HasValue ? Updated.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture) : null,
-            ["updated_by"] = UpdatedBy,
+            ["updated_by"] = UpdatedBy, ["origin"] = Origin,
             ["rules"] = Rules.Select(r => (object)r.ToJson()).ToList(),
             ["objects"] = Objects.Count > 0 ? Objects.Select(o => (object)o.ToJson()).ToList() : null,
             ["seen_names"] = SeenNames.Count > 0 ? SeenNames.Cast<object>().ToList() : null,
@@ -121,6 +125,7 @@ namespace ClaudeCAD.Plugin.Core
                 && DateTime.TryParse(ups, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var ut))
                 s.Updated = DateTime.SpecifyKind(ut, DateTimeKind.Utc);
             s.UpdatedBy = d.TryGetValue("updated_by", out var ub) && ub is string ubs && ubs.Length <= 64 ? ubs : null;
+            s.Origin = d.TryGetValue("origin", out var og) && (og as string == "doc" || og as string == "dwg") ? (string)og : null;
             if (d.TryGetValue("rules", out var rl) && rl is List<object> rows)
                 foreach (var r in rows.OfType<Dictionary<string, object>>().Take(RuleLogic.MaxRules)) { var x = Rule.FromJson(r); if (x != null) s.Rules.Add(x); }
             if (d.TryGetValue("objects", out var ol) && ol is List<object> maps)
@@ -376,6 +381,7 @@ namespace ClaudeCAD.Plugin.Core
             foreach (var r in rules)
             {
                 sb.Append("- ").Append(Clean(Describe(r)));
+                if (r.Undecided) sb.Append(" [hai bộ quy tắc trái nhau, người dùng chưa chọn: hỏi bằng ask_user trước khi vẽ thứ này]");
                 if (r.Kind == "note") sb.Append(" [ghi chú, cần phán đoán]");
                 if (r.Source.Length > 0) sb.Append(" [nguồn: ").Append(Clean(r.Source)).Append(']');
                 string st = Clean(r.SourceText);

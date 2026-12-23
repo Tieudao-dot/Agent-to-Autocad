@@ -76,10 +76,13 @@ namespace ClaudeCAD.Plugin.Core
         public string WorkScopeKey;
         /// <summary>Dự án (các thư mục tài liệu + bộ quy tắc) của đoạn chat; thay cho WorkFolder từ nhánh tìm kiếm & bộ quy tắc.</summary>
         public string ProjectId;
-        /// <summary>Bộ quy tắc đang bật cho đoạn chat (null = tắt).</summary>
-        public string RuleSetId;
-        /// <summary>Bộ quy tắc đang bật (false = chọn nhưng tạm tắt).</summary>
-        public bool RulesOn;
+        /// <summary>
+        /// Bộ quy tắc người dùng bỏ tích cho đoạn chat này. Mọi bộ khác của dự án đều bật, kể cả bộ tạo sau (FB-19); lưu danh sách tắt chứ
+        /// không lưu danh sách bật vì vậy.
+        /// </summary>
+        public List<string> RulesOff = new List<string>();
+        /// <summary>Hai bộ trái nhau: chỗ trái (RuleGroup.Clash.Key) → mã bộ người dùng chọn theo.</summary>
+        public Dictionary<string, string> RuleChoices = new Dictionary<string, string>();
         /// <summary>Values the user confirmed in this chat over the skill's tables (set_chat_standard); null = none.</summary>
         public StandardOverrides Confirmed;
         /// <summary>Conversation size after the last turn (tokens, from the sidecar); drives the "Nén ngay" offer.</summary>
@@ -134,8 +137,8 @@ namespace ClaudeCAD.Plugin.Core
                 ["skills"] = Skills?.Cast<object>().ToList(),
                 ["work_folder"] = string.IsNullOrEmpty(WorkFolder) ? null : WorkFolder,
                 ["project_id"] = string.IsNullOrEmpty(ProjectId) ? null : ProjectId,
-                ["rule_set_id"] = string.IsNullOrEmpty(RuleSetId) ? null : RuleSetId,
-                ["rules_on"] = RulesOn ? (object)true : null,
+                ["rules_off"] = RulesOff.Count > 0 ? RulesOff.Cast<object>().ToList() : null,
+                ["rule_choices"] = RuleChoices.Count > 0 ? RuleChoices.ToDictionary(kv => kv.Key, kv => (object)kv.Value) : null,
                 ["work_scope"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScope.Cast<object>().ToList(),
                 ["work_scope_key"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScopeKey,
                 ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
@@ -182,8 +185,10 @@ namespace ClaudeCAD.Plugin.Core
                 WorkFolder = S(d, "work_folder"),
                 WorkScopeKey = S(d, "work_scope_key"),
                 ProjectId = S(d, "project_id"),
-                RuleSetId = S(d, "rule_set_id"),
-                RulesOn = d.TryGetValue("rules_on", out var rulesOn) && rulesOn is bool rulesOnB && rulesOnB,
+                // bản trước FB-19: một bộ, bật / tắt. Bộ từng tắt thì vẫn tắt, còn lại bật hết
+                RulesOff = d.TryGetValue("rules_off", out var rof) && rof is List<object> rofl ? rofl.OfType<string>().ToList()
+                    : S(d, "rule_set_id") is string one && one.Length > 0 && !(d.TryGetValue("rules_on", out var was) && was is bool wasOn && wasOn) ? new List<string> { one } : new List<string>(),
+                RuleChoices = d.TryGetValue("rule_choices", out var rch) && rch is Dictionary<string, object> rcd ? rcd.Where(kv => kv.Value is string).ToDictionary(kv => kv.Key, kv => (string)kv.Value) : new Dictionary<string, string>(),
             };
             if (d.TryGetValue("work_scope", out var ws) && ws is List<object> wsl)
             {

@@ -62,19 +62,19 @@ namespace ClaudeCAD.UI.Tests
             {
                 var c = Palette();
                 c.SetFolderFeature(true);
-                c.SetRuleBar(true, null, false, 0, 0);
+                c.SetRuleBar(true);
                 Assert.True(c.RuleBarVisible);
                 Assert.Contains("Chưa có bộ quy tắc", c.RuleBarText);
-                c.SetRuleBar(true, "PCCC dự án A", true, 7, 1);
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("1", "PCCC dự án A", 7, true) });
                 Assert.Contains("PCCC dự án A · 7 quy tắc", c.RuleBarText);
-                c.SetRuleBar(true, "PCCC dự án A", false, 7, 1);
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("1", "PCCC dự án A", 7, false) });
                 Assert.Contains("đang tắt", c.RuleBarText);
                 int check = 0;
                 c.CheckDrawingRequested += () => check++;
                 c.ClickCheckDrawingForTest();
                 Assert.Equal(1, check);
                 c.SetFolderFeature(false);
-                c.SetRuleBar(true, "PCCC dự án A", true, 7, 1);
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("1", "PCCC dự án A", 7, true) });
                 Assert.False(c.RuleBarVisible);               // tính năng tắt: không có thanh
             });
         }
@@ -220,17 +220,17 @@ namespace ClaudeCAD.UI.Tests
             {
                 var c = Palette();
                 c.SetFolderFeature(true);
-                c.SetRuleBar(true, null, false, 0, 1);
+                c.SetRuleBar(true);
                 Assert.Contains("Mở file quy tắc (mờ)", c.RuleMenuItemsForTest());
                 Assert.Contains("Xuất file quy tắc vào thư mục dự án (mờ)", c.RuleMenuItemsForTest());
-                c.SetRuleBar(true, "PCCC", true, 3, 1);
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("rs1", "PCCC", 3, true) });
                 var items = c.RuleMenuItemsForTest();
                 Assert.Equal(new[] { "Mở file quy tắc", "Mở thư mục quy tắc", "Xuất file quy tắc vào thư mục dự án" }, items);
                 string asked = "-"; int exports = 0;
-                c.RuleFilesRequested += ext => asked = ext;
+                c.RuleFilesRequested += (id, ext) => asked = id + ext;
                 c.RuleExportRequested += () => exports++;
-                c.RaiseRuleFilesForTest(".pdf");
-                Assert.Equal(".pdf", asked);
+                c.RaiseRuleFilesForTest("rs1", ".pdf");
+                Assert.Equal("rs1.pdf", asked);
                 c.RaiseRuleExportForTest();
                 Assert.Equal(1, exports);
             });
@@ -277,11 +277,11 @@ namespace ClaudeCAD.UI.Tests
             {
                 var c = Palette();
                 c.SetFolderFeature(true);
-                c.SetRuleBar(true, "PCCC", false, 7, 1, "Bộ quy tắc \"PCCC\" vừa được sửa trên máy MAY-B lúc 09:00 22/12/2026 — xem lại trước khi dùng.");
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("1", "PCCC", 7, true, null, "Bộ quy tắc \"PCCC\" vừa được sửa trên máy MAY-B lúc 09:00 22/12/2026 — xem lại trước khi dùng.") });
                 Assert.Contains("⚠ cần xem lại", c.RuleBarText);
                 Assert.Contains("máy MAY-B", c.RuleBarText);
                 Assert.False(c.ContextStripVisible);                       // chưa dùng: không hiện ở dòng "Đang dùng"
-                c.SetRuleBar(true, "PCCC", true, 7, 1);
+                c.SetRuleBar(true, new List<RuleChip> { new RuleChip("1", "PCCC", 7, true) });
                 Assert.DoesNotContain("xem lại", c.RuleBarText);
             });
         }

@@ -66,17 +66,18 @@ namespace ClaudeCAD.Plugin
             if (!TryProposal(id, out var prop, out var project)) return;
             var rules = ProjectStandard.ToRules(prop);
             if (rules.Count == 0) { Ui.ShowToast("Đề xuất này không có cỡ chữ (cần tỷ lệ in).", ChatControl.ToastKind.Info); return; }
-            var existing = CurrentRuleSet(project);
+            // gộp vào bộ đã lấy từ bản vẽ; bộ lấy từ tài liệu để riêng (nhãn .doc / .dwg, FB-19)
+            var existing = Rules(project).All().FirstOrDefault(s => s.ReviewReason == null && s.Origin == "dwg");
             if (existing != null)
             {
-                var set = new RuleSet { Id = existing.Id, Name = existing.Name };
+                var set = new RuleSet { Id = existing.Id, Name = existing.Name, Origin = existing.Origin };
                 set.Rules.AddRange(existing.Rules.Select(r => r.Clone()));
                 set.Rules.AddRange(rules);
                 OpenRuleWindow(project, set, false);
             }
             else
             {
-                var set = new RuleSet { Id = RuleLogic.NewId(), Name = "Từ bản vẽ gốc " + Path.GetFileNameWithoutExtension(prop.File) };
+                var set = new RuleSet { Id = RuleLogic.NewId(), Name = "Từ bản vẽ gốc " + Path.GetFileNameWithoutExtension(prop.File), Origin = "dwg" };
                 set.Rules.AddRange(rules);
                 OpenRuleWindow(project, set, true);
             }

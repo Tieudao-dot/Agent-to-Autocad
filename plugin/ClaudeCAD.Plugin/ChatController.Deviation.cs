@@ -80,7 +80,7 @@ namespace ClaudeCAD.Plugin
             {
                 if (!FolderGate.Enabled || _transcript == null || _transcript.ReadOnly) return false;
                 var set = ActiveRuleSet();
-                var items = RequestConflicts.Find(m.Text, set?.Name, set?.Rules, RuleSkillConflicts.Apply(LoadProjectStandard(), set?.Rules), PrintScale);
+                var items = RequestConflicts.Find(m.Text, ActiveSets().Count > 1 ? null : set?.Name, set?.Rules, RuleSkillConflicts.Apply(LoadProjectStandard(), set?.Rules), PrintScale);
                 if (items.Count == 0) return false;
                 Logger.Info($"request held: {items.Count} conflict(s) with the project rules / base drawing");
                 AskDeviation(m, edited, items, doc);
@@ -168,7 +168,7 @@ namespace ClaudeCAD.Plugin
             var skill = LoadStandard(ChatSkills());
             _turnSkillOnlyStandard = skill;
             _turnProjectStandard = LoadProjectStandard();
-            _turnRules = ActiveRuleSet()?.Rules.ToList();
+            _turnRules = ActiveRuleSet()?.Rules.Where(r => !r.Undecided).ToList();
             _turnSkillStandard = ProjectStandard.Effective(skill, _turnProjectStandard, null, _turnRules);
             ApplyChatStandard();
         }

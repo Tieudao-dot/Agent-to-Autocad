@@ -73,7 +73,7 @@ namespace ClaudeCAD.Plugin.Core
             if (string.IsNullOrWhiteSpace(text) || Intent(text) < 0) return res;
             string t = Norm(text);
             bool accented = Accented(t);
-            var measurable = (rules ?? Enumerable.Empty<Rule>()).Where(r => r.Enabled && r.Measurable).ToList();
+            var measurable = (rules ?? Enumerable.Empty<Rule>()).Where(r => r.Enabled && r.Measurable && !r.Undecided).ToList();
             foreach (var (from, to) in Clauses(t))
             {
                 string clause = t.Substring(from, to - from);
@@ -89,7 +89,7 @@ namespace ClaudeCAD.Plugin.Core
                         Add(res, new RequestConflict
                         {
                             Object = r.Object, Param = r.Param, Requested = n.Raw, Required = RuleLogic.Condition(r),
-                            Source = $"bộ quy tắc \"{setName}\"" + (string.IsNullOrEmpty(r.Source) ? "" : " · " + r.Source),
+                            Source = string.IsNullOrEmpty(setName) ? r.Source : $"bộ quy tắc \"{setName}\"" + (string.IsNullOrEmpty(r.Source) ? "" : " · " + r.Source),   // nhiều bộ: nguồn đã ghi tên bộ
                             PaperMm = key == "text_height" ? mm : null,
                         });
                     }

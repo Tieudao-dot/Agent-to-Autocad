@@ -8,6 +8,18 @@ using ClaudeCAD.Plugin.Core;
 
 namespace ClaudeCAD.Plugin.UI
 {
+    /// <summary>Một bộ quy tắc của dự án trên chip / menu / thẻ.</summary>
+    public sealed class RuleChip
+    {
+        public readonly string Id, Name, Review;
+        public readonly int Rules;
+        public readonly bool On;
+        public readonly List<string> Tags;
+        /// <param name="review">khác null: máy khác sửa / chưa duyệt trên máy này, chưa dùng.</param>
+        public RuleChip(string id, string name, int rules, bool on, List<string> tags = null, string review = null) { Id = id; Name = name; Rules = rules; On = on; Tags = tags ?? new List<string>(); Review = review; }
+        public string Label => string.Join(" ", new[] { Name }.Concat(Tags));
+    }
+
     // ChatControl, part: thẻ chọn bộ quy tắc của dự án, các cách thêm bộ quy tắc (FB-13).
     public sealed partial class ChatControl
     {
@@ -31,11 +43,11 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>Chữ các mục thêm bộ quy tắc (test).</summary>
         public List<string> RuleAddItemsForTest() => RuleAddItems().Select(m => (string)m.Header).ToList();
 
-        /// <summary>Thẻ "Dự án có N bộ quy tắc": mỗi bộ một nút dùng; chưa bấm thì chưa áp dụng bộ nào.</summary>
-        public void AddRuleSetsCard(string project, string folder, List<(string id, string name, int rules, string review)> sets, string currentId, List<string> views, List<string> others, List<string> problems) => Ui(() =>
+        /// <summary>Thẻ "Dự án có N bộ quy tắc": mọi bộ đã duyệt tự bật, mỗi bộ một nút tắt / dùng lại.</summary>
+        public void AddRuleSetsCard(string project, string folder, List<RuleChip> sets, List<string> views, List<string> others, List<string> problems) => Ui(() =>
         {
             var stack = new StackPanel();
-            stack.Children.Add(IconLine("📏", Theme.Fg, sets.Count == 0 ? $"Dự án \"{project}\" chưa có bộ quy tắc nào" : $"Dự án \"{project}\" có {sets.Count} bộ quy tắc" + (currentId == null || sets.All(s => s.id != currentId) ? ". Chưa áp dụng cho bản vẽ này" : ""), true));
+            stack.Children.Add(IconLine("📏", Theme.Fg, sets.Count == 0 ? $"Dự án \"{project}\" chưa có bộ quy tắc nào" : $"Dự án \"{project}\" có {sets.Count} bộ quy tắc" + (sets.Any(s => s.On && s.Review == null) ? $", đã bật {sets.Count(s => s.On && s.Review == null)} bộ" : ", chưa bật bộ nào"), true));
             void Line(string text, string color)
             {
                 var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 3, 0, 0) };
@@ -63,21 +75,17 @@ namespace ClaudeCAD.Plugin.UI
                 stack.Children.Add(row);
                 return b;
             }
-            var use = new List<(Button b, string id)>();
             foreach (var s in sets)
             {
+                if (s.Review != null)
+                {
+                    Row($"{s.Label} · {s.Rules} quy tắc", "⚠ Bộ này do máy khác tạo hoặc sửa: cần cậu xem lại trước khi dùng", "Xem lại và dùng", "Mở bảng duyệt; bấm Lưu ở đó thì bộ này mới được dùng", () => RuleSetEditRequested?.Invoke(s.Id));
+                    continue;
+                }
+                bool on = s.On;
                 Button me = null;
-                me = Row($"{s.name} · {s.rules} quy tắc", s.review == null ? null : "⚠ Bộ này do máy khác tạo hoặc sửa: cần cậu xem lại trước khi dùng",
-                    s.id == currentId && s.review == null ? "Đang dùng" : s.review != null ? "Xem lại và dùng" : "Dùng",
-                    s.review != null ? "Mở bảng duyệt; bấm Lưu ở đó thì bộ này mới được dùng" : "Áp dụng bộ này cho bản vẽ đang mở: CAD vẽ theo và kiểm phần vừa vẽ",
-                    () =>
-                    {
-                        RuleSetChosen?.Invoke(s.id);
-                        if (s.review != null) return;
-                        foreach (var x in use) { x.b.IsEnabled = x.id != s.id; if (x.id == s.id) x.b.Content = "Đang dùng"; else if (x.b.Content as string == "Đang dùng") x.b.Content = "Dùng"; }
-                    });
-                me.IsEnabled = !(s.id == currentId && s.review == null);
-                use.Add((me, s.id));
+                me = Row($"{s.Label} · {s.Rules} quy tắc", null, on ? "Tắt" : "Dùng", "Bật / tắt bộ này cho đoạn chat này: CAD vẽ theo và kiểm bản vẽ theo các bộ đang bật",
+                    () => { on = !on; me.Content = on ? "Tắt" : "Dùng"; RuleSetSwitched?.Invoke(s.Id, on); });
             }
             foreach (var v in views)
                 Row(Path.GetFileName(v), "Bản xem của một bộ quy tắc, file dữ liệu đã mất", "Khôi phục", "Đọc lại bảng trong file này; xem bảng duyệt rồi Lưu", () => RuleViewRestoreRequested?.Invoke(v));

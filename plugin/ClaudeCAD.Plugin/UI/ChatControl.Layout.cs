@@ -73,7 +73,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             if (_contextStrip == null) return;
             var skills = _skills.Where(k => k.Error == null && _chatSkills.Contains(k.Name)).Select(k => k.Name).ToList();
-            bool rules = RuleChipWanted && _ruleName != null && _ruleReview == null; // bộ chờ xem lại: chưa dùng
+            bool rules = RuleChipWanted && RulesOn.Count > 0; // bộ chờ xem lại: chưa dùng
             var shortParts = new List<string>();
             var fullLines = new List<string> { "Đang dùng trong đoạn chat này:" };
             if (skills.Count > 0)
@@ -83,8 +83,8 @@ namespace ClaudeCAD.Plugin.UI
             }
             if (rules)
             {
-                shortParts.Add($"📏 {_ruleName} ({_ruleCount})" + (_ruleOn ? "" : " · tắt"));
-                fullLines.Add($"📏 Bộ quy tắc: {_ruleName} · {_ruleCount} quy tắc" + (_ruleOn ? " (đang bật)" : " (đang tắt)"));
+                shortParts.Add(RuleChipLabel());
+                fullLines.Add(string.Join("\n", RulesOn.Select(s => $"📏 Bộ quy tắc: {s.Label} · {s.Rules} quy tắc (đang bật)")));
             }
             fullLines.Add("Bấm để mở bảng skill; quy tắc đổi ở chip 📏 dưới ô nhập.");
             _contextShort = shortParts.Count == 0 ? "" : "Đang dùng: " + string.Join(" · ", shortParts);

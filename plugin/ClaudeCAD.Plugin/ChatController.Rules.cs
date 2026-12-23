@@ -29,12 +29,11 @@ namespace ClaudeCAD.Plugin
 
         private void InitRules(ChatControl ui)
         {
-            ui.RuleSetToggled += on => Guard("rules", () => ToggleRules(on));
-            ui.RuleSetMenuRequested += () => Guard("rules", ShowRuleSetMenu);
-            ui.RuleSetChosen += id => Guard("rules", () => ChooseRuleSet(id));
-            ui.RuleSetEditRequested += () => Guard("rules", EditRuleSet);
+            ui.RuleSetSwitched += (id, on) => Guard("rules", () => SwitchRuleSet(id, on));
+            ui.RuleSetEditRequested += id => Guard("rules", () => EditRuleSet(id));
+            ui.RuleChoicesResetRequested += () => Guard("rules", ResetRuleChoices);
             ui.CheckDrawingRequested += () => Guard("rules", CheckDrawing);
-            ui.RuleFilesRequested += ext => Guard("rules", () => OpenRuleFiles(ext));
+            ui.RuleFilesRequested += (id, ext) => Guard("rules", () => OpenRuleFiles(id, ext));
             ui.RuleExportRequested += () => Guard("rules", ExportRuleSetNow);
             InitRuleImport(ui);   // FB-13
             InitRuleGate(ui);     // FB-15
@@ -78,80 +77,99 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>
-        /// FB-4 R5: gắn dự án vào đoạn chat chưa chọn bộ nào (bản vẽ mới): KHÔNG bật bộ nào, chỉ ghi chú các bộ dự án đang có.
+        /// FB-19 (thay FB-4 R5): gắn dự án thì mọi bộ đã duyệt tự bật; thẻ cho biết đã bật bộ nào, bộ nào còn phải xem lại.
         /// </summary>
         private void AnnounceProjectRules(WorkProject p)
         {
-            if (p == null || _transcript == null || !string.IsNullOrEmpty(_transcript.RuleSetId)) return;
-            ScanRules(false);   // FB-13: thẻ có nút "Dùng" cho từng bộ
+            if (p == null || _transcript == null) return;
+            ScanRules(false);
         }
 
-        /// <summary>Bộ quy tắc đang chọn của đoạn chat (null = không dùng).</summary>
-        private RuleSet CurrentRuleSet(WorkProject p = null)
+        /// <summary>Các bộ đang bật cho đoạn chat: mọi bộ của dự án, trừ bộ cậu bỏ tích và bộ chưa duyệt trên máy này.</summary>
+        private List<RuleSet> ActiveSets()
         {
-            p = p ?? CurrentProject();
-            if (p == null || _transcript == null || string.IsNullOrEmpty(_transcript.RuleSetId)) return null;
-            return Rules(p).Get(_transcript.RuleSetId);
-        }
-
-        /// <summary>Bộ quy tắc đang chọn VÀ đang bật cho đoạn chat (dùng khi vẽ / kiểm).</summary>
-        private RuleSet ActiveRuleSet()
-        {
-            if (!FolderGate.Enabled || _transcript == null || !_transcript.RulesOn) return null;
-            var set = CurrentRuleSet();
-            if (set?.ReviewReason != null)
-            {
+            var p = CurrentProject();
+            if (!FolderGate.Enabled || p == null || _transcript == null) return new List<RuleSet>();
+            var on = Rules(p).All().Where(s => !_transcript.RulesOff.Contains(s.Id)).ToList();
+            foreach (var s in on.Where(s => s.ReviewReason != null))
                 // máy khác vừa sửa / chưa duyệt trên máy này: không gửi kèm, không kiểm cho tới khi cậu xem lại (rà code 22/12)
-                if (_ruleReviewShown.Add(set.Id + "|" + RuleSet.ContentHash(set)))
-                    Ui.Enqueue(() => Ui.ShowToast(set.ReviewReason + " Chưa dùng bộ này khi vẽ / kiểm: bấm chip 📏 ▸ Xem lại và dùng.", ChatControl.ToastKind.Warning, 12));
-                return null;
-            }
-            return set;
+                if (_ruleReviewShown.Add(s.Id + "|" + RuleSet.ContentHash(s)))
+                    Ui.Enqueue(() => Ui.ShowToast(s.ReviewReason + " Chưa dùng bộ này khi vẽ / kiểm: bấm chip 📏 ▸ Xem lại và dùng.", ChatControl.ToastKind.Warning, 12));
+            return on.Where(s => s.ReviewReason == null).ToList();
         }
+
+        /// <summary>Các bộ đang bật gộp thành một (dùng khi vẽ / kiểm); null = không bộ nào bật.</summary>
+        private RuleSet ActiveRuleSet() => RuleGroup.Merge(ActiveSets(), _transcript?.RuleChoices);
 
         private readonly HashSet<string> _ruleReviewShown = new HashSet<string>(StringComparer.Ordinal);
 
         private void ShowRuleBar(WorkProject p)
         {
-            if (p == null) { Ui.SetRuleBar(false, null, false, 0, 0); return; }
+            if (p == null) { Ui.SetRuleBar(false); return; }
             MigrateRules(p);
-            var sets = Rules(p).All();
-            var cur = sets.FirstOrDefault(s => s.Id == _transcript?.RuleSetId);
-            Ui.SetRuleBar(true, cur?.Name, cur != null && _transcript.RulesOn && cur.ReviewReason == null, cur?.Rules.Count(r => r.Enabled) ?? 0, sets.Count, cur?.ReviewReason);
+            Ui.SetRuleBar(true, ChipsOf(Rules(p).All()), _transcript?.RuleChoices.Count ?? 0);
         }
 
-        private void ToggleRules(bool on)
+        private List<RuleChip> ChipsOf(List<RuleSet> sets) =>
+            sets.Select(s => new RuleChip(s.Id, s.Name, s.Rules.Count(r => r.Enabled), _transcript?.RulesOff.Contains(s.Id) != true, RuleGroup.Tags(s), s.ReviewReason)).ToList();
+
+        /// <summary>Tích / bỏ tích một bộ cho đoạn chat này.</summary>
+        private void SwitchRuleSet(string id, bool on)
         {
             if (_transcript == null) return;
-            _transcript.RulesOn = on;
+            _transcript.RulesOff.Remove(id);
+            if (!on) _transcript.RulesOff.Add(id);
             SaveTranscript();
             ShowRuleBar(CurrentProject());
         }
 
-        private void ShowRuleSetMenu()
+        // ------------------------------------------------------------------ hai bộ trái nhau (FB-19)
+
+        /// <summary>Tin nhờ vẽ đụng chỗ hai bộ quy định trái nhau: giữ tin, hỏi theo bộ nào, nhớ cho đoạn chat. true = đã giữ.</summary>
+        private bool HoldForRuleChoice(ComposedMessage m, bool edited, Autodesk.AutoCAD.ApplicationServices.Document doc)
         {
-            var p = CurrentProject();
-            if (p == null) return;
-            Ui.ShowRuleSetMenu(Rules(p).All().Select(s => new KeyValuePair<string, string>(s.Id, s.Name + " (" + s.Rules.Count + ")" + (s.ReviewReason != null ? " ⚠ cần xem lại" : ""))).ToList(), _transcript?.RuleSetId);
+            try
+            {
+                if (_transcript == null || _transcript.ReadOnly) return false;
+                var sets = ActiveSets();
+                var clashes = RuleGroup.ToAsk(sets, RuleGroup.Merge(sets, _transcript.RuleChoices), m.Text);
+                if (clashes.Count == 0) return false;
+                var chat = _transcript;
+                _trayAttention = "hai bộ quy tắc trái nhau, chờ cậu chọn";
+                Ui.AddAskCard(RuleGroup.Questions(clashes), flow =>
+                {
+                    if (!ReferenceEquals(chat, _transcript)) return;
+                    var lines = new List<string>();
+                    for (int i = 0; i < clashes.Count; i++)
+                    {
+                        string pick = RuleGroup.Picked(clashes[i], flow.Items[i].Answer);
+                        if (pick == null) continue;
+                        chat.RuleChoices[clashes[i].Key] = pick;
+                        lines.Add($"• {clashes[i].Object} · {clashes[i].Param}: {flow.Items[i].Answer}");
+                    }
+                    string note = "Chỗ hai bộ quy tắc trái nhau, cậu chọn (nhớ cho đoạn chat này; đổi ở chip 📏):\n" + string.Join("\n", lines);
+                    Ui.AddNote(note);
+                    chat.Entries.Add(new ChatEntry { Role = "note", Text = note });
+                    SaveTranscript();
+                    ShowRuleBar(CurrentProject());
+                    MainThread.Post(() => Guard("rule choice", () =>
+                    {
+                        if (AcApp.DocumentManager.MdiActiveDocument != doc) { Ui.SetInputText(m.Text); Ui.ShowToast("Cậu đã chuyển bản vẽ. Mở lại đúng bản vẽ rồi gửi lại tin.", ChatControl.ToastKind.Info); return; }
+                        Send(m, edited);
+                    }));
+                });
+                return true;
+            }
+            catch (Exception ex) { Logger.Warn("rule choice: " + ex.Message); return false; }
         }
 
-        private void ChooseRuleSet(string id)
+        private void ResetRuleChoices()
         {
-            var p = CurrentProject();
-            if (p == null || _transcript == null) return;
-            _transcript.RuleSetId = id;
-            _transcript.RulesOn = id != null;
+            if (_transcript == null) return;
+            _transcript.RuleChoices.Clear();
             SaveTranscript();
-            p.ActiveRuleSet = id;
-            _projects.Save(p);
-            ShowRuleBar(p);
-            // bộ chưa duyệt trên máy này (máy khác tạo / sửa): mở bảng duyệt ngay; chưa Lưu thì chưa dùng
-            var set = id == null ? null : Rules(p).Get(id);
-            if (set?.ReviewReason != null)
-            {
-                Ui.ShowToast(set.ReviewReason + " Xem bảng rồi bấm Lưu để dùng.", ChatControl.ToastKind.Warning, 10);
-                OpenRuleWindow(p, set, false);
-            }
+            ShowRuleBar(CurrentProject());
+            Ui.ShowToast("Đã bỏ các lựa chọn cũ. Lần vẽ tới đụng chỗ hai bộ trái nhau, plugin hỏi lại.", ChatControl.ToastKind.Success);
         }
 
         // ------------------------------------------------------------------ hỏi Claude một lần (ngoài đoạn chat)
@@ -308,11 +326,12 @@ namespace ClaudeCAD.Plugin
             return "Quy tắc " + p.Name + (n > 1 ? " (" + n + ")" : "");
         }
 
-        private void EditRuleSet()
+        private void EditRuleSet(string id)
         {
             var p = CurrentProject();
-            var set = CurrentRuleSet(p);
-            if (p == null || set == null) return;
+            var set = p == null ? null : Rules(p).Get(id);
+            if (set == null) return;
+            if (set.ReviewReason != null) Ui.ShowToast(set.ReviewReason + " Xem bảng rồi bấm Lưu để dùng.", ChatControl.ToastKind.Warning, 10);
             OpenRuleWindow(p, set, false);
         }
 
@@ -363,13 +382,14 @@ namespace ClaudeCAD.Plugin
             if (dup != null) return RuleReviewWindow.NameErrorPrefix + RuleExport.DuplicateMessage(dup);
             var current = all.FirstOrDefault(x => x.Id == set.Id);
             // bảng duyệt chỉ sửa quy tắc: giữ bảng khớp đối tượng của bộ (FB-15 đợt 2)
+            if (set.Origin == null) set.Origin = current?.Origin;
             if (current != null && set.Objects.Count == 0) { set.Objects.AddRange(current.Objects); set.SeenNames.AddRange(current.SeenNames); }
             if (current?.ReviewReason != null && RuleSet.ContentHash(current) == RuleSet.ContentHash(set))
             {
                 // xem lại bản máy khác sửa, không đổi gì: duyệt để dùng trên máy này, không ghi lại thư mục dùng chung
                 try { store.Approve(current); }
                 catch (Exception ex) { return "Không lưu được: " + ErrorText.Reason(ex); }
-                if (_transcript != null && _transcript.ProjectId == projectId) { _transcript.RuleSetId = set.Id; _transcript.RulesOn = true; SaveTranscript(); }
+                if (_transcript != null && _transcript.ProjectId == projectId) { _transcript.RulesOff.Remove(set.Id); SaveTranscript(); }
                 ShowRuleBar(p);
                 Ui.ShowDone(new DoneItem { Title = "Đã duyệt bộ quy tắc", Summary = $"\"{set.Name}\" dùng được trên máy này và đã bật cho đoạn chat." });
                 return null;
@@ -384,12 +404,9 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex) { return "Không lưu được: " + ErrorText.Reason(ex); }
             if (_transcript != null && _transcript.ProjectId == projectId)
             {
-                _transcript.RuleSetId = set.Id;
-                _transcript.RulesOn = true;
+                _transcript.RulesOff.Remove(set.Id);
                 SaveTranscript();
             }
-            p.ActiveRuleSet = set.Id;
-            _projects.Save(p);
             Logger.Info($"rule set saved: {set.Rules.Count} rule(s)");
             ShowRuleBar(p);
             ExportRuleSet(p, set);
@@ -431,21 +448,23 @@ namespace ClaudeCAD.Plugin
             });
         }
 
+        /// <summary>Ghi lại file của mọi bộ đã duyệt vào thư mục dự án.</summary>
         private void ExportRuleSetNow()
         {
             var p = CurrentProject();
-            var set = CurrentRuleSet(p);
-            if (set == null) { Ui.ShowToast("Chưa chọn bộ quy tắc nào.", ChatControl.ToastKind.Info); return; }
-            if (set.ReviewReason != null) { Ui.ShowToast(set.ReviewReason + " Xem lại (Sửa bộ quy tắc…) rồi Lưu trước khi xuất.", ChatControl.ToastKind.Warning, 8); return; }
-            ExportRuleSet(p, set);
+            var sets = p == null ? new List<RuleSet>() : Rules(p).All();
+            foreach (var s in sets.Where(x => x.ReviewReason != null)) Ui.ShowToast(s.ReviewReason + " Xem lại rồi Lưu trước khi xuất.", ChatControl.ToastKind.Warning, 8);
+            var ok = sets.Where(x => x.ReviewReason == null).ToList();
+            if (ok.Count == 0 && sets.Count == 0) Ui.ShowToast("Dự án chưa có bộ quy tắc nào.", ChatControl.ToastKind.Info);
+            foreach (var s in ok) ExportRuleSet(p, s);
         }
 
         /// <summary>ext = null: mở thư mục quy tắc; ".docx" / ".pdf" / ".md": mở file của bộ đang chọn bằng chương trình mặc định.</summary>
-        private void OpenRuleFiles(string ext)
+        private void OpenRuleFiles(string id, string ext)
         {
             var p = CurrentProject();
             string folder = p == null ? null : Rules(p).WriteFolder;
-            var set = CurrentRuleSet(p);
+            var set = p == null || id == null ? null : Rules(p).Get(id);
             string target = ext == null
                 ? (folder != null && Directory.Exists(folder) ? folder : null)
                 : RuleExport.FileOf(folder, set?.ExportName, ext);

@@ -233,8 +233,7 @@ namespace ClaudeCAD.Plugin
             _transcript.ProjectId = p.Id;
             _transcript.WorkFolder = null;
             _transcript.WorkScope = null;
-            _transcript.RuleSetId = null;   // FB-4 R5: không tự áp dụng bộ quy tắc nào; chỉ báo các bộ dự án đang có
-            _transcript.RulesOn = false;
+            _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear();   // FB-19: mọi bộ đã duyệt của dự án tự bật
             SaveTranscript();
             Logger.Info("folder: project attached (" + p.Folders.Count + " folder(s))");
             ShowFolderNoticeOnce();
@@ -249,7 +248,7 @@ namespace ClaudeCAD.Plugin
             _transcript.ProjectId = p.Id;
             _transcript.WorkFolder = null;
             _transcript.WorkScope = null;
-            _transcript.RuleSetId = null;
+            _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear();
             SaveTranscript();
             ShowWorkFolder();
             Ui.ShowToast("Đã tạo dự án \"" + p.Name + "\". Chọn thư mục tài liệu đầu tiên.", ChatControl.ToastKind.Success);
@@ -323,7 +322,7 @@ namespace ClaudeCAD.Plugin
             {
                 p = _projects.Create(Path.GetFileName(full.TrimEnd('\\', '/')), new[] { full });
                 _transcript.ProjectId = p.Id;
-                _transcript.RuleSetId = null;
+                _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear();
             }
             else if (!ProjectStore.AddFolder(p, full))
             {
@@ -337,7 +336,7 @@ namespace ClaudeCAD.Plugin
             Logger.Info("folder attached: project has " + p.Folders.Count + " folder(s)");
             ShowFolderNoticeOnce();
             ShowWorkFolder();
-            AnnounceProjectRules(p);   // thư mục mới có sẵn "Quy tắc ClaudeCAD": báo, không tự áp dụng (FB-4 R5)
+            AnnounceProjectRules(p);   // thư mục mới có sẵn "Quy tắc ClaudeCAD": tự bật, trừ bộ chưa duyệt (FB-19)
         }
 
         private void ShowFolderNoticeOnce()
@@ -355,7 +354,7 @@ namespace ClaudeCAD.Plugin
             _transcript.WorkFolder = null;
             _transcript.ProjectId = null;
             _transcript.WorkScope = null;
-            _transcript.RuleSetId = null;
+            _transcript.RulesOff.Clear(); _transcript.RuleChoices.Clear();
             SaveTranscript();
             ShowWorkFolder();
         }
