@@ -284,7 +284,7 @@ Ngưỡng thật là 600k token, khó đạt khi thử. Cách nhanh để vượ
 | O3 | ★ | Trong lúc nén, tắt tiến trình trợ lý (hoặc gõ `CLAUDECHATRESTART`) | Báo "Chưa nén được: mất kết nối…" kèm nút **Nén ngay**; không tự lặp lại. Lịch sử vẫn đủ | ☐ | ☐ | NEN-3 |
 | O4 | ★ | Hỏi "tỷ lệ in và chiều cao chữ tên phòng đang dùng là bao nhiêu?" | CAD trả lời đúng thông số đã dùng trước khi nén | ☐ | ☐ | NEN-4 |
 | O5 | ○ | Đóng AutoCAD rồi mở lại bản vẽ của một đoạn chat đã vượt ngưỡng nhưng **chưa** nén | Dòng đề nghị kèm nút hiện lại một lần khi mở đoạn chat | ☐ | ☐ | NEN-5 |
-| O6 | ○ | Bấm **Nén ngay** rồi ngay lập tức bấm ⊞ **Chat mới** | Ô nhập mở lại; đoạn chat mới không có dòng "Đã nén"; không treo | ☐ | ☐ | NEN-6 |
+| O6 | ○ | Bấm **Nén ngay** rồi ngay lập tức bấm ⊞ **Chat mới** | Báo "Đang nén đoạn chat này. Chờ nén xong…", chưa mở; nén xong thì mở được; không treo | ☐ | ☐ | NEN-6 |
 
 ## P. Kết quả lệnh đọc bản vẽ gọn hơn (~8 phút)
 
@@ -687,6 +687,25 @@ Từ bản có FB-19, các bước cũ ghi "chưa áp dụng bộ nào" (W, X, A
 | AN5 | Hai bộ ghi tường = 200 và = 220, nhờ vẽ tường | Popup "theo bộ quy tắc nào?", chưa vẽ gì; chọn xong vẽ theo bộ đó; lần sau không hỏi lại | |
 | AN6 | Bấm chip 📏, bỏ tích một bộ, nhờ vẽ / kiểm | CAD không dùng bộ đó, bảng kiểm không có quy tắc của bộ đó | |
 | AN7 | Mở đoạn chat có từ bản cũ | Bộ từng tắt vẫn tắt, bộ khác bật | |
+
+## AO. Nhiều đoạn chat trên một bản vẽ (FB-17 đợt 1) (~20 phút)
+
+Từ bản này nút **Đoạn chat mới** ở các mục trên là ＋ trên thanh tab (hoặc ⊞); đoạn cũ không mất.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AO1 | Mở bản vẽ đã chat từ bản cũ | Đoạn chat cũ thành tab duy nhất, đủ lịch sử, CAD vẫn nhớ | |
+| AO2 | Gắn dự án + skill, chat 3 câu, bấm ＋ | Tab 1 còn; tab 2 trống, có sẵn skill / dự án / bộ quy tắc | |
+| AO3 | Chat ở tab 2, chuyển qua lại, hỏi "nãy tớ nhờ gì" ở từng tab | Mỗi tab đủ lịch sử, CAD trả lời đúng theo tab đó | |
+| AO4 | Tab 2 nhờ dời tường vẽ ở tab 1, quay lại tab 1 nhờ thêm cửa vào tường đó | CAD đọc lại bản vẽ, đặt cửa đúng chỗ tường mới | |
+| AO5 | Tab 1 vừa vẽ xong, sang tab 2 (không làm gì) rồi về tab 1, bấm *Hoàn tác lượt này* | Hoàn tác đúng lượt đó. Nếu ở tab 2 đã vẽ thì tab 1 không còn nút hoàn tác | |
+| AO6 | Đang chạy một lượt, bấm ＋ / tab khác | Báo chờ xong hoặc bấm Dừng; lượt không bị ngắt | |
+| AO7 | CAD hỏi, chưa trả lời, sang tab khác rồi quay lại | Tab có ⏸; quay lại thấy câu hỏi đang chờ, gõ trả lời được | |
+| AO8 | Bấm đúp tên tab, gõ tên, Enter; làm lại rồi Esc | Đổi tên; Esc thì giữ tên cũ. Phím gõ vào ô tên, không rơi xuống dòng lệnh AutoCAD | |
+| AO9 | ✕ một tab có tin → *Giữ lại*, rồi ✕ → *Xóa hẳn* | Giữ lại thì không mất gì; xóa thì tab mất, hình trên bản vẽ còn | |
+| AO10 | ✕ tab đang chạy → *Dừng lượt và xóa hẳn*; ✕ tab cuối cùng | Dừng rồi mới xóa; tab cuối xóa xong có ngay một tab trống | |
+| AO11 | Đóng / mở lại AutoCAD; Save As sang tên khác | Đủ tab, đúng tên và thứ tự; bản Save As có cả bộ, chat ở bản mới không lẫn vào bản cũ | |
+| AO12 | Mở đủ 10 tab ở khung chat hẹp, bấm ＋ | Thanh tab một hàng, cuộn ngang được, ＋ luôn thấy; tab thứ 11 bị từ chối kèm lý do | |
 
 ## Gửi lại gì khi lỗi
 

@@ -242,7 +242,7 @@ Nguồn: thread QnA chuyển (bên đó gọi là FB-17). Nguyên văn yêu cầ
 lượt kế, tự nén khi ngữ cảnh gần đầy, thẻ tiến độ có nút Dừng, tối đa 20 lượt, chỉ báo file lỗi kỹ thuật kèm cách xử lý, báo xong một lần.
 Token ước để làm (không phải số đo): 200.000–300.000; CI 1–2 lần. Khi dùng: 20 lượt là khoảng 8 triệu ký tự, có thể hết hạn mức tài khoản giữa chừng.
 
-### FB-17 (23/12/2026): tab luồng chat, đóng tab thì nén và chuyển ngữ cảnh. ĐỂ ĐÓ, chỉ làm khi cậu yêu cầu rõ
+### FB-17 (23/12/2026): tab luồng chat, đóng tab thì nén và chuyển ngữ cảnh. Đợt 1 (tab) đã làm: mục 30; đợt 2 (nén và chuyển) chờ cậu yêu cầu
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-16). Nguyên văn yêu cầu và tiêu chí: `docs/spec-tab-luong-chat.md`. Tóm tắt: nút ＋ mở luồng mới, tab cũ còn;
 ✕ hỏi *Nén và chuyển sang luồng khác* / *Xóa hẳn*; nén xong thì nối bản tóm tắt vào luồng nhận rồi xóa luồng gốc; bộ tab đi theo bản vẽ. Mỗi lúc vẫn chỉ
@@ -683,3 +683,17 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
   ≥ 1,2 m với ≥ 1,4 m không hỏi: áp cả hai nên số chặt hơn tự thắng.
 - Cỡ chữ từ bản vẽ gốc: vào bộ `.dwg` riêng, không trộn vào bộ lấy từ tài liệu.
 - Đoạn chat mới vẫn phải gắn lại dự án như trước; gắn xong là các bộ bật.
+
+## 30. FB-17 đợt 1: nhiều đoạn chat (tab) trên một bản vẽ (23/12/2026)
+
+- `Core/ChatTabs.cs`, `ChatController.Tabs.cs`, `UI/ChatControl.Tabs.cs`. Spec: `docs/spec-tab-luong-chat.md`. Chưa có: nén và chuyển ngữ cảnh khi đóng tab (đợt 2),
+  chạy nhiều đoạn cùng lúc.
+- Lưu: vẫn một file mỗi bản vẽ. Đoạn đang mở nằm ngoài cùng đúng định dạng cũ, các đoạn kia trong `other_tabs`. Save As, dời file, tìm lại đoạn chat dùng nguyên cơ chế FB-12;
+  Save As tách phiên AI của mọi tab. Lần đầu bản vẽ có tab thứ hai thì file cũ được chép ra `….json.truoc-khi-co-tab`.
+- Plugin bản cũ mở file này chỉ thấy đoạn đang mở, và khi lưu sẽ làm mất các tab kia.
+- Theo bản vẽ (dùng chung mọi tab): ghi chú, Chỉ xem, vi phạm đã giữ nguyên, đối tượng xác nhận không có, phiên bản, ngăn xếp hoàn tác. Theo tab: lịch sử, phiên AI, skill, dự án,
+  bộ quy tắc, phạm vi đọc, thông số đã chốt.
+- Đang chạy, đang nén, đang hoàn tác: không cho chuyển / mở tab.
+- Rời tab khi CAD đang chờ trả lời: thẻ và popup không giữ được, chỉ nhớ câu hỏi (dấu ⏸) và nhắc lại khi quay về.
+- Tab khác đã sửa bản vẽ: tin kế tiếp ở tab này kèm `other_chat_changed` để CAD đọc lại.
+- "Hoàn tác lượt này" còn dùng được khi quay lại tab nếu chưa có gì khác xảy ra trên bản vẽ. Nhờ CAD hoàn tác bằng lời thì tính theo lượt cuối của bản vẽ, kể cả lượt ở tab khác.

@@ -130,8 +130,21 @@ Tắt bong bóng: ⚙ ▸ **Báo khi lượt xong**.
 ### Mỗi bản vẽ một cuộc chat
 
 Chuyển bản vẽ là chuyển cuộc chat. Mở lại AutoCAD, cuộc chat vẫn còn và CAD nhớ ngữ cảnh. Bản vẽ chưa lưu (Drawing1…)
-không giữ lịch sử chat cho lần mở sau, nên lưu file DWG trước khi chat. ⊞ **Chat mới** mở đoạn chat mới cho bản vẽ; đoạn cũ
-vẫn xem lại được.
+không giữ lịch sử chat cho lần mở sau, nên lưu file DWG trước khi chat. Mỗi bản vẽ
+mở được nhiều đoạn chat, xem mục dưới.
+
+### Nhiều đoạn chat trên một bản vẽ (tab)
+
+Thanh tab nằm dưới hàng công cụ, tối đa 10 đoạn chat mỗi bản vẽ.
+
+- **＋** (hoặc ⊞ **Chat mới**): mở thêm một đoạn trống, đoạn cũ giữ nguyên. Đoạn mới dùng sẵn skill, dự án và các bộ quy tắc đang
+  bật của đoạn đang mở; các thông số đã chốt thì CAD hỏi lại.
+- Bấm tab để chuyển. Mỗi đoạn có lịch sử riêng và CAD nhớ đúng ngữ cảnh của đoạn đó. ⏳ là đang chạy, ⏸ là đang chờ cậu trả lời.
+- Tên tab lấy theo câu đầu tiên; bấm đúp để đổi (Enter lưu, Esc bỏ, để trống thì tự đặt lại).
+- **✕** xóa hẳn đoạn chat, có hỏi lại. Những gì đã vẽ vẫn giữ nguyên.
+- Ghi chú, 🔒 Chỉ xem, phiên bản và hoàn tác dùng chung cho cả bản vẽ. Sửa bản vẽ ở đoạn này thì đoạn kia sẽ tự đọc lại trước khi làm.
+- CAD đang làm thì chưa chuyển hay mở đoạn khác được: chờ xong hoặc bấm ■.
+- Đóng AutoCAD mở lại, hoặc Save As sang tên khác, cả bộ tab vẫn còn.
 
 **Nén hội thoại.** Cuộc chat càng dài thì mỗi tin càng tốn token, vì CAD đọc lại cả cuộc chat. Khi cuộc chat vượt
 khoảng 600k token, CAD **tự nén** ngay sau lượt đó, không hỏi. Mở lại một đoạn chat cũ đã quá dài, hoặc lần nén bị lỗi, thì có nút
@@ -268,7 +281,7 @@ Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy
   - Skill Default / Admin: plugin mở bản sao, bản gốc giữ nguyên. Lưu xong, plugin hỏi **Tên + Mô tả** để tạo skill
     mới (nhãn You), rồi đoạn chat này chuyển sang skill mới.
   - Mở bằng Word: plugin tự chuyển qua lại và kiểm lại bảng layer.
-- Mỗi đoạn chat có bộ skill riêng. Đoạn chat mới dùng skill của đoạn chat gần nhất.
+- Mỗi đoạn chat có bộ skill riêng. Đoạn chat mới dùng skill của đoạn đang mở; bản vẽ mới dùng skill của đoạn chat gần nhất.
 - ＋ **Add skill**: chọn một hoặc nhiều file `.md` (giữ Ctrl / Shift). Skill vào thư viện và được dùng luôn ở đoạn chat này.
 
 Ví dụ: bật `ve-mep`, bỏ `ve-kien-truc` → *"vẽ 1 đoạn ống nước lạnh dài 3000"*.

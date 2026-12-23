@@ -49,6 +49,7 @@ namespace ClaudeCAD.Plugin.UI
             _ctxBar.Visibility = rest;
             _leftActions.Visibility = rest;
             _suggestions.Visibility = rest;
+            _tabRow.Visibility = rest;
             if (compact)
             {
                 // the inline editors need the full palette
@@ -193,6 +194,7 @@ namespace ClaudeCAD.Plugin.UI
             foreach (var b in _macroRows.Children.OfType<FrameworkElement>().SelectMany(r => FindButtons(r)).Where(b => (b.Tag as string) == "run")) b.IsEnabled = !busy;
             if (_lastEditButton != null) _lastEditButton.IsEnabled = !busy;
             if (!busy) _toolStatus.Text = "";
+            RefreshTabMarks();
             if (busy) ShowWaiting(); else AskAfterTurn();   // FB-10: lượt dừng chờ trả lời thì mở popup
         });
 

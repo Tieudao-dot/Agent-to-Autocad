@@ -127,7 +127,7 @@ namespace ClaudeCAD.Plugin.Core
             lock (copy)
             {
                 copy.DrawingKey = newKey; copy.DrawingName = name; copy.DrawingPath = path;
-                if (!move && !string.IsNullOrEmpty(copy.SessionId)) copy.Fork = true;
+                if (!move) foreach (var tab in copy.Tabs.Where(x => !string.IsNullOrEmpty(x.SessionId))) tab.Fork = true;
             }
             if (Save(copy) && move) Delete(oldKey);
             return copy;
@@ -146,10 +146,11 @@ namespace ClaudeCAD.Plugin.Core
                     {
                         if (!Head(f.FullName, out var key, out var name) || !want(key, name)) continue;
                         var t = ChatTranscript.FromJson(File.ReadAllText(f.FullName, Encoding.UTF8));
-                        int n = t.Entries.Count(e => e.Role == "user");
+                        var said = t.Tabs.SelectMany(x => x.Entries).ToList();
+                        int n = said.Count(e => e.Role == "user");
                         if (n == 0) continue;
-                        string first = (t.Entries.First(e => e.Role == "user").Text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
-                        res.Add(new ChatFound { Key = t.DrawingKey, Name = t.DrawingName, Path = t.DrawingPath, Last = t.Entries.Max(e => e.Time), Messages = n, FirstRequest = first.Length > 80 ? first.Substring(0, 80).TrimEnd() + "…" : first });
+                        string first = (said.First(e => e.Role == "user").Text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+                        res.Add(new ChatFound { Key = t.DrawingKey, Name = t.DrawingName, Path = t.DrawingPath, Last = said.Max(e => e.Time), Messages = n, FirstRequest = first.Length > 80 ? first.Substring(0, 80).TrimEnd() + "…" : first });
                         if (res.Count >= max) break;
                     }
                     catch (Exception ex) { Logger.Warn("chat history skipped: " + ex.Message); }

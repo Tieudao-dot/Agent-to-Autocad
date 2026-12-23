@@ -1,0 +1,161 @@
+using System.Linq;
+using ClaudeCAD.Plugin.Core;
+using ClaudeCAD.Plugin.Drawing;
+using ClaudeCAD.Plugin.Sidecar;
+using ClaudeCAD.Plugin.UI;
+
+namespace ClaudeCAD.Plugin
+{
+    // ChatController, part: nhiều đoạn chat (tab) trên một bản vẽ (FB-17, docs/spec-tab-luong-chat.md, đợt 1).
+    public sealed partial class ChatController
+    {
+        /// <summary>Tab có lượt vừa vẽ, đang nằm trên cùng ngăn xếp hoàn tác: quay lại tab đó thì nút hoàn tác còn dùng được.</summary>
+        private ChatTranscript _undoHeld;
+        /// <summary>Tab người dùng chọn "Dừng lượt và xóa": xóa khi lượt đã dừng hẳn.</summary>
+        private ChatTranscript _closeAfterTurn;
+
+        private void InitTabs(ChatControl ui)
+        {
+            ui.TabChosen += id => Guard("chat tab", () => ChooseTab(id));
+            ui.TabRenamed += (id, name) => Guard("rename tab", () => RenameTab(id, name));
+            ui.TabCloseRequested += id => Guard("close tab", () => AskCloseTab(id));
+        }
+
+        private ChatTranscript TabOf(string id) => _transcript?.Tabs.FirstOrDefault(x => x.TabId == id);
+
+        private void ShowTabs()
+        {
+            var t = _transcript;
+            if (t == null) return;
+            Ui.SetTabs(t.Tabs.Select(x => new ChatTab(x.TabId, x.Title, x.FirstRequest, x == t, x != t && !string.IsNullOrEmpty(x.Waiting))).ToList());
+        }
+
+        /// <summary>Đang có việc gắn với đoạn chat đang mở: chưa rời được (chưa hỗ trợ chạy nhiều đoạn cùng lúc).</summary>
+        private bool TabHeld(string what)
+        {
+            string why = _busy || _macroRunning ? "CAD đang làm ở đoạn chat này. Chờ xong hoặc bấm ■ Dừng"
+                : _compacting ? "Đang nén đoạn chat này. Chờ nén xong"
+                : _afterUndo != null ? "Đang hoàn tác lượt trước. Chờ vài giây" : null;
+            if (why == null) return false;
+            Ui.ShowToast(why + " rồi " + what + ".", ChatControl.ToastKind.Info);
+            return true;
+        }
+
+        /// <summary>＋ / ⊞: thêm một tab trống, các tab cũ giữ nguyên.</summary>
+        private void NewChat()
+        {
+            if (_sidecar.State == SidecarState.Failed && Activation.IsAllowed) _sidecar.Restart();
+            var t = _transcript;
+            if (t == null || TabHeld("mở đoạn chat mới")) return;
+            if (t.Entries.Count == 0) { Ui.ShowToast("Đoạn chat này đang trống, cậu gõ luôn ở đây.", ChatControl.ToastKind.Info); Ui.FocusInput(); return; }
+            if (t.Tabs.Count >= ChatTranscript.MaxTabs) { Ui.ShowToast($"Mỗi bản vẽ có tối đa {ChatTranscript.MaxTabs} đoạn chat. Đóng bớt một đoạn rồi mở mới.", ChatControl.ToastKind.Warning, 6); return; }
+            MigrateLegacyFolder(); // tab mới kế thừa dự án, không kế thừa thư mục kiểu cũ
+            OpenTab(t.NewTab());
+        }
+
+        private void ChooseTab(string id)
+        {
+            var x = TabOf(id);
+            if (x == null || x == _transcript || TabHeld("chuyển đoạn chat")) return;
+            OpenTab(x);
+        }
+
+        /// <summary>Đưa một tab của cùng bản vẽ lên. Phần thuộc bản vẽ (đối tượng đang chọn, ghi chú, Chỉ xem, phiên bản) giữ nguyên.</summary>
+        private void OpenTab(ChatTranscript to)
+        {
+            var from = _transcript;
+            if (from == null || to == from) return;
+            KeepWaiting();
+            if (_undoAvailable) _undoHeld = from;
+            if (CancelAutoRetry()) Ui.ShowToast("Đã hủy tự gửi lại vì cậu chuyển sang đoạn chat khác.", ChatControl.ToastKind.Info, 6);
+            _lastPayload = null;
+            _lastUserEntry = null;
+            _activationCardShown = false;
+            _editing = false;   // đang sửa tin của tab kia: không được hoàn tác từ tab này
+            lock (_gate) _agreedNext = null;
+            _chatGen++;
+            _pendingConfirm = null;
+            _pendingPlan = null;
+            to.TakeDrawingState(from);
+            _transcript = to;
+            SaveTranscript();
+            _undoAvailable = _undoHeld == to && _undos.Turns > 0;   // lệnh tay chen vào thì sổ đã trống
+            Ui.LoadTranscript(to, _undoAvailable);
+            Ui.SetChatImageCount(to.ImageTotal);
+            OnChatShown();
+            Ui.ClearSuggestions();
+            if (_skillStore != null) RefreshSkills();
+            MigrateLegacyFolder();
+            ShowWorkFolder();
+            SendSwitchSession();
+            ShowTabs();
+            RemindWaiting();
+            Ui.FocusInput();
+        }
+
+        private void RenameTab(string id, string name)
+        {
+            var x = TabOf(id);
+            if (x == null) return;
+            x.TabName = ChatTranscript.CleanName(name);   // để trống = tự đặt lại theo câu đầu tiên
+            ShowTabs();
+            SaveTranscript();
+        }
+
+        private void AskCloseTab(string id)
+        {
+            var x = TabOf(id);
+            if (x == null) return;
+            bool active = x == _transcript, running = active && _busy;
+            if (active && !running && TabHeld("đóng")) return;
+            if (x.Entries.Count == 0 && !running) { RemoveTab(x); return; }
+            Ui.AskCloseTab(x.Title, x.Entries.Count(e => e.Role == "user"), running, () => Guard("close tab", () =>
+            {
+                if (TabOf(id) != x) { Ui.ShowToast("Đoạn chat đó thuộc bản vẽ khác, chưa xóa gì. Quay lại bản vẽ đó rồi đóng.", ChatControl.ToastKind.Info, 6); return; }
+                if (x == _transcript && _busy) { Cancel(); _closeAfterTurn = x; return; }
+                if (x == _transcript && TabHeld("đóng")) return;
+                RemoveTab(x);
+            }));
+        }
+
+        private void CloseStoppedTab()
+        {
+            var x = _closeAfterTurn;
+            _closeAfterTurn = null;
+            if (x != null) MainThread.Post(() => Guard("close tab", () => { if (x == _transcript && !TabHeld("đóng")) RemoveTab(x); }));
+        }
+
+        private void RemoveTab(ChatTranscript x)
+        {
+            var tabs = _transcript.Tabs;
+            if (x == _transcript)
+            {
+                if (tabs.Count == 1 && x.Entries.Count == 0) return;   // tab trống duy nhất: không có gì để đóng
+                MigrateLegacyFolder();
+                OpenTab(x.Neighbour() ?? x.NewTab());
+            }
+            tabs.Remove(x);
+            if (_undoHeld == x) _undoHeld = null;
+            SaveTranscript();
+            ShowTabs();
+        }
+
+        private void MarkOtherTabsStale()
+        {
+            if (_transcript == null) return;
+            foreach (var x in _transcript.Tabs) if (x != _transcript && x.Entries.Count > 0) x.Stale = true;
+        }
+
+        /// <summary>Rời đoạn chat khi CAD đang chờ trả lời: thẻ và popup mất theo màn hình nên nhớ lại câu hỏi.</summary>
+        private void KeepWaiting()
+        {
+            var q = Ui.WaitingQuestion;
+            if (_transcript != null && q != null) _transcript.Waiting = q.Length > 500 ? q.Substring(0, 500) + "…" : q;
+        }
+
+        private void RemindWaiting()
+        {
+            if (!string.IsNullOrEmpty(_transcript?.Waiting)) Ui.AddNote("⏸ CAD đang chờ cậu trả lời: " + _transcript.Waiting + "\nGõ câu trả lời vào ô nhập, hoặc nhắn CAD hỏi lại.");
+        }
+    }
+}

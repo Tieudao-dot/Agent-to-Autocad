@@ -279,6 +279,8 @@ export interface UserContext {
   suggestions?: boolean;
   /** v0.7: what the user changed by hand outside the chat since the last chat turn. */
   manual_changes?: ManualChanges;
+  /** Another chat tab of the same drawing changed it since the last turn of this one (FB-17). */
+  other_chat_changed?: boolean;
   /** Bộ quy tắc dự án đang bật (docs/ke-hoach-tim-kiem-bo-quy-tac.md): tên bộ + các quy tắc liên quan tới tin này. */
   rules?: { name: string; text: string; total?: number; conflicts?: string; others?: string };
   /** Project standard taken from the base drawing (layers, text sizes), approved by the user. */
@@ -518,6 +520,7 @@ function parseContext(v: unknown): UserContext | undefined {
   if (c.suggestions === false) out.suggestions = false;
   const manual = parseManualChanges(c.manual_changes);
   if (manual) out.manual_changes = manual;
+  if (c.other_chat_changed === true) out.other_chat_changed = true;
   const r = c.rules as Record<string, unknown> | undefined;
   if (r && typeof r === 'object' && typeof r.text === 'string' && r.text.trim()) {
     out.rules = {

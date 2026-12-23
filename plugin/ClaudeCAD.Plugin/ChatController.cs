@@ -150,6 +150,7 @@ namespace ClaudeCAD.Plugin
             ui.StopRequested += () => Guard("stop", Cancel);
             ui.QueueCancelRequested += () => Guard("queue", ReturnQueuedToInput);
             ui.NewChatRequested += () => Guard("new chat", NewChat);
+            InitTabs(ui); // FB-17 (ChatController.Tabs.cs)
             ui.PickSelectionRequested += () => Guard("pick", () => MainThread.Post(() => Interaction.Start(Interaction.PickCommand)));
             ui.PickPointRequested += () => Guard("point", () => MainThread.Post(() => Interaction.Start(Interaction.PointCommand)));
             ui.ZoomRequested += h => Guard("zoom", () => Zoom(h));

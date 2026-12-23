@@ -226,7 +226,7 @@ namespace ClaudeCAD.Plugin.UI
             var top = new DockPanel { Margin = new Thickness(6, 6, 6, 2) };
             _settingsBtn = IconButton("⚙", "Cài đặt — model, mức suy nghĩ, giao diện, cỡ chữ, thông báo");
             _export = IconButton("⤓", "Xuất — lưu cuộc chat này ra file Markdown");
-            _new = IconButton("⊞", "Chat mới — mở đoạn chat mới cho bản vẽ này, đoạn cũ vẫn xem lại được");
+            _new = IconButton("⊞", NewChatTip);
             _stop = IconButton("■", "Dừng — ngắt lượt đang chạy; phần đã vẽ xong vẫn giữ (hoàn tác bằng 1 lần U)");
             _stop.IsEnabled = false;
             _compactBtn = IconButton("⌄", CompactTip(false));
@@ -335,6 +335,7 @@ namespace ClaudeCAD.Plugin.UI
             toolbar.Children.Add(top);
             toolbar.Children.Add(_usageMeter);
             toolbar.Children.Add(ctxRow);
+            toolbar.Children.Add(BuildTabRow());
             toolbar.Children.Add(_compactLine);
             var toolbarBorder = new Border
             {

@@ -40,6 +40,7 @@ namespace ClaudeCAD.Plugin
         private void LoadTranscriptFor(Document doc)
         {
             FollowDrawing(_transcriptDoc, false);
+            KeepWaiting();
             SaveTranscript();
             if (doc != null && doc != _transcriptDoc) FollowDrawing(doc, false);
             // the request waiting for the usage limit belongs to the drawing we leave: never resend it into another one
@@ -57,6 +58,7 @@ namespace ClaudeCAD.Plugin
             _transcript = LoadChat(doc);
             _undoAvailable = false;
             _undos.Reset();
+            _undoHeld = _closeAfterTurn = null;
             _selection = null;
             Ui.SetSelectionChip(null, false);
             Ui.LoadTranscript(_transcript, false);
@@ -71,6 +73,8 @@ namespace ClaudeCAD.Plugin
             MigrateLegacyFolder(); // an old chat's single work folder becomes a one-folder project (here, on the UI thread)
             ShowWorkFolder(); // the work folder belongs to this chat
             SendSwitchSession();
+            ShowTabs();
+            RemindWaiting();
             OfferOldChats(doc);
         }
 
@@ -308,6 +312,9 @@ namespace ClaudeCAD.Plugin
             }
             catch (Exception ex) { Logger.Warn("manual changes not collected: " + ex.Message); }
             if (manual != null) ctx["manual_changes"] = manual;
+            if (_transcript?.Stale == true) { ctx["other_chat_changed"] = true; _transcript.Stale = false; }
+            // các chỗ sửa tay chỉ báo được cho một đoạn chat: các tab kia phải tự đọc lại
+            if (manual != null || _transcript?.Entries.Any(x => x.Role == "assistant") != true) MarkOtherTabsStale();
             AddRulesToContext(ctx, m.Text); // bộ quy tắc dự án: chỉ các quy tắc liên quan (ChatController.Rules.cs)
             var baseText = ProjectStandard.ForPrompt(LoadProjectStandard());
             if (baseText != null) ctx["base_standard"] = baseText;
@@ -390,6 +397,9 @@ namespace ClaudeCAD.Plugin
             Ui.ClearSuggestions();
             _undoAvailable = false;
             Ui.SetUndoAvailable(false);
+            _undoHeld = _closeAfterTurn = null;
+            if (_transcript != null) _transcript.Waiting = null;
+            ShowTabs(); // tên tab lấy theo câu đầu tiên
             SaveTranscript();
             Ui.AddUserMessage(userEntry);
             Ui.SetBusy(true);
@@ -456,48 +466,6 @@ namespace ClaudeCAD.Plugin
             {
                 if (_busy && seq == _turnSeq) EndTurn("Đã dừng lượt (trợ lý không phản hồi lệnh dừng).", false);
             });
-        }
-
-        private void NewChat()
-        {
-            if (_busy)
-            {
-                _ipc.Send(new Dictionary<string, object> { ["type"] = "cancel" });
-                EndTurn(null, false);
-            }
-            _chatGen++;
-            _pendingConfirm = null;
-            _pendingPlan = null;
-            ReturnQueuedToInput();
-            if (_macroRunning) { _macroCancel = true; _macroRunning = false; }
-            CancelAutoRetry();
-            _lastPayload = null; // "Thử lại" must not resend the old request into the new chat
-            _lastUserEntry = null;
-            _activationCardShown = false;
-            try { History.Reset(_transcriptDoc, KeyFor(_transcriptDoc), DrawingPathOf(_transcriptDoc)); }
-            catch (Exception ex) { Logger.Warn("snapshot reset failed: " + ex.Message); }
-            if (_transcript != null)
-            {
-                _transcript.Entries.Clear();
-                _transcript.SessionId = null;
-                _transcript.Fork = false;
-                _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
-                _transcript.Confirmed = null; // values confirmed in the old chat are asked again
-                MigrateLegacyFolder(); // an old chat's single folder becomes its project first (even with the feature off), or it would be lost
-                _transcript.WorkFolder = null; // legacy single folder; the project (ProjectId) stays for the new chat, the ticked scope does not
-                _transcript.ImageTotal = 0;
-                _transcript.AttachedFiles.Clear(); // files of the old chat are no longer readable by Claude
-                Ui.SetChatImageCount(0);
-                _transcript.WorkScope = null;
-                _transcript.ContextTokens = 0;
-                SaveTranscript();
-                Ui.LoadTranscript(_transcript, false);
-                OnChatShown();
-                ShowWorkFolder();
-            }
-            _undoAvailable = false;
-            if (_sidecar.State == SidecarState.Failed) { if (Activation.IsAllowed) _sidecar.Restart(); }
-            else _ipc.Send(new Dictionary<string, object> { ["type"] = "new_session" });
         }
 
         /// <summary>Ends the current turn: closes the undo group, saves the transcript, unlocks the UI. Thread-safe.</summary>
@@ -570,6 +538,7 @@ namespace ClaudeCAD.Plugin
                     _turnInvalidReason = null;
                 }
                 _undoAvailable = wrote;
+                if (hadGroup) MarkOtherTabsStale();
                 bool empty = assistant == null || (assistant.Text.Length == 0 && assistant.Tools.Count == 0);
                 if (!empty)
                 {
@@ -636,6 +605,7 @@ namespace ClaudeCAD.Plugin
                     else ReturnQueuedToInput();
                 }
                 _turnAsked = _turnPlanned = false;
+                CloseStoppedTab();
             }));
         }
 

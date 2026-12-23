@@ -43,7 +43,7 @@ namespace ClaudeCAD.Plugin.Core
     /// Chat history of one drawing, persisted in %LocalAppData%\ClaudeCAD\chats (feature 17),
     /// together with the Agent SDK session id so the conversation can be resumed.
     /// </summary>
-    public sealed class ChatTranscript
+    public sealed partial class ChatTranscript
     {
         public const int MaxEntries = 400;
 
@@ -61,7 +61,7 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Đối tượng người dùng xác nhận không có trong bản vẽ này: "mã bộ|đối tượng đã bỏ dấu".</summary>
         public List<string> AbsentObjects = new List<string>();
         /// <summary>Có gì đáng giữ khi bản vẽ đổi tên (skill mặc định của đoạn chat mới không tính).</summary>
-        public bool HasContent => Entries.Count > 0 || !string.IsNullOrEmpty(SessionId) || !string.IsNullOrEmpty(Notes) || !string.IsNullOrEmpty(ProjectId) || !string.IsNullOrEmpty(WorkFolder) || ReadOnly;
+        public bool HasContent => Tabs.Count > 1 || Entries.Count > 0 || !string.IsNullOrEmpty(SessionId) || !string.IsNullOrEmpty(Notes) || !string.IsNullOrEmpty(ProjectId) || !string.IsNullOrEmpty(WorkFolder) || ReadOnly;
         /// <summary>"Chỉ xem": Claude may read but not change this drawing.</summary>
         public bool ReadOnly;
         /// <summary>Notes of this drawing sent with every message (project-folder notes live next to the DWG).</summary>
@@ -121,6 +121,13 @@ namespace ClaudeCAD.Plugin.Core
 
         public string ToJson()
         {
+            var d = ToDict();
+            AddOthers(d);
+            return JsonCodec.Serialize(d);
+        }
+
+        private Dictionary<string, object> ToDict()
+        {
             var d = new Dictionary<string, object>
             {
                 ["version"] = 1,
@@ -162,12 +169,20 @@ namespace ClaudeCAD.Plugin.Core
                     }).ToList(),
                 }).ToList(),
             };
-            return JsonCodec.Serialize(d);
+            AddTabs(d);
+            return d;
         }
 
         public static ChatTranscript FromJson(string json)
         {
             var d = JsonCodec.ParseObject(json);
+            var t = FromDict(d);
+            t.ReadOthers(d);
+            return t;
+        }
+
+        private static ChatTranscript FromDict(Dictionary<string, object> d)
+        {
             string S(Dictionary<string, object> o, string k) => o.TryGetValue(k, out var v) ? v as string : null;
             double N(Dictionary<string, object> o, string k) => o.TryGetValue(k, out var v) && v is double x ? x : 0;
             var t = new ChatTranscript
@@ -222,6 +237,7 @@ namespace ClaudeCAD.Plugin.Core
                     t.Entries.Add(e);
                 }
             }
+            t.ReadTab(d);
             return t;
         }
 
@@ -273,6 +289,7 @@ namespace ClaudeCAD.Plugin.Core
     {
         private readonly string _dir;
         private readonly object _io = new object();
+        public const string BeforeTabs = ".truoc-khi-co-tab";
 
         public ChatStore(string dir)
         {
@@ -309,6 +326,8 @@ namespace ClaudeCAD.Plugin.Core
                 {
                     Directory.CreateDirectory(_dir);
                     var file = Path.Combine(_dir, ChatTranscript.FileNameFor(t.DrawingKey));
+                    // lần đầu bản vẽ có nhiều tab: giữ một bản sao của file một đoạn chat
+                    if (t.Tabs.Count > 1 && File.Exists(file) && !File.Exists(file + BeforeTabs)) File.Copy(file, file + BeforeTabs);
                     var tmp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
                     string json;
                     lock (t) { t.Trim(); json = t.ToJson(); } // trimmed and serialized as one step

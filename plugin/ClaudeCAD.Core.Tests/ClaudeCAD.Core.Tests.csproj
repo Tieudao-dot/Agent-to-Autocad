@@ -56,6 +56,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\UserQuestions.cs" Link="Core\UserQuestions.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ErrorText.cs" Link="Core\ErrorText.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ChatKeys.cs" Link="Core\ChatKeys.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ChatTabs.cs" Link="Core\ChatTabs.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\PrintIntent.cs" Link="Core\PrintIntent.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ObjectMatch.cs" Link="Core\ObjectMatch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ReviewRun.cs" Link="Core\ReviewRun.cs" />

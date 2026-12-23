@@ -132,6 +132,12 @@ export function contextPreamble(msg: UserMessage): string[] {
         ' Coordinates, sizes and handles you remember for these objects may be stale: read them again (get_entity / get_bounding_box / list_entities) before relying on them, and do not recreate objects the user erased unless asked.]',
     );
   }
+  if (msg.context?.other_chat_changed) {
+    lines.push(
+      '[Bản vẽ này còn đoạn chat khác, và bản vẽ có thể đã được sửa ở đó since your previous turn here: objects, handles and coordinates you ' +
+        'remember may be stale or gone. Read what you need again before relying on them; do not undo or recreate what the other chat did unless asked.]',
+    );
+  }
   const sel = msg.attachments?.selection;
   if (sel && sel.handles.length > 0) {
     const n = sel.count ?? sel.handles.length;

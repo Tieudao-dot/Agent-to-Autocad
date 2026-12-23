@@ -202,6 +202,7 @@ namespace ClaudeCAD.Plugin.UI
         private void ShowWaiting()
         {
             bool waiting = _ask != null && !_busy && _ask.Open();
+            RefreshTabMarks();
             if (!_busy)
             {
                 if (waiting) { _busyLine.Text = WaitingText; _busyLine.Visibility = Visibility.Visible; }

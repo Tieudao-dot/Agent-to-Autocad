@@ -99,7 +99,7 @@ namespace ClaudeCAD.Plugin
             }
             RefreshVersions();
             UpdateNotesIndicator();
-            if (_transcript.Entries.Any(x => x.Role == "user"))
+            if (_transcript.Tabs.Any(t2 => t2.Entries.Any(x => x.Role == "user")))
                 Ui.ShowToast(first ? $"Lịch sử chat đã theo sang {name}." : $"Đã chép lịch sử chat sang {name}; bản cũ vẫn giữ lịch sử của nó.", ChatControl.ToastKind.Success);
             if (aside != null)
                 Ui.AddNote($"{name} trước đây đã có lịch sử chat riêng. Đoạn chat hiện tại được giữ; muốn xem lại lịch sử kia thì gõ lệnh CLAUDECHATHISTORY.");
@@ -136,7 +136,7 @@ namespace ClaudeCAD.Plugin
         private void OfferOldChats(Document doc)
         {
             var t = _transcript;
-            if (doc == null || t == null || t.HistoryAsked || t.Entries.Count > 0 || !ChatKeys.IsFile(t.DrawingKey)) return;
+            if (doc == null || t == null || t.HistoryAsked || t.Entries.Count > 0 || t.Tabs.Count > 1 || !ChatKeys.IsFile(t.DrawingKey)) return;
             int gen = _chatGen;
             string key = t.DrawingKey, name = t.DrawingName;
             DateTime.TryParse(_settings.OrphansSeen, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var seen);

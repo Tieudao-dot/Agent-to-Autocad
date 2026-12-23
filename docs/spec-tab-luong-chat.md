@@ -1,6 +1,6 @@
 # FB-17: tab luồng chat, đóng tab thì nén và chuyển ngữ cảnh
 
-Nguồn: thread QnA chuyển 23/12/2026 (bên đó gọi là FB-16). **CHƯA LÀM: chỉ bắt đầu khi chủ dự án yêu cầu rõ.** Nguyên văn; số FB bên dưới là số của QnA
+Nguồn: thread QnA chuyển 23/12/2026 (bên đó gọi là FB-16). **Đợt 1 (tab: mục 3.1–3.5, 3.9) đã làm 23/12/2026; ✕ chỉ có xóa hẳn. Đợt 2 (nén và chuyển: 3.6–3.8) chờ chủ dự án yêu cầu.** Nguyên văn; số FB bên dưới là số của QnA
 (FB-8 = FB-10, FB-10 = FB-12, FB-12 = FB-14 ở sổ việc của thread này).
 
 ## 1. Hiện trạng
