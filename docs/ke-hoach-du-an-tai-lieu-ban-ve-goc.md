@@ -227,6 +227,12 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-17 (23/12/2026): tab luồng chat, đóng tab thì nén và chuyển ngữ cảnh. ĐỂ ĐÓ, chỉ làm khi cậu yêu cầu rõ
+
+Nguồn: thread QnA chuyển (bên đó gọi là FB-16). Nguyên văn yêu cầu và tiêu chí: `docs/spec-tab-luong-chat.md`. Tóm tắt: nút ＋ mở luồng mới, tab cũ còn;
+✕ hỏi *Nén và chuyển sang luồng khác* / *Xóa hẳn*; nén xong thì nối bản tóm tắt vào luồng nhận rồi xóa luồng gốc; bộ tab đi theo bản vẽ. Mỗi lúc vẫn chỉ
+một luồng chạy. Trước khi code cần trình kế hoạch và token.
+
 ### FB-16 (22/12/2026): trang (layout) mới không gán máy in, chỉ in / xuất PDF khi cậu yêu cầu. ĐÃ CODE 22/12 (chờ thử thật, checklist AK)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-14). Kiểm lại code: `create_layout` chỉ gán `DWG To PDF.pc3` khi AI truyền khổ giấy hoặc máy in (không phải mọi
