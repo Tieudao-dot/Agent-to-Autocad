@@ -279,9 +279,9 @@ Ngưỡng thật là 600k token, khó đạt khi thử. Cách nhanh để vượ
 
 | # | | Làm gì | Kết quả mong đợi | Đạt | Lỗi | Mã gốc |
 | --- | --- | --- | --- | --- | --- | --- |
-| O1 | ★ | Chat tới khi vượt ngưỡng (như trên) | Ngay sau lượt vượt ngưỡng có **một** dòng ⓘ "Cuộc trò chuyện đã dài (~…k token), mỗi tin sẽ tốn nhiều hơn. Nén lại để tiết kiệm?" kèm nút **Nén ngay**. Không có hộp thoại chặn | ☐ | ☐ | NEN-1 |
-| O2 | ★ | Gửi thêm 1 tin ngắn, chưa bấm nút | Lượt chạy bình thường. **Không** có dòng đề nghị thứ hai | ☐ | ☐ | NEN-2 |
-| O3 | ★ | Bấm **Nén ngay** | Ô nhập và nút Gửi bị khóa; dòng trạng thái ghi "● Đang nén hội thoại…". Xong (thường dưới 1 phút) có dòng "✓ Đã nén: …k → …k token", ô nhập mở lại. Lịch sử trong khung chat vẫn đủ. **Không** có tin "/compact" nào hiện như tin của cậu | ☐ | ☐ | NEN-3 |
+| O1 | ★ | Chat tới khi vượt ngưỡng (như trên), từ bản có FB-20 | Lượt vượt ngưỡng xong thì **tự nén**, không hỏi: dòng trạng thái "● Đang nén hội thoại…", xong có "✓ Đã nén: …k → …k token" | ☐ | ☐ | NEN-1 |
+| O2 | ★ | Gõ và gửi 1 tin trong lúc đang nén | Tin hiện "⏳ Chờ gửi khi CAD xong", nén xong tự gửi | ☐ | ☐ | NEN-2 |
+| O3 | ★ | Trong lúc nén, tắt tiến trình trợ lý (hoặc gõ `CLAUDECHATRESTART`) | Báo "Chưa nén được: mất kết nối…" kèm nút **Nén ngay**; không tự lặp lại. Lịch sử vẫn đủ | ☐ | ☐ | NEN-3 |
 | O4 | ★ | Hỏi "tỷ lệ in và chiều cao chữ tên phòng đang dùng là bao nhiêu?" | CAD trả lời đúng thông số đã dùng trước khi nén | ☐ | ☐ | NEN-4 |
 | O5 | ○ | Đóng AutoCAD rồi mở lại bản vẽ của một đoạn chat đã vượt ngưỡng nhưng **chưa** nén | Dòng đề nghị kèm nút hiện lại một lần khi mở đoạn chat | ☐ | ☐ | NEN-5 |
 | O6 | ○ | Bấm **Nén ngay** rồi ngay lập tức bấm ⊞ **Chat mới** | Ô nhập mở lại; đoạn chat mới không có dòng "Đã nén"; không treo | ☐ | ☐ | NEN-6 |

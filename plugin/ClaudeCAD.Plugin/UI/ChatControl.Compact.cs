@@ -129,8 +129,8 @@ namespace ClaudeCAD.Plugin.UI
                 return;
             }
             var oneLine = text.Replace("\r", " ").Replace("\n", " ").Trim();
-            _queuedText.Text = "⏳ Chờ gửi khi CAD xong lượt này: " + oneLine;
-            _queuedRow.ToolTip = "Tin này tự gửi ngay khi lượt đang chạy kết thúc:\n" + text;
+            _queuedText.Text = "⏳ Chờ gửi khi CAD xong: " + oneLine;
+            _queuedRow.ToolTip = "Tin này tự gửi ngay khi CAD làm xong (lượt đang chạy hoặc đang nén):\n" + text;
             _queuedRow.Visibility = Visibility.Visible;
         });
 
@@ -155,11 +155,10 @@ namespace ClaudeCAD.Plugin.UI
             _usageMeter.Visibility = Visibility.Visible;
         });
 
-        /// <summary>"Nén ngay" running: input, send and the card's button are locked; the status line says so.</summary>
+        /// <summary>Compacting: the status line says so and the card's button is locked. Typing goes on; a message sent now waits (FB-20).</summary>
         public void SetCompacting(bool on) => Ui(() =>
         {
-            _input.IsEnabled = !on;
-            _send.IsEnabled = !on && !_viewingVersion;
+            if (!_busy) _send.Content = on ? "Gửi thêm" : "Gửi";
             if (_compactButton != null) _compactButton.IsEnabled = !on;
             if (on)
             {

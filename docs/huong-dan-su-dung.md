@@ -134,10 +134,10 @@ không giữ lịch sử chat cho lần mở sau, nên lưu file DWG trước kh
 vẫn xem lại được.
 
 **Nén hội thoại.** Cuộc chat càng dài thì mỗi tin càng tốn token, vì CAD đọc lại cả cuộc chat. Khi cuộc chat vượt
-khoảng 600k token, sau lượt đó khung chat hiện dòng *"Cuộc trò chuyện đã dài (~…k token)… Nén lại để tiết kiệm?"* kèm
-nút **Nén ngay**.
+khoảng 600k token, CAD **tự nén** ngay sau lượt đó, không hỏi. Mở lại một đoạn chat cũ đã quá dài, hoặc lần nén bị lỗi, thì có nút
+**Nén ngay** để bấm tay.
 
-- Bấm nút thì CAD tóm tắt phần cũ, thường dưới một phút. Trong lúc nén, ô nhập bị khóa.
+- Khi nén, CAD tóm tắt phần cũ, thường dưới một phút. Bạn vẫn gõ được; tin gửi lúc đó sẽ chờ và tự gửi khi nén xong.
 - Xong, khung chat báo *"Đã nén: …k → …k token"*.
 - Khung chat vẫn hiện đủ lịch sử. CAD chỉ còn nhớ bản tóm tắt: việc đang làm, thông số đã chọn, layer / style đã tạo.
 - Không muốn nén thì bỏ qua; thông báo không lặp lại ở mỗi lượt.

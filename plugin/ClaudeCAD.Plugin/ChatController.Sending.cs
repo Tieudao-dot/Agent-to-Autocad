@@ -171,7 +171,7 @@ namespace ClaudeCAD.Plugin
 
         private void SendComposed(ComposedMessage m)
         {
-            if (_busy) { QueueWhileBusy(m); return; }
+            if (_busy || _compacting) { QueueWhileBusy(m); return; }   // đang nén: gửi ngay khi nén xong (FB-20)
             if (!RequireActivation()) { Ui.SetInputText(m.Text); return; }
             if (DateTime.UtcNow < _restartingUntil)
             {
@@ -232,7 +232,14 @@ namespace ClaudeCAD.Plugin
         private void Send(ComposedMessage m, bool edited, string confirm = null, string plan = null, DeviationChoice choice = null)
         {
             if (_busy) return;
-            if (_compacting) { Ui.ShowToast("Đang nén hội thoại, chờ xong rồi gửi.", ChatControl.ToastKind.Info); return; }
+            if (_compacting)
+            {
+                // trả lời popup / sửa tin đúng lúc đang nén: giữ lại, nén xong gửi
+                var fix = _fixNext;
+                _sendAfterCompact = () => SendWithFix(fix, () => Send(m, edited, confirm, plan, choice));
+                Ui.SetToolStatus("Đang nén hội thoại, nén xong sẽ gửi ngay.");
+                return;
+            }
             if (!RequireActivation()) return; // retry / edit / plan answers come here without SendComposed
             MaybeRecheckDevice();
             CancelAutoRetry(); // a new request replaces the one waiting for the limit

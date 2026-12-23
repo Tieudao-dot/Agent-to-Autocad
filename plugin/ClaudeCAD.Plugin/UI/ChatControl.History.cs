@@ -290,7 +290,7 @@ namespace ClaudeCAD.Plugin.UI
         private Button _compactButton;
 
         /// <summary>
-        /// Long conversation (above CompactAdvice.Threshold): a notice in the chat, not a blocking dialog, with
+        /// Long conversation opened again, a failed compaction, too many pictures: a notice in the chat, not a dialog, with
         /// "Nén ngay". Only one such card at a time.
         /// </summary>
         public void AddCompactCard(string text) => Ui(() =>

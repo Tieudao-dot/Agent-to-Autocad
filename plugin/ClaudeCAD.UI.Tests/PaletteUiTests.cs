@@ -366,7 +366,7 @@ namespace ClaudeCAD.UI.Tests
 
         /// <summary>"Nén ngay" (docs/ke-hoach-giam-token-dot-4.md §8): one notice card, the button asks once, input locked while compacting.</summary>
         [Fact]
-        public void CompactCardOffersOnceAndLocksInputWhileCompacting()
+        public void CompactCardOffersOnce_TypingGoesOnWhileCompacting()
         {
             int cards = 0, asked = 0;
             bool lockedInput = true, lockedButton = false, unlocked = false;
@@ -399,7 +399,7 @@ namespace ClaudeCAD.UI.Tests
             Assert.Equal(1, cards);
             Assert.Equal("Cuộc trò chuyện đã dài (~660k token), mỗi tin sẽ tốn nhiều hơn. Nén lại để tiết kiệm?", line);
             Assert.Equal(1, asked);
-            Assert.False(lockedInput, "the input stays enabled while compacting");
+            Assert.True(lockedInput, "a message typed while compacting waits, the input stays open (FB-20)");
             Assert.True(lockedButton);
             Assert.True(unlocked);
         }

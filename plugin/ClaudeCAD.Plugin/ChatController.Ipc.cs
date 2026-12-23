@@ -348,6 +348,7 @@ namespace ClaudeCAD.Plugin
             if (!_wasDisconnected && !expected) Ui.ShowToast("Mất kết nối với trợ lý — đang thử kết nối lại...", ChatControl.ToastKind.Warning, 6);
             _wasDisconnected = true;
             if (_busy && !_macroRunning) EndTurn("Mất kết nối với trợ lý giữa lượt; lượt này đã dừng. Lịch sử chat vẫn giữ nguyên.", true);
+            Ui.Enqueue(() => { if (_compacting) FinishCompact(false, null, null, "mất kết nối với trợ lý."); });
             Ui.SetConnection("Mất kết nối với trợ lý...", false);
             StatusTray.Set(StatusTray.State.Offline, "mất kết nối với trợ lý");
         }

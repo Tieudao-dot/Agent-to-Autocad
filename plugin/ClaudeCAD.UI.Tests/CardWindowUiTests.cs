@@ -15,6 +15,7 @@ using Xunit;
 namespace ClaudeCAD.UI.Tests
 {
     /// <summary>FB-9: ⤢ mở thẻ / câu trả lời trong cửa sổ lớn; bấm trong cửa sổ như bấm trên thẻ.</summary>
+    [Collection("WindowPlacement")]   // cùng đổi WindowPlacement.StoreFile (static): không chạy song song
     public class CardWindowUiTests
     {
         private static void Sta(Action a)

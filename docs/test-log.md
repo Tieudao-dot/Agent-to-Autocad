@@ -533,3 +533,10 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 ## 23/12/2026: FB-15 đợt 2 (khớp đối tượng với layer / block)
 
 - CI (run 51233613235, commit bf6f27e): XANH. Lõi 769/769, UI 78/78, trợ lý 402 pass / 0 fail / 12 skipped. Chưa thử trên AutoCAD thật: checklist AL.
+
+## 23/12/2026: FB-18 (rà soát tự đọc tiếp), FB-19 (mọi bộ quy tắc tự bật)
+
+- CI FB-18 (run 51235559765, commit 0305dfc): XANH. Lõi 773/773, UI 79/79, trợ lý 402 pass / 0 fail / 12 skipped.
+- CI FB-19 (run 51236765426, commit 833f8d4): ĐỎ 1 test UI, `AnswerWithAWideTable_ScrollsSideways_ZoomsAndFollowsTheTheme` (cỡ chữ đọc lại 1 thay vì 1,5). Nguyên
+  nhân: `AskUiTests` và `CardWindowUiTests` chạy song song cùng đổi `WindowPlacement.StoreFile` (static). Sửa: cho hai lớp vào cùng một collection. Còn lại: lõi 778/778, trợ
+  lý 402 pass.

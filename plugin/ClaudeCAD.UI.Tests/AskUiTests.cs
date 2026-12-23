@@ -14,6 +14,7 @@ using Xunit;
 namespace ClaudeCAD.UI.Tests
 {
     /// <summary>FB-10: popup hỏi từng câu, chỉ khi lượt đã dừng chờ người dùng.</summary>
+    [Collection("WindowPlacement")]   // cùng đổi WindowPlacement.StoreFile (static): không chạy song song
     public class AskUiTests
     {
         private static void Sta(Action a)

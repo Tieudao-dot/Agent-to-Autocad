@@ -227,6 +227,10 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-20 (23/12/2026): tự nén phiên dài, không cần xác nhận. ĐÃ CODE 23/12 (chờ thử thật, checklist O)
+
+Nguồn: thread QnA chuyển. Chi tiết: `docs/ke-hoach-giam-token-dot-4.md` §8. Trả lời popup đúng lúc đang nén cũng được giữ lại và gửi khi nén xong.
+
 ### FB-19 (23/12/2026): tự bật mọi bộ quy tắc của dự án, nhãn .doc / .dwg, tắt bớt bằng ô tích. ĐÃ CODE 23/12 (chờ thử thật, checklist AN)
 
 Nguồn: thread QnA chuyển. Nguyên văn yêu cầu và tiêu chí: `docs/spec-tu-bat-bo-quy-tac.md`. **Đảo lại quy ước FB-4 R5** (gắn dự án thì không tự bật bộ nào). Hai bộ
