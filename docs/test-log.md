@@ -583,3 +583,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 
 - CI FB-24 (run 51297658868, commit 4de0080): lõi 851/851, trợ lý 417 pass / 0 fail / 12 skipped, UI 99/100. Test đỏ là của FB-23 (popup ngắn mở rộng 860 thay vì 560): popup tự nới cỡ bị
   hiểu nhầm là người dùng kéo, nên nhớ cỡ to cho popup ngắn; test chạy song song làm lộ ra. Đã sửa và thêm test. Dung lượng artifact của repo CI vẫn hết.
+- CI FB-24 + FB-25 + sửa popup (run 51298458674, commit dbb9e53): test XANH hết: lõi 864/864, UI 101/101, trợ lý 418 pass / 0 fail / 12 skipped. Run vẫn ĐỎ ở bước tải ảnh chụp vì hết dung
+  lượng artifact, nên chưa dựng bộ cài. Trên Linux dựng được cả net48, net8, net10. Chưa thử trên AutoCAD thật.
