@@ -150,6 +150,7 @@ namespace ClaudeCAD.Plugin
             ui.StopRequested += () => Guard("stop", Cancel);
             ui.QueueCancelRequested += () => Guard("queue", ReturnQueuedToInput);
             ui.NewChatRequested += () => Guard("new chat", NewChat);
+            WindowTools.WorkArea = AcadWorkArea;
             InitTabs(ui); // FB-17 (ChatController.Tabs.cs)
             ui.PickSelectionRequested += () => Guard("pick", () => MainThread.Post(() => Interaction.Start(Interaction.PickCommand)));
             ui.PickPointRequested += () => Guard("point", () => MainThread.Post(() => Interaction.Start(Interaction.PointCommand)));
@@ -351,6 +352,14 @@ namespace ClaudeCAD.Plugin
                 Logger.Error("palette action failed: " + what, ex);
                 try { Ui.AddNote($"Lỗi nội bộ: {ErrorText.Reason(ex)}. Xem log bằng lệnh CLAUDECHATLOG.", true); } catch { }
             }
+        }
+
+        /// <summary>Vùng làm việc của màn hình đang chứa cửa sổ AutoCAD, đổi từ điểm ảnh sang đơn vị WPF.</summary>
+        private System.Windows.Rect AcadWorkArea()
+        {
+            var a = System.Windows.Forms.Screen.FromHandle(AcApp.MainWindow.Handle).WorkingArea;
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(Ui);
+            return new System.Windows.Rect(a.X / dpi.DpiScaleX, a.Y / dpi.DpiScaleY, a.Width / dpi.DpiScaleX, a.Height / dpi.DpiScaleY);
         }
 
         private static string SafeDocName(Document d)

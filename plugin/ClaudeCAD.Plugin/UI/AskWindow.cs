@@ -50,9 +50,13 @@ namespace ClaudeCAD.Plugin.UI
     /// </summary>
     public sealed class AskWindow : Window
     {
-        private readonly DockPanel _root = new DockPanel();
+        private readonly SplitPanel _root = new SplitPanel();
         private readonly WindowTools _tools;
-        private ScrollViewer _bottom;
+        private readonly Border _frame;
+        private readonly string _key;
+        private string _sizeKey;            // popup ngắn và popup dài nhớ kích thước riêng
+        private Rect _placed;               // chỗ và kích thước plugin đặt lần cuối
+        private bool _hasTop, _userSized, _viewChanged;
 
         public AskWindow(ResourceDictionary theme, System.Windows.Media.FontFamily font, double fontSize, bool done = false)
         {
@@ -64,27 +68,100 @@ namespace ClaudeCAD.Plugin.UI
             Theme.Ref(this, ForegroundProperty, Theme.Fg);
             if (font != null) FontFamily = font;
             if (fontSize > 0) FontSize = fontSize + 1;
-            var frame = new Border { Child = _root, BorderThickness = new Thickness(3) };
+            var frame = _frame = new Border { Child = _root, BorderThickness = new Thickness(3) };
             Theme.Ref(frame, Border.BorderBrushProperty, done ? Theme.OkFg : Theme.WarnFg);
             Content = frame;
-            _tools = new WindowTools(this, _root, done ? "done" : "ask", 560, 460);
-            _tools.ZoomChanged += FitBottom;
-            SizeChanged += (s, e) => FitBottom();
+            _key = done ? "done" : "ask";
+            _tools = new WindowTools(this, _root, null, 0, 0);
+            _tools.ZoomChanged += () => _viewChanged = true;
+            _root.Dragged += () => _viewChanged = true;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            SizeChanged += (s, e) =>
+            {
+                if (IsLoaded && WindowState == WindowState.Normal && (Math.Abs(ActualWidth - _placed.Width) > 2 || Math.Abs(ActualHeight - _placed.Height) > 2)) _userSized = true;
+            };
+            Loaded += (s, e) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => FitToContent(true)));   // đo lại khi cửa sổ đã có khung thật
+            Closing += (s, e) => { if (!e.Cancel) Remember(); };
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { e.Handled = true; Close(); } };
         }
 
         public AskView View { get; private set; }
 
-        /// <summary>Phần dưới không cao quá 65 % cửa sổ (tự cuộn khi quá nhiều lựa chọn), phần trên luôn còn chỗ.</summary>
-        private void FitBottom()
+        // ------------------------------------------------------------------ kích thước theo nội dung (FB-23)
+
+        /// <summary>Phần không phải nội dung: thanh tiêu đề, viền.</summary>
+        private Size Chrome()
         {
-            if (_bottom != null && ActualHeight > 0) _bottom.MaxHeight = Math.Max(120, ActualHeight * 0.65 / _tools.Zoom);
+            if (IsLoaded && WindowState == WindowState.Normal && _frame.ActualWidth > 0) return new Size(ActualWidth - _frame.ActualWidth, ActualHeight - _frame.ActualHeight);
+            return new Size(2 * SystemParameters.ResizeFrameVerticalBorderWidth + 8, SystemParameters.WindowCaptionHeight + 2 * SystemParameters.ResizeFrameHorizontalBorderHeight + 8);
+        }
+
+        private double HeightAt(double width)
+        {
+            var c = Chrome();
+            _frame.Measure(new Size(Math.Max(50, width - c.Width), double.PositiveInfinity));
+            double h = _frame.DesiredSize.Height + c.Height;
+            _frame.InvalidateMeasure();
+            return h;
+        }
+
+        private static Rect Area()
+        {
+            try { var r = WindowTools.WorkArea(); if (r.Width > 100 && r.Height > 100) return r; } catch (Exception ex) { Logger.Warn("work area: " + ex.Message); }
+            return SystemParameters.WorkArea;
+        }
+
+        private void Place()
+        {
+            var view = WindowPlacement.Load(_key + "-view");
+            if (view != null) { _tools.SetZoom(view.Zoom); _root.Share = view.Split; }
+            _viewChanged = false;
+            var area = Area();
+            var size = WindowPlacement.SizeFor(HeightAt(Math.Min(WindowPlacement.NarrowWidth, area.Width)), HeightAt, _hasTop, area.Width, area.Height, MinWidth, MinHeight);
+            _sizeKey = size.isLong ? _key + "-long" : _key + "-short";
+            var saved = WindowPlacement.Load(_sizeKey);
+            if (saved != null)
+            {
+                _userSized = !saved.Auto;
+                if (saved.Auto) { saved.Width = size.width; saved.Height = size.height; }
+                saved = saved.Fit(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight, MinWidth, MinHeight);
+                Put(new Rect(saved.Left, saved.Top, saved.Width, saved.Height));
+                if (saved.Maximized) WindowState = WindowState.Maximized;
+            }
+            else Put(new Rect(area.Left + (area.Width - size.width) / 2, area.Top + (area.Height - size.height) / 2, size.width, size.height));
+        }
+
+        private void Put(Rect r) { _placed = r; Left = r.Left; Top = r.Top; Width = r.Width; Height = r.Height; }
+
+        /// <summary>Đổi nội dung khi popup đang mở (câu kế, việc xong kế): chỉ nới ra cho đủ, không co lại; đã tự kéo kích thước thì giữ nguyên.</summary>
+        private void FitToContent(bool exact)
+        {
+            if (_sizeKey == null || _userSized || WindowState != WindowState.Normal) return;
+            var area = Area();
+            var size = WindowPlacement.SizeFor(HeightAt(Math.Min(WindowPlacement.NarrowWidth, area.Width)), HeightAt, _hasTop, area.Width, area.Height, MinWidth, MinHeight);
+            double w = exact ? size.width : Math.Max(size.width, _placed.Width), h = exact ? size.height : Math.Max(size.height, _placed.Height);
+            if (Math.Abs(w - _placed.Width) <= 2 && Math.Abs(h - _placed.Height) <= 2) return;
+            // nở đều từ giữa, không ra ngoài màn hình
+            double left = Left - (w - _placed.Width) / 2, top = Top - (h - _placed.Height) / 2;
+            var moved = new Vector(Left - _placed.Left, Top - _placed.Top);
+            var r = new Rect(Math.Max(area.Left, Math.Min(left, area.Right - w)), Math.Max(area.Top, Math.Min(top, area.Bottom - h)), w, h);
+            Put(r);
+            _placed.Offset(-moved);   // đã dời chỗ thì lúc đóng vẫn được nhớ là đã dời
+        }
+
+        private void Remember()
+        {
+            if (_viewChanged) new WindowPlacement { Width = 1, Height = 1, Zoom = _tools.Zoom, Split = _root.Share }.Save(_key + "-view");   // cỡ chữ và thanh chia: chung cho popup ngắn và dài
+            var b = RestoreBounds;
+            if (_sizeKey == null || b.IsEmpty || b.Width <= 0) return;
+            bool max = WindowState == WindowState.Maximized, moved = Math.Abs(b.Left - _placed.Left) > 2 || Math.Abs(b.Top - _placed.Top) > 2;
+            if (_userSized || moved || max || WindowPlacement.Load(_sizeKey) != null)
+                new WindowPlacement { Left = b.Left, Top = b.Top, Width = b.Width, Height = b.Height, Maximized = max, Auto = !_userSized }.Save(_sizeKey);
         }
 
         public void Set(AskView v)
         {
             View = v;
-            _root.Children.Clear();
             var head = new DockPanel { Margin = new Thickness(16, 12, 12, 6) };
             var big = new Button { Content = "⤢", ToolTip = "Phóng to / thu lại cửa sổ", Tag = "maximize", Padding = new Thickness(6, 0, 6, 1), VerticalAlignment = VerticalAlignment.Top };
             big.Click += (s, e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
@@ -105,22 +182,14 @@ namespace ClaudeCAD.Plugin.UI
             title.FontSize = FontSize + 3;
             title.VerticalAlignment = VerticalAlignment.Center;
             head.Children.Add(title);
-            DockPanel.SetDock(head, Dock.Top);
-            _root.Children.Add(head);
-
-            var bottom = BottomPart(v);
-            _bottom = new ScrollViewer { Content = bottom, Tag = "bottom", VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
             var top = TopPart(v);
-            var line = new Border { Child = _bottom, BorderThickness = new Thickness(0, top != null ? 1 : 0, 0, 0) };
+            _hasTop = top != null;
+            var bottom = BottomPart(v, out var options);
+            var line = new Border { Child = bottom, BorderThickness = new Thickness(0, top != null ? 1 : 0, 0, 0) };
             Theme.Ref(line, Border.BorderBrushProperty, Theme.Border);
             if (top != null) Theme.Ref(line, Border.BackgroundProperty, Theme.CardBg);
-            DockPanel.SetDock(line, top != null ? Dock.Bottom : Dock.Top);
-            _root.Children.Add(line);
-            // con cuối lấp chỗ còn lại
-            _root.Children.Add(top != null
-                ? (UIElement)new ScrollViewer { Content = top, Tag = "top", VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }
-                : new Border());
-            FitBottom();
+            _root.Set(head, top == null ? null : new ScrollViewer { Content = top, Tag = "top", VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }, line, options);
+            if (_sizeKey == null) Place(); else FitToContent(false);
         }
 
         private StackPanel TopPart(AskView v)
@@ -160,26 +229,35 @@ namespace ClaudeCAD.Plugin.UI
             return p.Children.Count > 0 ? p : null;
         }
 
-        private StackPanel BottomPart(AskView v)
+        /// <summary>Câu hỏi đứng yên ở trên, "Khác…" và hàng nút đứng yên ở dưới, các lựa chọn ở giữa tự cuộn khi thiếu chỗ.</summary>
+        private DockPanel BottomPart(AskView v, out ScrollViewer options)
         {
-            var body = new StackPanel { Margin = new Thickness(16, 10, 16, 14) };
-            if (v.Text.Length > 0) body.Children.Add(T(v.Text, Theme.Fg, v.Options.Count > 0 || v.Other != null));
-            var opts = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+            var body = new DockPanel { Tag = "bottom", Margin = new Thickness(16, 8, 16, 10), LastChildFill = true };
+            if (v.Text.Length > 0)
+            {
+                // câu hỏi dài bất thường (hơn khoảng 10 dòng) thì cuộn, để các nút vẫn còn chỗ
+                var q = new ScrollViewer { Content = T(v.Text, Theme.Fg, v.Options.Count > 0 || v.Other != null), Tag = "question", MaxHeight = Math.Max(140, FontSize * 14), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+                DockPanel.SetDock(q, Dock.Top);
+                body.Children.Add(q);
+            }
+            var foot = new StackPanel();
+            DockPanel.SetDock(foot, Dock.Bottom);
+            body.Children.Add(foot);
+            var opts = new StackPanel { Margin = new Thickness(0, 7, 0, 0) };
             foreach (var o in v.Options)
             {
                 var inner = new StackPanel();
                 inner.Children.Add(T(o.label, Theme.Fg, true));
-                if (!string.IsNullOrWhiteSpace(o.detail)) inner.Children.Add(T(o.detail, Theme.MutedFg));
-                var b = new Button { Content = inner, Tag = o.label, Padding = new Thickness(10, 5, 10, 6), Margin = new Thickness(0, 0, 0, 6), HorizontalContentAlignment = HorizontalAlignment.Left };
+                if (!string.IsNullOrWhiteSpace(o.detail)) { var d = T(o.detail, Theme.MutedFg); d.FontSize = Math.Max(10, FontSize - 2); inner.Children.Add(d); }
+                var b = new Button { Content = inner, Tag = o.label, Padding = new Thickness(10, 3, 10, 4), Margin = new Thickness(0, 0, 0, 3), HorizontalContentAlignment = HorizontalAlignment.Left };
                 var pick = o.pick;
                 b.Click += (s, e) => pick();
                 opts.Children.Add(b);
             }
-            if (opts.Children.Count > 0) body.Children.Add(opts);
 
             if (v.Other != null)
             {
-                var row = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+                var row = new DockPanel { Margin = new Thickness(0, 3, 0, 0) };
                 var send = new Button { Content = "Trả lời", Tag = "other-send", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
                 DockPanel.SetDock(send, Dock.Right);
                 row.Children.Add(send);
@@ -194,10 +272,10 @@ namespace ClaudeCAD.Plugin.UI
                 row.Children.Add(box);
                 send.Click += (s, e) => { if (!v.Other(box.Text)) box.Focus(); };
                 box.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; v.Other(box.Text); } };
-                body.Children.Add(row);
+                foot.Children.Add(row);
             }
 
-            var links = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+            var links = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
             void Link(string t, string tip, Action a)
             {
                 if (a == null) return;
@@ -208,7 +286,9 @@ namespace ClaudeCAD.Plugin.UI
             foreach (var b in v.Buttons) Link(b.label, b.tip, b.click);
             Link("‹ Quay lại", "Về bước trước", v.Back);
             Link("⌖ Xem trên bản vẽ", "Phóng tới và tô sáng các đối tượng liên quan", v.Zoom);
-            if (links.Children.Count > 0) body.Children.Add(links);
+            if (links.Children.Count > 0) foot.Children.Add(links);
+            options = new ScrollViewer { Content = opts, Tag = "options", VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+            body.Children.Add(options);
             return body;
         }
 

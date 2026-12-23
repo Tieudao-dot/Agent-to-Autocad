@@ -276,7 +276,7 @@ namespace ClaudeCAD.UI.Tests
                 c.SetConfirmDetails("khac", new List<AskRow> { new AskRow("của câu khác") }); Pump();
                 var w = c.AskWindowForTest;
                 var top = All<ScrollViewer>(w).Single(x => x.Tag as string == "top");
-                var bottom = All<ScrollViewer>(w).Single(x => x.Tag as string == "bottom");
+                var bottom = All<DockPanel>(w).Single(x => x.Tag as string == "bottom");
                 Assert.True(Has(top, "57 LINE trên layer A-TEMP") && !Has(w, "của câu khác"));
                 Assert.True(Has(bottom, "Xóa 57 đối tượng?"));
                 Assert.Contains(All<Button>(bottom), b => b.Tag as string == "Đồng ý");
@@ -536,6 +536,121 @@ namespace ClaudeCAD.UI.Tests
                 Click(All<Button>(c.DoneWindowForTest).Single(b => b.Content as string == "Xem vi phạm"));
                 Assert.Equal(1, more);
                 Assert.Null(c.DoneWindowForTest);
+            });
+        }
+
+        // ---- FB-23: popup cân đối với nội dung
+
+        private static AskWindow Popup(int planRows, int options, string detail, Rect screen, double font = 13, string text = "Làm theo kế hoạch này chứ?")
+        {
+            WindowTools.WorkArea = () => screen;
+            var v = new AskView { Title = "Kế hoạch chờ cậu duyệt", Text = text, Other = t => true };
+            if (planRows > 0) v.Top.Add(new AskSection { Rows = Enumerable.Range(1, planRows).Select(n => new AskRow($"{n}. Vẽ tường trục {n} dày 200, nối vào tường đã có rồi đặt cửa")).ToList() });
+            for (int n = 1; n <= options; n++) v.Options.Add(("Lựa chọn " + n, detail, () => { }));
+            var w = new AskWindow(null, new System.Windows.Media.FontFamily("Segoe UI"), font);
+            w.Set(v);
+            w.Show();
+            Pump(); Pump();
+            w.UpdateLayout();
+            return w;
+        }
+
+        private static T Part<T>(AskWindow w, string tag) where T : FrameworkElement => All<T>(w).Single(x => x.Tag as string == tag);
+        private static double Bottom(AskWindow w, FrameworkElement e) => e.TransformToAncestor(w).Transform(new Point(0, e.ActualHeight)).Y;
+
+        private static void WithScreen(Action a)
+        {
+            var old = WindowTools.WorkArea;
+            Sta(() => { try { a(); } finally { WindowTools.WorkArea = old; } });
+        }
+
+        [Fact]
+        public void LongPlan_FourOptions_ExplanationGetsMostOfTheDefaultWindow()
+        {
+            WithScreen(() =>
+            {
+                var w = Popup(40, 4, "Mô tả ngắn của lựa chọn này để biết nó làm gì", new Rect(0, 0, 1000, 720));
+                Assert.InRange(w.Width, 820, 900);
+                Assert.InRange(w.Height, 560, 577);
+                var top = Part<ScrollViewer>(w, "top"); var bottom = (FrameworkElement)Part<DockPanel>(w, "bottom").Parent;
+                Assert.True(top.ActualHeight / (top.ActualHeight + bottom.ActualHeight) >= 0.55, $"trên {top.ActualHeight:0}, dưới {bottom.ActualHeight:0}");
+                Assert.Equal(0, Part<ScrollViewer>(w, "question").ScrollableHeight);
+                Assert.True(Bottom(w, Part<TextBox>(w, "other")) <= w.ActualHeight);   // ô trả lời khác không bị đẩy khuất
+                Assert.True(Part<ScrollViewer>(w, "options").ActualHeight >= 55);
+                w.Close();
+            });
+        }
+
+        [Fact]
+        public void ShortQuestion_CompactWindow_NoEmptySpace()
+        {
+            WithScreen(() =>
+            {
+                var w = Popup(0, 2, "", new Rect(0, 0, 1000, 720));
+                Assert.Equal(560, w.Width, 0);
+                Assert.InRange(w.Height, 259, 300);
+                w.Close();
+                w = Popup(3, 2, "", new Rect(0, 0, 1000, 720));
+                Assert.Equal(0, Part<ScrollViewer>(w, "top").ScrollableHeight);
+                Assert.Equal(0, Part<ScrollViewer>(w, "options").ScrollableHeight);
+                Assert.True(w.Height < 420, $"cao {w.Height:0}");
+                Assert.Equal(0, Part<System.Windows.Controls.Primitives.Thumb>(w, "split").ActualHeight);   // đủ chỗ: không cần thanh kéo
+                w.Close();
+            });
+        }
+
+        [Fact]
+        public void Splitter_IsRememberedForTheNextPopup_ResizedWindowToo()
+        {
+            WithScreen(() =>
+            {
+                var screen = new Rect(0, 0, 1000, 720);
+                var w = Popup(40, 8, "Mô tả", screen);
+                double before = Part<ScrollViewer>(w, "top").ActualHeight;
+                Part<System.Windows.Controls.Primitives.Thumb>(w, "split").RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(0, -80) { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
+                Pump(); w.UpdateLayout();
+                double after = Part<ScrollViewer>(w, "top").ActualHeight;
+                Assert.InRange(before - after, 70, 90);
+                w.Close(); Pump();
+                w = Popup(40, 8, "Mô tả", screen);
+                Assert.InRange(Part<ScrollViewer>(w, "top").ActualHeight, after - 4, after + 4);
+                w.Width = 700; w.Height = 500; Pump();
+                w.Close(); Pump();
+                w = Popup(40, 8, "Mô tả", screen);
+                Assert.Equal((700.0, 500.0), (Math.Round(w.Width), Math.Round(w.Height)));
+                w.Close(); Pump();
+                w = Popup(0, 2, "", screen);                                            // popup ngắn không bị kéo to theo
+                Assert.Equal(560, w.Width, 0);
+                w.Close();
+            });
+        }
+
+        [Fact]
+        public void SmallScreen_LargeFont_ButtonsStayReachable()
+        {
+            WithScreen(() =>
+            {
+                var screen = new Rect(0, 0, 900, 560);
+                var w = Popup(40, 4, "Mô tả", screen, 20);
+                Assert.True(w.ActualHeight <= screen.Height && w.ActualWidth <= screen.Width, $"{w.ActualWidth:0}×{w.ActualHeight:0}");
+                Assert.True(Bottom(w, Part<TextBox>(w, "other")) <= w.ActualHeight);
+                Assert.True(Part<ScrollViewer>(w, "options").ActualHeight >= 40);
+                w.Close();
+            });
+        }
+
+        [Fact]
+        public void NextQuestionWithMoreText_GrowsTheOpenPopup()
+        {
+            WithScreen(() =>
+            {
+                var w = Popup(0, 2, "", new Rect(0, 0, 1000, 720));
+                double h = w.Height;
+                var v = new AskView { Text = "Câu 2" };
+                v.Top.Add(new AskSection { Rows = Enumerable.Range(1, 40).Select(n => new AskRow("Dòng " + n)).ToList() });
+                w.Set(v); Pump();
+                Assert.True(w.Height > h + 200 && w.Width > 800);
+                w.Close();
             });
         }
     }

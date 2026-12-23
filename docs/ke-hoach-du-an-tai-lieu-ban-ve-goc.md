@@ -728,3 +728,12 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
   (mức tớ đặt). Phòng lồng nhau: mỗi phòng đếm riêng.
 - Diện tích polyline có cung nay tính cả phần cong (trước đây bỏ qua), nên quy tắc diện tích phòng cũng đúng hơn.
 - Phòng không cần thiết bị (WC…) vẫn bị báo thiếu: chọn *Giữ nguyên*.
+
+## 34. FB-23: popup cân đối với nội dung (23/12/2026)
+
+- Cậu gặp: phần câu hỏi và đáp án chiếm gần hết popup, đọc không được kế hoạch. Nguyên nhân: cửa sổ cố định 560×460 và phần dưới được cao tới 65 %.
+- `UI/SplitPanel.cs` (chia hai phần, thanh kéo), `UI/AskWindow.cs`, `WindowPlacement.SizeFor`. Áp cho mọi popup dùng AskWindow: câu hỏi, đã xong, trái quy tắc, hỏi trước khi xóa.
+- Nội dung ngắn: rộng 560, cao vừa đủ. Dài (trên 460): rộng 860, cao tối đa 80 % vùng làm việc của màn hình chứa AutoCAD. Thiếu chỗ thì phần dưới tối đa 42 %, các lựa chọn tự cuộn; câu hỏi,
+  ô "Khác…" và hàng nút luôn thấy. Câu hỏi trên khoảng 10 dòng thì tự cuộn.
+- Nhớ: thanh kéo và cỡ chữ theo loại (câu hỏi / đã xong); kích thước chỉ nhớ khi cậu tự kéo, tách popup ngắn và dài. Kích thước nhớ từ bản cũ không dùng nữa.
+- AutoCAD tự nhớ kích thước cửa sổ theo loại và áp lại lúc mở; đã tắt phần đó cho các cửa sổ tự nhớ lấy (cần thử thật).

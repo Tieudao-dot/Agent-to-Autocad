@@ -95,9 +95,20 @@ namespace ClaudeCAD.Plugin.UI
         public double Zoom { get; private set; } = 1;
         public event Action ZoomChanged;
 
+        /// <summary>Vùng làm việc của màn hình đang chứa AutoCAD, đơn vị WPF (bộ điều khiển đặt).</summary>
+        public static Func<Rect> WorkArea = () => SystemParameters.WorkArea;
+
+        /// <param name="key">null = cửa sổ tự lo vị trí và kích thước (AskWindow); ở đây chỉ còn cỡ chữ.</param>
         public WindowTools(Window w, FrameworkElement zoomTarget, string key, double width, double height)
         {
             _w = w; _target = zoomTarget;
+            w.PreviewMouseWheel += (s, e) =>
+            {
+                if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+                e.Handled = true;
+                SetZoom(Zoom + (e.Delta > 0 ? 0.1 : -0.1));
+            };
+            if (key == null) return;
             var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
             var p = WindowPlacement.Load(key)?.Fit(screen.X, screen.Y, screen.Width, screen.Height, w.MinWidth, w.MinHeight);
             if (p == null) { w.Width = width; w.Height = height; w.WindowStartupLocation = WindowStartupLocation.CenterScreen; }
@@ -119,12 +130,6 @@ namespace ClaudeCAD.Plugin.UI
                 new WindowPlacement { Left = b.Left, Top = b.Top, Width = b.Width, Height = b.Height, Zoom = Zoom, Maximized = w.WindowState == WindowState.Maximized }.Save(key);
             };
             w.Closed += (s, e) => { if (counted) { counted = false; _open--; } };
-            w.PreviewMouseWheel += (s, e) =>
-            {
-                if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
-                e.Handled = true;
-                SetZoom(Zoom + (e.Delta > 0 ? 0.1 : -0.1));
-            };
         }
 
         public void SetZoom(double z)

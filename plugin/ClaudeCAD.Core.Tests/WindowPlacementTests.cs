@@ -36,5 +36,30 @@ namespace ClaudeCAD.Core.Tests
             var left = new WindowPlacement { Left = -1500, Top = 100, Width = 800, Height = 500 }.Fit(-1920, 0, 3840, 1080);   // màn hình phụ bên trái
             Assert.Equal(-1500, left.Left);
         }
+
+        [Theory]
+        [InlineData(300, true, 1920, 1040, 560, 300, false)]     // ngắn: gọn đúng nội dung
+        [InlineData(150, false, 1920, 1040, 560, 260, false)]    // không nhỏ hơn mức tối thiểu
+        [InlineData(1500, true, 1920, 1040, 860, 832, true)]     // dài: rộng ra, cao 80 % màn hình
+        [InlineData(700, true, 1920, 1040, 860, 467, true)]      // rộng ra là đủ chỗ: không cao thừa
+        [InlineData(700, false, 1920, 1040, 560, 700, false)]    // nhiều lựa chọn, không có phần giải thích: chỉ cao thêm
+        [InlineData(1500, true, 1366, 728, 860, 583, true)]
+        [InlineData(1500, true, 700, 500, 676, 400, true)]       // màn hình bé / phóng chữ Windows lớn: không tràn
+        public void SizeFor_FollowsTheContent_NeverLeavesTheScreen(double narrow, bool top, double sw, double sh, double w, double h, bool isLong)
+        {
+            var r = WindowPlacement.SizeFor(narrow, x => narrow * 560 / x + 11, top, sw, sh);
+            Assert.Equal((w, isLong), (r.width, r.isLong));
+            Assert.InRange(r.height, h - 1, h + 1);
+        }
+
+        [Fact]
+        public void AutoSizeAndSplit_AreRemembered()
+        {
+            new WindowPlacement { Width = 860, Height = 700, Auto = true, Split = 0.3 }.Save("ask-long");
+            var p = WindowPlacement.Load("ask-long").Fit(0, 0, 1920, 1080);
+            Assert.Equal((true, 0.3), (p.Auto, p.Split));
+            new WindowPlacement { Width = 860, Height = 700 }.Save("ask-long");
+            Assert.Equal((false, 0.0), (WindowPlacement.Load("ask-long").Auto, WindowPlacement.Load("ask-long").Split));
+        }
     }
 }

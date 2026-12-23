@@ -557,7 +557,13 @@ namespace ClaudeCAD.Plugin
         /// </summary>
         private static void ShowModeless(System.Windows.Window w)
         {
-            try { Autodesk.AutoCAD.ApplicationServices.Application.ShowModelessWindow(w); }
+            try
+            {
+                // AutoCAD tự nhớ rồi áp lại kích thước cũ theo loại cửa sổ: các cửa sổ tự nhớ lấy thì tắt phần đó (popup phải theo nội dung, FB-23)
+                bool own = w is AskWindow || w is CardWindow || w is RuleReviewWindow;
+                if (own) Autodesk.AutoCAD.ApplicationServices.Application.ShowModelessWindow(Autodesk.AutoCAD.ApplicationServices.Application.MainWindow.Handle, w, false);
+                else Autodesk.AutoCAD.ApplicationServices.Application.ShowModelessWindow(w);
+            }
             catch (Exception ex) { Logger.Warn("modeless window: " + ex.Message); w.Show(); }
         }
 

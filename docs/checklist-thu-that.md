@@ -759,6 +759,17 @@ Chạy `CLAUDECHATSELFTEST` trước: dòng *"Đọc đối tượng trong block
 | AS5 | Bản vẽ không có polyline phòng | Nằm ở "Không kiểm được": thiếu ranh giới phòng | |
 | AS6 | Tạo quy tắc từ điều khoản "bố trí tối thiểu 1 bình cho 50 m²" | CAD đề xuất *diện tích mỗi cái trong phòng* ≤ 50 m2 | |
 
+## AT. Popup cân đối với nội dung (FB-23) (~10 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AT1 | Nhờ việc lớn để có kế hoạch dài | Popup mở rộng sẵn, đọc được phần lớn kế hoạch không cần ⤢; câu hỏi, các nút và ô "Khác…" vẫn thấy | |
+| AT2 | Câu hỏi ngắn hai lựa chọn | Popup gọn, không có khoảng trắng lớn | |
+| AT3 | Kéo thanh giữa hai phần, đóng, mở popup dài khác | Giữ tỉ lệ vừa kéo | |
+| AT4 | Kéo góc đổi kích thước, đóng, mở lại | Popup dài nhớ kích thước đó; popup ngắn vẫn gọn | |
+| AT5 | AutoCAD ở màn hình thứ hai (có mức phóng chữ khác màn hình chính nếu được) | Popup hiện giữa đúng màn hình đó, không tràn ra ngoài | |
+| AT6 | Màn hình 1366×768, Ctrl + lăn chuột phóng chữ | Nút vẫn bấm được, các lựa chọn tự cuộn | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".
