@@ -540,3 +540,10 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - CI FB-19 (run 51236765426, commit 833f8d4): ĐỎ 1 test UI, `AnswerWithAWideTable_ScrollsSideways_ZoomsAndFollowsTheTheme` (cỡ chữ đọc lại 1 thay vì 1,5). Nguyên
   nhân: `AskUiTests` và `CardWindowUiTests` chạy song song cùng đổi `WindowPlacement.StoreFile` (static). Sửa: cho hai lớp vào cùng một collection. Còn lại: lõi 778/778, trợ
   lý 402 pass.
+
+## 23/12/2026: FB-20 (tự nén) và bộ cài thử 0.9.16.7 (chỉ artifact CI)
+
+- CI FB-20 (run 51237799112, commit b147e47, gồm FB-19 và bản sửa test): XANH. Lõi 776/776, UI 81/81, trợ lý 402 pass / 0 fail / 12 skipped.
+- Nhánh `trial/0.9.16.7` @6860ca3 (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @b147e47 + số 0.9.16.7 + `FolderTrialOn=true`. Run 51239809320 xanh, cùng
+  số test, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.7` (id 17624187544, ~349 MB, hết hạn 23/03/2027). Setup.exe 143288016 byte, SHA-256
+  8D6B2173980AD3D5526E40ED6BA3D7E3B52297C0C0612BEB9D82639097A530D6.

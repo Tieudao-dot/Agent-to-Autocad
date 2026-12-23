@@ -74,6 +74,11 @@ Windows **Settings → Apps → ClaudeCAD for AutoCAD → Uninstall** (hoặc `i
 
 ## Thư mục làm việc (đang làm, chưa phát hành)
 
+> **Bộ cài thử 0.9.16.7 (23/12/2026, chỉ artifact CI, không phải bản phát hành; thay 0.9.16.6):** gồm mọi thứ của 0.9.16.6 + FB-15 đợt 2 (khớp đối tượng
+> của quy tắc với layer / block) + FB-18 (rà soát thư mục tự đọc tiếp tới hết) + FB-19 (mọi bộ quy tắc của dự án tự bật, nhãn .doc / .dwg) + FB-20 (tự nén
+> phiên dài). Trang cài đặt vẫn tiếng Anh. Tải: https://github.com/truongbk/agent-to-autocad-ci/actions/runs/51239809320/artifacts/17624187544 (cần đăng nhập
+> tài khoản có quyền repo đó; hết hạn 23/03/2027). Thử theo `docs/checklist-thu-that.md` mục AA–AN và O.
+
 > **Bộ cài thử 0.9.16.6 (22/12/2026, chỉ artifact CI, không phải bản phát hành; thay 0.9.16.5):** gồm mọi thứ của 0.9.16.5 + FB-12 (lịch sử chat đi
 > theo bản vẽ) + FB-13 (thêm bộ quy tắc từ file) + FB-14 (popup 2 phần, popup làm xong) + FB-15 đợt 1 (kiểm cả bản vẽ theo quy tắc trước khi báo xong)
 > + FB-16 (trang mới không gán máy in, chỉ in khi được yêu cầu). Trang cài đặt vẫn tiếng Anh. Tải:
