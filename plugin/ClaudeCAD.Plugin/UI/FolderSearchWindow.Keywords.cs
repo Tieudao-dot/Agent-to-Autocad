@@ -166,7 +166,7 @@ namespace ClaudeCAD.Plugin.UI
             _passageTotal = all.Count;
             _passages.Children.Add(Head($"{all.Count} đoạn chứa {picked.Count} từ khóa đã tích", on =>
             {
-                foreach (var x in _passageRows) { x.box.IsChecked = on; Drop(x.key, !on); }
+                foreach (var x in _passageRows) { x.box.IsChecked = on; SetDropped(x.key, !on); }
                 UpdateButtons();
             }));
             if (all.Count > MaxPassageRows) _passages.Children.Add(Warn($"Chỉ hiện {MaxPassageRows} đoạn đầu trong {all.Count} đoạn. Bỏ tích bớt từ khóa để xem đủ."));
@@ -180,12 +180,12 @@ namespace ClaudeCAD.Plugin.UI
             }
         }
 
-        private void Drop(string key, bool drop) { if (drop) _dropped.Add(key); else _dropped.Remove(key); }
+        private void SetDropped(string key, bool drop) { if (drop) _dropped.Add(key); else _dropped.Remove(key); }
 
         private UIElement PassageRow(string key, SearchHit h, List<string> words)
         {
             var box = new CheckBox { Tag = "passage", IsChecked = !_dropped.Contains(key), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 3, 6, 0), ToolTip = "Bỏ tích nếu đoạn này không liên quan" };
-            box.Click += (s, e) => { Drop(key, box.IsChecked != true); UpdateButtons(); };
+            box.Click += (s, e) => { SetDropped(key, box.IsChecked != true); UpdateButtons(); };
             _passageRows.Add((key, h, box));
             var title = new TextBlock { TextWrapping = TextWrapping.Wrap, Cursor = Cursors.Hand, ToolTip = "Bấm để mở file (cụm từ được chép sẵn để Ctrl+F)" };
             title.Inlines.Add(new Run(h.File + " · " + h.Where) { FontWeight = FontWeights.SemiBold });

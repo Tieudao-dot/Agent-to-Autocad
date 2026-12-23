@@ -557,3 +557,8 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - CI FB-17 đợt 1 + FB-21 (run 51256635152, commit f077e08): XANH. Lõi 792/792, UI 88/88, trợ lý 403 pass / 0 fail / 12 skipped.
 - CI FB-22 xóa dự án (run 51258534106, commit 0dab475, gồm cả FB-17 đợt 1 và FB-21): XANH. Lõi 795/795, UI 90/90, trợ lý 403 pass / 0 fail / 12 skipped.
   Cả ba phần chưa thử trên AutoCAD thật.
+
+## 23/12/2026: FB-15 đợt 3 và 4 (kiểm trong block / nền / trang in, in / lưu, khoảng cách, mật độ)
+
+- CI run 51279697826, commit c91d380: test XANH (lõi 837/837, UI 93/93, trợ lý 403 pass / 0 fail / 12 skipped), nhưng run ĐỎ ở bước tải ảnh chụp lên: tài khoản CI hết dung lượng
+  lưu artifact (74 file, khoảng 11 GB). Các bước sau **chưa chạy**: dựng 3 bản plugin, bundle, đọc PDF net48, bộ cài. Bản net48 và net8 dựng được trên máy Linux; bản net10 chưa dựng.
