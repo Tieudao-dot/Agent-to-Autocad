@@ -589,3 +589,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   mẫu (23c5cc3) làm sau lượt này.
 - CI chốt in / lưu của Tự động làm (run 51300587301, commit b601f29, gồm cả skill mẫu mới): test XANH hết: lõi 885/885, UI 103/103, trợ lý 424 pass / 0 fail / 12 skipped; ĐỎ ở bước tải
   ảnh chụp vì hết dung lượng artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
+- CI chốt lưu ở mọi chế độ (run 51302916552, commit 9ef0f34): test XANH hết: lõi 887/887, UI 103/103, trợ lý 424 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng
+  artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
