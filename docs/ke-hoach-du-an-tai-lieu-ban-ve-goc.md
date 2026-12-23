@@ -227,6 +227,11 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-19 (23/12/2026): tự bật mọi bộ quy tắc của dự án, nhãn .doc / .dwg, tắt bớt bằng ô tích. CHỜ CẬU XÁC NHẬN, chưa code
+
+Nguồn: thread QnA chuyển. Nguyên văn yêu cầu và tiêu chí: `docs/spec-tu-bat-bo-quy-tac.md`. **Đảo lại quy ước FB-4 R5** (gắn dự án thì không tự bật bộ nào). Hai bộ
+trái nhau thì hỏi bằng popup trước khi vẽ (QnA đặt, cậu chưa chốt). Token ước (không phải số đo): 250.000–350.000; CI 1–2 lần.
+
 ### FB-18 (23/12/2026): rà soát thư mục tự đọc tiếp tới hết, không bắt nhắn "đọc tiếp". ĐÃ CODE 23/12 (chờ thử thật, checklist AM)
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-17). Nguyên văn yêu cầu và tiêu chí: `docs/spec-ra-soat-tu-doc-tiep.md`. Tóm tắt: hết mức một lượt thì plugin tự gửi
