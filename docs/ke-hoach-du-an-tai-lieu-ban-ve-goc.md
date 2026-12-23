@@ -227,6 +227,12 @@ File: `UI/HScrollRow.cs`, `UI/ChatControl.Layout.cs` (mới), `ChatControl.cs`, 
 (1 dòng), `.Skills.cs` (1 dòng). Test: `LayoutUiTests` (6 test), sửa `ImageLimitUiTests` (10 ảnh một hàng cuộn được),
 `FileAttachUiTests` (kiểu panel). Thử thật: checklist mục W.
 
+### FB-18 (23/12/2026): rà soát thư mục tự đọc tiếp tới hết, không bắt nhắn "đọc tiếp". CHỜ CẬU XÁC NHẬN, chưa code
+
+Nguồn: thread QnA chuyển (bên đó gọi là FB-17). Nguyên văn yêu cầu và tiêu chí: `docs/spec-ra-soat-tu-doc-tiep.md`. Tóm tắt: hết mức một lượt thì plugin tự gửi
+lượt kế, tự nén khi ngữ cảnh gần đầy, thẻ tiến độ có nút Dừng, tối đa 20 lượt, chỉ báo file lỗi kỹ thuật kèm cách xử lý, báo xong một lần.
+Token ước để làm (không phải số đo): 200.000–300.000; CI 1–2 lần. Khi dùng: 20 lượt là khoảng 8 triệu ký tự, có thể hết hạn mức tài khoản giữa chừng.
+
 ### FB-17 (23/12/2026): tab luồng chat, đóng tab thì nén và chuyển ngữ cảnh. ĐỂ ĐÓ, chỉ làm khi cậu yêu cầu rõ
 
 Nguồn: thread QnA chuyển (bên đó gọi là FB-16). Nguyên văn yêu cầu và tiêu chí: `docs/spec-tab-luong-chat.md`. Tóm tắt: nút ＋ mở luồng mới, tab cũ còn;
