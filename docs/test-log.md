@@ -567,3 +567,7 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   Việt cố định. Trên Linux: lõi 837/837, trợ lý 409 pass / 0 fail / 12 skipped, dựng được cả net48, net8, net10. Bộ cài (Inno Setup) và UI test phải chờ CI Windows.
 - CI `trial/0.9.16.8` @64d8d5f (run 51282193828): test XANH sau khi gộp bộ cài tiếng Việt (lõi 837/837, UI 93/93, trợ lý 409 pass / 0 fail / 12 skipped); run ĐỎ ở bước tải ảnh chụp vì hết
   dung lượng artifact, chưa dựng bộ cài. Đã xóa 72 artifact cũ (chủ dự án đồng ý), chỉ còn 0.9.16.7; chờ GitHub tính lại (6–12 giờ) rồi chạy lại một lần. Link tải 0.9.16.2 đến 0.9.16.6 không còn dùng được.
+- **Bộ cài thử 0.9.16.8:** CI `trial/0.9.16.8` @54dbd05 (run 51283925414) XANH: lõi 837/837, UI 93/93, trợ lý 409 pass / 0 fail / 12 skipped; dựng đủ 3 bản plugin, đọc PDF net48 PASS, Setup.exe dựng
+  được. Mã nguồn = `claude/thu-muc-lam-viec` @171fc0e + số bản thử + `FolderTrialOn=true` + bước đặt file vào Releases (chỉ trên nhánh trial). Vì hết dung lượng artifact, file nằm ở pre-release
+  `trial-0.9.16.8` của repo CI riêng tư: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.16.8 . ClaudeCAD-Setup.exe 143378105 byte, SHA-256
+  68AF4A7FB0CED680EFCD0301587CD9612B47B4799A7FBA81E5DF02254D7555BA. Chưa thử trên AutoCAD thật.
