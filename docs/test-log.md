@@ -593,3 +593,7 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
 - CI chốt ghi đè PDF ở mọi chế độ (run 51304985858, commit f129abc): test XANH hết: lõi 887/887, UI 103/103, trợ lý 424 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng
   artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
+- **Bộ cài thử 0.9.16.9:** CI `trial/0.9.16.9` @9bd3e7a (run 51310850198) XANH: lõi 887/887, UI 103/103, trợ lý 424 pass / 0 fail / 12 skipped; dựng đủ 3 bản plugin, đọc PDF net48 PASS.
+  Mã nguồn = `claude/thu-muc-lam-viec` @08204ca (FB-23 đến FB-26, chốt in / lưu) + số bản thử + `FolderTrialOn=true` + bước đặt file vào Releases (chỉ trên nhánh trial). Tải:
+  https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.16.9 . ClaudeCAD-Setup.exe 143377863 byte, SHA-256
+  2AF26A1EBBB044C2597826ABC3760AE87DEBCDB1F56B7CAE5D5BC00CF40D747E. Chưa thử trên AutoCAD thật.
