@@ -299,7 +299,7 @@ namespace ClaudeCAD.Plugin.Core
         public double Score;
         public int Order;
 
-        public string KindText => Kind == "exact" ? "đúng chữ" : Kind == "abbr" ? "viết tắt" : Kind == "words" ? "đủ các từ" : Kind == "outline" ? "mục lục" : "theo nghĩa";
+        public string KindText => Kind == "exact" ? "đúng chữ" : Kind == "abbr" ? "viết tắt" : Kind == "words" ? "đủ các từ" : Kind == "outline" ? "mục lục" : Kind == "keyword" ? "từ khóa" : "theo nghĩa";
         public string Where => Label + (Page > 0 && !Label.StartsWith("Trang ") ? " · trang " + Page : "");
     }
 
@@ -630,6 +630,19 @@ namespace ClaudeCAD.Plugin.Core
         public const int MaxHitsPerFile = 12;
         public const int MaxSendHits = 12;
         public const int MaxSendChars = 20000;
+        /// <summary>Số đoạn mỗi lần tạo quy tắc (trợ lý cũng chỉ nhận từng này).</summary>
+        public const int MaxRuleHits = 20;
+
+        /// <summary>Tích quá mức một lần gửi được: câu báo; null = vừa. Không bao giờ tự cắt bớt.</summary>
+        public static string TooMany(List<SearchHit> hits, bool rules)
+        {
+            int max = rules ? MaxRuleHits : MaxSendHits;
+            string what = rules ? "tạo quy tắc" : "gửi CAD";
+            if (hits.Count > max) return $"Đang tích {hits.Count} đoạn, mỗi lần {what} được tối đa {max} đoạn. Bỏ tích bớt {hits.Count - max} đoạn rồi bấm lại.";
+            int chars = hits.Sum(h => (h.Text ?? "").Length + (h.VPath ?? "").Length + h.Where.Length + 10);
+            if (!rules && hits.Count > 1 && chars > MaxSendChars - 300) return $"Các đoạn đang tích dài khoảng {chars:#,0} ký tự, mỗi lần gửi được khoảng {MaxSendChars:#,0}. Bỏ tích bớt đoạn rồi bấm lại.";
+            return null;
+        }
 
         /// <summary>Đoạn đã tích → chữ chèn vào ô nhập: nhãn nguồn + nội dung, ghi rõ là dữ liệu, không phải yêu cầu.</summary>
         public static string FormatExcerpts(List<SearchHit> hits)
@@ -656,6 +669,8 @@ namespace ClaudeCAD.Plugin.Core
             /// <summary>File có thật nhưng máy không quét chữ được (ảnh, bản vẽ, loại chưa đọc, file ẩn, scan, lỗi), kèm lý do.</summary>
             public readonly List<FolderSkip> NotSearched = new List<FolderSkip>();
             public bool Truncated;
+            /// <summary>Tab "Theo từ khóa" (FB-21); null = không tính.</summary>
+            public KeywordSearch.Result Keywords;
             /// <summary>Thư mục có nhiều file hơn mức đọc (FolderReader.MaxFiles / MaxDepth): còn file chưa tìm.</summary>
             public bool NotAllFiles;
             /// <summary>File dài bị cắt bớt cuối (đường dẫn ảo).</summary>
@@ -739,7 +754,7 @@ namespace ClaudeCAD.Plugin.Core
             return null;
         }
 
-        private static SearchHit Make(IndexSegment s, IndexSegment.FoldCache fc, int pos, int len, string kind, string variant, double score)
+        internal static SearchHit Make(IndexSegment s, IndexSegment.FoldCache fc, int pos, int len, string kind, string variant, double score)
         {
             string matched = "";
             var map = fc.Map;

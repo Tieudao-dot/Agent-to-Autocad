@@ -459,7 +459,9 @@ namespace ClaudeCAD.Plugin
                     var s = folders();
                     if (s == null) return new FolderSearch.Result();
                     var scope = chat?.ProjectId == pid ? chat.WorkScope : null;
-                    return FolderSearch.Run(s, variants, f => FolderScope.Allows(scope, f));
+                    var res = FolderSearch.Run(s, variants, f => FolderScope.Allows(scope, f));
+                    res.Keywords = KeywordSearch.Run(s, variants, f => FolderScope.Allows(scope, f));
+                    return res;
                 },
                 Expand = q => Abbreviations.Load(AbbreviationsFile).Expand(q),
                 Status = () => FolderGate.Enabled ? IndexStatus(folders()) : "Tính năng Thư mục làm việc đang tắt.",

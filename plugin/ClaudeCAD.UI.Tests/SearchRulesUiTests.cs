@@ -125,6 +125,70 @@ namespace ClaudeCAD.UI.Tests
         }
 
         [Fact]
+        public void KeywordTab_PicksSeveralWords_ListsPassagesOnce_AndUsesOnlyTicked()
+        {
+            Sta(() =>
+            {
+                List<SearchHit> sent = null, rules = null;
+                int searches = 0;
+                var hooks = new FolderSearchWindow.Hooks { Search = (q, v) => { searches++; return new FolderSearch.Result(); }, SendToChat = h => sent = h, CreateRules = h => rules = h };
+                var w = new FolderSearchWindow("A", hooks, null);
+                var parts = Enumerable.Range(0, 25).Select(i => new IndexSegment { Label = "Điều " + (i + 1), Title = "", Order = i, Text = (i % 2 == 0 ? "Chiều rộng lối thoát nạn " : "Cửa thoát nạn ") + "số " + i }).ToList();
+                var r = new FolderSearch.Result { FilesSearched = 1, Keywords = KeywordSearch.Build(new[] { new KeywordSearch.Doc { VPath = "TC/QC.docx", File = "QC.docx", Folder = "TC", Segments = parts } }, new Abbreviations().Expand("lối thoát nạn")) };
+                r.Hits.Add(new SearchHit { Folder = "TC", File = "QC.docx", Label = "Điều 1", Snippet = "x", Kind = "exact", Text = "x", VPath = "TC/QC.docx" });
+                w.ShowForTest(r, "lối thoát nạn");
+                Assert.False(w.ByKeywordForTest);   // mở ra vẫn là tab "Theo file"
+                System.Windows.Controls.Primitives.ToggleButton Tab(string tag) => Logical<System.Windows.Controls.Primitives.ToggleButton>(w).Single(b => b.Tag as string == tag);
+                void Click(System.Windows.Controls.Primitives.ButtonBase b) { b.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); }
+                void Tick(System.Windows.Controls.CheckBox b, bool on) { b.IsChecked = on; Click(b); }
+                Assert.Equal("Theo file (1)", Tab("tab-files").Content);
+                Assert.StartsWith("Theo từ khóa (", (string)Tab("tab-keywords").Content);
+                Click(Tab("tab-keywords"));
+                Assert.True(w.ByKeywordForTest);
+                Assert.Empty(w.PassagesForTest);
+                Assert.False(w.SendEnabledForTest);
+
+                System.Windows.Controls.CheckBox Word(string t) => w.KeywordsForTest.Single(k => k.word.Text == t).box;
+                Tick(Word("lối thoát nạn"), true);
+                Assert.Equal(13, w.PassagesForTest.Count);
+                Tick(Word("cửa thoát nạn"), true);
+                Tick(Word("chiều rộng lối thoát nạn"), true);
+                Assert.Equal(25, w.PassagesForTest.Count);                                          // không lặp
+                Assert.All(w.PassagesForTest, p => Assert.True(p.box.IsChecked));                   // tích sẵn hết
+                Assert.Contains(Logical<System.Windows.Controls.TextBlock>(w).SelectMany(t => t.Inlines.OfType<System.Windows.Documents.Run>()), x => x.Text == "Cửa thoát nạn" && x.FontWeight == System.Windows.FontWeights.Bold);
+
+                w.ClickRulesForTest();
+                Assert.Null(rules);                                                                 // quá mức: báo, không gửi, không cắt
+                Assert.Contains("Bỏ tích bớt 5 đoạn", w.InfoForTest);
+                Tick(w.PassagesForTest[0].box, false);
+                Assert.Contains("Bỏ tích bớt 4 đoạn", w.InfoForTest);                                 // đếm lại theo số còn tích
+                for (int i = 1; i < 6; i++) Tick(w.PassagesForTest[i].box, false);
+                Assert.Contains("19/25", w.InfoForTest);
+                w.ClickRulesForTest();
+                Assert.Equal(19, rules.Count);
+                Assert.Equal("Điều 7", rules[0].Label);
+
+                Tick(Word("cửa thoát nạn"), false);                                                 // đổi từ khóa: đoạn đã bỏ tích vẫn bỏ
+                Assert.Equal(10, w.PassagesForTest.Count(p => p.box.IsChecked == true));
+                Click(Tab("tab-files"));
+                Assert.False(w.SendEnabledForTest);                                                 // mỗi tab tích riêng
+                w.CheckForTest(0);
+                w.ClickSendForTest();
+                Assert.Equal("Điều 1", sent.Single().Label);
+                Click(Tab("tab-keywords"));
+                Assert.Equal(10, w.PassagesForTest.Count(p => p.box.IsChecked == true));
+                Assert.Equal(0, searches);                                                          // đổi tab không tìm lại
+                w.Close();
+            });
+        }
+
+        private static IEnumerable<T> Logical<T>(System.Windows.DependencyObject o) where T : System.Windows.DependencyObject
+        {
+            if (o is T x) yield return x;
+            foreach (var c in System.Windows.LogicalTreeHelper.GetChildren(o).OfType<System.Windows.DependencyObject>()) foreach (var y in Logical<T>(c)) yield return y;
+        }
+
+        [Fact]
         public void SearchWindowWarnsWhenNotAllFilesAndAsksMeaningsOnce()
         {
             Sta(() =>

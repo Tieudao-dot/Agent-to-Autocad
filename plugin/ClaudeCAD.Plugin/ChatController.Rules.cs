@@ -284,7 +284,7 @@ namespace ClaudeCAD.Plugin
             if (!RequireActivation()) return;
             var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var excerpts = new List<Dictionary<string, object>>();
-            foreach (var h in hits.Take(20))
+            foreach (var h in hits.Take(FolderSearch.MaxRuleHits))
             {
                 string label = h.VPath + " · " + h.Where;   // có tên thư mục: hai thư mục trùng tên file không ghi đè nhau
                 sources[label] = h.VPath;
@@ -300,7 +300,7 @@ namespace ClaudeCAD.Plugin
                     var rules = RuleLogic.FromProposal(rows, sources);
                     Logger.Info($"rules proposed: {rules.Count}");
                     if (rules.Count == 0) { Ui.ShowToast("CAD không rút được quy tắc nào từ các điều khoản này.", ChatControl.ToastKind.Warning, 6); return; }
-                    var set = new RuleSet { Id = RuleLogic.NewId(), Name = SuggestSetName(p, hits) };
+                    var set = new RuleSet { Id = RuleLogic.NewId(), Name = SuggestSetName(p, hits), Origin = "doc" };
                     set.Rules.AddRange(rules);
                     OpenRuleWindow(p, set, true);
                 }

@@ -333,3 +333,14 @@ Kết quả: CI run 49802237394 @bec8224 xanh (trợ lý 329 / 0 fail / 12 bỏ 
 (347 661 702 byte) trên trang https://github.com/Tieudao-dot/Agent-to-Autocad/actions/runs/49802237394 (artifact GitHub tự xóa
 sau thời hạn lưu của repo). `ClaudeCAD-Setup.exe` 143 062 487 byte, SHA-256
 `08dd893b84721dd94ca93a8f19fad1377a1d836b9e02678794a26753e9a2e6de`.
+
+## 9. FB-21: tab "Theo từ khóa" (23/12/2026)
+
+Spec: `docs/spec-tim-theo-tu-khoa.md`. Code: `Core/KeywordSearch.cs`, `UI/FolderSearchWindow.Keywords.cs`.
+
+- Cụm từ liên quan: rút từ chỉ mục có sẵn, 2–6 chữ, chứa từ khóa hoặc phần đầu / đuôi từ 2 chữ của từ khóa ("thoát nạn" trong "lối thoát nạn"); không vượt dấu câu và số,
+  vượt được một lần xuống dòng (PDF); không bắt đầu / kết thúc bằng hư từ; từ 2 lần; tối đa 30. Mảnh gần như luôn đi cùng một cụm dài hơn (từ 80 % số lần) thì bỏ.
+- "Số chỗ" = số điều / khoản chứa từ đó, giống cách đếm ở tab "Theo file" nhưng không giới hạn 12 chỗ mỗi file.
+- Danh sách hiện tối đa 300 đoạn (có báo). Mức gửi: 20 đoạn mỗi lần tạo quy tắc; 12 đoạn và khoảng 20.000 ký tự mỗi lần gửi CAD. Quá mức thì báo, áp cho cả hai tab và
+  mục lục (trước đây tự cắt không báo).
+- Tài liệu không dấu: bộ lọc hư từ so chữ có dấu nên không lọc được, có thể ra vài cụm thừa.

@@ -329,6 +329,12 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   cùng nghĩa (một lần cho mỗi từ khóa, lưu lại). Kết quả theo **điều / khoản / mục**, nhóm theo thư mục. Bấm vào kết quả để
   mở file (cụm từ đã chép sẵn: Ctrl+F rồi Ctrl+V); 📂 mở thư mục chứa file. Tích các đoạn rồi *Gửi cho CAD*: chỉ các đoạn
   đó được chèn vào ô nhập. Việc tìm chạy trên máy, không tốn lượt CAD. PDF scan chưa tìm được (liệt kê riêng).
+- **Tab "Theo từ khóa"** (cạnh "Theo file" trong cửa sổ Tìm): gom đoạn từ nhiều từ khóa để tạo quy tắc. Chỉ tính tài liệu, không tính bản vẽ.
+  - Trên: từ cậu gõ cùng các cách nói khác, và các cụm từ liên quan plugin tự tìm trong tài liệu (gõ "lối thoát nạn" ra "chiều rộng lối thoát
+    nạn", "cửa thoát nạn"), kèm số chỗ và số file. Không tốn lượt CAD.
+  - Tích một hay nhiều từ khóa: phần dưới liệt kê các đoạn chứa từ đó, tích sẵn hết, từ khóa tô đậm. Bỏ tích đoạn không liên quan rồi bấm
+    **Tạo quy tắc** hoặc **Gửi cho CAD**.
+  - Mỗi lần tạo quy tắc tối đa 20 đoạn, gửi CAD tối đa 12 đoạn. Tích quá thì plugin báo cần bỏ bớt bao nhiêu, không tự cắt.
 - **🗂 Mục lục:** trong ô Tìm, bấm 🗂 cạnh một kết quả (hoặc để trống ô tìm rồi bấm tên file) để xem mục lục của file: Chương /
   Mục / Điều / mục đánh số 3.2.1 / tiêu đề Word, thụt lề theo cấp, kèm trang PDF. Bấm dòng để mở file, rê chuột xem nội dung,
   tích dòng để *Gửi cho CAD* hoặc *Tạo quy tắc*. File không có tiêu đề kiểu này thì báo không có mục lục.

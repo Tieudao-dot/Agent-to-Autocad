@@ -707,6 +707,18 @@ Từ bản này nút **Đoạn chat mới** ở các mục trên là ＋ trên t
 | AO11 | Đóng / mở lại AutoCAD; Save As sang tên khác | Đủ tab, đúng tên và thứ tự; bản Save As có cả bộ, chat ở bản mới không lẫn vào bản cũ | |
 | AO12 | Mở đủ 10 tab ở khung chat hẹp, bấm ＋ | Thanh tab một hàng, cuộn ngang được, ＋ luôn thấy; tab thứ 11 bị từ chối kèm lý do | |
 
+## AP. Tìm trong dự án: tab "Theo từ khóa" (FB-21) (~10 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AP1 | Dự án có QCVN 06; 🔍, gõ "lối thoát nạn" | Tab "Theo file" như cũ; tab "Theo từ khóa" có 2 nhóm, mỗi dòng có số chỗ · số file | |
+| AP2 | Xem nhóm "Cụm từ liên quan" | Các cụm đọc được, đúng nghĩa (không phải mảnh câu). Ghi lại cụm nào vô nghĩa | |
+| AP3 | Tích 3 từ khóa | Danh sách đoạn hiện ra, không lặp, tích sẵn, từ khóa tô đậm; bấm vào đoạn mở đúng file | |
+| AP4 | Bỏ tích vài đoạn cho còn ≤ 20, bấm *Tạo quy tắc* | Bảng duyệt chỉ có quy tắc từ các đoạn còn tích; lưu xong bộ mang nhãn .doc và tự bật | |
+| AP5 | Tích trên 20 đoạn, bấm *Tạo quy tắc* | Báo cần bỏ bớt bao nhiêu đoạn, chưa gửi gì | |
+| AP6 | Dự án có bản vẽ .dwg chứa chữ "lối thoát nạn" | Tab "Theo từ khóa" không có file .dwg | |
+| AP7 | Đổi qua lại 2 tab; bấm Enter để hỏi cách nói cùng nghĩa | Đổi tab không tìm lại; ô đã tích vẫn còn | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

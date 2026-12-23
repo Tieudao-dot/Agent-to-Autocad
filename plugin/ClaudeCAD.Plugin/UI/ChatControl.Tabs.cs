@@ -29,6 +29,7 @@ namespace ClaudeCAD.Plugin.UI
 
         private DockPanel _tabRow;
         private HScrollRow _tabScroll;
+        private FrameworkElement _activeTab;
         private List<ChatTab> _chatTabs = new List<ChatTab>();
         private readonly List<(ChatTab tab, TextBlock mark)> _tabMarks = new List<(ChatTab, TextBlock)>();
         private AskWindow _closeTabWindow;
@@ -42,6 +43,8 @@ namespace ClaudeCAD.Plugin.UI
             DockPanel.SetDock(add, Dock.Right);
             _tabRow.Children.Add(add);
             _tabScroll = new HScrollRow(new RowPanel());
+            // khung chat vừa hiện / đổi bề rộng / thêm tab: lúc này mới biết tab đang mở nằm ở đâu
+            _tabScroll.Viewer.ScrollChanged += (s, e) => { if (e.ExtentWidthChange != 0 || e.ViewportWidthChange != 0) _activeTab?.BringIntoView(); };
             _tabRow.Children.Add(_tabScroll);
             SetTabs(new List<ChatTab> { new ChatTab("", "Chat mới", "", true) });   // trước khi bản vẽ đầu tiên được nạp
             return _tabRow;
@@ -52,15 +55,15 @@ namespace ClaudeCAD.Plugin.UI
             _chatTabs = tabs;
             _tabMarks.Clear();
             _tabScroll.Items.Children.Clear();
-            FrameworkElement active = null;
+            _activeTab = null;
             foreach (var t in tabs)
             {
                 var chip = TabChip(t);
                 _tabScroll.Items.Children.Add(chip);
-                if (t.Active) active = chip;
+                if (t.Active) _activeTab = chip;
             }
             RefreshTabMarks();
-            if (active != null) Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(active.BringIntoView));
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => _activeTab?.BringIntoView()));
         });
 
         private Border TabChip(ChatTab t)

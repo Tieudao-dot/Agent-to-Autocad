@@ -1,6 +1,6 @@
 # FB-21: Tìm trong dự án: thêm tab "Theo từ khóa" để gom đoạn và tạo quy tắc
 
-Nguồn: thread QnA chuyển 23/12/2026. **CHƯA LÀM, chờ chủ dự án xác nhận với thread này.** Nguyên văn yêu cầu, số FB là của sổ thread này.
+Nguồn: thread QnA chuyển 23/12/2026. **Chủ dự án xác nhận "Làm luôn" 23/12/2026; đã làm.** Nguyên văn yêu cầu, số FB là của sổ thread này.
 
 ## Chủ dự án đã chốt (theo QnA)
 1. Từ khóa ở tab 2 gồm hai nhóm. A: từ khách gõ + cách nói cùng nghĩa / viết tắt. B: cụm từ liên quan tìm thấy trong tài liệu (gõ "lối thoát nạn" ra "chiều rộng lối
