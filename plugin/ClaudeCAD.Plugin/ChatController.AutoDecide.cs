@@ -152,11 +152,14 @@ namespace ClaudeCAD.Plugin
                 "); this is already in the report, no record_decision needed. Go on in this turn.";
         }
 
-        /// <summary>In / lưu mà người dùng chưa yêu cầu: từ chối để AI hỏi bằng thẻ (lưu: mọi chế độ; in: khi đang tự động). null = được chạy.</summary>
+        /// <summary>In / lưu mà người dùng chưa yêu cầu: từ chối để AI hỏi bằng thẻ (mọi chế độ). null = được chạy.</summary>
         private string NotRequested(string tool, Dictionary<string, object> msg)
         {
-            if (_macroRunning || !_busy || !OutputGate.Applies(tool, _turnAuto)) return null;
-            string path = msg.TryGetValue("params", out var pv) && pv is Dictionary<string, object> p && p.TryGetValue(tool == "plot_pdf" ? "output" : "path", out var v) ? v as string : null;
+            if (_macroRunning || !_busy) return null;
+            var p = msg.TryGetValue("params", out var pv) ? pv as Dictionary<string, object> : null;
+            string S(string k) => p != null && p.TryGetValue(k, out var v) ? v as string : null;
+            string path = S(tool == "plot_pdf" ? "output" : "path");
+            if (tool == "plot_pdf" && path != null && OutputGate.IsDefaultPdf(path, _turnStartDoc?.Name, S("layout"))) path = null;
             // cậu vừa chọn "Vẫn lưu" cho đúng lệnh đã được phép ở lượt trước (FB-15 đợt 3)
             if (_outputOk && _outputAllowed == tool + "|" + path) return null;
             string why = OutputGate.Refusal(tool, path, _turnStartDoc?.Name, System.IO.File.Exists, _turnLabel, _turnAgreed, _turnAgreedTool);

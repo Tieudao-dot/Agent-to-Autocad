@@ -36,7 +36,7 @@ namespace ClaudeCAD.Plugin.Core
 
     /// <summary>
     /// Công cụ đưa thứ gì ra ngoài bản vẽ chỉ chạy khi người dùng đã yêu cầu, vì Hoàn tác lượt không gỡ được. Chặn theo tên công cụ, không theo chữ
-    /// AI viết; nghi ngờ thì hỏi. Lưu: mọi chế độ. In: khi đang Tự động làm (chế độ thường có chốt PrintAsked trong plot_pdf).
+    /// AI viết; nghi ngờ thì hỏi. Áp ở mọi chế độ, có tick Tự động làm hay không (chủ dự án chọn 23/12).
     /// </summary>
     public static class OutputGate
     {
@@ -66,8 +66,12 @@ namespace ClaudeCAD.Plugin.Core
             return null;
         }
 
-        /// <summary>Chốt này áp cho công cụ nào ở chế độ hiện tại (chủ dự án chọn 23/12: lưu thì chặn cả khi tắt Tự động làm).</summary>
-        public static bool Applies(string tool, bool auto) => tool == "save_drawing" || (auto && Tools.Contains(tool));
+        /// <summary>AI ghi rõ đúng chỗ mặc định của plot_pdf (cạnh bản vẽ, "bản vẽ-layout.pdf"): in lại như thường, không phải ghi đè file lạ.</summary>
+        public static bool IsDefaultPdf(string output, string drawing, string layout)
+        {
+            try { return !string.IsNullOrEmpty(layout) && Path.IsPathRooted(drawing ?? "") && Same(output, Path.Combine(Path.GetDirectoryName(drawing), Path.GetFileNameWithoutExtension(drawing) + "-" + layout + ".pdf")); }
+            catch (Exception) { return false; }
+        }
 
         /// <summary>Thẻ hỏi về một công cụ phải nói rõ việc đó: AI viết thiếu thì thêm vào, để người dùng biết đang đồng ý cái gì.</summary>
         public static string CardText(string text, string tool)

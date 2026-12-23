@@ -61,7 +61,7 @@ Nguồn: thread QnA chuyển 23/12/2026. **Chủ dự án xác nhận 23/12 ("L�
 Trước đó chỗ này dựa vào dò chữ trong câu xác nhận do AI viết: câu tiếng Anh hoặc có kèm đối tượng thì lọt, và AI gọi thẳng `save_drawing` thì không có gì chặn. `plot_pdf` thì đã có chốt
 riêng ở plugin từ FB-16 (mọi chế độ).
 
-| Công cụ đưa ra ngoài bản vẽ | Làm gì | Khi tự động (với `save_drawing`: mọi chế độ) |
+| Công cụ đưa ra ngoài bản vẽ | Làm gì | Điều kiện (mọi chế độ) |
 | --- | --- | --- |
 | `plot_pdf` | In / xuất PDF | Chỉ chạy khi đã yêu cầu; ghi vào file có sẵn do AI chỉ định thì phải được đồng ý ghi đè |
 | `save_drawing` | Lưu; có `path` là Save As | Chỉ chạy khi đã yêu cầu; lưu sang file khác thì tên file phải có trong tin / kế hoạch / thẻ; file đã có thì phải được đồng ý ghi đè |
@@ -74,7 +74,7 @@ skill, macro chỉ ghi khi người dùng bấm nút. Bản sao phiên bản và
   **người dùng** và chữ họ đã bấm đồng ý, không đọc chữ AI tự viết. Chọn cách này vì cờ gắn với việc người dùng gửi / bấm nên AI không tự đặt được; câu không rõ thì hỏi.
 - Bị chặn thì AI hỏi bằng thẻ xác nhận; trợ lý nhớ công cụ vừa bị chặn nên thẻ kế tiếp luôn hiện, dù viết bằng chữ gì hay có kèm đối tượng. Đồng ý in không có nghĩa là đồng ý lưu.
 - Dò chữ vẫn giữ làm lớp phụ, thêm tiếng Anh và DXF / DWG, bỏ ngoại lệ "có kèm đối tượng".
-- **Tắt Tự động làm (chủ dự án chọn 23/12 "Chặn cứng mọi chế độ"):** `save_drawing` có cùng chốt như khi bật. `plot_pdf` vẫn dùng chốt FB-16: chưa yêu cầu in thì không in.
-- Chỗ lệch còn lại: khi tắt, `plot_pdf` ghi vào một file PDF có sẵn do AI chỉ định thì không hỏi ghi đè; khi bật thì có hỏi. Chưa đổi, chờ chủ dự án.
+- **Áp ở mọi chế độ** (chủ dự án chọn 23/12: "Chặn cứng mọi chế độ" cho lưu, "Hỏi khi ghi đè PDF" cho in). `plot_pdf` còn giữ thêm chốt FB-16 bên trong công cụ.
+- In lại vào chỗ mặc định (cạnh bản vẽ, tên "bản vẽ-layout.pdf") không tính là ghi đè, không hỏi.
 - Chọn *Vẫn lưu* ở popup vi phạm (FB-15 đợt 3) thì lệnh đã được phép chạy tiếp, không hỏi lại. Người dùng tự lưu bằng Ctrl+S / lệnh AutoCAD: không đụng tới. Macro người dùng tự bấm: không chặn.
 - Thẻ gắn công cụ in / lưu mà câu chữ không nói tới việc đó thì plugin thêm "(CAD sẽ lưu bản vẽ)" / "(CAD sẽ in / xuất PDF)".

@@ -28,11 +28,13 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
-        public void Save_IsGatedInEveryMode_PrintHereOnlyInAuto()
+        public void PrintAgainToTheUsualPlace_IsNotAnOverwrite_KeepAnywayRuns()
         {
-            Assert.True(OutputGate.Applies("save_drawing", false) && OutputGate.Applies("save_drawing", true) && OutputGate.Applies("plot_pdf", true));
-            Assert.False(OutputGate.Applies("plot_pdf", false));      // chế độ thường: chốt PrintAsked trong plot_pdf
-            Assert.False(OutputGate.Applies("draw_line", true));
+            Assert.True(OutputGate.IsDefaultPdf("/du an/nha-A1.pdf", "/du an/nha.dwg", "A1"));
+            Assert.False(OutputGate.IsDefaultPdf("/du an/nha-A1.pdf", "/du an/nha.dwg", null));
+            Assert.False(OutputGate.IsDefaultPdf("/du an/khac.pdf", "/du an/nha.dwg", "A1"));
+            Assert.False(OutputGate.IsDefaultPdf("Drawing1-A1.pdf", "Drawing1.dwg", "A1"));       // bản vẽ chưa lưu
+            Assert.Null(Ask("plot_pdf", "Đồng ý", "Xuất PDF, ghi đè a1.pdf?", "plot_pdf", "/du an/a1.pdf", "/du an/a1.pdf"));
             Assert.Null(Ask("save_drawing", "Vẫn lưu bản vẽ, giữ nguyên các vi phạm quy tắc."));   // nút "Vẫn lưu" (FB-15)
             Assert.Null(Ask("save_drawing", "Lưu ở đâu, tên gì? → D:\\du an\\A-101.dwg", path: "D:\\du an\\A-101.dwg"));   // bản vẽ chưa lưu lần nào
         }
