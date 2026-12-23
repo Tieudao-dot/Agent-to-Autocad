@@ -66,6 +66,34 @@ namespace ClaudeCAD.Plugin.UI
             StartAsk(p);
         }
 
+        /// <summary>Thẻ + popup một câu hỏi của plugin với vài lựa chọn; chọn một cái là xong câu.</summary>
+        public void AddChoice(string glyph, string title, string text, List<AskRow> rows, params (string label, string detail, Action pick)[] options) => Ui(() =>
+        {
+            ExpandForDecision();
+            var stack = new StackPanel();
+            stack.Children.Add(IconLine(glyph, Theme.WarnFg, title, true));
+            var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 2, 0, 0) };
+            Theme.Ref(t, TextBlock.ForegroundProperty, Theme.Fg);
+            stack.Children.Add(t);
+            var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+            var buttons = new List<(Button button, string label, string detail)>();
+            foreach (var o in options)
+            {
+                var b = new Button { Content = o.label, Tag = "choice", ToolTip = o.detail.Length > 0 ? o.detail : null, Padding = new Thickness(12, 2, 12, 2), Margin = new Thickness(0, 0, 6, 4) };
+                b.Click += (s, e) =>
+                {
+                    foreach (var x in buttons) { x.button.IsEnabled = false; _openConfirmButtons.Remove(x.button); }
+                    o.pick();
+                };
+                buttons.Add((b, o.label, o.detail));
+                _openConfirmButtons.Add(b);
+                row.Children.Add(b);
+            }
+            stack.Children.Add(row);
+            PlaceCard(Card(stack, "choice"));
+            AskByCard(glyph, title, text, "", rows, null, null, buttons.ToArray());
+        });
+
         /// <summary>ask_user: CAD thiếu thông tin / gặp hai điều khoản mâu thuẫn. Hỏi lần lượt, xong câu cuối gửi một tin.</summary>
         /// <param name="answered">khác null: câu hỏi của plugin, chỉ chọn trong các đáp án, trả lời xong thì gọi hàm này thay vì gửi tin.</param>
         public void AddAskCard(QuestionFlow flow, Action<QuestionFlow> answered = null) => Ui(() =>

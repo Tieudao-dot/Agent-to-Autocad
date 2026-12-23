@@ -211,14 +211,54 @@ namespace ClaudeCAD.Plugin.Core
             }
         }
 
+        // "diện tích bảo vệ của một bình", "diện tích mỗi cái trong phòng"; không phải "diện tích mỗi phòng"
+        private static readonly System.Text.RegularExpressions.Regex PerItem = new System.Text.RegularExpressions.Regex(@"\bdien tich\b.*(\bbao ve\b|\b(moi|mot|1) (cai|chiec|binh|dau|thiet bi|bo)\b)");
+
+        /// <summary>
+        /// Đối tượng thứ hai của quy tắc: "khoảng cách tới cửa thoát" → "cửa thoát"; mật độ "… trong phòng ngủ" → "phòng ngủ" (không ghi thì
+        /// "phòng"). null = quy tắc chỉ nói về một loại đối tượng.
+        /// </summary>
+        public static string Target(Rule r)
+        {
+            string key = ParamKey(r.Param);
+            if (key != "gap" && key != "density") return null;
+            var words = Clean(r.Param).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+            var low = words.Select(w => w.ToLowerInvariant().Normalize(NormalizationForm.FormC)).ToList();
+            string rest = null;
+            for (int i = 0; i + 1 < words.Count && rest == null; i++)
+            {
+                string next = TextMatch.Fold(low[i + 1]);
+                bool here = key == "density" ? TextMatch.Fold(low[i]) == "trong"
+                    : low[i] == "tới" || low[i] == "đến" || low[i] == "với" || ((low[i] == "toi" || low[i] == "den" || low[i] == "voi") && next != "da" && next != "thieu");   // "toi da" không dấu
+                if (here) rest = string.Join(" ", words.Skip(i + 1));
+            }
+            string f = TextMatch.Fold(rest ?? "");
+            foreach (var x in new[] { "moi ", "mot ", "cac ", "1 " }) if (f.StartsWith(x)) { rest = rest.Substring(rest.IndexOf(' ') + 1); f = TextMatch.Fold(rest); }
+            if (f.EndsWith(" gan nhat")) { var w = rest.Split(' '); rest = string.Join(" ", w.Take(w.Length - 2)); f = TextMatch.Fold(rest); }
+            if (key == "density") return f.Length == 0 ? "phòng" : rest;
+            return f.Length == 0 || f == TextMatch.Fold(r.Object) || f == "nhau" ? null : rest;
+        }
+
+        /// <summary>Mọi đối tượng phải biết nằm ở layer / block nào để đo được quy tắc.</summary>
+        public static IEnumerable<string> ObjectsOf(Rule r)
+        {
+            yield return r.Object;
+            var t = Target(r);
+            if (t != null) yield return t;
+        }
+
+        /// <summary>Hai quy tắc nói về cùng một thứ (khoảng cách tới cửa và tới tường là hai thứ khác nhau).</summary>
+        public static string ParamGroup(Rule r) => (ParamKey(r.Param) ?? TextMatch.Fold(r.Param)) + (Target(r) is string t ? ">" + TextMatch.Fold(t) : "");
+
         /// <summary>Thông số → loại phép đo của bộ kiểm (null = chưa đo được tự động).</summary>
         public static string ParamKey(string param)
         {
             string f = TextMatch.Fold(param ?? "");
             if (f.Contains("chu") && f.Contains("cao")) return "text_height";
+            if (f.Contains("mat do") || PerItem.IsMatch(f)) return "density";
+            if (f.Contains("khoang cach") && !f.Contains("thong thuy")) return "gap";   // trước "rộng", "dài": "khoảng cách tới cửa rộng"
             if (f.Contains("rong") || f.Contains("thong thuy")) return "width";
             if (f.Contains("dai")) return "length";
-            if (f.Contains("khoang cach")) return "gap";
             if (f.Contains("so luong")) return "count";
             if (f.Contains("ban kinh")) return "radius";
             if (f.Contains("duong kinh")) return "diameter";
@@ -322,7 +362,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             foreach (var r in rules) r.Conflict = null;
             var groups = rules.Where(r => r.Kind == "measure" && r.Value.HasValue)
-                .GroupBy(r => TextMatch.Fold(r.Object) + "|" + (ParamKey(r.Param) ?? TextMatch.Fold(r.Param)) + "|" + r.Op + "|" + TextMatch.Fold(r.Scope));
+                .GroupBy(r => TextMatch.Fold(r.Object) + "|" + ParamGroup(r) + "|" + r.Op + "|" + TextMatch.Fold(r.Scope));
             foreach (var g in groups)
             {
                 var vals = g.Select(r => ToBase(r.Value.Value, r.Unit)).Distinct().ToList();

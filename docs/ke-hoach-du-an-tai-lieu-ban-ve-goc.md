@@ -264,7 +264,7 @@ lần như QnA ghi); không truyền thì trang lấy máy in mặc định củ
 Cần thử thật: khổ giấy (A1, A3) đặt được khi máy in là None tới mức nào, vì danh sách khổ giấy của AutoCAD phụ thuộc máy in.
 Token ước (không phải số đo): 80.000–120.000; CI 1 lần.
 
-### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. ĐỢT 1 (22/12), ĐỢT 2 (23/12) ĐÃ CODE (chờ thử thật, checklist AI, AL); đợt 3 đến 5 chờ duyệt
+### FB-15 (22/12/2026): kiểm tra bản vẽ theo bộ quy tắc trước khi báo xong. ĐỢT 1 (22/12), ĐỢT 2, 3, 4 (23/12) ĐÃ CODE (chờ thử thật, checklist AI, AL, AR, AS); đợt 5 chờ duyệt
 
 Nguồn: thread QnA chuyển. Nguyên văn: `docs/spec-kiem-tra-ban-ve.md`. Đã đối chiếu code: đang có dung sai 0,5 % (`RuleCheck.Tolerance`), sau lượt vẽ
 chỉ kiểm phần vừa vẽ và chỉ quy tắc theo từng đối tượng, giới hạn 60 000 đối tượng, hook Tự kiểm tối đa 2 vòng sửa. Cần FB-14 trước.
@@ -706,3 +706,25 @@ Nhận ra câu "rà soát" bằng mẫu câu + lời dặn AI; cách nói lạ c
 - Bộ quy tắc chưa có bản mới nhất trong thư mục dự án thì popup ghi tên và cảnh báo sẽ mất (ngoài yêu cầu).
 - Gắn lại thư mục cũ vào dự án mới: các bộ trong `Quy tắc ClaudeCAD` phải duyệt lại một lần, vì dấu đã duyệt nằm trong dữ liệu riêng của dự án cũ.
 - Đoạn chat ở bản vẽ khác giữ mã dự án cũ trong file nhưng không tìm thấy dự án nên coi như chưa gắn.
+
+## 32. FB-15 đợt 3: block lồng nhau, nền, trang in; kiểm khi in / lưu (23/12/2026)
+
+- `Drawing/DrawingReader.cs` (đọc mỗi block một lần), `Core/NestedShapes.cs` (suy ra từng chỗ chèn, đổi tọa độ, tính nơi chốn), `ChatController.RuleOutput.cs`.
+- Thứ tự đọc: phần vẽ trực tiếp, trang in, trong block, nền sau cùng. Giới hạn 60.000 đối tượng cho cả phần mở lẫn phần suy ra; quá thì ghi "chỉ kiểm được N / M". Block tối đa 8 cấp.
+- Layer 0 trong block theo layer chỗ chèn. Tên layer / block trong nền bỏ phần "TÊN-NỀN|" để khớp cùng bảng khớp. Block đã là một "cửa" thì nét bên trong không tính là cửa nữa.
+- Vi phạm trong nền: chỉ báo; nhớ "giữ nguyên" theo vị trí vì handle trong nền đổi mỗi lần nạp lại.
+- Trang in: chữ (cỡ giấy) và đếm; đếm chỉ dùng trang in khi Model không có đối tượng nào. Vi phạm trên trang in không vẽ mây đỏ.
+- **Hủy lệnh lưu từ popup:** AutoCAD có cách chặn lệnh trước khi chạy, nhưng không kiểm chắc được trên Linux / CI và hỏng thì cậu tưởng đã lưu mà chưa. Cậu chọn 23/12: **tự lưu thì lưu
+  ngay, báo sau**. CAD in PDF / lưu hộ thì hỏi trước. Tự in bằng lệnh PLOT / EXPORTPDF / PUBLISH cũng chỉ báo sau. Macro không kiểm.
+- Chưa có: MINSERT (mảng block) chỉ tính một chỗ; block bị xoay lệch góc thì khung bao hơi lớn; chữ dim chưa kiểm.
+- Cần thử thật: `BlockTransform` với block có gốc khác 0,0 (selftest có dòng kiểm), thời gian đọc bản vẽ lớn mỗi lượt / mỗi lần lưu, chuyển layout khi bấm vi phạm.
+
+## 33. FB-15 đợt 4: khoảng cách giữa đối tượng, mật độ (23/12/2026)
+
+- Quy tắc không thêm cột: đối tượng thứ hai đọc từ thông số ("khoảng cách tới **cửa thoát**", "diện tích mỗi cái trong **phòng ngủ**"); popup khớp hỏi cả hai.
+- Khoảng cách: tới đối tượng gần nhất, đường thẳng, block lấy điểm chèn; tới tường thì đo vuông góc tới nét. "≤" bỏ qua hai cái chèn trùng chỗ. Chỉ có nét song song thì "khoảng cách" vẫn là
+  khoảng thông thủy như trước.
+- Mật độ = diện tích cho mỗi cái. "≤ 50 m2": cần ít nhất ⌈diện tích / 50⌉; "≥ 12 m2": tối đa ⌊diện tích / 12⌋, phòng nhỏ hơn vẫn được 1 cái. Thiết bị trong 300 mm ngoài nét phòng tính cho phòng đó
+  (mức tớ đặt). Phòng lồng nhau: mỗi phòng đếm riêng.
+- Diện tích polyline có cung nay tính cả phần cong (trước đây bỏ qua), nên quy tắc diện tích phòng cũng đúng hơn.
+- Phòng không cần thiết bị (WC…) vẫn bị báo thiếu: chọn *Giữ nguyên*.

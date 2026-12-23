@@ -255,6 +255,7 @@ phụ thuộc thứ tự.
 | Bộ điều khiển – thư mục làm việc | `ChatController.Folder.cs` | | Dự án (nhiều thư mục) theo đoạn chat, chuyển đoạn chat cũ một thư mục thành dự án, cổng `FolderGate` (+ cờ build bản thử), ba tool chỉ đọc `folder_*` chạy ngoài luồng chính, chỉ mục nền, mở cửa sổ tìm, mở file đúng chỗ |
 | Bộ điều khiển – bản vẽ gốc | `ChatController.BaseDrawing.cs` | | Đề xuất chuẩn từ bản vẽ gốc → thẻ → `standard.md` của dự án, nạp vào lượt sau skill |
 | Bộ điều khiển – hỏi khi trái quy tắc | `ChatController.Deviation.cs` | | Thêm 22/12 (FB-6): giữ tin trái quy tắc, nhận lựa chọn, khóa lệnh vẽ khi AI hỏi, gộp chuẩn của lượt theo thứ tự ưu tiên |
+| Bộ điều khiển – kiểm khi in / lưu | `ChatController.RuleOutput.cs` | | Thêm 23/12 (FB-15 đợt 3): hỏi trước khi CAD in / lưu hộ, báo sau khi tự lưu |
 | Bộ điều khiển – tab đoạn chat | `ChatController.Tabs.cs` | | Thêm 23/12 (FB-17): mở, chuyển, đổi tên, đóng đoạn chat |
 | Bộ điều khiển – lịch sử theo bản vẽ | `ChatController.DrawingKey.cs` | | Thêm 22/12 (FB-12): theo dõi Save / Save As, tìm lại đoạn chat |
 | Bộ điều khiển – bộ quy tắc | `ChatController.Rules.cs` | | Hỏi Claude một lần (`ask`: cách nói cùng nghĩa, đề xuất quy tắc), bảng duyệt, thanh bộ quy tắc, quy tắc gửi kèm tin, kiểm bản vẽ theo quy tắc (nút + sau lượt vẽ) |

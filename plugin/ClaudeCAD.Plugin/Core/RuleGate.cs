@@ -16,7 +16,10 @@ namespace ClaudeCAD.Plugin.Core
 
         /// <summary>Nhận ra cùng một vi phạm ở lần kiểm sau: cùng quy tắc, cùng đối tượng, cùng số đo (vẽ lại khác đi thì hỏi lại).</summary>
         public static string Key(RuleFinding f) =>
-            f.Rule.Id + "|" + RuleLogic.Condition(f.Rule) + "|" + (IsCount(f.Rule) ? "" : string.Join(",", f.Handles.OrderBy(h => h, StringComparer.OrdinalIgnoreCase))) + "|" + f.Measured.ToString("0.##", CultureInfo.InvariantCulture);
+            f.Rule.Id + "|" + RuleLogic.Condition(f.Rule) + "|" + (IsCount(f.Rule) ? "" : f.ReadOnly && f.At != null
+                // handle trong nền đổi mỗi lần nạp lại nền: nhận theo chỗ
+                ? f.Place + "@" + f.At[0].ToString("0.###", CultureInfo.InvariantCulture) + "," + f.At[1].ToString("0.###", CultureInfo.InvariantCulture)
+                : string.Join(",", f.Handles.OrderBy(h => h, StringComparer.OrdinalIgnoreCase))) + "|" + f.Measured.ToString("0.##", CultureInfo.InvariantCulture);
 
         private static bool IsCount(Rule r) => RuleLogic.ParamKey(r.Param) == "count";
 
@@ -25,7 +28,10 @@ namespace ClaudeCAD.Plugin.Core
         public static bool FromTurn(RuleFinding f, ICollection<string> handles, ICollection<string> layers) =>
             IsCount(f.Rule)
                 ? layers != null && f.Layers.Any(l => layers.Contains(l, StringComparer.OrdinalIgnoreCase))
-                : handles != null && f.Handles.Any(h => handles.Contains(h, StringComparer.OrdinalIgnoreCase));
+                : OfTurn(f, handles) || (layers != null && f.Layers.Any(l => layers.Contains(l, StringComparer.OrdinalIgnoreCase)));   // mật độ: thêm / xóa thiết bị trên layer đó
+
+        /// <summary>Đối tượng trong block tính theo chỗ chèn block.</summary>
+        private static bool OfTurn(RuleFinding f, ICollection<string> handles) => handles != null && f.Handles.Any(h => handles.Contains(NestedShapes.Top(h), StringComparer.OrdinalIgnoreCase));
 
         /// <summary>Vi phạm người dùng đã đồng ý sửa mà vẫn còn: cùng quy tắc, đụng đối tượng cũ hoặc đối tượng lượt sửa vừa vẽ lại.</summary>
         public static List<RuleFinding> StillOpen(IEnumerable<RuleFinding> now, List<RuleFinding> targets, ICollection<string> turnHandles)
@@ -35,7 +41,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 var same = targets.Where(t => t.Rule.Id == f.Rule.Id).ToList();
                 return same.Count > 0 && (IsCount(f.Rule) || same.Any(t => t.Handles.Intersect(f.Handles, StringComparer.OrdinalIgnoreCase).Any())
-                    || (turnHandles != null && f.Handles.Any(h => turnHandles.Contains(h, StringComparer.OrdinalIgnoreCase))));
+                    || OfTurn(f, turnHandles));
             }).ToList();
         }
 
@@ -48,18 +54,18 @@ namespace ClaudeCAD.Plugin.Core
             if (open.Count == 0) return d;
             d["violations"] = (must.Count > 0 ? must : open).Take(MaxToClaude).Select(v => (object)new Dictionary<string, object>
             {
-                ["rule"] = RuleLogic.Clean(RuleLogic.Describe(v.Rule)), ["message"] = RuleLogic.Clean(v.Message), ["handles"] = v.Handles.Take(20).Cast<object>().ToList(),
-                ["this_turn"] = turnHandles != null && v.Handles.Any(h => turnHandles.Contains(h, StringComparer.OrdinalIgnoreCase)),
+                ["rule"] = RuleLogic.Clean(RuleLogic.Describe(v.Rule)), ["message"] = RuleLogic.Clean(v.Message), ["handles"] = v.Handles.Select(NestedShapes.Top).Distinct().Take(20).Cast<object>().ToList(),
+                ["this_turn"] = OfTurn(v, turnHandles), ["read_only"] = v.ReadOnly ? (object)true : null,
             }).ToList();
             d["note"] = must.Count > 0
                 ? "The user agreed to fix these: correct them now, then call verify_drawing again."
-                : "Do NOT fix these yourself and do NOT say the task is finished: say what you drew and that this many rule violations are left. After your reply the palette asks the user to fix or keep them.";
+                : "Do NOT fix these yourself and do NOT say the task is finished: say what you drew and that this many rule violations are left. After your reply the palette asks the user to fix or keep them. read_only ones are inside an attached drawing (xref): they can only be reported.";
             return d;
         }
 
         /// <summary>Một dòng cho tin nhờ sửa.</summary>
         public static string FixLine(RuleFinding f) =>
-            RuleLogic.Clean($"{RuleLogic.Describe(f.Rule)}: {f.Message} (handle {string.Join(", ", f.Handles.Take(20))})");
+            RuleLogic.Clean($"{RuleLogic.Describe(f.Rule)}: {f.Message} (handle {string.Join(", ", f.Handles.Select(NestedShapes.Top).Distinct().Take(20))}{(f.Handles.Any(h => h.Contains(">")) ? "; the object is INSIDE that block insert: changing the block definition changes every insert of it, say so in the step" : "")})");
 
         // ------------------------------------------------------------------ đánh dấu
 
@@ -82,6 +88,7 @@ namespace ClaudeCAD.Plugin.Core
             foreach (var f in findings)
             {
                 if (res.Count >= MaxMarks) break;
+                if (f.Layout != null) continue;   // chỉ đánh dấu ở Model
                 double x0, y0, x1, y1;
                 if (f.Gap && f.At != null)
                 {

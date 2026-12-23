@@ -483,5 +483,60 @@ namespace ClaudeCAD.UI.Tests
                 Assert.True(B().IsEnabled);
             });
         }
+
+        [Fact]
+        public void Violations_InsideAnXref_AreReportedButNeverOfferedForFixing()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                RuleFinding F(string id, string h, bool xref) { var f = new RuleFinding { Rule = new Rule { Id = id, Object = "cửa", Param = "chiều rộng", Op = ">=", Value = 900, Unit = "mm" }, Message = "Cửa " + h, ReadOnly = xref }; f.Handles.Add(h); return f; }
+                var mine = F("1", "1A", false); var nen = F("1", "2F>3", true);
+                List<RuleFinding> fix = null;
+                ViolationAsk Q(params (string, List<RuleFinding>)[] g) { var q = new ViolationAsk { Title = "Còn vi phạm", Fix = x => { fix = x; return true; }, Keep = () => { } }; q.Groups.AddRange(g); return q; }
+                c.AddViolations(Q(("Vi phạm", new List<RuleFinding> { mine }), ("Trong bản vẽ nền", new List<RuleFinding> { nen })), "📏"); Pump();
+                Assert.True(Has(c.AskWindowForTest, "Trong bản vẽ nền (1)"));
+                Click(Opt(c.AskWindowForTest, "Sửa tất cả (1)"));
+                Assert.Same(mine, Assert.Single(fix));
+                c.AddViolations(Q(("Trong bản vẽ nền", new List<RuleFinding> { nen })), "📏"); Pump();
+                Assert.True(Has(c.AskWindowForTest, "không sửa ở đây được"));
+                Assert.DoesNotContain(All<Button>(c.AskWindowForTest), b => b.Tag is string s && (s.StartsWith("Sửa") || s.StartsWith("Chọn từng")));
+                Click(Opt(c.AskWindowForTest, "Giữ nguyên"));
+                Assert.Null(c.AskWindowForTest);
+            });
+        }
+
+        [Fact]
+        public void Choice_OnePickAnswersOnce_AndLocksTheCard()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                var log = new List<string>();
+                c.AddChoice("⚠", "Còn 2 vi phạm quy tắc", "Vẫn in?", new List<AskRow> { new AskRow("• Cửa hẹp", warn: true) }, ("Vẫn in", "Giữ nguyên", () => log.Add("in")), ("Xem vi phạm", "", () => log.Add("xem")), ("Hủy", "", () => log.Add("huy")));
+                Pump();
+                var w = c.AskWindowForTest;
+                Assert.True(Has(w, "Vẫn in?") && Has(w, "Cửa hẹp"));
+                Assert.Equal("Vẫn in?", c.WaitingQuestion);
+                Click(Opt(w, "Xem vi phạm"));
+                Assert.Equal(new[] { "xem" }, log);
+                Assert.Null(c.AskWindowForTest);
+                Assert.All(All<Button>(c).Where(b => b.Tag as string == "choice"), b => Assert.False(b.IsEnabled));
+            });
+        }
+
+        [Fact]
+        public void DonePopup_MoreButtonClosesItAndRuns()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                int more = 0;
+                c.ShowDone(new DoneItem { Glyph = "⚠", Title = "Đã lưu, còn 1 vi phạm quy tắc", MoreLabel = "Xem vi phạm", More = () => more++ }); Pump();
+                Click(All<Button>(c.DoneWindowForTest).Single(b => b.Content as string == "Xem vi phạm"));
+                Assert.Equal(1, more);
+                Assert.Null(c.DoneWindowForTest);
+            });
+        }
     }
 }

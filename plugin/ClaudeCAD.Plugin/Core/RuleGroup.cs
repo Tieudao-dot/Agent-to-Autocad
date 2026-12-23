@@ -65,7 +65,7 @@ namespace ClaudeCAD.Plugin.Core
             return res;
         }
 
-        public static string KeyOf(Rule r) => TextMatch.Fold(r.Object) + "|" + (RuleLogic.ParamKey(r.Param) ?? TextMatch.Fold(r.Param)) + "|" + TextMatch.Fold(r.Scope);
+        public static string KeyOf(Rule r) => TextMatch.Fold(r.Object) + "|" + RuleLogic.ParamGroup(r) + "|" + TextMatch.Fold(r.Scope);
 
         private static bool Compatible(Rule a, Rule b)
         {

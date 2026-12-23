@@ -323,6 +323,38 @@ namespace ClaudeCAD.Plugin
                 return readOnly ? "mở chỉ xem, đóng được" : "mở được nhưng không ở chế độ chỉ xem";
             });
 
+            Do("Đọc đối tượng trong block lồng nhau và trên trang in (kiểm theo bộ quy tắc)", () =>
+            {
+                using (doc.LockDocument())
+                using (var tr = doc.TransactionManager.StartTransaction())
+                {
+                    var bt = (BlockTable)tr.GetObject(doc.Database.BlockTableId, OpenMode.ForWrite);
+                    ObjectId Def(string name, Point3d origin, Entity inside)
+                    {
+                        var b = new BlockTableRecord { Name = name, Origin = origin };
+                        var id = bt.Add(b);
+                        tr.AddNewlyCreatedDBObject(b, true);
+                        b.AppendEntity(inside);
+                        tr.AddNewlyCreatedDBObject(inside, true);
+                        return id;
+                    }
+                    // gốc block không ở 0,0; chèn tỷ lệ 2 trong block khác; block ngoài xoay 90 độ
+                    var inner = Def("CC-ST-TRONG", new Point3d(50, 0, 0), new Circle(new Point3d(50, 0, 0), Vector3d.ZAxis, 100));
+                    var outer = Def("CC-ST-NGOAI", Point3d.Origin, new BlockReference(new Point3d(1000, 0, 0), inner) { ScaleFactors = new Scale3d(2) });
+                    void Put(ObjectId owner, Entity e) { ((BlockTableRecord)tr.GetObject(owner, OpenMode.ForWrite)).AppendEntity(e); tr.AddNewlyCreatedDBObject(e, true); }
+                    Put(SymbolUtilityServices.GetBlockModelSpaceId(doc.Database), new BlockReference(new Point3d(10000, 0, 0), outer) { Rotation = Math.PI / 2 });
+                    Put(SymbolUtilityServices.GetBlockPaperSpaceId(doc.Database), new DBText { Position = new Point3d(10, 10, 0), Height = 2.5, TextString = "CC-ST-TRANG" });
+                    tr.Commit();
+                }
+                var read = DrawingReader.Read(doc, null, 1000);
+                if (read.Error != null) throw new InvalidOperationException(read.Error);
+                var c = read.Shapes.FirstOrDefault(s => s.Type == "CIRCLE" && s.Parent != null) ?? throw new InvalidOperationException("không thấy hình tròn trong block lồng nhau");
+                if (Math.Abs(c.Center[0] - 10000) > 0.01 || Math.Abs(c.Center[1] - 1000) > 0.01 || Math.Abs(c.Radius - 200) > 0.01)
+                    throw new InvalidOperationException($"hình tròn trong block ở ({c.Center[0]:0.##}, {c.Center[1]:0.##}) bán kính {c.Radius:0.##}, cần (10000, 1000) bán kính 200");
+                var t = read.Shapes.FirstOrDefault(s => s.Text == "CC-ST-TRANG" && s.Layout != null) ?? throw new InvalidOperationException("không thấy chữ trên trang in");
+                return $"{read.Shapes.Count} đối tượng, hình tròn {c.Place}, chữ trên layout {t.Layout}";
+            });
+
             Do("Phím tắt Ctrl+Shift+Space", () => PluginApp.HotkeyEnabled ? "đã bật (thử bấm sau khi test xong)" : "đang tắt trong ⚙");
 
             UiChecks(Check, Collect);

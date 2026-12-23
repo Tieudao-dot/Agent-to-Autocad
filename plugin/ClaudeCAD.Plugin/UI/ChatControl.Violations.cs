@@ -32,6 +32,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             ExpandForDecision();
             var all = q.All;
+            var fixable = all.Where(f => !f.ReadOnly).ToList();   // trong bản vẽ nền: chỉ báo
             var answer = new Button { Content = "Chọn cách xử lý", Tag = "violations-open", ToolTip = "Mở popup: sửa tất cả, chọn từng cái hoặc giữ nguyên", Padding = new Thickness(12, 2, 12, 2), FontWeight = FontWeights.SemiBold };
             answer.Click += (s, e) => ShowAsk(false);
             AddRuleCheckResult(chatText, all.SelectMany(f => f.Handles).Distinct().Take(200).ToList(), all.Select(f => (f.Message, f.Handles.ToList())).ToList(), answer);
@@ -55,7 +56,7 @@ namespace ClaudeCAD.Plugin.UI
             void Pick(bool on)
             {
                 picking = on;
-                foreach (var t in ticks.Values) t.Checked = on ? (t.Checked ?? false) : (bool?)null;
+                foreach (var f in fixable) ticks[f].Checked = on ? (ticks[f].Checked ?? false) : (bool?)null;
                 _askWindow?.Set(p.View());
             }
             p = new PendingAsk
@@ -66,7 +67,7 @@ namespace ClaudeCAD.Plugin.UI
                     var v = new AskView
                     {
                         Glyph = "⚠", Title = q.Title, Notice = q.Summary, ZoomRow = h => ZoomRequested?.Invoke(h),
-                        Text = picking ? "Tích các mục cần sửa. CAD nêu cách sửa từng mục, cậu đồng ý rồi mới sửa." : "Xử lý các vi phạm này thế nào? CAD nêu cách sửa trước, cậu đồng ý rồi mới sửa.",
+                        Text = fixable.Count == 0 ? "Các vi phạm này nằm trong bản vẽ nền nên không sửa ở đây được. Mở đúng file nền để sửa." : picking ? "Tích các mục cần sửa. CAD nêu cách sửa từng mục, cậu đồng ý rồi mới sửa." : "Xử lý các vi phạm này thế nào? CAD nêu cách sửa trước, cậu đồng ý rồi mới sửa.",
                     };
                     v.Top.Add(new AskSection { Rows = { new AskRow(q.Summary) } });
                     foreach (var g in q.Groups.Where(x => x.items.Count > 0))
@@ -83,13 +84,13 @@ namespace ClaudeCAD.Plugin.UI
                     if (q.Extra.Count > 0) v.Top.Add(new AskSection { Rows = q.Extra });
                     if (picking)
                     {
-                        v.Options.Add(("Sửa các mục đã chọn", "Các mục còn lại giữ nguyên lần này", () => Fix(all.Where(f => ticks[f].Checked == true).ToList())));
+                        v.Options.Add(("Sửa các mục đã chọn", "Các mục còn lại giữ nguyên lần này", () => Fix(fixable.Where(f => ticks[f].Checked == true).ToList())));
                         v.Back = () => Pick(false);
                     }
                     else
                     {
-                        v.Options.Add(($"Sửa tất cả ({all.Count})", "", () => Fix(all)));
-                        if (all.Count > 1) v.Options.Add(("Chọn từng cái để sửa", "", () => Pick(true)));
+                        if (fixable.Count > 0) v.Options.Add(($"Sửa tất cả ({fixable.Count})", fixable.Count < all.Count ? "Không gồm phần trong bản vẽ nền" : "", () => Fix(fixable)));
+                        if (fixable.Count > 1) v.Options.Add(("Chọn từng cái để sửa", "", () => Pick(true)));
                         v.Options.Add(("Giữ nguyên", "Báo xong kèm các vi phạm này; lần sau không hỏi lại", () => { Done(); q.Keep(); }));
                     }
                     v.Other = t => SendTyped(t);

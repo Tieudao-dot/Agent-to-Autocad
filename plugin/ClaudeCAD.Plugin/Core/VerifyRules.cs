@@ -46,6 +46,20 @@ namespace ClaudeCAD.Plugin.Core
         public double DimScale, DimTextHeight;
         /// <summary>Largest |Z| of the object (elevation, end points, insertion point): a 2D drawing keeps it 0.</summary>
         public double Z;
+
+        // ---- kiểm theo bộ quy tắc (FB-15 đợt 3); null / false với đối tượng nằm trực tiếp trong Model
+        /// <summary>"trong block X", "trong nền KT.dwg", "trên layout A1"; ghi vào vi phạm.</summary>
+        public string Place;
+        /// <summary>Chỗ chèn block chứa đối tượng này (tọa độ bản vẽ đang mở).</summary>
+        public VShape Parent;
+        /// <summary>File nền chứa đối tượng; ReadOnly = nằm trong nền, chỉ báo, không sửa.</summary>
+        public string InXref;
+        public bool ReadOnly;
+        /// <summary>Chính là chỗ chèn bản vẽ nền: không phải một đối tượng để đếm / đo.</summary>
+        public bool XrefInsert;
+        /// <summary>Tên trang in; null = Model. PaperMm = mm giấy của một đơn vị trên trang.</summary>
+        public string Layout;
+        public double? PaperMm;
     }
 
     /// <summary>A safe automatic repair of one issue (verify_drawing auto_fix).</summary>

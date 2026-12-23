@@ -512,18 +512,5 @@ namespace ClaudeCAD.Plugin
             }
             catch (Exception ex) { Logger.Warn("rules context: " + ex.Message); }
         }
-
-        private static double MmPerUnit(UnitsValue u)
-        {
-            switch (u)
-            {
-                case UnitsValue.Centimeters: return 10;
-                case UnitsValue.Meters: return 1000;
-                case UnitsValue.Inches: return 25.4;
-                case UnitsValue.Feet: return 304.8;
-                case UnitsValue.Decimeters: return 100;
-                default: return 1;
-            }
-        }
     }
 }

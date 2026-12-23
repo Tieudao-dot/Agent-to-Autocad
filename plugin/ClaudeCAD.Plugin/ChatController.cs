@@ -306,6 +306,7 @@ namespace ClaudeCAD.Plugin
 
         private void OnDbChangedCore(Autodesk.AutoCAD.DatabaseServices.Database db, Autodesk.AutoCAD.DatabaseServices.DBObject obj, string kind, bool erased)
         {
+            _changedSinceCheck = true;
             if (_busy)
             {
                 // "Thêm · Sửa · Xóa" card of the turn: entities of the turn's drawing only

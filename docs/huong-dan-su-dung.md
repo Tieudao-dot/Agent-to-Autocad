@@ -391,6 +391,14 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   Lần đầu, plugin hỏi mỗi đối tượng ("cửa", "hành lang"…) nằm ở layer / block nào: CAD đoán, bạn bấm *Đúng* hoặc *Chọn lại*; lưu cho cả dự án. Sửa lại ở
   📏 ▸ *Khớp đối tượng với layer / block…*.
   Kết quả do máy đo, vẫn cần cậu kiểm lại.
+- **Kiểm ở những đâu:** phần vẽ trong Model, trong block lồng nhau (ghi "trong block X"), trong bản vẽ nền đã nạp (ghi "trong nền KT.dwg") và chữ trên các
+  trang in. Vi phạm trong bản vẽ nền chỉ được báo, không có nút sửa: mở đúng file nền để sửa. Bản vẽ quá lớn thì CAD ghi rõ đã kiểm bao nhiêu đối tượng.
+- **Khoảng cách giữa đối tượng:** ghi thông số *khoảng cách* (tới cái cùng loại gần nhất, vd. đầu báo ≤ 9 m) hoặc *khoảng cách tới cửa thoát* (tới loại khác).
+  Đo theo đường thẳng, chưa tính tường chắn và đường đi thực.
+- **Mật độ:** ghi thành diện tích cho mỗi cái. "Ít nhất 1 bình cho 50 m²" là *diện tích mỗi cái trong phòng* ≤ 50 m2; "không quá 1 cái / 12 m²" là ≥ 12 m2. Phòng phải
+  là polyline kín; không có thì quy tắc nằm ở nhóm "Không kiểm được".
+- **Khi in PDF / lưu:** nhờ CAD in hoặc lưu mà bản vẽ còn vi phạm thì CAD dừng lại hỏi *Vẫn in* / *Xem vi phạm* / *Hủy*. Tự lưu (Ctrl+S) hoặc tự in thì AutoCAD làm ngay như
+  thường, xong mới có popup "Đã lưu, còn N vi phạm"; chỉ báo lại khi danh sách vi phạm thay đổi.
 
 ### 5.8 Macro — chạy lại không cần CAD
 

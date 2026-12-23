@@ -43,7 +43,7 @@ namespace ClaudeCAD.Plugin
             var project = CurrentProject();
             var names = ObjectMatch.Inventory(read.Shapes);
             var need = all
-                ? set.Rules.Where(r => r.Enabled && r.Measurable).Select(r => r.Object).GroupBy(TextMatch.Fold).Select(g => g.First()).ToList()
+                ? set.Rules.Where(r => r.Enabled && r.Measurable).SelectMany(RuleLogic.ObjectsOf).GroupBy(TextMatch.Fold).Select(g => g.First()).ToList()
                 : ObjectMatch.Needed(set, read.Shapes, names, AbsentIn(set)).Where(o => !Tried(set, o, names)).ToList();
             if (project == null || need.Count == 0 || names.Count == 0) { next(set); return; }
             Ui.SetToolStatus($"CAD đang tìm {need.Count} đối tượng của bộ quy tắc trong bản vẽ…");
@@ -68,6 +68,7 @@ namespace ClaudeCAD.Plugin
                     if (!current()) return;
                     Ui.SetToolStatus("");
                     var q = new ObjectMatchAsk { Names = names };
+                    RememberPlaces(read, names.SelectMany(n => n.Handles));
                     foreach (var o in need)
                     {
                         string key = TextMatch.Fold(o);
@@ -76,12 +77,13 @@ namespace ClaudeCAD.Plugin
                         var guess = proposed ? a.map : ObjectMatch.Guess(o, names);
                         // không đoán được: để ở nhóm "Không kiểm được", không bắt cậu chọn từng cái; muốn chọn thì vào menu 📏
                         if (!all && guess == null) { MarkTried(set, o, names); continue; }
-                        var rules = set.Rules.Where(r => r.Enabled && r.Measurable && TextMatch.Fold(r.Object) == key).ToList();
-                        if (all && have == null && rules.Any(r => r.Layers.Count > 0)) have = new ObjectMap { Object = o, Layers = rules.SelectMany(r => r.Layers).Distinct(StringComparer.OrdinalIgnoreCase).ToList() };
+                        var rules = set.Rules.Where(r => r.Enabled && r.Measurable && RuleLogic.ObjectsOf(r).Any(x => TextMatch.Fold(x) == key)).ToList();
+                        var main = rules.Where(r => TextMatch.Fold(r.Object) == key && r.Layers.Count > 0).ToList();   // layer ghi trong quy tắc là của đối tượng chính
+                        if (all && have == null && main.Count > 0) have = new ObjectMap { Object = o, Layers = main.SelectMany(r => r.Layers).Distinct(StringComparer.OrdinalIgnoreCase).ToList() };
                         q.Items.Add(new ObjectMatchAsk.Item
                         {
                             Object = o, Proposal = have ?? guess, Why = have != null ? "Đang dùng cho bộ quy tắc này." : proposed ? a.why : "Đoán theo tên, chưa hỏi được CAD.",
-                            Rules = rules.Take(8).Select(r => r.Param + " " + RuleLogic.Condition(r) + (r.Source.Length > 0 ? " [" + r.Source + "]" : "")).ToList(),
+                            Rules = rules.Take(8).Select(r => (TextMatch.Fold(r.Object) == key ? "" : r.Object + ": ") + r.Param + " " + RuleLogic.Condition(r) + (r.Source.Length > 0 ? " [" + r.Source + "]" : "")).ToList(),
                         });
                     }
                     if (q.Items.Count == 0) { next(set); return; }
@@ -117,7 +119,7 @@ namespace ClaudeCAD.Plugin
             var copies = new List<RuleSet>();
             foreach (var target in sets)
             {
-                var own = new HashSet<string>(target.Rules.Select(r => TextMatch.Fold(r.Object)));
+                var own = new HashSet<string>(target.Rules.SelectMany(RuleLogic.ObjectsOf).Select(TextMatch.Fold));
                 if (!own.Overlaps(keys)) continue;
                 // mỗi bộ một bản riêng: Apply gộp thẳng vào danh sách của map
                 ObjectMatch.Apply(target, maps.Where(m => own.Contains(m.Key)).Select(m => ObjectMap.FromJson(m.ToJson())), names, add);

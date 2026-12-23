@@ -115,7 +115,7 @@ export function folderTools(b: ToolBridge): AnyTool[] {
         name: z.string().max(80).optional().describe('Short Vietnamese name for the rule set, e.g. "PCCC tầng hầm".'),
         rules: z.array(z.object({
           object: z.string().describe('Vietnamese object, e.g. "cửa thoát nạn", "hành lang", "chữ ghi chú".'),
-          param: z.string().describe('chiều rộng | chiều cao | chiều dài | khoảng cách | số lượng | bán kính | đường kính | diện tích | chiều cao chữ'),
+          param: z.string().describe('chiều rộng | chiều cao | chiều dài | khoảng cách (to the nearest of the same kind) | khoảng cách tới <đối tượng khác> (straight line) | số lượng | bán kính | đường kính | diện tích | diện tích mỗi cái trong <phòng> (density as area per object: "1 bình / 50 m²" → <= 50 m2) | chiều cao chữ'),
           op: z.enum(['>=', '<=', '=', 'between']).optional(),
           value: z.number().optional(),
           value2: z.number().optional().describe('Only for between.'),

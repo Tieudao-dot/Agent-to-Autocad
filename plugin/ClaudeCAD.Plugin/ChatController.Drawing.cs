@@ -26,7 +26,7 @@ namespace ClaudeCAD.Plugin
             if (handles == null || handles.Count == 0) return;
             MainThread.Post(() =>
             {
-                int n = Interaction.ZoomAndHighlight(handles);
+                int n = Interaction.ZoomAndHighlight(handles.Where(h => !_places.ContainsKey(h)).Select(NestedShapes.Top), 4, handles.Where(_places.ContainsKey).Select(h => _places[h]).ToList());
                 if (n == 0) Ui.SetToolStatus("Các đối tượng này không còn trong bản vẽ đang mở.");
             });
         }
@@ -73,6 +73,7 @@ namespace ClaudeCAD.Plugin
                 return;
             }
             if (!name.Equals("U", StringComparison.OrdinalIgnoreCase)) _undos.Reset(); // a manual command is on top of the stack now
+            RulesAfterCommand(name);
             if (_undoAvailable)
             {
                 // any other command (or the user's own U) makes "Hoàn tác lượt này" unsafe

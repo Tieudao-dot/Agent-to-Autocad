@@ -14,6 +14,9 @@ namespace ClaudeCAD.Plugin.UI
         public string Markdown = "";
         public List<AskRow> Rows = new List<AskRow>();
         public List<string> Zoom;
+        /// <summary>Nút thêm (vd. "Xem vi phạm"); bấm xong đóng popup.</summary>
+        public string MoreLabel;
+        public Action More;
         /// <summary>Lượt vẽ hoàn tác được bằng một lệnh U; chỉ còn hiệu lực tới khi có thay đổi khác.</summary>
         public bool CanUndo;
         /// <summary>Kết quả của một lượt: khung chat đã có sẵn câu trả lời nên không ghi thêm dòng.</summary>
@@ -92,6 +95,7 @@ namespace ClaudeCAD.Plugin.UI
                 v.Top.Add(s);
             }
             v.Buttons.Add(("Đóng", "Đóng thông báo (Esc)", CloseDone));
+            if (last.More != null) v.Buttons.Add((last.MoreLabel, "", () => { var more = last.More; CloseDone(); more(); }));
             if (last.Zoom != null && last.Zoom.Count > 0) v.Zoom = () => ZoomRequested?.Invoke(last.Zoom);
             if (_undoOk && _undoItem == last) v.Buttons.Add(("↶ Hoàn tác lượt này", "Hoàn tác toàn bộ thay đổi của lượt này (một lệnh U)", () => UndoTurnRequested?.Invoke()));
             return v;
@@ -109,7 +113,7 @@ namespace ClaudeCAD.Plugin.UI
         private void DetachDone()
         {
             _undoItem = null; _undoOk = false;
-            foreach (var d in _done) { d.Zoom = null; foreach (var r in d.Rows) r.Handles = null; }
+            foreach (var d in _done) { d.Zoom = null; d.More = null; foreach (var r in d.Rows) r.Handles = null; }
             RefreshDone(false);
         }
 

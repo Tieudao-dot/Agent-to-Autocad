@@ -729,6 +729,36 @@ Từ bản này nút **Đoạn chat mới** ở các mục trên là ＋ trên t
 | AQ4 | 📁 ▸ *Xóa dự án khác*, chọn dự án không gắn vào bản vẽ đang mở | Xóa được; dự án đang gắn không đổi | |
 | AQ5 | Bấm xóa trong lúc CAD đang làm | Báo chờ xong lượt | |
 
+## AR. Kiểm trong block, nền, trang in; khi in / lưu (FB-15 đợt 3) (~30 phút)
+
+Chạy `CLAUDECHATSELFTEST` trước: dòng *"Đọc đối tượng trong block lồng nhau và trên trang in"* phải ✓.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AR1 | Cửa 800 là block nằm trong block tầng; quy tắc cửa ≥ 900; *Kiểm tra bản vẽ* | Báo "… (trong block …)", bấm dòng thì phóng đúng cửa đó; mỗi cửa một lần, nét trong cửa không bị tính thêm | |
+| AR2 | Block xoay 90°, lật (mirror), tỷ lệ khác 1 | Số đo và chỗ khoanh mây đỏ vẫn đúng | |
+| AR3 | Gắn bản vẽ kiến trúc làm nền, trong nền có hành lang hẹp | Nhóm "Trong bản vẽ nền: chỉ báo", ghi tên file; không có nút sửa cho nhóm này; bấm dòng phóng đúng chỗ | |
+| AR4 | *Giữ nguyên*, nạp lại nền (reload), kiểm lại | Không hỏi lại các vi phạm đã giữ | |
+| AR5 | Gỡ nạp nền (unload) rồi kiểm | Ghi chú "Nền … chưa nạp", phần còn lại vẫn kiểm | |
+| AR6 | Chữ 2 mm trên layout, quy tắc chữ ≥ 2,5 mm | Báo "trên layout …"; bấm dòng thì chuyển sang đúng trang và phóng tới chữ | |
+| AR7 | Bản vẽ còn vi phạm, nhờ CAD "in PDF" | Chưa in; popup *Vẫn in* / *Xem vi phạm* / *Hủy*. *Vẫn in* thì ra PDF; *Hủy* thì không có file | |
+| AR8 | Như AR7, *Xem vi phạm* ▸ *Giữ nguyên* | Hỏi "In PDF luôn?"; lần in sau không hỏi nữa | |
+| AR9 | Nhờ CAD lưu bản vẽ | Hỏi như AR7 | |
+| AR10 | Tự bấm Ctrl+S khi còn vi phạm | File lưu ngay (xem giờ sửa file), sau đó mới có popup "Đã lưu, còn N vi phạm"; đóng bản vẽ không bị hỏi lưu lại | |
+| AR11 | Ctrl+S lần nữa, rồi vẽ thêm một chỗ vi phạm và Ctrl+S | Lần hai không báo; lần ba báo lại | |
+| AR12 | Bản vẽ lớn (nền nặng), bấm Ctrl+S và nhờ vẽ một nét | Đo xem AutoCAD đứng bao lâu; ghi lại số giây và số đối tượng | |
+
+## AS. Khoảng cách giữa đối tượng, mật độ (FB-15 đợt 4) (~15 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AS1 | Hai đầu báo cách 10 m, quy tắc *khoảng cách* ≤ 9 m | Báo một cặp, "thừa 1 m"; bấm thì phóng thấy cả hai | |
+| AS2 | Quy tắc bình · *khoảng cách tới cửa thoát* ≤ 20 m | Popup khớp hỏi cả "bình" lẫn "cửa thoát"; đo tới cửa gần nhất | |
+| AS3 | Phòng polyline kín 120 m², 2 bình, *diện tích mỗi cái trong phòng* ≤ 50 m2 | "Phòng … 120 m2 có 2 bình, cần ít nhất 3", đúng tên phòng | |
+| AS4 | Bình đặt sát tường, lệch ra ngoài nét phòng | Vẫn được tính cho phòng đó | |
+| AS5 | Bản vẽ không có polyline phòng | Nằm ở "Không kiểm được": thiếu ranh giới phòng | |
+| AS6 | Tạo quy tắc từ điều khoản "bố trí tối thiểu 1 bình cho 50 m²" | CAD đề xuất *diện tích mỗi cái trong phòng* ≤ 50 m2 | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

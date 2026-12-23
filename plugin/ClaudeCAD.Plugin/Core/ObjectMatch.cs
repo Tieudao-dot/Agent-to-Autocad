@@ -112,6 +112,14 @@ namespace ClaudeCAD.Plugin.Core
             return s => r.Layers.Any(l => l.Equals(s.Layer, StringComparison.OrdinalIgnoreCase)) || (m != null && m.Matches(s));
         }
 
+        /// <summary>Bộ lọc cho một đối tượng của quy tắc: đối tượng chính (kèm layer ghi trong quy tắc) hoặc đối tượng thứ hai ("tới cửa thoát").</summary>
+        public static Func<VShape, bool> Filter(Rule r, string obj, IEnumerable<ObjectMap> maps)
+        {
+            if (TextMatch.Fold(obj) == TextMatch.Fold(r.Object)) return Filter(r, maps);
+            var m = MapOf(obj, maps);
+            return m == null || m.IsEmpty ? (Func<VShape, bool>)null : m.Matches;
+        }
+
         public static ObjectMap MapOf(string obj, IEnumerable<ObjectMap> maps)
         {
             string key = TextMatch.Fold(obj);
@@ -137,13 +145,13 @@ namespace ClaudeCAD.Plugin.Core
             var seen = new HashSet<string>(set.SeenNames, StringComparer.OrdinalIgnoreCase);
             var fresh = seen.Count == 0 ? new List<string>() : names.Where(n => !seen.Contains(n.Name)).Select(n => n.Name).ToList();
             var res = new List<string>();
-            foreach (var g in set.Rules.Where(r => r.Enabled && r.Measurable).GroupBy(r => TextMatch.Fold(r.Object)))
+            foreach (var g in set.Rules.Where(r => r.Enabled && r.Measurable).SelectMany(r => RuleLogic.ObjectsOf(r).Select(o => (rule: r, obj: o))).GroupBy(x => TextMatch.Fold(x.obj)))
             {
-                var filters = g.Select(r => Filter(r, set.Objects)).ToList();
-                bool NewName() => fresh.Count > 0 && RuleLogic.SuggestLayers(g.First().Object, fresh).Any(n => !names.Where(x => x.Name.Equals(n, StringComparison.OrdinalIgnoreCase))
+                var filters = g.Select(x => Filter(x.rule, x.obj, set.Objects)).ToList();
+                bool NewName() => fresh.Count > 0 && RuleLogic.SuggestLayers(g.First().obj, fresh).Any(n => !names.Where(x => x.Name.Equals(n, StringComparison.OrdinalIgnoreCase))
                     .All(x => shapes.Where(s => (x.IsBlock ? s.Block : s.Layer)?.Equals(x.Name, StringComparison.OrdinalIgnoreCase) == true).All(s => filters.Any(f => f != null && f(s)))));
                 bool found = filters.All(f => f != null && shapes.Any(f));
-                if (found || absent?.Contains(g.Key) == true ? NewName() : true) res.Add(g.First().Object);
+                if (found || absent?.Contains(g.Key) == true ? NewName() : true) res.Add(g.First().obj);
             }
             return res;
         }
@@ -157,7 +165,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["objects"] = objects.Select(o => (object)new Dictionary<string, object>
                 {
                     ["object"] = RuleLogic.Clean(o),
-                    ["rules"] = set.Rules.Where(r => r.Enabled && r.Measurable && TextMatch.Fold(r.Object) == TextMatch.Fold(o)).Take(5).Select(r => (object)RuleLogic.Clean(r.Param + " " + RuleLogic.Condition(r))).ToList(),
+                    ["rules"] = set.Rules.Where(r => r.Enabled && r.Measurable && RuleLogic.ObjectsOf(r).Any(x => TextMatch.Fold(x) == TextMatch.Fold(o))).Take(5).Select(r => (object)RuleLogic.Clean((TextMatch.Fold(r.Object) == TextMatch.Fold(o) ? "" : r.Object + ": ") + r.Param + " " + RuleLogic.Condition(r))).ToList(),
                 }).ToList(),
                 ["layers"] = names.Where(n => !n.IsBlock).Take(MaxNamesToAi).Select(Row).ToList(),
                 ["blocks"] = names.Where(n => n.IsBlock).Take(MaxNamesToAi).Select(Row).ToList(),

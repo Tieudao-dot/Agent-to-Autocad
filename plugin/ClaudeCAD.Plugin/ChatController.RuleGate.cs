@@ -45,58 +45,28 @@ namespace ClaudeCAD.Plugin
 
         // ------------------------------------------------------------------ đọc + đo
 
-        private sealed class DrawingRead
+        /// <summary>Luồng chính AutoCAD. handles = null → cả Model, trong block, trong nền và các trang in.</summary>
+        private DrawingRead ReadShapes(Document doc, List<string> handles)
         {
-            public List<VShape> Shapes = new List<VShape>();
-            public int Total;
-            public double MmPerUnit = 1;
-            public bool NoUnits;
-            public string Error;
+            if (_places.Count > 20000) _places.Clear();   // chỗ của các lần kiểm cũ
+            return DrawingReader.Read(doc, handles, MaxCheckEntities);
         }
 
-        /// <summary>Luồng chính AutoCAD. handles = null → cả không gian model.</summary>
-        private static DrawingRead ReadShapes(Document doc, List<string> handles)
+        /// <summary>Chỗ của các đối tượng không phóng tới bằng handle được (trong block, trong nền, trên trang in), từ các lần kiểm của bản vẽ này.</summary>
+        private readonly Dictionary<string, VShape> _places = new Dictionary<string, VShape>(StringComparer.OrdinalIgnoreCase);
+
+        private void RememberPlaces(DrawingRead read, IEnumerable<string> handles)
         {
-            var r = new DrawingRead();
-            if (doc == null || doc.IsDisposed) { r.Error = "không có bản vẽ nào đang mở"; return r; }
-            var db = doc.Database;
-            try
-            {
-                using (var tr = db.TransactionManager.StartOpenCloseTransaction())
-                {
-                    var ids = new List<ObjectId>();
-                    if (handles != null)
-                    {
-                        foreach (var h in handles)
-                            if (long.TryParse(h, System.Globalization.NumberStyles.HexNumber, null, out var hv) && db.TryGetObjectId(new Handle(hv), out var id) && !id.IsErased) ids.Add(id);
-                    }
-                    else ids.AddRange(((BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead)).Cast<ObjectId>());
-                    r.Total = ids.Count;
-                    foreach (var id in ids.Take(MaxCheckEntities))
-                    {
-                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e.Layer.Equals(RuleGate.MarkLayer, StringComparison.OrdinalIgnoreCase)) continue;
-                        try
-                        {
-                            var shape = DrawingService.ToShape(e);
-                            if (e is BlockReference br) shape.Block = ((BlockTableRecord)tr.GetObject(br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord, OpenMode.ForRead)).Name;
-                            r.Shapes.Add(shape);
-                        }
-                        catch (Exception) { }
-                    }
-                    tr.Commit();
-                }
-                r.MmPerUnit = MmPerUnit(db.Insunits);
-                r.NoUnits = db.Insunits == UnitsValue.Undefined;
-            }
-            catch (Exception ex) { Logger.Warn("rule check: " + ex.Message); r.Error = ErrorText.Reason(ex); }
-            return r;
+            var want = new HashSet<string>(handles, StringComparer.OrdinalIgnoreCase);
+            foreach (var s in read.Shapes) if ((s.Parent != null || s.Layout != null) && s.Handle != null && want.Contains(s.Handle)) _places[s.Handle] = s;
         }
 
         /// <summary>Luồng nền: khoảng thông thủy là O(n²), AutoCAD không đứng.</summary>
         private static RuleCheckReport Measure(DrawingRead read, RuleSet set, double? scale, List<string> absent)
         {
             var rep = RuleCheck.Run(read.Shapes, set.Rules, read.MmPerUnit, scale, set.Objects, absent);
-            if (read.Total > MaxCheckEntities) rep.Notes.Add($"Chỉ kiểm được {MaxCheckEntities} / {read.Total} đối tượng, {read.Total - MaxCheckEntities} đối tượng chưa kiểm: chọn từng vùng rồi bấm Kiểm tra bản vẽ.");
+            if (read.Total > read.Shapes.Count) rep.Notes.Add($"Chỉ kiểm được {read.Shapes.Count:#,0} / {read.Total:#,0} đối tượng (đọc phần vẽ trực tiếp trước, rồi trong block, rồi bản vẽ nền). Phần còn lại chưa kiểm: chọn từng vùng rồi bấm Kiểm tra bản vẽ.");
+            foreach (var n in read.Notes) rep.Notes.Add(n);
             if (read.NoUnits) rep.Notes.Add("Bản vẽ chưa đặt đơn vị (INSUNITS = 0): coi 1 đơn vị = 1 mm. Nếu bản vẽ vẽ theo mét / cm, gõ lệnh INSUNITS đặt 6 (m) / 5 (cm) rồi kiểm lại.");
             return rep;
         }
@@ -137,6 +107,7 @@ namespace ClaudeCAD.Plugin
         {
             var fix = _fixTurn;
             _fixTurn = null;
+            if (TakeHeldOutput(a, wrote, doc)) return;   // lượt dừng lại trước khi in / lưu: hỏi cậu
             var set = drew ? RulesToCheck() : null;
             if (set == null)
             {
@@ -161,9 +132,17 @@ namespace ClaudeCAD.Plugin
                 var mine = open.Where(v => RuleGate.FromTurn(v, handles, layers)).ToList();
                 AskViolations(doc, set, rep, read, "cả bản vẽ",
                     fix?.Apply == true && RuleGate.StillOpen(open, fix.Targets, handles).Count > 0 ? $"Đã thử sửa, còn {open.Count} vi phạm quy tắc" : mine.Count > 0 ? $"Chưa xong: còn {open.Count} vi phạm quy tắc" : $"Bản vẽ có sẵn {open.Count} vi phạm quy tắc",
-                    new List<(string, List<RuleFinding>)> { ("Do lượt này", mine), ("Đã có từ trước", open.Except(mine).ToList()) },
+                    Groups(("Do lượt này", mine), ("Đã có từ trước", open.Except(mine).ToList())),
                     left => ShowTurnDone(a, wrote, rep, left));
             });
+        }
+
+        /// <summary>Vi phạm nằm trong bản vẽ nền tách thành nhóm riêng: chỉ báo, không sửa.</summary>
+        private static List<(string, List<RuleFinding>)> Groups(params (string header, List<RuleFinding> items)[] groups)
+        {
+            var res = groups.Select(g => (g.header, g.items.Where(f => !f.ReadOnly).ToList())).ToList();
+            res.Add(("Trong bản vẽ nền: chỉ báo, không sửa ở đây", groups.SelectMany(g => g.items).Where(f => f.ReadOnly).ToList()));
+            return res;
         }
 
         private void Check(Document doc, RuleSet set, List<string> handles, Func<bool> current, Action<DrawingRead, RuleCheckReport> done)
@@ -178,7 +157,8 @@ namespace ClaudeCAD.Plugin
             }));
         }
 
-        private void Measured(Document doc, RuleSet set, DrawingRead read, Func<bool> current, Action<DrawingRead, RuleCheckReport> done)
+        /// <param name="mark">false = không vẽ mây đỏ (vừa lưu xong: vẽ thêm là bản vẽ lại thành chưa lưu).</param>
+        private void Measured(Document doc, RuleSet set, DrawingRead read, Func<bool> current, Action<DrawingRead, RuleCheckReport> done, bool mark = true)
         {
             var scale = PrintScale;
             var absent = AbsentIn(set);
@@ -194,7 +174,8 @@ namespace ClaudeCAD.Plugin
                     if (rep != null)
                     {
                         Logger.Info($"rule check: {read.Shapes.Count} object(s), {rep.Checked} measured, {rep.Violations.Count} violation(s), {rep.Unchecked.Count} unchecked");
-                        if (_transcript?.ReadOnly != true && RuleMarker.Replace(doc, RuleGate.Marks(rep.Violations, read.Shapes, read.MmPerUnit, scale))) _undos.AddMark();
+                        RememberPlaces(read, rep.Violations.SelectMany(v => v.Handles));
+                        if (mark && _transcript?.ReadOnly != true && RuleMarker.Replace(doc, RuleGate.Marks(rep.Violations, read.Shapes, read.MmPerUnit, scale))) _undos.AddMark();
                     }
                     done(read, rep);
                 }));
@@ -216,6 +197,7 @@ namespace ClaudeCAD.Plugin
             q.Extra.AddRange(rep.Unchecked.Select(u => new AskRow($"• {RuleLogic.Describe(u.Key)}: {u.Value}", muted: true)));
             q.Extra.AddRange(rep.Notes.Distinct().Select(n => new AskRow(n, muted: true)));
             var all = q.All;
+            _shownViolations = Keys(all);
             q.Fix = items => StartRuleFix(doc, set, items);
             q.Keep = () =>
             {
@@ -273,7 +255,7 @@ namespace ClaudeCAD.Plugin
                     }
                     var kept = rep.Violations.Where(v => _transcript.KeptViolations.Contains(RuleGate.Key(v))).ToList();
                     AskViolations(doc, set, rep, read, where, $"Kiểm tra bản vẽ: {rep.Violations.Count + rep.Omitted} vi phạm",
-                        new List<(string, List<RuleFinding>)> { ("Vi phạm", rep.Violations.Except(kept).ToList()), ("Cậu đã chọn giữ nguyên trước đây", kept) }, _ => { });
+                        Groups(("Vi phạm", rep.Violations.Except(kept).ToList()), ("Cậu đã chọn giữ nguyên trước đây", kept)), _ => { });
                 });
             }));
         }
@@ -289,7 +271,7 @@ namespace ClaudeCAD.Plugin
             if (_transcript?.ReadOnly == true) { Ui.ShowToast("Đang bật Chỉ xem: tắt 🔒 rồi chọn sửa.", ChatControl.ToastKind.Info); return false; }
             if (!_ipc.IsConnected) { Ui.ShowToast("Chưa kết nối được với trợ lý, thử lại sau vài giây.", ChatControl.ToastKind.Warning); _sidecar.EnsureStarted(); return false; }
             if (AcApp.DocumentManager.MdiActiveDocument != doc) { Ui.ShowToast("Mở lại đúng bản vẽ vừa kiểm rồi chọn.", ChatControl.ToastKind.Info); return false; }
-            var targets = items.Take(RuleGate.MaxFixItems).ToList();
+            var targets = items.Where(f => !f.ReadOnly).Take(RuleGate.MaxFixItems).ToList();
             string text = $"Sửa {targets.Count} vi phạm bộ quy tắc \"{set.Name}\"" + (items.Count > targets.Count ? $" (đợt đầu, còn {items.Count - targets.Count} chỗ làm sau)" : "") + ". Nêu cách sửa từng chỗ trước, tớ đồng ý rồi mới sửa:\n"
                 + string.Join("\n", targets.Take(10).Select(f => "• " + f.Message)) + (targets.Count > 10 ? $"\n• … và {targets.Count - 10} chỗ khác" : "");
             SendWithFix(new RuleFix { Targets = targets, Lock = true }, () => Send(new ComposedMessage { Text = text }, false));

@@ -269,7 +269,9 @@ namespace ClaudeCAD.Plugin
             {
                 // check_updates waits for the network: off the AutoCAD main thread, outside the dispatcher (v0.9.14)
                 string toolName = msg.TryGetValue("tool", out var tn) ? tn as string : null;
-                var response = toolName == "check_updates"
+                var response = FileTools.Contains(toolName) && await HoldOutput(toolName).ConfigureAwait(false) is string held
+                    ? ToolDispatcher.Error(msg.TryGetValue("id", out var hid) ? hid as string : null, ErrorCodes.InvalidParams, held)   // FB-15 đợt 3: còn vi phạm, hỏi trước khi in / lưu
+                    : toolName == "check_updates"
                     ? ToolDispatcher.Ok(msg.TryGetValue("id", out var idv) ? idv as string : null, await CheckUpdatesNowAsync().ConfigureAwait(false))
                     // work folder tools read files: off the main thread too, and refused while the feature is off
                     : FolderTools.IsFolderTool(toolName) ? await HandleFolderToolAsync(msg).ConfigureAwait(false)

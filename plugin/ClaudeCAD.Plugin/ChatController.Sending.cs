@@ -59,6 +59,9 @@ namespace ClaudeCAD.Plugin
             _undoAvailable = false;
             _undos.Reset();
             _undoHeld = _closeAfterTurn = null;
+            _places.Clear();
+            _changedSinceCheck = true;
+            _shownViolations = "";
             _selection = null;
             Ui.SetSelectionChip(null, false);
             Ui.LoadTranscript(_transcript, false);
@@ -398,6 +401,7 @@ namespace ClaudeCAD.Plugin
             _undoAvailable = false;
             Ui.SetUndoAvailable(false);
             _undoHeld = _closeAfterTurn = null;
+            StartOutputGate();
             if (_transcript != null) _transcript.Waiting = null;
             ShowTabs(); // tên tab lấy theo câu đầu tiên
             SaveTranscript();

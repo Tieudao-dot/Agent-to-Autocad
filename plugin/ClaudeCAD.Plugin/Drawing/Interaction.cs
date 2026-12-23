@@ -176,13 +176,31 @@ namespace ClaudeCAD.Plugin.Drawing
         // ------------------------------------------------------------------ zoom + highlight
 
         /// <summary>Zooms to the handles that still exist and highlights them for a few seconds. Returns how many were found.</summary>
-        public static int ZoomAndHighlight(IEnumerable<string> handles, int seconds = 4)
+        /// <param name="places">đối tượng trong block / nền / trang in: phóng tới khung của nó, tô sáng chỗ chèn (trừ nền: tô sáng cả nền thì rối).</param>
+        public static int ZoomAndHighlight(IEnumerable<string> handles, int seconds = 4, List<VShape> places = null)
         {
             var doc = AcApp.DocumentManager.MdiActiveDocument;
             if (doc == null) return 0;
             ClearHighlight();
             var ids = new List<ObjectId>();
             Extents3d? ext = null;
+            // Model và trang in là hai hệ tọa độ: chỉ phóng tới một nơi, chuyển sang đúng trang trước
+            places = places ?? new List<VShape>();
+            if (places.Count > 0)
+            {
+                string layout = places[0].Layout;
+                places = places.Where(p => p.Layout == layout && p.Min != null && p.Max != null).ToList();
+                if (layout != null) handles = new string[0];
+                ShowLayout(doc, layout ?? "Model");
+                foreach (var p in places)
+                {
+                    var x = new Extents3d(new Point3d(p.Min[0], p.Min[1], 0), new Point3d(p.Max[0], p.Max[1], 0));
+                    if (ext.HasValue) { var a = ext.Value; a.AddExtents(x); ext = a; } else ext = x;
+                }
+                handles = handles.ToList();
+                foreach (var p in places.Where(p => !p.ReadOnly).Take(50))
+                    try { ids.Add(Acad.IdFromHandle(doc.Database, NestedShapes.Top(p.Handle))); } catch (ToolException) { }
+            }
             using (var tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 foreach (var h in handles.Distinct(StringComparer.OrdinalIgnoreCase).Take(5000))
@@ -196,13 +214,14 @@ namespace ClaudeCAD.Plugin.Drawing
                 }
                 tr.Commit();
             }
-            if (ids.Count == 0) return 0;
+            ids = ids.Distinct().ToList();
+            if (ids.Count == 0 && !ext.HasValue) return 0;
             if (ext.HasValue)
             {
                 var mn = ext.Value.MinPoint;
                 var mx = ext.Value.MaxPoint;
                 // small objects: show some context around them
-                double pad = Math.Max(500, 0.15 * Math.Max(mx.X - mn.X, mx.Y - mn.Y));
+                double pad = Math.Max(places.Count > 0 && places[0].Layout != null ? 20 : 500, 0.15 * Math.Max(mx.X - mn.X, mx.Y - mn.Y));
                 DrawingService.ZoomTo(doc, new Point3d(mn.X - pad, mn.Y - pad, 0), new Point3d(mx.X + pad, mx.Y + pad, 0), 1.0, recordUndo: false);
             }
             using (doc.LockDocument())
@@ -221,7 +240,18 @@ namespace ClaudeCAD.Plugin.Drawing
             _unhighlightTimer.Interval = Math.Max(1, seconds) * 1000;
             _unhighlightTimer.Start();
             try { doc.Editor.UpdateScreen(); } catch { }
-            return ids.Count;
+            return Math.Max(ids.Count, places.Count);
+        }
+
+        private static void ShowLayout(Document doc, string name)
+        {
+            try
+            {
+                var lm = LayoutManager.Current;
+                if (lm.CurrentLayout.Equals(name, StringComparison.OrdinalIgnoreCase) || (name != "Model" && !lm.LayoutExists(name))) return;
+                using (doc.LockDocument()) lm.CurrentLayout = name;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Logger.Warn("zoom: layout " + ex.Message); }
         }
 
         public static void ClearHighlight()

@@ -15,6 +15,9 @@ namespace ClaudeCAD.Plugin.Core
         public string Message;      // "Hành lang rộng 1,2 m < 1,4 m"
         public double[] At;         // để phóng tới
         public bool Gap;            // khoảng thông thủy: At là giữa chỗ hẹp
+        public bool ReadOnly;       // mọi đối tượng nằm trong bản vẽ nền: chỉ báo, không sửa
+        public string Layout;       // vi phạm trên trang in (null = Model)
+        public string Place = "";   // "trong block X"…; đã có trong Message
     }
 
     public sealed class RuleCheckReport
@@ -36,7 +39,7 @@ namespace ClaudeCAD.Plugin.Core
     /// </summary>
     public static class RuleCheck
     {
-        public const int MaxSegments = 4000;
+        public const int MaxSegments = 8000;
         public const int MaxFindingsPerRule = 50;
         public const double ParallelDegrees = 2.0;
 
@@ -56,7 +59,8 @@ namespace ClaudeCAD.Plugin.Core
         public static RuleCheckReport Run(IEnumerable<VShape> shapes, IEnumerable<Rule> rules, double mmPerUnit = 1, double? scale = null, IReadOnlyList<ObjectMap> maps = null, ICollection<string> absent = null)
         {
             var rep = new RuleCheckReport();
-            var all = (shapes ?? Enumerable.Empty<VShape>()).ToList();
+            var all = (shapes ?? Enumerable.Empty<VShape>()).Where(s => !s.XrefInsert).ToList();
+            var model = all.Where(s => s.Layout == null).ToList();
             foreach (var r in (rules ?? Enumerable.Empty<Rule>()).Where(x => x.Enabled))
             {
                 rep.HasRules = true;
@@ -68,10 +72,25 @@ namespace ClaudeCAD.Plugin.Core
                 var filter = ObjectMatch.Filter(r, maps);
                 if (filter == null && !none) { rep.Unchecked.Add(Pair(r, "chưa xác định đối tượng (chưa biết nằm ở layer / block nào)")); continue; }
                 string where = filter == null ? "bản vẽ" : ObjectMatch.Where(r, maps);
-                var on = filter == null ? new List<VShape>() : all.Where(filter).ToList();
+                var on = filter == null ? new List<VShape>() : Pick(all, model, filter, key);
                 if (key == "count") { Count(r, on, where, rep); continue; }   // thiếu hẳn vẫn là vi phạm "phải có ít nhất"
                 if (on.Count == 0) { rep.Unchecked.Add(Pair(r, none ? "cậu xác nhận không có trong bản vẽ này" : "không có đối tượng nào trên " + where)); continue; }
                 double req = RuleLogic.ToBase(r.Value.Value, r.Unit);
+                string target = RuleLogic.Target(r);
+                if (key == "density" || target != null || (key == "gap" && !OnlyLines(on)))
+                {
+                    List<VShape> to = null;
+                    if (target != null)
+                    {
+                        var tf = ObjectMatch.Filter(r, target, maps);
+                        bool no = absent != null && absent.Contains(TextMatch.Fold(target));
+                        if (tf == null && !no) { rep.Unchecked.Add(Pair(r, $"chưa xác định \"{target}\" (chưa biết nằm ở layer / block nào)")); continue; }
+                        to = tf == null ? new List<VShape>() : Pick(all, model, tf, key == "density" ? "area" : key);
+                    }
+                    if (key == "density") Density(r, Items(on), to, target, model, req, mmPerUnit, rep);
+                    else Distances(r, Items(on), to, target, req, mmPerUnit, rep);
+                    continue;
+                }
                 if ((key == "width" && IsPassage(r)) || key == "gap")
                 {
                     if (r.Op != ">=") { rep.Unchecked.Add(Pair(r, "khoảng cách tối đa giữa hai đường: chưa kiểm tự động")); continue; }
@@ -82,6 +101,21 @@ namespace ClaudeCAD.Plugin.Core
                 Sizes(r, key, on, req, mmPerUnit, where, rep);
             }
             return rep;
+        }
+
+        /// <summary>
+        /// Đối tượng của quy tắc. Chữ: cả Model lẫn trang in. Đếm: Model, không có thì mới đếm trên trang in (ký hiệu ở bảng chú thích không phải
+        /// thiết bị). Còn lại chỉ Model. Block đã là một đối tượng thì các nét bên trong nó không tính thêm lần nữa.
+        /// </summary>
+        private static List<VShape> Pick(List<VShape> all, List<VShape> model, Func<VShape, bool> filter, string key)
+        {
+            var on = (key == "text_height" ? all : model).Where(filter).ToList();
+            if (key == "count" && on.Count == 0) on = all.Where(s => s.Layout != null).Where(filter).ToList();
+            if (key != "width" && key != "length" && key != "count" && key != "gap" && key != "density") return on;
+            if (on.All(s => s.Parent == null)) return on;
+            var set = new HashSet<VShape>(on);
+            bool Inside(VShape s) { for (var p = s.Parent; p != null; p = p.Parent) if (set.Contains(p)) return true; return false; }
+            return on.Where(s => !Inside(s)).ToList();
         }
 
         private static KeyValuePair<Rule, string> Pair(Rule r, string why) => new KeyValuePair<Rule, string>(r, why);
@@ -130,7 +164,7 @@ namespace ClaudeCAD.Plugin.Core
             }
         }
 
-        private static void Add(RuleCheckReport rep, Rule r, double measured, string what, IEnumerable<string> handles, double[] at, double step = 1, bool gap = false)
+        private static void Add(RuleCheckReport rep, Rule r, double measured, string what, IEnumerable<VShape> shapes, double[] at, double step = 1, bool gap = false)
         {
             rep.Checked++;
             double req = RuleLogic.ToBase(r.Value.Value, r.Unit);
@@ -139,9 +173,20 @@ namespace ClaudeCAD.Plugin.Core
             measured = Rounded(measured, req, req2, step);
             if (rep.Violations.Count(v => v.Rule == r) >= MaxFindingsPerRule) { rep.Omitted++; return; }
             var f = new RuleFinding { Rule = r, Measured = measured, At = at, Gap = gap };
-            f.Handles.AddRange(handles.Where(h => !string.IsNullOrEmpty(h)));
             f.Message = $"{what} {Show(measured, r.Unit)}, yêu cầu {RuleLogic.Condition(r)}" + ", " + Delta(r, measured, req, req2);
+            Locate(f, shapes.ToList());
             rep.Violations.Add(f);
+        }
+
+        /// <summary>Handle, nơi chốn ("trong block X", "trong nền KT.dwg", "trên layout A1"), chỉ báo hay sửa được.</summary>
+        private static void Locate(RuleFinding f, List<VShape> on)
+        {
+            f.Handles.AddRange(on.Select(s => s.Handle).Where(h => !string.IsNullOrEmpty(h)).Distinct());
+            f.ReadOnly = on.Count > 0 && on.All(s => s.ReadOnly);
+            f.Layout = on.FirstOrDefault()?.Layout;
+            var places = on.Select(s => string.Join(", ", new[] { s.Place, s.Layout == null ? null : "trên layout " + s.Layout }.Where(x => !string.IsNullOrEmpty(x)))).Where(x => x.Length > 0).Distinct().ToList();
+            f.Place = string.Join("; ", places.Take(2));
+            if (f.Place.Length > 0) f.Message += " (" + f.Place + ")";
         }
 
         // ------------------------------------------------------------------ (3) đếm
@@ -153,9 +198,10 @@ namespace ClaudeCAD.Plugin.Core
             double req = r.Value.Value;
             if (Ok(r.Op, n, req, r.Value2)) { rep.Passed++; return; }
             var f = new RuleFinding { Rule = r, Measured = n, At = on.Count > 0 ? Center(on[0]) : null };
-            f.Handles.AddRange(on.Take(20).Select(s => s.Handle));
             f.Layers.AddRange(on.Select(s => s.Layer).Concat(r.Layers).Distinct(StringComparer.OrdinalIgnoreCase));
             f.Message = $"Có {n} {r.Object} trên {where}, yêu cầu {RuleLogic.Condition(r)}";
+            f.Handles.AddRange(on.Take(20).Select(s => s.Handle));
+            f.Layout = on.FirstOrDefault()?.Layout;
             rep.Violations.Add(f);
         }
 
@@ -165,11 +211,11 @@ namespace ClaudeCAD.Plugin.Core
         {
             var texts = on.Where(s => s.Type == "TEXT" && s.TextHeight > 0).ToList();
             if (texts.Count == 0) { rep.Unchecked.Add(Pair(r, "không có chữ trên " + where)); return; }
-            if (scale == null) rep.Notes.Add("Chiều cao chữ so theo cỡ trong model (chưa biết tỷ lệ in; đặt ô Tỷ lệ để so theo cỡ in).");
+            if (scale == null && texts.Any(t => t.Layout == null)) rep.Notes.Add("Chiều cao chữ so theo cỡ trong model (chưa biết tỷ lệ in; đặt ô Tỷ lệ để so theo cỡ in).");
             foreach (var t in texts)
             {
-                double h = t.TextHeight * mmPerUnit / (scale ?? 1);
-                Add(rep, r, h, "Chữ \"" + Short(t.Text) + "\" cao", new[] { t.Handle }, Center(t), 0.01);   // cỡ chữ in 2,5 mm: làm tròn 1 mm sẽ sai
+                double h = t.PaperMm.HasValue ? t.TextHeight * t.PaperMm.Value : t.TextHeight * mmPerUnit / (scale ?? 1);   // chữ trên trang in đã là cỡ in
+                Add(rep, r, h, "Chữ \"" + Short(t.Text) + "\" cao", new[] { t }, Center(t), 0.01);   // cỡ chữ in 2,5 mm: làm tròn 1 mm sẽ sai
             }
         }
 
@@ -190,7 +236,7 @@ namespace ClaudeCAD.Plugin.Core
                 if (v == null) continue;
                 measured++;
                 double m = key == "area" ? v.Value * mmPerUnit * mmPerUnit : v.Value * mmPerUnit;
-                Add(rep, r, m, Cap(r.Object) + " " + Label(key), new[] { s.Handle }, Center(s));
+                Add(rep, r, m, Cap(r.Object) + " " + Label(key), new[] { s }, Center(s));
             }
             if (measured == 0) rep.Unchecked.Add(Pair(r, "đối tượng trên " + where + " không có dạng đo được " + Label(key)));
         }
@@ -229,7 +275,7 @@ namespace ClaudeCAD.Plugin.Core
                     return null;
                 case "radius": return s.Type == "CIRCLE" || s.Type == "ARC" ? s.Radius : (double?)null;
                 case "diameter": return s.Type == "CIRCLE" || s.Type == "ARC" ? 2 * s.Radius : (double?)null;
-                case "area": return s.Type == "POLY" && s.Closed && s.Pts.Count >= 3 ? Math.Abs(Shoelace(s.Pts)) : s.Type == "CIRCLE" ? Math.PI * s.Radius * s.Radius : (double?)null;
+                case "area": return IsRing(s) ? Area(s) : s.Type == "CIRCLE" ? Math.PI * s.Radius * s.Radius : (double?)null;
                 default: return null;
             }
         }
@@ -304,7 +350,7 @@ namespace ClaudeCAD.Plugin.Core
         private struct Seg
         {
             public double Ax, Ay, Bx, By;
-            public string Handle;
+            public VShape Of;
         }
 
         /// <summary>
@@ -317,7 +363,7 @@ namespace ClaudeCAD.Plugin.Core
             var segs = new List<Seg>();
             foreach (var s in on)
             {
-                if (s.Type == "LINE") segs.Add(new Seg { Ax = s.Pts[0][0], Ay = s.Pts[0][1], Bx = s.Pts[1][0], By = s.Pts[1][1], Handle = s.Handle });
+                if (s.Type == "LINE") segs.Add(new Seg { Ax = s.Pts[0][0], Ay = s.Pts[0][1], Bx = s.Pts[1][0], By = s.Pts[1][1], Of = s });
                 else if (s.Type == "POLY")
                 {
                     int n = s.Pts.Count;
@@ -325,13 +371,16 @@ namespace ClaudeCAD.Plugin.Core
                     {
                         if (s.Bulges != null && i < s.Bulges.Count && Math.Abs(s.Bulges[i]) > 1e-9) continue;   // đoạn cong bỏ qua
                         var a = s.Pts[i]; var b = s.Pts[(i + 1) % n];
-                        segs.Add(new Seg { Ax = a[0], Ay = a[1], Bx = b[0], By = b[1], Handle = s.Handle });
+                        segs.Add(new Seg { Ax = a[0], Ay = a[1], Bx = b[0], By = b[1], Of = s });
                     }
                 }
             }
             for (int i = 0; i < segs.Count; i++) { var x = segs[i]; x.Ax *= mmPerUnit; x.Ay *= mmPerUnit; x.Bx *= mmPerUnit; x.By *= mmPerUnit; segs[i] = x; }
             segs.RemoveAll(x => Math.Sqrt((x.Bx - x.Ax) * (x.Bx - x.Ax) + (x.By - x.Ay) * (x.By - x.Ay)) < 100);   // đoạn < 10 cm: đầu tường, mép cửa
             if (segs.Count < 2) { rep.Unchecked.Add(Pair(r, "không đủ đường thẳng trên " + where + " để đo khoảng thông thủy")); return; }
+            // quá nhiều đoạn: bỏ nền trước, rồi tới phần trong block, để phần vẽ trực tiếp vẫn được kiểm
+            if (segs.Count > MaxSegments && segs.RemoveAll(x => x.Of.ReadOnly) > 0) rep.Notes.Add($"Quá nhiều đường trên {where}: chưa đo {r.Object} trong bản vẽ nền.");
+            if (segs.Count > MaxSegments && segs.RemoveAll(x => x.Of.Parent != null) > 0) rep.Notes.Add($"Quá nhiều đường trên {where}: chưa đo {r.Object} trong block.");
             if (segs.Count > MaxSegments) { rep.Unchecked.Add(Pair(r, $"bản vẽ có {segs.Count} đoạn thẳng trên layer (quá {MaxSegments}): chọn vùng hành lang rồi kiểm lại")); return; }
 
             double minGap = Math.Max(0.35 * req, 300);
@@ -376,10 +425,190 @@ namespace ClaudeCAD.Plugin.Core
             {
                 var a = segs[kv.Key.Item1]; var b = segs[kv.Key.Item2];
                 var at = new[] { (a.Ax + a.Bx + b.Ax + b.Bx) / 4 / mmPerUnit, (a.Ay + a.By + b.Ay + b.By) / 4 / mmPerUnit };
-                Add(rep, r, kv.Value, Cap(r.Object) + " thông thủy", new[] { a.Handle, b.Handle }.Distinct(), at, gap: true);
+                Add(rep, r, kv.Value, Cap(r.Object) + " thông thủy", new[] { a.Of, b.Of }.Distinct(), at, gap: true);
             }
             rep.Notes.Add("Khoảng thông thủy đo giữa các cặp đường song song đối diện trên " + where +
                           "; phòng / hốc hẹp cùng layer cũng bị đo. Chọn vùng hành lang trước khi kiểm để bớt báo nhầm.");
+        }
+
+        // ------------------------------------------------------------------ (5) khoảng cách giữa đối tượng
+
+        private static bool IsLine(VShape s) => s.Type == "LINE" || (s.Type == "POLY" && !s.Closed);
+
+        /// <summary>Chỉ có tường / nét (không có block, hình tròn, hình kín): "khoảng cách" là khoảng thông thủy giữa hai đường.</summary>
+        private static bool OnlyLines(List<VShape> on) => on.Any(IsLine) && Items(on).Count == 0;
+
+        /// <summary>Thiết bị trong các đối tượng đã khớp: block; không có block thì hình tròn / hình kín. Nhãn chữ, nét rời cùng layer không tính.</summary>
+        private static List<VShape> Items(List<VShape> on)
+        {
+            var blocks = on.Where(s => s.Block != null || (s.Type == "OTHER" && s.Insert != null)).ToList();
+            return blocks.Count > 0 ? blocks : on.Where(s => s.Type == "CIRCLE" || (s.Type == "POLY" && s.Closed)).ToList();
+        }
+
+        private static double[] Point(VShape s) => s.Block != null || s.Type == "OTHER" ? s.Insert ?? Center(s) : s.Type == "CIRCLE" ? s.Center : Center(s);
+
+        /// <summary>
+        /// Khoảng cách thẳng từ mỗi đối tượng tới đối tượng gần nhất: cùng nhóm (đầu báo ↔ đầu báo) hoặc nhóm khác (bình → cửa thoát, đầu phun →
+        /// tường). Chưa tính tường chắn, đường đi.
+        /// </summary>
+        private static void Distances(Rule r, List<VShape> a, List<VShape> to, string target, double req, double mmPerUnit, RuleCheckReport rep)
+        {
+            string other = target ?? r.Object;
+            var lines = new List<(VShape s, double[] p, double[] q)>();
+            if (to != null && Items(to).Count == 0)
+                foreach (var s in to.Where(IsLine)) { var p = Flatten(s); for (int i = 0; i + 1 < p.Count; i++) lines.Add((s, p[i], p[i + 1])); }
+            var b = to == null ? a : Items(to);
+            if (a.Count == 0) { rep.Unchecked.Add(Pair(r, $"{r.Object} không phải block, hình tròn hay hình kín nên không có vị trí để đo")); return; }
+            if (to == null && a.Count == 1) { rep.Unchecked.Add(Pair(r, $"chỉ có 1 {r.Object}, không có gì để đo khoảng cách")); return; }
+            if (b.Count + lines.Count == 0) { rep.Unchecked.Add(Pair(r, $"không có {other} nào trong bản vẽ để đo tới")); return; }
+            if ((double)a.Count * (b.Count + lines.Count) > 5e7) { rep.Unchecked.Add(Pair(r, $"quá nhiều đối tượng ({a.Count} × {b.Count + lines.Count}): chọn từng vùng rồi kiểm lại")); return; }
+            var pb = b.Select(Point).ToList();
+            var done = new HashSet<(VShape, VShape)>();
+            foreach (var s in a)
+            {
+                var p = Point(s);
+                VShape near = null; double best = double.MaxValue; double[] at = null;
+                for (int i = 0; i < b.Count; i++)
+                {
+                    if (b[i] == s || pb[i] == null) continue;
+                    double d = Len(p, pb[i]);
+                    if (d >= best || (to == null && r.Op != ">=" && d * mmPerUnit < 1)) continue;   // hai cái chèn trùng chỗ: không phải hàng xóm
+                    best = d; near = b[i]; at = pb[i];
+                }
+                foreach (var l in lines)
+                {
+                    var c = Closest(p, l.p, l.q);
+                    double d = Len(p, c);
+                    if (d < best) { best = d; near = l.s; at = c; }
+                }
+                if (near == null) continue;
+                if (to == null && done.Contains((near, s))) continue;   // hai cái gần nhau nhất: một cặp, báo một lần
+                done.Add((s, near));
+                Add(rep, r, best * mmPerUnit, $"{Cap(r.Object)} cách {other} gần nhất", new[] { s, near }, new[] { (p[0] + at[0]) / 2, (p[1] + at[1]) / 2 });
+            }
+            rep.Notes.Add("Khoảng cách giữa đối tượng đo theo đường thẳng (block: điểm chèn), chưa tính tường chắn và đường đi.");
+        }
+
+        private static double[] Closest(double[] p, double[] a, double[] b)
+        {
+            double ux = b[0] - a[0], uy = b[1] - a[1], l = ux * ux + uy * uy;
+            double t = l < 1e-18 ? 0 : Math.Max(0, Math.Min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / l));
+            return new[] { a[0] + t * ux, a[1] + t * uy };
+        }
+
+        // ------------------------------------------------------------------ (6) mật độ theo diện tích
+
+        /// <summary>Thiết bị đặt sát tường, ngoài nét ranh giới một chút, vẫn thuộc phòng đó.</summary>
+        private const double WallMm = 300;
+
+        /// <summary>
+        /// "1 bình / 50 m²" = diện tích cho mỗi cái ≤ 50 m²: phòng 120 m² cần 3. "Không quá 1 cái / 12 m²" = ≥ 12 m²: phòng 30 m² tối đa 2.
+        /// Mỗi phòng (polyline kín) một phép đo.
+        /// </summary>
+        private static void Density(Rule r, List<VShape> items, List<VShape> to, string zone, List<VShape> model, double req, double mmPerUnit, RuleCheckReport rep)
+        {
+            if (r.Unit != "m2" || (r.Op != ">=" && r.Op != "<="))
+            {
+                rep.Unchecked.Add(Pair(r, $"ghi mật độ dưới dạng diện tích cho mỗi cái, ví dụ thông số \"diện tích mỗi cái trong {zone}\" ≤ 50 m2 (ít nhất 1 cái / 50 m²)"));
+                return;
+            }
+            if (items.Count == 0) { rep.Unchecked.Add(Pair(r, $"{r.Object} không phải block, hình tròn hay hình kín nên không đếm theo phòng được")); return; }
+            var zones = to.Where(s => IsRing(s) || s.Type == "CIRCLE").Select(s => (s, ring: Flatten(s))).ToList();
+            if (zones.Count == 0) { rep.Unchecked.Add(Pair(r, $"thiếu ranh giới {zone} (polyline kín trên layer đã khớp)")); return; }
+            var inside = zones.ToDictionary(z => z.s, z => new List<VShape>());
+            int outside = 0;
+            foreach (var i in items)
+            {
+                var p = Point(i);
+                var hit = zones.Where(z => InBox(z.s, p, 0) && Inside(p, z.ring)).ToList();
+                if (hit.Count == 0)
+                {
+                    var close = zones.Where(z => InBox(z.s, p, WallMm / mmPerUnit)).Select(z => (z.s, d: Edge(p, z.ring))).Where(x => x.d * mmPerUnit <= WallMm).OrderBy(x => x.d).ToList();
+                    if (close.Count > 0) inside[close[0].s].Add(i); else outside++;
+                }
+                foreach (var z in hit) inside[z.s].Add(i);
+            }
+            var texts = model.Where(s => s.Type == "TEXT" && s.Insert != null && !string.IsNullOrWhiteSpace(s.Text) && s.Text.Any(char.IsLetter)).ToList();
+            foreach (var (s, ring) in zones)
+            {
+                double area = Math.Round((s.Type == "CIRCLE" ? Math.PI * s.Radius * s.Radius : Area(s)) * mmPerUnit * mmPerUnit);
+                int n = inside[s].Count;
+                bool least = r.Op == "<=";
+                int need = least ? (int)Math.Ceiling(area / req - 1e-9) : Math.Max(1, (int)Math.Floor(area / req + 1e-9));
+                rep.Checked++;
+                if (least ? n >= need : n <= need) { rep.Passed++; continue; }
+                if (rep.Violations.Count(v => v.Rule == r) >= MaxFindingsPerRule) { rep.Omitted++; continue; }
+                var name = texts.Where(t => InBox(s, t.Insert, 0) && Inside(t.Insert, ring)).OrderByDescending(t => t.TextHeight).FirstOrDefault();
+                var f = new RuleFinding { Rule = r, Measured = n, At = Center(s) };
+                f.Message = $"{Cap(zone)}{(name != null ? " \"" + Short(name.Text) + "\"" : "")} {RuleLogic.Fmt(Math.Round(area / 1e6, 2))} m2 có {n} {r.Object}, " + (least ? $"cần ít nhất {need}" : $"tối đa {need}") + $" (1 cái / {RuleLogic.Fmt(r.Value.Value)} m2)";
+                Locate(f, new List<VShape> { s });
+                f.ReadOnly = false;   // ranh giới có thể ở nền, nhưng thêm / bớt thiết bị thì làm được trong bản vẽ này
+                f.Handles.AddRange(inside[s].Take(20).Select(i => i.Handle));
+                f.Layers.AddRange(items.Select(i => i.Layer).Distinct(StringComparer.OrdinalIgnoreCase));
+                rep.Violations.Add(f);
+            }
+            if (outside > 0) rep.Notes.Add($"{outside} {r.Object} nằm ngoài mọi {zone} đã khoanh nên không được đếm.");
+        }
+
+        private static bool InBox(VShape s, double[] p, double pad) =>
+            s.Min == null || s.Max == null || (p[0] >= s.Min[0] - pad && p[0] <= s.Max[0] + pad && p[1] >= s.Min[1] - pad && p[1] <= s.Max[1] + pad);
+
+        private static bool Inside(double[] p, List<double[]> ring)
+        {
+            bool on = false;
+            for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+                if (ring[i][1] > p[1] != ring[j][1] > p[1] && p[0] < (ring[j][0] - ring[i][0]) * (p[1] - ring[i][1]) / (ring[j][1] - ring[i][1]) + ring[i][0]) on = !on;
+            return on;
+        }
+
+        private static double Edge(double[] p, List<double[]> ring)
+        {
+            double best = double.MaxValue;
+            for (int i = 0; i < ring.Count; i++) best = Math.Min(best, Len(p, Closest(p, ring[i], ring[(i + 1) % ring.Count])));
+            return best;
+        }
+
+        /// <summary>Khoanh được một vùng: polyline kín từ 3 đỉnh, hoặc 2 đỉnh nối bằng cung (hình tròn vẽ bằng polyline).</summary>
+        private static bool IsRing(VShape s) => s.Type == "POLY" && s.Closed && (s.Pts.Count >= 3 || (s.Pts.Count == 2 && s.Bulges != null && s.Bulges.Any(b => Math.Abs(b) > 1e-9)));
+
+        /// <summary>Diện tích polyline kín, tính cả đoạn cong.</summary>
+        private static double Area(VShape s)
+        {
+            double a = Shoelace(s.Pts);
+            if (s.Bulges != null)
+                for (int i = 0; i < s.Pts.Count && i < s.Bulges.Count; i++)
+                {
+                    double b = s.Bulges[i];
+                    if (Math.Abs(b) <= 1e-9) continue;
+                    double chord = Len(s.Pts[i], s.Pts[(i + 1) % s.Pts.Count]), t = 4 * Math.Atan(b), rad = chord * (1 + b * b) / (4 * b);
+                    a += rad * rad * (t - Math.Sin(t)) / 2;   // t và rad cùng dấu với bulge: cung phồng ra thì cộng, lõm vào thì trừ
+                }
+            return Math.Abs(a);
+        }
+
+        /// <summary>Các đỉnh, đoạn cong chia thành 12 đoạn thẳng; hình tròn thành 48 đỉnh.</summary>
+        public static List<double[]> Flatten(VShape s)
+        {
+            var res = new List<double[]>();
+            if (s.Type == "CIRCLE")
+            {
+                for (int i = 0; i < 48; i++) { double t = i * Math.PI / 24; res.Add(new[] { s.Center[0] + s.Radius * Math.Cos(t), s.Center[1] + s.Radius * Math.Sin(t) }); }
+                return res;
+            }
+            for (int i = 0; i < s.Pts.Count; i++)
+            {
+                var a = s.Pts[i];
+                res.Add(a);
+                double b = s.Bulges != null && i < s.Bulges.Count ? s.Bulges[i] : 0;
+                if (Math.Abs(b) <= 1e-9 || (i == s.Pts.Count - 1 && !s.Closed)) continue;
+                var c = s.Pts[(i + 1) % s.Pts.Count];
+                // tâm: từ trung điểm dây cung, lệch sang trái (bulge dương) một đoạn (1 - b²) / (4b) × dây
+                double dx = c[0] - a[0], dy = c[1] - a[1], k = (1 - b * b) / (4 * b);
+                double cx = (a[0] + c[0]) / 2 - dy * k, cy = (a[1] + c[1]) / 2 + dx * k, sweep = 4 * Math.Atan(b);
+                double vx = a[0] - cx, vy = a[1] - cy;
+                for (int j = 1; j < 12; j++) { double t = sweep * j / 12, cs = Math.Cos(t), sn = Math.Sin(t); res.Add(new[] { cx + vx * cs - vy * sn, cy + vx * sn + vy * cs }); }
+            }
+            return res;
         }
 
         // ------------------------------------------------------------------ chữ kết quả
