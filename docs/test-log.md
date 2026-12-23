@@ -565,3 +565,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   lưu artifact (74 file, khoảng 11 GB). Các bước sau **chưa chạy**: dựng 3 bản plugin, bundle, đọc PDF net48, bộ cài. Bản net48 và net8 dựng được trên máy Linux; bản net10 chưa dựng.
 - Gộp `claude/release` @7c38378 (bộ cài tiếng Việt, file .exe riêng kèm SHA-256) vào nhánh. Giữ cả bản sửa "vừa đóng AutoCAD không bị chặn nhầm"; hai hộp hỏi của phần đó đổi sang nút tiếng
   Việt cố định. Trên Linux: lõi 837/837, trợ lý 409 pass / 0 fail / 12 skipped, dựng được cả net48, net8, net10. Bộ cài (Inno Setup) và UI test phải chờ CI Windows.
+- CI `trial/0.9.16.8` @64d8d5f (run 51282193828): test XANH sau khi gộp bộ cài tiếng Việt (lõi 837/837, UI 93/93, trợ lý 409 pass / 0 fail / 12 skipped); run ĐỎ ở bước tải ảnh chụp vì hết
+  dung lượng artifact, chưa dựng bộ cài. Đã xóa 72 artifact cũ (chủ dự án đồng ý), chỉ còn 0.9.16.7; chờ GitHub tính lại (6–12 giờ) rồi chạy lại một lần. Link tải 0.9.16.2 đến 0.9.16.6 không còn dùng được.
