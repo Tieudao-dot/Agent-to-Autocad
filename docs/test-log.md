@@ -571,3 +571,8 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   được. Mã nguồn = `claude/thu-muc-lam-viec` @171fc0e + số bản thử + `FolderTrialOn=true` + bước đặt file vào Releases (chỉ trên nhánh trial). Vì hết dung lượng artifact, file nằm ở pre-release
   `trial-0.9.16.8` của repo CI riêng tư: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.16.8 . ClaudeCAD-Setup.exe 143378105 byte, SHA-256
   68AF4A7FB0CED680EFCD0301587CD9612B47B4799A7FBA81E5DF02254D7555BA. Chưa thử trên AutoCAD thật.
+
+## 23/12/2026: FB-23 (popup cân đối với nội dung)
+
+- CI run 51291617598, commit d6ed026: ĐỎ 1 test UI: popup đủ chỗ mà thanh kéo vẫn còn cao 7 px. Sửa: ẩn hẳn thanh kéo khi đủ chỗ. Lõi 845/845, trợ lý 409 pass / 0 fail / 12 skipped, UI 97/98.
+  Dung lượng artifact của repo CI vẫn báo hết.

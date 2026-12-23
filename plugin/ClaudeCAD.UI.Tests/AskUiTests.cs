@@ -594,7 +594,7 @@ namespace ClaudeCAD.UI.Tests
                 Assert.Equal(0, Part<ScrollViewer>(w, "top").ScrollableHeight);
                 Assert.Equal(0, Part<ScrollViewer>(w, "options").ScrollableHeight);
                 Assert.True(w.Height < 420, $"cao {w.Height:0}");
-                Assert.Equal(0, Part<System.Windows.Controls.Primitives.Thumb>(w, "split").ActualHeight);   // đủ chỗ: không cần thanh kéo
+                Assert.Equal(Visibility.Collapsed, Part<System.Windows.Controls.Primitives.Thumb>(w, "split").Visibility);   // đủ chỗ: không cần thanh kéo
                 w.Close();
             });
         }

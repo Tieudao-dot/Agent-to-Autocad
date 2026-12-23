@@ -89,6 +89,7 @@ namespace ClaudeCAD.Plugin.UI
                 _bottomH = Math.Min(bottom, Math.Max(least, Math.Max(_share * rest, rest - top)));
                 _topH = rest - _bottomH;
             }
+            _bar.Visibility = _barH > 0 ? Visibility.Visible : Visibility.Collapsed;   // đủ chỗ thì không có gì để chia
             _top?.Measure(new Size(size.Width, _topH));
             _bottom.Measure(new Size(size.Width, _bottomH));
             _bar.Measure(new Size(size.Width, _barH));
