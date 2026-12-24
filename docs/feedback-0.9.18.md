@@ -24,13 +24,13 @@ chủ dự án nêu số FB.
 | FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | 4–6 giờ (bỏ đợt 2 sau khi đọc log) | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
-| FB-6 | 24/12 | Sau mỗi lượt vẽ, plugin quét tới 60.000 đối tượng để kiểm quy tắc | Gộp nhánh & phát hành | 3–4 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-7 | 24/12 | Số "vi phạm quy tắc" gồm cả lỗi nằm trong bản vẽ nền | Thư mục làm việc | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-8 | 24/12 | Mở file đã lưu mà chưa có chat thì hiện popup hỏi dùng chat của các bản vẽ chưa lưu | Thư mục làm việc | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-9 | 24/12 | Lệnh tự kiểm báo lỗi sai | Gộp nhánh & phát hành | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-10 | 24/12 | Mở lại file, plugin báo 137 đối tượng "sửa tay" | Gộp nhánh & phát hành | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-11 | 24/12 | Bản vẽ tạm Drawing2 / Drawing3 bị ghi chat như file đã lưu | Thư mục làm việc | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-12 | 24/12 | Báo cáo rà soát đếm cả thư mục quy tắc của plugin và thư mục ẩn vào số "file không xem được" | Thư mục làm việc | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-6 | 24/12 | Sau mỗi lượt vẽ, plugin quét tới 60.000 đối tượng để kiểm quy tắc | Gộp nhánh & phát hành | 3–4 giờ | ĐÃ GỬI 24/12 |
+| FB-7 | 24/12 | Số "vi phạm quy tắc" gồm cả lỗi nằm trong bản vẽ nền | Thư mục làm việc | 1–2 giờ | ĐÃ GỬI 24/12 |
+| FB-8 | 24/12 | Mở file đã lưu mà chưa có chat thì hiện popup hỏi dùng chat của các bản vẽ chưa lưu | Thư mục làm việc | 1 giờ | ĐÃ GỬI 24/12 |
+| FB-9 | 24/12 | Lệnh tự kiểm báo lỗi sai | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
+| FB-10 | 24/12 | Mở lại file, plugin báo 137 đối tượng "sửa tay" | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
+| FB-11 | 24/12 | Bản vẽ tạm Drawing2 / Drawing3 bị ghi chat như file đã lưu | Thư mục làm việc | 1 giờ | ĐÃ GỬI 24/12 |
+| FB-12 | 24/12 | Báo cáo rà soát đếm cả thư mục quy tắc của plugin và thư mục ẩn vào số "file không xem được" | Thư mục làm việc | 1 giờ | ĐÃ GỬI 24/12 |
 
 ## Chi tiết
 
@@ -227,6 +227,8 @@ Mẫu một mục:
 - **Sửa lại chẩn đoán FB-4:** ở cả 4 lần mở AutoCAD trên 0.9.18 có trong log, khung chat tự lên trong khoảng 2 giây (AutoCAD tự gọi lại `CLAUDECHAT`).
 - **Sửa lại chẩn đoán FB-3:** lần 17:32 AutoCAD mở ra Drawing1 trống nên khung chat cũng trống; 17:37 mở đúng file thì 36 tin cũ còn đủ.
 - **Không phải lỗi plugin:** in PDF bản vẽ này khoảng 35 giây mỗi tờ kể cả khi in ngoài plugin. Báo "không thấy bản mới" (404) là do kho riêng tư, đã biết.
+- **Đã gửi 24/12** theo lời chủ dự án "Chuyển cả FB-6 đến FB-12": FB-6, FB-9, FB-10 cho thread Gộp nhánh & phát hành; FB-7, FB-8, FB-11
+  (và FB-12) cho thread Thư mục làm việc. Hai thread báo lại thread này khi xong.
 - **Thấy một lần:** `save_drawing` lỗi "Error saving the document" ngày 21/12 (0.9.16.x), chưa lặp lại.
 
 ### FB-12 — Báo cáo rà soát đếm thừa "file không xem được"
@@ -239,7 +241,7 @@ Mẫu một mục:
 - **Yêu cầu sửa (tớ tự đặt):** không tính thư mục quy tắc của plugin vào tổng; thư mục ẩn / file bí mật ghi ở dòng riêng "bỏ qua theo quy định",
   không gộp vào "không xem được". Vẫn nêu đủ tên như hiện nay.
 - **Rủi ro:** thấp. **Ước giờ:** 1 giờ. **Thread nên nhận:** Thư mục làm việc.
-- **Trạng thái:** LƯU TẠI THREAD NÀY, chưa gửi
+- **Trạng thái:** ĐÃ GỬI 24/12 (thread Thư mục làm việc)
 
 ## Kết quả đợt 1 (24/12/2026)
 
