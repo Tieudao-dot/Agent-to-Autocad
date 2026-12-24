@@ -35,11 +35,7 @@ Mẫu một mục:
 - **Cách tự kiểm:**
 - **Ước giờ:**
 - **Thread nên nhận:**
-- **Trạng thái:** ĐÃ SỬA MỘT PHẦN 24/12/2026, nhánh `claude/fix-fb-0.9.18` @f2c014f. **Chưa coi là xong.**
-- **Đã sửa:** tờ mới / tờ chép luôn có viewport giấy; viewport thêm vào tờ không đang mở được kiểm và bật lên; `zoom_extents` ở tờ giấy
-  lấy phạm vi của tờ; tờ mới đổi sang mm; `list_layouts` và `save_drawing` báo tờ hỏng; lệnh mới `repair_layouts`.
-- **Giả thuyết khớp nhất cho lần 11:18:** log có 8 lệnh tạo tờ rồi một `batch_execute` lớn sau cùng; viewport thêm vào các tờ không
-  đang mở có thể bị lưu ở trạng thái tắt. Chờ chủ dự án thử `MVIEW` → `ON` → `ALL`, hoặc file DXF.
+- **Trạng thái:** CHƯA GỬI
 -->
 
 ### FB-1 — Các tờ layout tạo ra hiện trắng
@@ -73,7 +69,11 @@ Mẫu một mục:
 - **Cách tự kiểm:** trên AutoCAD thật: tạo tờ mới, thêm viewport, mở tab thấy đủ khung tên và hình; `list_layouts` = 1.
 - **Ước giờ:** 1–2 giờ.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
-- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
+- **Trạng thái:** ĐÃ SỬA MỘT PHẦN 24/12/2026, nhánh `claude/fix-fb-0.9.18` @f2c014f. **Chưa coi là xong.**
+- **Đã sửa:** tờ mới / tờ chép luôn có viewport giấy; viewport thêm vào tờ không đang mở được kiểm và bật lên; `zoom_extents` ở tờ giấy
+  lấy phạm vi của tờ; tờ mới đổi sang mm; `list_layouts` và `save_drawing` báo tờ hỏng; lệnh mới `repair_layouts`.
+- **Giả thuyết khớp nhất cho lần 11:18:** log có 8 lệnh tạo tờ rồi một `batch_execute` lớn sau cùng; viewport thêm vào các tờ không
+  đang mở có thể bị lưu ở trạng thái tắt. Chờ chủ dự án thử `MVIEW` → `ON` → `ALL`, hoặc file DXF.
 
 ### FB-2 — Plugin không nhìn được trang giấy
 
