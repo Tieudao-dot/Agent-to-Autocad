@@ -64,7 +64,7 @@ Bộ mỗi tờ một file: tạo file mới từ file khung tên và sửa khun
 3. So ô khung tên với danh sách tờ: số tờ, tên tờ, tỷ lệ phải trùng với khung nhìn chính.
 4. Có nhiều nét trùng, nét dài 0 ở các file đang đóng: đề nghị `folder_edit` với `fix_safe` (chỉ lỗi chắc chắn), hỏi bằng thẻ rồi mới `run`. Lỗi khác vẫn phải mở file ra sửa.
 5. Trước khi trình: `folder_check` cho cả bộ. Đọc lại nguyên câu `conclusion`, không tự nói là đạt. Nêu phần chưa có quy tắc và phần phải kiểm bằng mắt. Thiếu quy tắc về tờ thì đề nghị lấy từ tài liệu của dự án (`sheet_rules`), không tự đặt số.
-5. Quy tắc không đo được trên bản vẽ 2D thì ghi là **cần kiểm bằng mắt**, không ghi là đạt. Dự án chưa có bộ quy tắc thì nói rõ là chưa kiểm theo quy định của dự án.
+6. Quy tắc không đo được trên bản vẽ 2D thì ghi là **cần kiểm bằng mắt**, không ghi là đạt. Dự án chưa có bộ quy tắc thì nói rõ là chưa kiểm theo quy định của dự án.
 
 ## Bước 6: In
 
