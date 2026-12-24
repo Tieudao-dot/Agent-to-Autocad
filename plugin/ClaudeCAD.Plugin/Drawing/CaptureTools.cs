@@ -336,15 +336,17 @@ namespace ClaudeCAD.Plugin.Drawing
 
         private static Box2 Around(Viewport v) => new Box2(v.CenterPoint.X - v.Width / 2, v.CenterPoint.Y - v.Height / 2, v.CenterPoint.X + v.Width / 2, v.CenterPoint.Y + v.Height / 2);
 
-        /// <summary>The paper in sheet units; the origin of a sheet is the corner of the printable area.</summary>
+        /// <summary>The paper in sheet units, as the tab shows it (<see cref="SheetRules.Paper"/>).</summary>
         internal static Box2? Paper(Layout lo)
         {
             double unit = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 1 / 25.4 : 1;
             double w = lo.PlotPaperSize.X * unit, h = lo.PlotPaperSize.Y * unit;
             if (w <= 0 || h <= 0) return null;
+            // PLOTOFFSET 1: the user measures the plot offset from the edge of the paper, margins do not count
+            double k = DrawingService.OffsetFromEdge() ? 0 : unit;
             var m = lo.PlotPaperMargins;
             int turn = lo.PlotRotation == PlotRotation.Degrees090 ? 90 : lo.PlotRotation == PlotRotation.Degrees180 ? 180 : lo.PlotRotation == PlotRotation.Degrees270 ? 270 : 0;
-            return SheetRules.Paper(w, h, m.MinPoint.X * unit, m.MinPoint.Y * unit, m.MaxPoint.X * unit, m.MaxPoint.Y * unit, turn);
+            return SheetRules.Paper(w, h, m.MinPoint.X * k, m.MinPoint.Y * k, m.MaxPoint.X * k, m.MaxPoint.Y * k, turn, lo.PlotOrigin.X * unit, lo.PlotOrigin.Y * unit);
         }
 
         /// <summary>The model as seen through one viewport, only the part inside the picture. Returns true when it was cut by the time limit.</summary>

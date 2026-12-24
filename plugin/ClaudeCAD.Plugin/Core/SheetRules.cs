@@ -80,18 +80,31 @@ namespace ClaudeCAD.Plugin.Core
         // ------------------------------------------------------------------ the paper and what is drawn on it
 
         /// <summary>
-        /// The paper in sheet units; (0,0) of a sheet is the corner of its printable area. mediaW / mediaH and the margins are those of the
-        /// media, before the page is turned; turn = 0, 90, 180 or 270 degrees counterclockwise (PlotRotation).
+        /// The paper in sheet units; (0,0) of a sheet is the corner of its printable area, moved by the plot origin (originX, originY).
+        /// mediaW / mediaH and the margins are those of the media, before the page is turned; turn = 0, 90, 180 or 270 degrees
+        /// counterclockwise (PlotRotation).
         /// </summary>
-        public static Box2 Paper(double mediaW, double mediaH, double left, double bottom, double right, double top, int turn)
+        public static Box2 Paper(double mediaW, double mediaH, double left, double bottom, double right, double top, int turn, double originX = 0, double originY = 0)
         {
+            Box2 At(double x, double y, double w, double h) => new Box2(-x - originX, -y - originY, w - x - originX, h - y - originY);
             switch (turn)
             {
-                case 90: return new Box2(-bottom, -right, mediaH - bottom, mediaW - right);
-                case 180: return new Box2(-right, -top, mediaW - right, mediaH - top);
-                case 270: return new Box2(-top, -left, mediaH - top, mediaW - left);
-                default: return new Box2(-left, -bottom, mediaW - left, mediaH - bottom);
+                case 90: return At(bottom, right, mediaH, mediaW);
+                case 180: return At(right, top, mediaW, mediaH);
+                case 270: return At(top, left, mediaH, mediaW);
+                default: return At(left, bottom, mediaW, mediaH);
             }
+        }
+
+        /// <summary>
+        /// The page to print on. The tab decides how it lies (a sheet that is wide on screen prints wide) unless the user says so;
+        /// without a tab (model space) the media does. 0.9.18 turned a page that was wide already.
+        /// </summary>
+        public static (double w, double h) PageFor((double w, double h)? tab, (double w, double h)? media, bool? landscape, (double w, double h) otherwise)
+        {
+            var size = media ?? tab ?? otherwise;
+            bool wide = landscape ?? (tab.HasValue && tab.Value.w != tab.Value.h ? tab.Value.w > tab.Value.h : size.w > size.h);
+            return size.w != size.h && size.w > size.h != wide ? (size.h, size.w) : size;
         }
 
         /// <summary>
@@ -105,15 +118,21 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>What is on the sheet does not fit the page, but it would if the page were turned.</summary>
         public const string TurnPaper = "turn_paper";
 
+        /// <summary>
+        /// What is on the sheet was drawn from the corner of the paper, but the paper starts a margin further: a sheet without a
+        /// printer has margins of 7.5 / 20 mm, so a frame at (10,10) of an A3 stuck out at the top.
+        /// </summary>
+        public const string ShiftPaper = "shift_paper";
+
         /// <summary>objects = the box around everything on the sheet, viewports included. A tolerance of half a percent of the page.</summary>
         public static string Fit(Box2 paper, Box2 objects)
         {
-            double t = 0.005 * Math.Max(paper.Width, paper.Height);
-            if (objects.MinX >= paper.MinX - t && objects.MinY >= paper.MinY - t && objects.MaxX <= paper.MaxX + t && objects.MaxY <= paper.MaxY + t) return Ok;
-            // the turned page starts at the same corner
-            bool turned = objects.MinX >= paper.MinX - t && objects.MinY >= paper.MinY - t
-                && objects.MaxX - paper.MinX <= paper.Height + t && objects.MaxY - paper.MinY <= paper.Width + t;
-            return turned ? TurnPaper : OffPaper;
+            double w = paper.Width, h = paper.Height, t = 0.005 * Math.Max(w, h);
+            bool In(double x, double y, double width, double height) =>
+                objects.MinX >= x - t && objects.MinY >= y - t && objects.MaxX <= x + width + t && objects.MaxY <= y + height + t;
+            if (In(paper.MinX, paper.MinY, w, h)) return Ok;
+            if (In(0, 0, w, h)) return ShiftPaper;
+            return In(0, 0, h, w) || In(paper.MinX, paper.MinY, h, w) ? TurnPaper : OffPaper;
         }
 
         /// <summary>For Claude: what is wrong with the sheet and what to do; null when nothing is.</summary>
@@ -128,7 +147,9 @@ namespace ClaudeCAD.Plugin.Core
                 case ViewAway:
                     return "The tab of the sheet opens zoomed to a place far from the paper and looks blank, although the sheet itself is fine. repair_layouts puts the view back.";
                 case TurnPaper:
-                    return "The page is turned the wrong way: what is drawn on the sheet sticks out, and would fit the turned page. Ask the user, then repair_layouts with \"turn_paper\": true (it changes the page setup of the sheet).";
+                    return "The page is turned the wrong way: what is drawn on the sheet sticks out, and would fit the turned page. Ask the user, then repair_layouts with \"fix_paper\": true (it changes the page setup of the sheet).";
+                case ShiftPaper:
+                    return "The paper lies a margin away from what is drawn on the sheet, so one side sticks out. Ask the user, then repair_layouts with \"fix_paper\": true (it changes the plot offset of the sheet, not the drawing).";
                 case OffPaper:
                     return "Part of what is on the sheet lies outside the paper and will not print. On a sheet this chat made: move or resize it to fit paper_min / paper_max. On the user's own sheet it may be meant (notes beside the paper): mention it only when it matters.";
                 default:
