@@ -124,6 +124,46 @@ describe('release channel: opening a test release to everyone', () => {
   });
 });
 
+/** publish-mode the way the workflow calls it: exit code and output of `gh release view`. */
+function mode(ref: string, exit: number, output: string | null) {
+  return inTemp((dir) => {
+    const file = path.join(dir, 'release-view.txt');
+    if (output !== null) fs.writeFileSync(file, output, 'utf8');
+    const r = run('publish-mode', ref, String(exit), file);
+    return { code: r.code, out: r.out.trim().split(/\r?\n/) };
+  });
+}
+
+describe('release channel: what a push may publish', () => {
+  const MAIN = 'refs/heads/main';
+  const TAG = 'refs/tags/v1.2.3';
+  const NOTHING = ['new=false', 'tag=false'];
+
+  it('a tag whose version already has a release publishes nothing (a release made by hand pushes its tag)', () => {
+    assert.deepEqual(mode(TAG, 0, 'title: ClaudeCAD v1.2.3 (bản thử)\nprerelease: true'), { code: 0, out: NOTHING });
+  });
+
+  it('main with an already released version publishes nothing', () => {
+    assert.deepEqual(mode(MAIN, 0, 'title: ClaudeCAD v1.2.3'), { code: 0, out: NOTHING });
+  });
+
+  it('an unused version: test release from main, release for everyone from a tag', () => {
+    assert.deepEqual(mode(MAIN, 1, 'release not found\n'), { code: 0, out: ['new=true', 'tag=false'] });
+    assert.deepEqual(mode(TAG, 1, 'release not found\n'), { code: 0, out: ['new=false', 'tag=true'] });
+  });
+
+  it('no clear answer from GitHub: refused, nothing published', () => {
+    for (const ref of [MAIN, TAG])
+      for (const output of ['HTTP 503: Service Unavailable', 'error connecting to api.github.com', '', null])
+        assert.deepEqual(mode(ref, 1, output), { code: 1, out: NOTHING }, `${ref}: ${output}`);
+  });
+
+  it('any other ref publishes nothing', () => {
+    for (const ref of ['refs/heads/claude/release', 'refs/pull/9/merge', 'refs/heads/v1.2.3', 'refs/tags/trial-1.2.3'])
+      assert.deepEqual(mode(ref, 1, 'release not found'), { code: 0, out: NOTHING }, ref);
+  });
+});
+
 describe('release channel: the workflow', () => {
   const yml = fs.readFileSync(path.join(repo, '.github', 'workflows', 'build.yml'), 'utf8');
 
@@ -131,6 +171,20 @@ describe('release channel: the workflow', () => {
     assert.match(yml, /prerelease: \$\{\{ steps\.rel\.outputs\.new == 'true' \}\}/);
     assert.match(yml, /make_latest: \$\{\{ steps\.rel\.outputs\.new == 'true' && 'false' \|\| 'true' \}\}/);
     assert.match(yml, /release-channel\.mjs banner release-notes\.md/);
+  });
+
+  it('a tag publishes only through the "not published yet" check', () => {
+    const step = (name: string) => {
+      const at = yml.indexOf(`- name: ${name}`);
+      assert.ok(at > 0, `step "${name}"`);
+      return yml.slice(at, yml.indexOf('\n      - name:', at + 1) > 0 ? yml.indexOf('\n      - name:', at + 1) : undefined);
+    };
+    const check = step('Version not published yet?');
+    assert.match(check, /if: github\.event_name == 'push' && \(github\.ref == 'refs\/heads\/main' \|\| startsWith\(github\.ref, 'refs\/tags\/v'\)\)/);
+    assert.match(check, /release-channel\.mjs publish-mode/);
+    for (const name of ['Activation service configured?', 'Release (a tag without a release'])
+      assert.match(step(name), /if: steps\.rel\.outputs\.tag == 'true' \|\| inputs\.release \|\| steps\.rel\.outputs\.new == 'true'\n/);
+    assert.equal(yml.split("startsWith(github.ref, 'refs/tags/v')").length - 1, 1, 'the bare tag condition is only on the check');
   });
 
   it('has a promote run that checks before it changes the release, and does not build', () => {

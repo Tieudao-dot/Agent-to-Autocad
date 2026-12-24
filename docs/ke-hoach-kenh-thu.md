@@ -50,6 +50,12 @@ tiên sẽ xác nhận.
   lớn hơn bản "latest" hiện tại → bỏ cờ *Pre-release*, đặt làm "latest", bỏ dòng "BẢN THỬ". Không build, chạy khoảng
   1 phút.
 - Chế độ `release: true` hiện có giữ nguyên (đường dự phòng).
+- **Bổ sung 24/12/2026: số đã có Release thì không bao giờ đăng lại, kể cả từ tag.** Tạo Release bằng tay trên GitHub
+  cũng đẩy tag `v<số>`, và tag này tự sinh một run CI. Trước đây run đó đăng thẳng cho mọi máy, đè lên bản thử vừa tạo.
+  Nay run từ `main` và run từ tag đều hỏi GitHub trước (`release-channel.mjs publish-mode`): đã có Release thì chỉ
+  build và test; tag của số chưa có Release thì đăng chính thức như cũ; GitHub không trả lời rõ thì run đỏ, không đăng.
+  - Run chạy theo `build.yml` **của đúng commit được gắn tag**, nên bản sửa chỉ có tác dụng với tag nằm trên commit đã
+    có nó. Run `51491563253` (tag `v0.9.18` @ `3a56282`) vẫn theo bản cũ: **không bấm Re-run**.
 - Test: tách phần quyết định "đăng kiểu gì / có được mở rộng không" ra script nhỏ có test, như đã làm với
   `release-highlights.mjs`.
 

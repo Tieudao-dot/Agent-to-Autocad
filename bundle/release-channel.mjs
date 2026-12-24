@@ -12,6 +12,10 @@
 //       exit 0 when release v<version> may be opened to everyone, else exit 1 with the reason.
 //       release.json / latest.json: GitHub API answers for releases/tags/v<version> and releases/latest
 //       (a missing or unreadable file counts as "no such release").
+//   node bundle/release-channel.mjs publish-mode <git ref> <exit code of gh release view> <its output file>
+//       what a push may publish, as step outputs: new=true (main, unused version: test release) or tag=true (tag v*,
+//       unused version: release for everyone). A version that already has a release is never published again.
+//       Exit 1 when GitHub gave no clear answer: publishing on a guess could replace a release already handed out.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,6 +80,24 @@ export function checkPromote(version, release, latest) {
   return { ok: true, already: false, reason: `release ${tag} can be opened to everyone (latest now: ${latestTag || 'none'})` };
 }
 
+/**
+ * What may a push publish? viewExit / viewOutput: exit code and text of `gh release view v<version>`.
+ * Creating a release by hand on github.com also pushes its tag, so a tag alone does not mean "publish":
+ * without this check that run rebuilt the installer over the hand-made test release and opened it to everyone.
+ */
+export function publishMode(ref, viewExit, viewOutput) {
+  const none = { ok: true, new: false, tag: false };
+  const onMain = ref === 'refs/heads/main';
+  const onTag = String(ref ?? '').startsWith('refs/tags/v');
+  if (!onMain && !onTag) return { ...none, reason: `${ref || 'no ref'} never publishes` };
+  if (String(viewExit) === '0') return { ...none, reason: 'this version already has a release: nothing is published' };
+  if (!/release not found/i.test(String(viewOutput ?? '')))
+    return { ...none, ok: false, reason: 'GitHub did not say whether this version has a release: nothing is published' };
+  return onMain
+    ? { ...none, new: true, reason: 'new version on main: test release' }
+    : { ...none, tag: true, reason: 'tag without a release: release for everyone' };
+}
+
 function readJson(file) {
   try {
     const value = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
@@ -102,7 +124,21 @@ function main(argv) {
     console.log(`release channel: ${result.ok ? (result.already ? 'ALREADY' : 'OK') : 'REFUSED'}: ${result.reason}`);
     return result.ok ? 0 : 1;
   }
-  console.log('release channel: usage: banner <file> | strip-banner <in> <out> | check-promote <version> <release.json> <latest.json>');
+  if (command === 'publish-mode' && a && b && c) {
+    let output = '';
+    try {
+      output = fs.readFileSync(c, 'utf8');
+    } catch {
+      // no file = no answer from GitHub
+    }
+    const result = publishMode(a, b, output);
+    console.log(`new=${result.new}\ntag=${result.tag}`);
+    console.error(`release channel: ${result.ok ? 'OK' : 'REFUSED'}: ${result.reason}`);
+    return result.ok ? 0 : 1;
+  }
+  console.log(
+    'release channel: usage: banner <file> | strip-banner <in> <out> | check-promote <version> <release.json> <latest.json> | publish-mode <ref> <exit code> <output file>',
+  );
   return 2;
 }
 
