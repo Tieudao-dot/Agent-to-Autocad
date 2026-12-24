@@ -205,6 +205,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             var set2 = SheetScan.Check(job.Fresh);
             var general = new List<string>();
+            foreach (var c in ShopMerge.Show(job.Fresh).Cast<Dictionary<string, object>>()) general.Add($"Hai máy ghi khác nhau ở {c["what"]}: đang ghi \"{c["kept"]}\", bản kia \"{c["other"]}\"");
             foreach (var c in ShopComments.All(job.Fresh).Where(c => c.Open))
             {
                 var on = c.Sheet(job.Fresh);

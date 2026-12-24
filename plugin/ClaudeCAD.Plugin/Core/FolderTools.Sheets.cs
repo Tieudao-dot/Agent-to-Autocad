@@ -39,9 +39,10 @@ namespace ClaudeCAD.Plugin.Core
                 case "plan": return PlanSheets(p, store);
                 case "revise": case "unrevise": case "submit": case "result": return Record(p, store, action);
                 case "log": return SubmittalLog(store);
+                case "settle": return Settle(p, store);
                 case "comments": return Comments(set, p, scope, store, false);
                 case "comment": return Comments(set, p, scope, store, true);
-                default: throw ToolException.Invalid("folder_sheets: action phải là scan, show, plan, revise, unrevise, submit, result, log, comments hoặc comment.");
+                default: throw ToolException.Invalid("folder_sheets: action phải là scan, show, plan, revise, unrevise, submit, result, log, comments, comment hoặc settle.");
             }
         }
 
@@ -141,6 +142,20 @@ namespace ClaudeCAD.Plugin.Core
             return r;
         }
 
+        private const string AskConflicts = "Two computers wrote different things in the same place. Show the user both versions, ask which one is right, then folder_sheets action settle (items, use = kept | other | both). Never choose for them.";
+
+        private static Dictionary<string, object> Settle(Params p, ShopStore store)
+        {
+            var items = p.Array("items").OfType<double>().Select(x => (int)x).Distinct().ToList();
+            if (items.Count == 0) throw ToolException.Invalid("folder_sheets settle: cần items (số trong mục conflicts).");
+            var said = new List<string>();
+            string use = p.Str("use"), warn = store.Update(d => { foreach (int no in items) said.Add(ShopMerge.Settle(d, no, use)); });
+            var r = SheetResult(store.Load(), null);
+            r["done"] = said.Cast<object>().ToList();
+            if (warn != null) r["warning"] = warn;
+            return r;
+        }
+
         internal static Dictionary<string, object> SheetResult(ShopProject d, string note)
         {
             var rows = d.Ordered();
@@ -164,6 +179,8 @@ namespace ClaudeCAD.Plugin.Core
             };
             if (rows.Count > MaxSheetsListed) r["truncated"] = $"Chỉ hiện {MaxSheetsListed}/{rows.Count} tờ.";
             if (note != null) r["note"] = note;
+            var both = ShopMerge.Show(d);
+            if (both.Count > 0) { r["conflicts"] = both; r["conflicts_next"] = AskConflicts; }
             return r;
         }
     }

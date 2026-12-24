@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -103,6 +105,8 @@ namespace ClaudeCAD.Plugin.Core
             foreach (var kv in d) if (kv.Key != "pointers" && kv.Key != "version" && kv.Key != "mode" && kv.Key != "updated" && kv.Key != "sheets") r.Extra[kv.Key] = kv.Value;
             return r;
         }
+
+        internal void Become(ShopProject o) { Mode = o.Mode; Sheets = o.Sheets; Pointers = o.Pointers; Extra = o.Extra; }
 
         /// <summary>
         /// Thay các tờ của một file bằng kết quả đọc mới. Phần ghi thêm (lần sửa, lần trình) đi theo tờ: cùng chỗ (file, trang, khung tên), không có thì
@@ -211,35 +215,133 @@ namespace ClaudeCAD.Plugin.Core
             return Folder;
         }
 
-        private static ShopProject Read(string file)
-        {
-            try { return file != null && File.Exists(file) ? ShopProject.FromJson(JsonCodec.ParseObject(File.ReadAllText(file, Encoding.UTF8))) : null; }
-            catch (Exception ex) { Logger.Warn("shop data: " + ex.Message); return null; }
-        }
+        private enum Found { Ok, None, Busy, Broken }
 
-        public ShopProject Load()
+        private static ShopProject Read(string file, out Found found)
         {
-            lock (Gate)
+            found = Found.None;
+            if (file == null) return null;
+            for (int i = 0; ; i++)
             {
-                var a = Read(Folder == null ? null : Path.Combine(Folder, FileName));
-                var b = Read(_backup);
-                return a == null ? b ?? new ShopProject() : b == null || a.Updated >= b.Updated ? a : b;
+                string text;
+                try
+                {
+                    if (!File.Exists(file)) return null;
+                    text = File.ReadAllText(file, Encoding.UTF8);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    if (i < 5) { Thread.Sleep(60); continue; }
+                    Logger.Warn("shop data: " + ex.Message);
+                    found = Found.Busy;
+                    return null;
+                }
+                try { var d = ShopProject.FromJson(JsonCodec.ParseObject(text)); found = Found.Ok; return d; }
+                catch (Exception ex) { Logger.Warn("shop data: " + ex.Message); found = Found.Broken; return null; }
             }
         }
 
-        /// <summary>Đọc bản mới nhất, sửa, ghi lại. Trả câu cảnh báo khi không ghi được vào thư mục dự án (vẫn còn bản trên máy).</summary>
+        // Bản trên máy này (_backup) kèm mục "_sync": mã của máy, số lần máy này đã ghi, và bản chung đọc được trước lần ghi đó. Bản chung ghi số lần của
+        // từng máy ở "seen": thấy ít hơn số của mình là phần mình ghi chưa vào (ghi lúc mất mạng, hoặc bị máy khác / dịch vụ đồng bộ đè) → gộp lại.
+        // Không so theo đồng hồ vì giờ hai máy có thể lệch.
+        private const string SyncKey = "_sync";
+
+        private sealed class State { public ShopProject Now, Shared, Base; public Found Found; public string Id; public double Count; public readonly List<string> Notes = new List<string>(); }
+
+        private string SharedFile => Folder == null ? null : Path.Combine(Folder, FileName);
+
+        private State Current()
+        {
+            var st = new State { Shared = Read(SharedFile, out var found) };
+            st.Found = found;
+            var mine = Read(_backup, out _);
+            Dictionary<string, object> sync = null;
+            if (mine != null && mine.Extra.TryGetValue(SyncKey, out var v)) { sync = v as Dictionary<string, object>; mine.Extra.Remove(SyncKey); }
+            st.Shared?.Extra.Remove(SyncKey);
+            st.Id = sync == null ? Guid.NewGuid().ToString("N").Substring(0, 12) : ShopRecords.S(sync, "id");
+            st.Count = sync != null && sync.TryGetValue("count", out var c) && c is double n ? n : 0;
+            st.Base = sync != null && sync.TryGetValue("base", out var b) && b is Dictionary<string, object> bd ? ShopProject.FromJson(bd) : null;
+            if (st.Shared == null) st.Now = mine ?? new ShopProject();
+            else if (mine == null) st.Now = st.Shared;
+            else if (sync == null) st.Now = st.Shared.Updated >= mine.Updated ? st.Shared : mine;   // bản cũ, chưa có số lần ghi
+            else st.Now = Seen(st.Shared, st.Id) >= st.Count ? st.Shared : ShopMerge.Merge(st.Base, mine, st.Shared, st.Notes);
+            return st;
+        }
+
+        private static double Seen(ShopProject d, string id) => d.Extra.TryGetValue(ShopMerge.SeenKey, out var v) && v is Dictionary<string, object> s && s.TryGetValue(id, out var n) && n is double x ? x : 0;
+
+        public ShopProject Load() { lock (Gate) return ShopProject.FromJson(Current().Now.ToJson()); }
+
+        private static FileStream Lock(string file, double seconds)
+        {
+            var sw = Stopwatch.StartNew();
+            while (true)
+            {
+                try { return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)   // máy khác đang giữ, hoặc file khóa đang được xóa
+                {
+                    if (sw.Elapsed.TotalSeconds > seconds) return null;
+                    Thread.Sleep(50);
+                }
+            }
+        }
+
+        internal static double LockSeconds = 4;
+
+        /// <summary>
+        /// Đọc bản mới nhất (gộp phần máy khác vừa ghi), sửa, ghi lại. Trả câu cảnh báo khi không ghi được vào thư mục dự án (vẫn còn bản trên máy, lần sau
+        /// tự gộp vào) hoặc khi có chỗ hai máy ghi khác nhau.
+        /// </summary>
         public string Update(Action<ShopProject> change)
         {
             lock (Gate)
             {
-                var d = Load();
-                change(d);
-                d.Updated = DateTime.UtcNow;
-                string json = JsonCodec.Serialize(d.ToJson());
-                if (_backup != null) { Directory.CreateDirectory(Path.GetDirectoryName(_backup)); SafeFile.WriteAllText(_backup, json); }
-                if (Folder == null) return "Dự án chưa có thư mục: danh sách tờ chỉ lưu trên máy này.";
-                try { EnsureFolder(); SafeFile.WriteAllText(Path.Combine(Folder, FileName), json); return null; }
-                catch (Exception ex) { return "Không ghi được danh sách tờ vào thư mục dự án (" + ErrorText.Reason(ex) + "); đã lưu trên máy này."; }
+                if (_backup != null) Directory.CreateDirectory(Path.GetDirectoryName(_backup));
+                FileStream here = null, there = null;
+                try
+                {
+                    here = _backup == null ? null : Lock(_backup + ".lock", LockSeconds);   // hai AutoCAD trên cùng một máy
+                    if (_backup != null && here == null) throw ToolException.Invalid("Danh sách tờ đang được một cửa sổ AutoCAD khác trên máy này ghi. Thử lại sau vài giây.");
+                    string cannot = Folder == null ? "Dự án chưa có thư mục: danh sách tờ chỉ lưu trên máy này." : null;
+                    if (cannot == null)
+                        try
+                        {
+                            EnsureFolder();
+                            there = Lock(SharedFile + ".lock", LockSeconds);
+                            if (there == null) cannot = "Chưa ghi được danh sách tờ vào thư mục dự án (máy khác đang ghi, hoặc thư mục chỉ cho đọc); đã lưu trên máy này, lần ghi sau sẽ tự gộp vào.";
+                        }
+                        catch (Exception ex) { cannot = "Không ghi được danh sách tờ vào thư mục dự án (" + ErrorText.Reason(ex) + "); đã lưu trên máy này, lần ghi sau sẽ tự gộp vào."; }
+
+                    var st = Current();
+                    if (cannot == null && st.Found == Found.Busy) cannot = "File danh sách tờ trong thư mục dự án đang bận; đã lưu trên máy này, lần ghi sau sẽ tự gộp vào.";
+                    if (cannot == null && st.Found == Found.Broken)
+                    {
+                        string aside = SharedFile + "." + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".hong";
+                        try { File.Copy(SharedFile, aside, true); st.Notes.Add("File danh sách tờ trong thư mục dự án bị hỏng: lập lại từ bản trên máy này, file hỏng giữ ở " + Path.GetFileName(aside)); }
+                        catch (Exception ex) { cannot = "File danh sách tờ trong thư mục dự án bị hỏng và không chép ra được (" + ErrorText.Reason(ex) + "); đã lưu trên máy này."; }
+                    }
+                    var d = ShopProject.FromJson(ShopMerge.Plain(st.Now));
+                    change(d);
+                    var now = DateTime.UtcNow;
+                    d.Updated = now > st.Now.Updated ? now : st.Now.Updated.AddTicks(1);   // bản plugin cũ còn so theo giờ
+                    if (_backup != null)
+                    {
+                        var seen = d.Extra.TryGetValue(ShopMerge.SeenKey, out var v) && v is Dictionary<string, object> s ? s : new Dictionary<string, object>();
+                        seen[st.Id] = ++st.Count;
+                        d.Extra[ShopMerge.SeenKey] = seen;
+                        var mine = d.ToJson();
+                        // gốc để gộp lần sau: bản chung vừa đọc (phần mình đã gộp vào đó); không đọc được thì giữ gốc cũ
+                        mine[SyncKey] = new Dictionary<string, object> { ["id"] = st.Id, ["count"] = st.Count, ["base"] = (st.Shared ?? st.Base ?? new ShopProject()).ToJson() };
+                        SafeFile.WriteAllText(_backup, JsonCodec.Serialize(mine));
+                    }
+                    if (cannot == null)
+                        try { SafeFile.WriteAllText(SharedFile, JsonCodec.Serialize(d.ToJson())); }
+                        catch (Exception ex) { cannot = "Không ghi được danh sách tờ vào thư mục dự án (" + ErrorText.Reason(ex) + "); đã lưu trên máy này, lần ghi sau sẽ tự gộp vào."; }
+                    if (st.Notes.Count > 0) Logger.Info("shop data: merged, " + st.Notes.Count + " notes");
+                    var said = new[] { cannot }.Concat(st.Notes).Where(x => x != null).ToList();
+                    return said.Count == 0 ? null : string.Join("; ", said);
+                }
+                finally { there?.Dispose(); here?.Dispose(); }
             }
         }
     }
