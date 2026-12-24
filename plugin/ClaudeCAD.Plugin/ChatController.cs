@@ -148,10 +148,11 @@ namespace ClaudeCAD.Plugin
             var ui = _palette.Control;
             ui.SendRequested += m => Guard("send", () => SendComposed(m));
             ui.StopRequested += () => Guard("stop", Cancel);
-            ui.QueueCancelRequested += () => Guard("queue", ReturnQueuedToInput);
+            ui.QueueCancelRequested += () => Guard("queue", DropWaiting);
             ui.NewChatRequested += () => Guard("new chat", NewChat);
             WindowTools.WorkArea = AcadWorkArea;
             InitTabs(ui); // FB-17 (ChatController.Tabs.cs)
+            InitParallel(ui); // hàng chờ giữa các tab (ChatController.Parallel.cs)
             ui.PickSelectionRequested += () => Guard("pick", () => MainThread.Post(() => Interaction.Start(Interaction.PickCommand)));
             ui.PickPointRequested += () => Guard("point", () => MainThread.Post(() => Interaction.Start(Interaction.PointCommand)));
             ui.ZoomRequested += h => Guard("zoom", () => Zoom(h));
@@ -320,9 +321,7 @@ namespace ClaudeCAD.Plugin
                 return;
             }
             _undos.Reset();
-            if (!_undoAvailable) return;
-            _undoAvailable = false;
-            Ui.SetUndoAvailable(false);
+            DropUndo();
         }
 
         // ================================================================= helpers

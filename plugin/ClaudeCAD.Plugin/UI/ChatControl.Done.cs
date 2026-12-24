@@ -105,6 +105,8 @@ namespace ClaudeCAD.Plugin.UI
         }
 
         /// <summary>Nút Hoàn tác chỉ còn khi lượt đó vẫn là thay đổi cuối của bản vẽ.</summary>
+        public void SetDoneUndo(bool available) => Ui(() => DoneUndoChanged(available));
+
         private void DoneUndoChanged(bool available)
         {
             if (_undoOk == available) return;

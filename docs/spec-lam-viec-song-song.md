@@ -1,7 +1,7 @@
 # Làm việc song song trong một file và giữa nhiều file dự án (FB-23)
 
 Trạng thái: bản kế hoạch chốt 24/12/2026. Nhánh `claude/lam-viec-song-song`, tách từ `claude/thu-muc-lam-viec`
-(commit `49288bc`). Chưa sửa code.
+(commit `49288bc`). **Đợt 1 đã code 24/12/2026** (chưa thử trên AutoCAD thật); đợt khác chưa làm.
 
 ## 0. Ràng buộc
 - Không sửa gì vào `main` (chỉ đọc / chép). Không push vào `claude/thu-muc-lam-viec`; muốn lấy thay đổi mới thì merge
@@ -102,7 +102,21 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
 - Tab B chạy khi việc của tab A còn dở: giảm bằng dòng nhắc trong popup của A.
 - Hạn mức Claude tốn gần gấp số file đang chạy.
 
-## 10. Ghi chú kỹ thuật sau khi rà code
-Chưa rà. Điểm bắt đầu: `Core/ChatTabs.cs`, `ChatController.Tabs.cs`, `UI/ChatControl.Tabs.cs`, `UI/AskWindow.cs`,
-`ChatController.TurnHost.cs`, `ChatController.Compact.cs`, `Core/ProjectRules.cs`, `agent/src/index.ts`,
-`agent/src/agent/session.ts`.
+## 10. Ghi chú kỹ thuật
+### Đợt 1
+- Bật cùng cổng `FolderGate`; cổng tắt thì mọi thứ chạy như trước (đang làm thì không chuyển tab được).
+- **Tab đang làm** (`_transcript`, gắn với lượt và phiên AI) tách khỏi **tab đang xem** (`_peek`). Lúc rảnh hai tab là một.
+- `Core/TabQueue.cs`: hàng chờ theo thứ tự gửi, có test lõi. Mỗi việc là một tin hoặc một câu trả lời popup.
+- `ChatController.Parallel.cs`: xếp hàng (`RouteToTab`), chạy việc kế (`Drain`), việc dở của từng tab (kế hoạch sửa vi phạm, danh
+  sách tự quyết). `Drain` được gọi khi hết lượt, nén xong, kết nối lại, kiểm quy tắc xong.
+- `UI/ChatControl.Parallel.cs`: xem tab khác bằng một khung riêng, chữ và thẻ của lượt đang chạy vẫn vào khung cũ. Mỗi câu hỏi
+  nhớ tab của nó; bấm trả lời lúc tab đó chưa rảnh thì `AnswerLater` xếp hàng cú bấm.
+- Lượt vừa vẽ chờ kiểm quy tắc xong (tối đa 60 giây) rồi tab khác mới chạy, để không mất kết quả kiểm.
+- Hết hạn mức hoặc mất kết nối: hàng chờ tạm dừng, tin vẫn giữ. Đổi / đóng bản vẽ: tin chưa gửi ghi lại thành ghi chú trong đoạn chat.
+- Trợ lý không đổi. **Giới hạn đã biết:** luồng 1 hỏi xác nhận, luồng 2 chạy xen vào, rồi cậu *gõ* "đồng ý" ở luồng 1 (không bấm nút):
+  trợ lý đã quên câu hỏi khi đổi phiên nên có thể hỏi lại một lần nếu sửa trên 20 đối tượng. Bấm nút thì không bị. Sửa ở đợt 3
+  (trợ lý nhiều phiên).
+
+### Chưa rà (đợt 2 trở đi)
+`ChatController.TurnHost.cs` (`ResolveDocument`, `OnDocumentActivated`), `agent/src/index.ts`, `agent/src/agent/session.ts`,
+`Core/ProjectRules.cs`.

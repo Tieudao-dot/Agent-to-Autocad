@@ -51,8 +51,8 @@ namespace ClaudeCAD.Plugin.UI
             {
                 open.IsEnabled = false;
                 _openConfirmButtons.Remove(open);
-                NextAsk();
-                q.Done(answers.Where(a => a.map != null).Select(a => a.map).ToList(), answers.Select((a, i) => a.absent ? q.Items[i].Object : null).Where(x => x != null).ToList(), all);
+                NextAsk(p);
+                this.Answer(p, () => q.Done(answers.Where(a => a.map != null).Select(a => a.map).ToList(), answers.Select((a, i) => a.absent ? q.Items[i].Object : null).Where(x => x != null).ToList(), all));
             }
             void Answer(ObjectMap map, bool absent)
             {
@@ -60,7 +60,7 @@ namespace ClaudeCAD.Plugin.UI
                 at++;
                 picking = false;
                 ticks = null;
-                if (at < q.Items.Count) _askWindow?.Set(p.View()); else End(true);
+                if (at < q.Items.Count) RefreshAsk(p); else End(true);
             }
             List<DrawingName> In(ObjectMap m) => m == null ? new List<DrawingName>() : q.Names.Where(n => (n.IsBlock ? m.Blocks : m.Layers).Any(x => ObjectMap.Like(x, n.Name))).ToList();
             p = new PendingAsk
@@ -97,7 +97,7 @@ namespace ClaudeCAD.Plugin.UI
                             if (chosen.Count == 0) { ShowToast("Tích ít nhất một layer hoặc block.", ToastKind.Info); return; }
                             Answer(ObjectMatch.Picked(it.Object, chosen), false);
                         }));
-                        v.Back = () => { picking = false; ticks = null; _askWindow?.Set(p.View()); };
+                        v.Back = () => { picking = false; ticks = null; RefreshAsk(p); };
                     }
                     else
                     {
@@ -111,13 +111,13 @@ namespace ClaudeCAD.Plugin.UI
                             if (hs.Count > 0) v.Zoom = () => ZoomRequested?.Invoke(hs);
                             v.Text = $"\"{it.Object}\" đúng là các đối tượng này không?";
                             v.Options.Add(("Đúng", "Lưu lại, bản vẽ khác cùng dự án dùng luôn", () => Answer(it.Proposal, false)));
-                            v.Options.Add(("Chọn lại", "Tự chọn layer / block trong danh sách", () => { picking = true; _askWindow?.Set(p.View()); }));
+                            v.Options.Add(("Chọn lại", "Tự chọn layer / block trong danh sách", () => { picking = true; RefreshAsk(p); }));
                         }
                         else
                         {
                             s.Rows.Add(new AskRow("CAD chưa đoán được đối tượng này nằm ở đâu.", warn: true));
                             v.Text = $"\"{it.Object}\" nằm ở layer / block nào?";
-                            v.Options.Add(("Chọn layer / block", "Tự chọn trong danh sách", () => { picking = true; _askWindow?.Set(p.View()); }));
+                            v.Options.Add(("Chọn layer / block", "Tự chọn trong danh sách", () => { picking = true; RefreshAsk(p); }));
                         }
                         v.Top.Add(s);
                         int rest = q.Items.Skip(at).Count(x => x.Proposal != null);
@@ -125,7 +125,7 @@ namespace ClaudeCAD.Plugin.UI
                             v.Options.Add(($"Đúng hết {rest} đề xuất còn lại", string.Join("; ", q.Items.Skip(at).Select(x => x.Object + " → " + x.Proposal.Describe())), () => { while (at < q.Items.Count) { answers.Add((q.Items[at].Proposal, false)); at++; } End(true); }));
                         v.Options.Add(("Không có trong bản vẽ", "Chỉ cho bản vẽ này", () => Answer(null, true)));
                         v.Options.Add(("Để sau", "Kiểm trước các quy tắc đã biết đối tượng", () => End(false)));
-                        if (at > 0) v.Back = () => { at--; answers.RemoveAt(answers.Count - 1); _askWindow?.Set(p.View()); };
+                        if (at > 0) v.Back = () => { at--; answers.RemoveAt(answers.Count - 1); RefreshAsk(p); };
                     }
                     return v;
                 },

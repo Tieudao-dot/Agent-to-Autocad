@@ -30,6 +30,8 @@ namespace ClaudeCAD.Plugin.UI
             _input.Focus();
         });
 
+        public bool InputEmpty => string.IsNullOrWhiteSpace(_input.Text) && _files.Count == 0 && _images.Count == 0;
+
         public void SetInputText(string text) => Ui(() =>
         {
             _input.Text = text ?? "";

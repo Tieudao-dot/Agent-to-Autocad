@@ -222,6 +222,8 @@ phụ thuộc thứ tự.
 | Khung chat – mở cửa sổ lớn | `ChatControl.Expand.cs` | | Thêm 22/12 (FB-9): nút ⤢ của thẻ / câu trả lời, thông báo dài |
 | Khung chat – ô Tự động làm | `ChatControl.AutoDecide.cs` | | Thêm 23/12 (FB-24): ô tick cạnh Gửi, dòng báo đang bật |
 | Khung chat – thanh tab | `ChatControl.Tabs.cs` | | Thêm 23/12 (FB-17): thanh tab đoạn chat, đổi tên, popup hỏi khi đóng |
+| Khung chat – xem luồng khác, câu hỏi theo luồng | `ChatControl.Parallel.cs` | | Thêm 24/12 (FB-23 song song, đợt 1): khung xem tab khác khi đang chạy, câu hỏi nhớ tab, trả lời xếp hàng |
+| Bộ điều khiển – hàng chờ giữa các luồng | `ChatController.Parallel.cs` | | Thêm 24/12 (FB-23 song song, đợt 1): xếp hàng tin và câu trả lời, chạy việc kế, việc dở của từng tab |
 | Khung chat – dùng lại đoạn chat cũ | `ChatControl.OldChats.cs` | | Thêm 22/12 (FB-12): thẻ chọn đoạn chat cũ |
 | Khung chat – thẻ chọn bộ quy tắc | `ChatControl.RuleSets.cs` | | Thêm 22/12 (FB-13): mục thêm bộ quy tắc trong menu 📏, thẻ "Dự án có n bộ quy tắc" |
 | Bộ điều khiển – thêm quy tắc từ file | `ChatController.RuleImport.cs` | | Thêm 22/12 (FB-13): đọc file, quét lại, file mẫu |

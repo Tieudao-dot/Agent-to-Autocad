@@ -119,8 +119,10 @@ namespace ClaudeCAD.Plugin
             int seq = _turnSeq, gen = _chatGen;
             var layers = changes?.Rows.Select(r => r.Layer).Distinct().ToList() ?? new List<string>();
             Ui.SetToolStatus("Đang kiểm bản vẽ theo bộ quy tắc…");
+            BeginFinish();
             Check(doc, set, null, () => !_busy && seq == _turnSeq && gen == _chatGen, (read, rep) =>
             {
+                EndFinish();
                 Ui.SetToolStatus("");
                 if (read.Error != null)
                 {

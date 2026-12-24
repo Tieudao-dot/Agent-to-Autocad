@@ -30,7 +30,8 @@ namespace ClaudeCAD.Plugin
             public Document Doc;
         }
 
-        private PendingDeviation _pendingDeviation;
+        /// <summary>Mỗi đoạn chat nhiều nhất một câu.</summary>
+        private readonly List<PendingDeviation> _pendingDeviations = new List<PendingDeviation>();
         /// <summary>Lựa chọn đi cùng tin đang gửi / vừa gửi (Thử lại dùng lại); tin sau đặt lại, không nhớ sang lần khác.</summary>
         private DeviationChoice _sentDeviation;
 
@@ -104,7 +105,8 @@ namespace ClaudeCAD.Plugin
                 Id = Guid.NewGuid().ToString("N"), Message = m, Edited = edited, Items = items,
                 Transcript = _transcript, SessionId = _transcript?.SessionId, Doc = doc,
             };
-            _pendingDeviation = p;   // câu hỏi mới thay câu cũ: thẻ cũ bấm vào sẽ báo đã cũ
+            _pendingDeviations.RemoveAll(x => x.Transcript == p.Transcript);
+            _pendingDeviations.Add(p);   // câu hỏi mới thay câu cũ: thẻ cũ bấm vào sẽ báo đã cũ
             _trayAttention = "cần cậu chọn cách vẽ";
             Ui.AddDeviationCard(p.Id, m?.Text, items);
         }
@@ -127,8 +129,8 @@ namespace ClaudeCAD.Plugin
         /// <summary>Bấm một nút trên thẻ. false = chưa nhận (thẻ giữ nguyên để bấm lại).</summary>
         private bool OnDeviationChosen(string id, bool asRequested)
         {
-            var p = _pendingDeviation;
-            if (p == null || p.Id != id || !ReferenceEquals(p.Transcript, _transcript) || (p.SessionId != null && p.SessionId != _transcript?.SessionId))
+            var p = _pendingDeviations.FirstOrDefault(x => x.Id == id);
+            if (p == null || !ReferenceEquals(p.Transcript, _transcript) || (p.SessionId != null && p.SessionId != _transcript?.SessionId))
             {
                 Ui.ShowToast("Câu hỏi này đã cũ. Gõ lại yêu cầu nếu cậu vẫn muốn vẽ.", ChatControl.ToastKind.Info);
                 return false;
@@ -140,7 +142,7 @@ namespace ClaudeCAD.Plugin
                 Ui.ShowToast("Mở lại đúng bản vẽ lúc cậu gửi yêu cầu rồi chọn.", ChatControl.ToastKind.Info);
                 return false;
             }
-            _pendingDeviation = null;
+            _pendingDeviations.Remove(p);
             var m = p.Message ?? new ComposedMessage { Text = asRequested ? "Vẽ theo yêu cầu của tớ (trái quy tắc)." : "Vẽ theo quy tắc." };
             Send(m, p.Edited, choice: new DeviationChoice { AsRequested = asRequested, Items = p.Items });
             if (asRequested && _busy)

@@ -345,6 +345,7 @@ namespace ClaudeCAD.Plugin.UI
 
         private void ScrollToEnd(bool force = false)
         {
+            if (_peekPanel != null) return;   // đang xem tab khác: tab đang làm viết tiếp ở nền
             if (force || _scroll.VerticalOffset >= _scroll.ScrollableHeight - 80) _scroll.ScrollToEnd();
         }
     }

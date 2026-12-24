@@ -19,10 +19,17 @@ namespace ClaudeCAD.Plugin.UI
     {
         // ================================================================= history rendering
 
-        public void ClearHistory() => Ui(() =>
+        public void ClearHistory() => Ui(() => ClearHistoryCore(false));
+
+        /// <param name="sameDrawing">đổi tab của cùng bản vẽ: câu hỏi đang chờ của các tab và popup làm xong vẫn dùng được.</param>
+        private void ClearHistoryCore(bool sameDrawing)
         {
-            EndAsk();
-            DetachDone();   // FB-14
+            if (!sameDrawing)
+            {
+                EndAllAsks();
+                DetachDone();   // FB-14
+            }
+            EndPeekCore();
             RemoveReviewCard();
             CloseCardWindows();
             _messages.Children.Clear();
@@ -33,16 +40,24 @@ namespace ClaudeCAD.Plugin.UI
             foreach (var t in _cardTimers) t.Stop(); // limit-card countdowns of removed cards (up to a week otherwise)
             _cardTimers.Clear();
             _toolStatus.Text = "";
-        });
+        }
 
         /// <summary>Messages built when a conversation opens; older ones on "Xem thêm" (each reply is a rich-text block: 400 are slow).</summary>
         public const int TranscriptWindow = 60;
 
-        public void LoadTranscript(ChatTranscript t, bool canUndoLast) => Ui(() => RenderTranscript(t, canUndoLast, Math.Max(0, t.Entries.Count - TranscriptWindow)));
-
-        private void RenderTranscript(ChatTranscript t, bool canUndoLast, int from)
+        /// <param name="undoLost">vì sao lượt cuối không hoàn tác được nữa (tab khác đã vẽ sau); null = không có gì để nói.</param>
+        public void LoadTranscript(ChatTranscript t, bool canUndoLast, bool sameDrawing = false, string undoLost = null) => Ui(() =>
         {
-            ClearHistory();
+            ClearHistoryCore(sameDrawing);
+            _engineTab = t.TabId;
+            RenderEntries(t, Math.Max(0, t.Entries.Count - TranscriptWindow));
+            if (t.Entries.Count > 0) _lastAssistant?.SetUndo(canUndoLast, DrewLast(t) ? undoLost : null);
+            ScrollToEnd(true);
+            ShowWaiting();
+        });
+
+        private void RenderEntries(ChatTranscript t, int from)
+        {
             if (t.Entries.Count == 0)
             {
                 AddNote("Chào cậu! Gõ yêu cầu bằng tiếng Việt, ví dụ \"vẽ lưới trục 5x4 bước 4000\". Gõ / để chọn mẫu lệnh, Enter để gửi.");
@@ -51,8 +66,6 @@ namespace ClaudeCAD.Plugin.UI
             AddNote($"Lịch sử chat của {(string.IsNullOrEmpty(t.DrawingName) ? "bản vẽ này" : t.DrawingName)} — {t.Entries.Count} mục. CAD vẫn nhớ ngữ cảnh cuộc chat.");
             if (from > 0) AppendMessage(MoreButton(t, from));
             foreach (var e in t.Entries.Skip(from)) RenderEntry(e);
-            if (_lastAssistant != null) _lastAssistant.SetUndo(canUndoLast);
-            ScrollToEnd(true);
         }
 
         private void RenderEntry(ChatEntry e)
@@ -83,6 +96,7 @@ namespace ClaudeCAD.Plugin.UI
         /// </summary>
         private void ShowOlder(ChatTranscript t, Button more, int from)
         {
+            if (more.Parent is StackPanel shown && shown != _messages) { OnPanel(shown, () => ShowOlder(t, more, from)); return; }   // đang xem tab khác
             int at = _messages.Children.IndexOf(more);
             if (at < 0) return;
             _messages.Children.RemoveAt(at);
@@ -117,13 +131,12 @@ namespace ClaudeCAD.Plugin.UI
             }
         }
 
-        public void AddUserMessage(ChatEntry e) => Ui(() => { SetCompactNote(null); AddUserCore(e); ScrollToEnd(true); });
+        public void AddUserMessage(ChatEntry e) => Ui(() => { EndAsk(); SetCompactNote(null); AddUserCore(e); ScrollToEnd(true); });   // gõ trả lời ở ô nhập: câu đang chờ đã xong
 
         private void AddUserCore(ChatEntry e)
         {
             EndAssistantCore();
             _lastUserText = e.Text ?? "";
-            if (_insertAt < 0) EndAsk();   // gõ trả lời ở ô nhập: câu đang chờ đã xong
             foreach (var b in _openConfirmButtons) b.IsEnabled = false; // answered by typing instead
             _openConfirmButtons.Clear();
             var tb = new TextBox { Text = e.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Padding = new Thickness(0) };
@@ -346,7 +359,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             if (_confirmRows.id != id || rows == null) return;
             _confirmRows.rows.AddRange(rows);
-            if (_askWindow != null && _ask != null) _askWindow.Set(_ask.View());
+            if (_ask != null) RefreshAsk(_ask);
         });
 
         /// <summary>Confirmation card with Đồng ý / Hủy / Xem trước (feature 11).</summary>

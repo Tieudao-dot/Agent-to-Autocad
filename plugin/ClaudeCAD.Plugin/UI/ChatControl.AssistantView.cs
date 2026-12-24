@@ -420,10 +420,12 @@ namespace ClaudeCAD.Plugin.UI
                 _changes.Children.Add(b);
             }
 
-            public void SetUndo(bool available)
+            /// <param name="lost">vì sao không hoàn tác được nữa: nút tắt kèm lý do thay vì ẩn.</param>
+            public void SetUndo(bool available, string lost = null)
             {
                 if (_undo == null) return;
-                _undo.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+                _undo.Visibility = available || lost != null ? Visibility.Visible : Visibility.Collapsed;
+                if (!available && lost != null) { _undo.ToolTip = lost; ToolTipService.SetShowOnDisabled(_undo, true); }
                 _undo.IsEnabled = available;
             }
         }

@@ -22,6 +22,8 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>File Word / Excel / PDF / chữ đính kèm (đã kiểm, đã quyết nhúng hay đọc từng phần).</summary>
         public List<AttachedFile> Files = new List<AttachedFile>();
         public bool IncludeSelection;
+        /// <summary>Đoạn chat (tab) nhận tin; null = tab đang xem.</summary>
+        public string TabId;
         /// <summary>Plugin tự gửi (rà soát đọc tiếp): không vào lịch sử ô nhập.</summary>
         public bool Auto;
         /// <summary>Layers unticked under the selection chip: their objects are not sent.</summary>
@@ -115,7 +117,7 @@ namespace ClaudeCAD.Plugin.UI
         public Func<List<LayerRow>> LayerSource;
 
         // ------------------------------------------------------------ layout
-        private readonly StackPanel _messages = new StackPanel { Margin = new Thickness(6) };
+        private StackPanel _messages = new StackPanel { Margin = new Thickness(6) };
         private readonly ScrollViewer _scroll;
         private readonly TextBox _input;
         private readonly Button _send, _stop, _new, _export, _settingsBtn, _pickSel, _pickPt, _addImg, _addFile;

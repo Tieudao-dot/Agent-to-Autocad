@@ -86,8 +86,10 @@ namespace ClaudeCAD.Plugin
             }
             void Cancelled() { Ui.AddNote(print ? "Chưa in PDF." : "Chưa lưu bản vẽ."); if (wrote) ShowTurnDone(a, wrote); }
             Ui.SetToolStatus("Đang kiểm bản vẽ theo bộ quy tắc…");
+            BeginFinish();
             Check(doc, set, null, () => !_busy && seq == _turnSeq && gen == _chatGen, (read, rep) =>
             {
+                EndFinish();
                 Ui.SetToolStatus("");
                 var open = rep == null ? new List<RuleFinding>() : NotKept(rep);
                 if (open.Count == 0) { Go(); return; }

@@ -32,6 +32,7 @@ namespace ClaudeCAD.Plugin
             // a (re)started sidecar knows nothing: restore this drawing's conversation and the chosen model
             SendSwitchSession();
             SendOptions();
+            Drain();
         }
 
         private void OnMessage(Dictionary<string, object> msg)

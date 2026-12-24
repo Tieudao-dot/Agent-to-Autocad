@@ -89,6 +89,7 @@ namespace ClaudeCAD.Plugin
             }
             _folderTools.ReportReview(stop);
             ForgetReview();
+            Drain();
         }
 
         private void StopReviewNow()

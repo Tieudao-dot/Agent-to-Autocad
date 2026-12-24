@@ -101,8 +101,10 @@ namespace ClaudeCAD.Plugin
                         if (!finished) foreach (var i in q.Items.Skip(maps.Count + absent.Count)) MarkTried(set, i.Object, names);
                         var saved = SaveObjectMatch(project, set, maps, absent, names, add: !all) ?? set;
                         if (current()) next(saved);
+                        else if (afterTurn && Parallel && !_busy) CheckDrawing();   // luồng khác đã chạy xen vào: kiểm lại bản vẽ hiện tại
                     });
                     Ui.AddObjectMatch(q);
+                    EndFinish();   // chờ cậu trả lời: luồng khác chạy được
                 }));
             });
         }

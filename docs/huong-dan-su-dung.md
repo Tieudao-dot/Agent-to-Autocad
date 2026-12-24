@@ -144,7 +144,12 @@ Thanh tab nằm dưới hàng công cụ, tối đa 10 đoạn chat mỗi bản 
   thì dùng tên tạm). Bấm đúp để tự đặt tên (Enter lưu, Esc bỏ, để trống thì về tên tự động). Rê chuột để xem đủ câu đầu.
 - **✕** xóa hẳn đoạn chat, có hỏi lại. Những gì đã vẽ vẫn giữ nguyên.
 - Ghi chú, 🔒 Chỉ xem, phiên bản và hoàn tác dùng chung cho cả bản vẽ. Sửa bản vẽ ở đoạn này thì đoạn kia sẽ tự đọc lại trước khi làm.
-- CAD đang làm thì chưa chuyển hay mở đoạn khác được: chờ xong hoặc bấm ■.
+- CAD đang làm ở một luồng vẫn xem, mở và nhắn ở luồng khác được (bản có Thư mục làm việc). Mỗi bản vẽ chỉ chạy một lượt mỗi lúc: tin ở luồng khác
+  xếp hàng (*"⏳ Đang chờ · sau luồng 1"*, dấu ◷ trên tab), tự chạy theo thứ tự gửi. Bấm **Bỏ** để rút tin về ô nhập.
+- Luồng dừng để hỏi không chặn luồng khác: popup ghi tên luồng và vẫn mở. Trả lời lúc luồng khác đang chạy thì phần làm tiếp chờ lượt đó xong. Bản vẽ
+  đã bị luồng khác sửa thì popup có dòng nhắc.
+- Lúc đang xem luồng khác, skill, dự án, bộ quy tắc tạm khóa tới khi lượt đang chạy xong.
+- *Hoàn tác lượt này* chỉ dùng cho lượt vẽ gần nhất của bản vẽ; luồng khác đã vẽ sau thì nút tắt kèm lý do.
 - Đóng AutoCAD mở lại, hoặc Save As sang tên khác, cả bộ tab vẫn còn.
 
 **Nén hội thoại.** Cuộc chat càng dài thì mỗi tin càng tốn token, vì CAD đọc lại cả cuộc chat. Khi cuộc chat vượt

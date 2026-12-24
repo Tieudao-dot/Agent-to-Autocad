@@ -12,7 +12,7 @@ namespace ClaudeCAD.Plugin
     {
         public const string AutoTool = "auto_decision";
 
-        private readonly AutoDecisions _decisions = new AutoDecisions();
+        private AutoDecisions _decisions = new AutoDecisions();
         private ChatTranscript _decisionsOf;     // đoạn chat của danh sách trên
         private bool _decisionsKept;             // lượt vừa rồi dừng ở kế hoạch / câu hỏi: danh sách đi tiếp sang lượt làm
         private bool _decisionsShown = true;

@@ -89,7 +89,7 @@ namespace ClaudeCAD.Plugin.UI
 
         private void FolderButtonClicked()
         {
-            if (!_folderFeature) return;
+            if (!_folderFeature || PeekBlocks()) return;
             if (FolderMenuRequested == null) { BrowseFolder(); return; }
             FolderMenuRequested.Invoke();
         }
@@ -415,6 +415,7 @@ namespace ClaudeCAD.Plugin.UI
 
         private void OpenRuleMenu()
         {
+            if (PeekBlocks()) return;
             var m = new ContextMenu { PlacementTarget = _ruleChip, Placement = PlacementMode.Top };
             bool any = RulesOn.Count > 0;
             if (_ruleSets.Count == 0)

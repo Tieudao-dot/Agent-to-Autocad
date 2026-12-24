@@ -41,6 +41,7 @@ namespace ClaudeCAD.Plugin
         {
             FollowDrawing(_transcriptDoc, false);
             KeepWaiting();
+            AbandonWaiting();
             SaveTranscript();
             if (doc != null && doc != _transcriptDoc) FollowDrawing(doc, false);
             // the request waiting for the usage limit belongs to the drawing we leave: never resend it into another one
@@ -132,38 +133,42 @@ namespace ClaudeCAD.Plugin
                 Ui.SetToolStatus("Đợi macro chạy xong rồi gửi.");
                 return;
             }
-            if (_queued == null) _queued = m;
-            else
+            m.TabId = _transcript?.TabId;
+            if (_queued == null) { _queued = m; _queuedAt = _waiting.Stamp(); }
+            else MergeQueued(_queued, m);
+            WaitingChanged();
+        }
+
+        /// <summary>Gộp tin gõ thêm vào tin đang chờ, trong giới hạn ảnh / file của một tin.</summary>
+        private void MergeQueued(ComposedMessage into, ComposedMessage m)
+        {
+            // more ideas while waiting: one message, in the order they were typed
+            into.Text = into.Text + "\n" + m.Text;
+            // the queued message obeys the per-message limits too (10 images, 45 MB); extra pictures stay out
+            int kept = 0;
+            long chars = into.Images.Sum(i => (long)i.Base64.Length);
+            foreach (var img in m.Images)
             {
-                // more ideas while waiting: one message, in the order they were typed
-                _queued.Text = _queued.Text + "\n" + m.Text;
-                // the queued message obeys the per-message limits too (10 images, 45 MB); extra pictures stay out
-                int kept = 0;
-                long chars = _queued.Images.Sum(i => (long)i.Base64.Length);
-                foreach (var img in m.Images)
-                {
-                    if (ImageLimits.CheckMessage(_queued.Images.Count, chars, img.Base64.Length) != null) break;
-                    _queued.Images.Add(img);
-                    chars += img.Base64.Length;
-                    kept++;
-                }
-                if (kept < m.Images.Count)
-                    Ui.AddNote($"Tin chờ đã đủ ảnh: {m.Images.Count - kept} ảnh không được kèm. Gửi tin này trước rồi thêm ảnh ở tin sau.", true);
-                // files of the later message join the queued one too, within the same per-message limits
-                int keptFiles = 0;
-                long fileBytes = _queued.Files.Sum(f => f.Bytes);
-                foreach (var f in m.Files)
-                {
-                    if (_queued.Files.Any(x => string.Equals(x.Path, f.Path, StringComparison.OrdinalIgnoreCase))) { keptFiles++; continue; }
-                    if (FileAttachments.CheckMessage(_queued.Files.Count, fileBytes, chars, f.Bytes) != null) break;
-                    _queued.Files.Add(f);
-                    fileBytes += f.Bytes;
-                    keptFiles++;
-                }
-                if (keptFiles < m.Files.Count)
-                    Ui.AddNote($"Tin chờ đã đủ file: {m.Files.Count - keptFiles} file không được kèm. Gửi tin này trước rồi đính kèm ở tin sau.", true);
+                if (ImageLimits.CheckMessage(into.Images.Count, chars, img.Base64.Length) != null) break;
+                into.Images.Add(img);
+                chars += img.Base64.Length;
+                kept++;
             }
-            Ui.SetQueued(_queued.Text);
+            if (kept < m.Images.Count)
+                Ui.AddNote($"Tin chờ đã đủ ảnh: {m.Images.Count - kept} ảnh không được kèm. Gửi tin này trước rồi thêm ảnh ở tin sau.", true);
+            // files of the later message join the queued one too, within the same per-message limits
+            int keptFiles = 0;
+            long fileBytes = into.Files.Sum(f => f.Bytes);
+            foreach (var f in m.Files)
+            {
+                if (into.Files.Any(x => string.Equals(x.Path, f.Path, StringComparison.OrdinalIgnoreCase))) { keptFiles++; continue; }
+                if (FileAttachments.CheckMessage(into.Files.Count, fileBytes, chars, f.Bytes) != null) break;
+                into.Files.Add(f);
+                fileBytes += f.Bytes;
+                keptFiles++;
+            }
+            if (keptFiles < m.Files.Count)
+                Ui.AddNote($"Tin chờ đã đủ file: {m.Files.Count - keptFiles} file không được kèm. Gửi tin này trước rồi đính kèm ở tin sau.", true);
         }
 
         /// <summary>Gives the queued message back to the input box (stop, error, a question to answer first).</summary>
@@ -171,13 +176,20 @@ namespace ClaudeCAD.Plugin
         {
             var q = _queued;
             _queued = null;
-            Ui.SetQueued(null);
+            WaitingChanged();
+            if (q != null && _peek != null)
+            {
+                _returned[_transcript] = q;   // ô nhập đang dành cho tab khác
+                Ui.ShowToast($"Tin gõ thêm ở luồng {_transcript.Number} chưa gửi. Mở luồng đó thì tin nằm lại trong ô nhập.", ChatControl.ToastKind.Info, 6);
+                return;
+            }
             if (q != null && !string.IsNullOrWhiteSpace(q.Text)) Ui.SetInputText(q.Text);
             if (q != null && q.Files.Count > 0) Ui.AttachFiles(q.Files.Select(f => f.Path).ToList()); // files go back to the chips too
         }
 
         private void SendComposed(ComposedMessage m)
         {
+            if (RouteToTab(m)) return;   // tin của tab khác tab đang làm
             if (_busy || _compacting) { QueueWhileBusy(m); return; }   // đang nén: gửi ngay khi nén xong (FB-20)
             if (!RequireActivation()) { Ui.SetInputText(m.Text); return; }
             if (DateTime.UtcNow < _restartingUntil)
@@ -228,6 +240,7 @@ namespace ClaudeCAD.Plugin
                         _editing = true;
                         Ui.SetInputText(p.Text);
                         Ui.AddErrorCard("AutoCAD chưa chạy lệnh U để hoàn tác lượt trước. Bấm vào bản vẽ rồi gửi lại, hoặc tự gõ U trước.", false);
+                        Drain();
                     }));
                     return;
                 }
@@ -406,6 +419,8 @@ namespace ClaudeCAD.Plugin
             }
             History.TurnDb = doc?.Database; // changes from now on are Claude's, not manual
             Ui.ClearSuggestions();
+            _undoBefore = Parallel && !_undoAvailable && _undoHeld != _transcript ? _undoHeld : null;
+            if (_transcript != null) _undoLost.Remove(_transcript);
             _undoAvailable = false;
             Ui.SetUndoAvailable(false);
             _undoHeld = _closeAfterTurn = null;
@@ -558,7 +573,14 @@ namespace ClaudeCAD.Plugin
                     _turnInvalidReason = null;
                 }
                 _undoAvailable = wrote;
-                if (hadGroup) MarkOtherTabsStale();
+                if (hadGroup) { MarkOtherTabsStale(); Ui.MarkAsksStale(_transcript?.TabId); }
+                if (_undoBefore != null)
+                {
+                    // lượt này không vẽ gì: lượt vẽ cuối vẫn là của tab kia
+                    if (hadGroup) _undoLost.Add(_undoBefore);
+                    else if (_undos.Turns > 0 && !_foreignChangeDuringTurn) { _undoHeld = _undoBefore; Ui.SetDoneUndo(true); }
+                    _undoBefore = null;
+                }
                 bool empty = assistant == null || (assistant.Text.Length == 0 && assistant.Tools.All(t => t.Tool == AutoTool));
                 if (!empty)
                 {
@@ -617,7 +639,8 @@ namespace ClaudeCAD.Plugin
                     // Send it only after a clean turn that asked nothing: after an error, a usage limit or a
                     // "đồng ý?" card the text goes back to the input box and the user decides.
                     bool clean = string.IsNullOrEmpty(errorNote) && !limitHit && !_turnAsked;
-                    if (clean)
+                    if (clean && _waiting.Any) { }   // tab khác cũng có việc chờ: chạy theo thứ tự gửi (Drain ở dưới)
+                    else if (clean)
                     {
                         var q = _queued;
                         _queued = null;
@@ -628,6 +651,7 @@ namespace ClaudeCAD.Plugin
                 }
                 _turnAsked = _turnPlanned = false;
                 CloseStoppedTab();
+                Drain();
             }));
         }
 

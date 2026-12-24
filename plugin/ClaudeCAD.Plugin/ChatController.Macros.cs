@@ -389,6 +389,7 @@ namespace ClaudeCAD.Plugin
                     break;
                 case "edit":
                     _fixDiscuss = _fixProposed != null;
+                    SwitchView(_transcript);   // gõ phần sửa ở đúng luồng có kế hoạch
                     Ui.SetInputText("Sửa kế hoạch: ");
                     Ui.SetToolStatus("Gõ điều cần đổi trong kế hoạch rồi gửi — CAD lập lại kế hoạch.");
                     break;

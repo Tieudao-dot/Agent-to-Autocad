@@ -16,7 +16,9 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>Phần tên sửa được (không kèm số).</summary>
         public readonly string Name;
         public readonly bool Active, Waiting;
-        public ChatTab(string id, string title, string first, bool active, bool waiting = false, string name = null) { Name = name ?? title; Id = id; Title = title; First = first ?? ""; Active = active; Waiting = waiting; }
+        /// <summary>Tab gắn với lượt đang chạy (khác tab đang xem khi xem tab khác lúc CAD đang làm); có tin đang xếp hàng.</summary>
+        public readonly bool Working, Queued;
+        public ChatTab(string id, string title, string first, bool active, bool waiting = false, string name = null, bool? working = null, bool queued = false) { Working = working ?? active; Queued = queued; Name = name ?? title; Id = id; Title = title; First = first ?? ""; Active = active; Waiting = waiting; }
     }
 
     // ChatControl, part: thanh tab đoạn chat của bản vẽ (FB-17): chuyển, ＋, đổi tên, đóng.
@@ -140,11 +142,11 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>⏳ đang chạy, ⏸ đang chờ trả lời.</summary>
         private void RefreshTabMarks()
         {
-            bool asking = _ask != null && !_busy && _ask.Open();
+            bool Asking(string id) => AllAsks.Any(p => p.Tab == id && !Held(p) && p.Live);
             foreach (var (tab, mark) in _tabMarks)
             {
-                mark.Text = tab.Active && _busy ? "⏳" : (tab.Active ? asking : tab.Waiting) ? "⏸" : "";
-                mark.ToolTip = mark.Text == "⏳" ? "CAD đang làm" : mark.Text == "⏸" ? "CAD đang chờ cậu trả lời" : null;
+                mark.Text = tab.Working && _busy ? "⏳" : tab.Queued ? "◷" : (tab.Working ? Asking(_engineTab) : tab.Waiting || Asking(tab.Id)) ? "⏸" : "";
+                mark.ToolTip = mark.Text == "⏳" ? "CAD đang làm" : mark.Text == "◷" ? "Tin đang chờ, tự chạy khi luồng khác xong lượt" : mark.Text == "⏸" ? "CAD đang chờ cậu trả lời" : null;
                 mark.Visibility = mark.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
         }
@@ -154,16 +156,17 @@ namespace ClaudeCAD.Plugin.UI
         {
             get
             {
-                if (!Dispatcher.CheckAccess() || _ask == null || _ask.Optional || !_ask.Open()) return null;
-                var v = _ask.View();
+                var p = Dispatcher.CheckAccess() ? AllAsks.FirstOrDefault(x => x.Tab == _engineTab && !x.Optional && x.Live) : null;
+                if (p == null) return null;
+                var v = p.View();
                 return string.IsNullOrWhiteSpace(v.Text) ? v.Title : v.Text;
             }
         }
 
         /// <summary>Hỏi lại trước khi xóa một đoạn chat.</summary>
-        public void AskCloseTab(string title, int messages, bool running, Action delete) => AskDelete("Đóng đoạn chat", $"Xóa đoạn chat \"{title}\"?",
-            new List<AskRow> { new AskRow($"Đoạn này có {messages} tin của cậu. Xóa rồi thì không lấy lại được; những gì đã vẽ trên bản vẽ vẫn giữ nguyên." + (running ? " CAD đang làm dở ở đoạn này nên sẽ dừng lượt trước." : "")) },
-            "Giữ lại", running ? "Dừng lượt và xóa hẳn" : "Xóa hẳn", delete);
+        public void AskCloseTab(string title, int messages, bool running, Action delete, bool queued = false) => AskDelete("Đóng đoạn chat", $"Xóa đoạn chat \"{title}\"?",
+            new List<AskRow> { new AskRow($"Đoạn này có {messages} tin của cậu. Xóa rồi thì không lấy lại được; những gì đã vẽ trên bản vẽ vẫn giữ nguyên." + (running ? " CAD đang làm dở ở đoạn này nên sẽ dừng lượt trước." : "") + (queued ? " Tin đang chờ ở đoạn này sẽ bị bỏ, không gửi nữa." : "")) },
+            "Giữ lại", running ? "Dừng lượt và xóa hẳn" : queued ? "Bỏ tin chờ và xóa hẳn" : "Xóa hẳn", delete);
 
         /// <summary>Popup hỏi lại trước khi xóa: phần giải thích, nút giữ và nút xóa. Đóng cửa sổ = không xóa.</summary>
         private void AskDelete(string title, string question, List<AskRow> rows, string keep, string remove, Action delete) => Ui(() =>

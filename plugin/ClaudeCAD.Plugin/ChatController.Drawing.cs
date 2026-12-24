@@ -33,8 +33,11 @@ namespace ClaudeCAD.Plugin
 
         private void UndoTurn()
         {
-            if (_busy || !_undoAvailable) return;
+            // nút ở popup làm xong còn dùng được khi đã sang tab khác, miễn lượt đó vẫn là thay đổi cuối của bản vẽ
+            var held = _undoAvailable ? _transcript : _undos.Turns > 0 ? _undoHeld : null;
+            if (_busy || held == null) return;
             _undoAvailable = false;
+            _undoHeld = null;
             Ui.SetUndoAvailable(false);
             MainThread.Post(() =>
             {
@@ -44,8 +47,8 @@ namespace ClaudeCAD.Plugin
                 if (refused == null) Ui.AddNote("Đã hoàn tác lượt vừa rồi (một lệnh U).");
                 else
                 {
-                    _undoAvailable = true;
-                    Ui.SetUndoAvailable(true);
+                    if (held == _transcript) { _undoAvailable = true; Ui.SetUndoAvailable(true); }
+                    else { _undoHeld = held; Ui.SetDoneUndo(true); }
                     Ui.SetToolStatus(refused);
                 }
             });
@@ -74,12 +77,7 @@ namespace ClaudeCAD.Plugin
             }
             if (!name.Equals("U", StringComparison.OrdinalIgnoreCase)) _undos.Reset(); // a manual command is on top of the stack now
             RulesAfterCommand(name);
-            if (_undoAvailable)
-            {
-                // any other command (or the user's own U) makes "Hoàn tác lượt này" unsafe
-                _undoAvailable = false;
-                Ui.SetUndoAvailable(false);
-            }
+            DropUndo(); // any other command (or the user's own U) makes "Hoàn tác lượt này" unsafe
         }
 
         // ================================================================= v0.6: look at the drawing, read-only, notes
@@ -276,8 +274,9 @@ namespace ClaudeCAD.Plugin
 
         private void Export()
         {
-            if (_transcript == null || _transcript.Entries.Count == 0) { Ui.SetToolStatus("Chưa có gì để xuất."); return; }
-            var name = Path.GetFileNameWithoutExtension(string.IsNullOrEmpty(_transcript.DrawingName) ? "ClaudeCAD" : _transcript.DrawingName);
+            var chat = View;   // đoạn đang xem
+            if (chat == null || chat.Entries.Count == 0) { Ui.SetToolStatus("Chưa có gì để xuất."); return; }
+            var name = Path.GetFileNameWithoutExtension(string.IsNullOrEmpty(chat.DrawingName) ? "ClaudeCAD" : chat.DrawingName);
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
                 Title = "Xuất cuộc chat",
@@ -286,7 +285,7 @@ namespace ClaudeCAD.Plugin
                 InitialDirectory = SafeDir(_transcriptDoc),
             };
             if (dlg.ShowDialog() != true) return;
-            File.WriteAllText(dlg.FileName, _transcript.ToMarkdown(), new UTF8Encoding(false));
+            File.WriteAllText(dlg.FileName, chat.ToMarkdown(), new UTF8Encoding(false));
             Ui.SetToolStatus("Đã xuất: " + dlg.FileName);
         }
 

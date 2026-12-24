@@ -31,7 +31,7 @@ namespace ClaudeCAD.Plugin
         {
             var t = _transcript;
             if (t == null) return;
-            Ui.SetTabs(t.Tabs.Select(x => new ChatTab(x.TabId, x.Title, x.FirstRequest, x == t, x != t && !string.IsNullOrEmpty(x.Waiting), x.Topic)).ToList());
+            Ui.SetTabs(t.Tabs.Select(x => new ChatTab(x.TabId, x.Title, x.FirstRequest, x == View, x != t && !string.IsNullOrEmpty(x.Waiting), x.Topic, x == t, _waiting.Has(x.TabId))).ToList());
         }
 
         /// <summary>Đang có việc gắn với đoạn chat đang mở: chưa rời được (chưa hỗ trợ chạy nhiều đoạn cùng lúc).</summary>
@@ -50,9 +50,11 @@ namespace ClaudeCAD.Plugin
         {
             if (_sidecar.State == SidecarState.Failed && Activation.IsAllowed) _sidecar.Restart();
             var t = _transcript;
-            if (t == null || TabHeld("mở đoạn chat mới")) return;
-            if (t.Entries.Count == 0) { Ui.ShowToast("Đoạn chat này đang trống, cậu gõ luôn ở đây.", ChatControl.ToastKind.Info); Ui.FocusInput(); return; }
+            bool behind = Parallel && EngineHeld;   // CAD đang làm: tab mới mở ra xem, tin gõ ở đó xếp hàng
+            if (t == null || (!behind && TabHeld("mở đoạn chat mới"))) return;
+            if (View.Entries.Count == 0 && !_waiting.Has(View.TabId)) { Ui.ShowToast("Đoạn chat này đang trống, cậu gõ luôn ở đây.", ChatControl.ToastKind.Info); Ui.FocusInput(); return; }
             if (t.Tabs.Count >= ChatTranscript.MaxTabs) { Ui.ShowToast($"Mỗi bản vẽ có tối đa {ChatTranscript.MaxTabs} đoạn chat. Đóng bớt một đoạn rồi mở mới.", ChatControl.ToastKind.Warning, 6); return; }
+            if (behind) { SwitchView(View.NewTab()); Ui.FocusInput(); return; }
             MigrateLegacyFolder(); // tab mới kế thừa dự án, không kế thừa thư mục kiểu cũ
             OpenTab(t.NewTab());
         }
@@ -60,16 +62,28 @@ namespace ClaudeCAD.Plugin
         private void ChooseTab(string id)
         {
             var x = TabOf(id);
-            if (x == null || x == _transcript || TabHeld("chuyển đoạn chat")) return;
+            if (x == null || x == View) return;
+            if (_peek != null || (Parallel && EngineHeld))
+            {
+                SwitchView(x);
+                Ui.FocusInput();
+                Drain();   // tab đang làm vừa rảnh thì tab này thành tab đang làm
+                return;
+            }
+            if (TabHeld("chuyển đoạn chat")) return;
             OpenTab(x);
         }
 
         /// <summary>Đưa một tab của cùng bản vẽ lên. Phần thuộc bản vẽ (đối tượng đang chọn, ghi chú, Chỉ xem, phiên bản) giữ nguyên.</summary>
-        private void OpenTab(ChatTranscript to)
+        /// <param name="byQueue">plugin tự đổi tab đang làm để chạy hàng chờ: giữ tab đang xem, không cướp bàn phím.</param>
+        private void OpenTab(ChatTranscript to, bool byQueue = false)
         {
             var from = _transcript;
             if (from == null || to == from) return;
+            var view = byQueue ? View : to;
+            _peek = view == to ? null : view;
             KeepWaiting();
+            if (Parallel) { StashTab(from); RestoreTab(to); }
             if (_undoAvailable) _undoHeld = from;
             if (CancelAutoRetry()) Ui.ShowToast("Đã hủy tự gửi lại vì cậu chuyển sang đoạn chat khác.", ChatControl.ToastKind.Info, 6);
             _lastPayload = null;
@@ -84,7 +98,8 @@ namespace ClaudeCAD.Plugin
             _transcript = to;
             SaveTranscript();
             _undoAvailable = _undoHeld == to && _undos.Turns > 0;   // lệnh tay chen vào thì sổ đã trống
-            Ui.LoadTranscript(to, _undoAvailable);
+            Ui.LoadTranscript(to, _undoAvailable, Parallel, UndoLost(to));
+            if (Parallel) Ui.SetDoneUndo(_undoHeld != null && _undos.Turns > 0);
             Ui.SetChatImageCount(to.ImageTotal);
             OnChatShown();
             Ui.ClearSuggestions();
@@ -92,9 +107,9 @@ namespace ClaudeCAD.Plugin
             MigrateLegacyFolder();
             ShowWorkFolder();
             SendSwitchSession();
-            ShowTabs();
-            RemindWaiting();
-            Ui.FocusInput();
+            if (!Ui.HasAsk(to.TabId)) RemindWaiting();
+            ShowView();
+            if (!byQueue) Ui.FocusInput();
         }
 
         private void RenameTab(string id, string name)
@@ -139,16 +154,16 @@ namespace ClaudeCAD.Plugin
         {
             var x = TabOf(id);
             if (x == null) return;
-            bool active = x == _transcript, running = active && _busy;
+            bool active = x == _transcript, running = active && _busy, queued = _waiting.Has(id) || (active && _queued != null);
             if (active && !running && TabHeld("đóng")) return;
-            if (x.Entries.Count == 0 && !running) { RemoveTab(x); return; }
+            if (x.Entries.Count == 0 && !running && !queued) { RemoveTab(x); return; }
             Ui.AskCloseTab(x.Title, x.Entries.Count(e => e.Role == "user"), running, () => Guard("close tab", () =>
             {
                 if (TabOf(id) != x) { Ui.ShowToast("Đoạn chat đó thuộc bản vẽ khác, chưa xóa gì. Quay lại bản vẽ đó rồi đóng.", ChatControl.ToastKind.Info, 6); return; }
                 if (x == _transcript && _busy) { Cancel(); _closeAfterTurn = x; return; }
                 if (x == _transcript && TabHeld("đóng")) return;
                 RemoveTab(x);
-            }));
+            }), queued);
         }
 
         private void CloseStoppedTab()
@@ -165,12 +180,14 @@ namespace ClaudeCAD.Plugin
             {
                 if (tabs.Count == 1 && x.Entries.Count == 0) return;   // tab trống duy nhất: không có gì để đóng
                 MigrateLegacyFolder();
-                OpenTab(x.Neighbour() ?? x.NewTab());
+                OpenTab(_peek ?? x.Neighbour() ?? x.NewTab());
             }
+            else if (x == _peek) SwitchView(_transcript);
             tabs.Remove(x);
+            ForgetTab(x);
             if (_undoHeld == x) _undoHeld = null;
             SaveTranscript();
-            ShowTabs();
+            WaitingChanged();
         }
 
         private void MarkOtherTabsStale()

@@ -18,6 +18,13 @@ namespace ClaudeCAD.Plugin.UI
             public Func<bool> Open;
             /// <summary>Không bắt buộc (bản nháp skill, chuẩn bản vẽ gốc…): hỏi sau các câu bắt buộc, có "Để sau".</summary>
             public bool Optional;
+            /// <summary>Đoạn chat (tab) đã hỏi câu này.</summary>
+            public string Tab;
+            /// <summary>Đã trả lời, đang chờ tới lượt tab đó.</summary>
+            public bool Sent;
+            /// <summary>Tab khác đã sửa bản vẽ trong lúc câu này chờ.</summary>
+            public bool Stale;
+            public bool Live => !Sent && Open();
         }
 
         private PendingAsk _ask;
@@ -51,13 +58,13 @@ namespace ClaudeCAD.Plugin.UI
                     var v = new AskView { Glyph = glyph, Title = title, Text = text, Why = why, ZoomRow = h => ZoomRequested?.Invoke(h) };
                     if (rows != null && rows.Count > 0) v.Top.Add(new AskSection { Rows = rows });
                     foreach (var b in buttons.Where(x => x.button.IsEnabled))
-                        v.Options.Add((b.label, b.detail, () =>
+                        v.Options.Add((b.label, b.detail, () => Answer(p, () =>
                         {
                             b.button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                             if (!Open() && _ask == p) NextAsk();
-                        }));
-                    if (closes != null) v.Options.Add(("Để sau", "Thẻ vẫn còn trong khung chat", () => { later = true; NextAsk(); }));
-                    v.Other = t => SendTyped(t);
+                        })));
+                    if (closes != null) v.Options.Add(("Để sau", "Thẻ vẫn còn trong khung chat", () => { later = true; NextAsk(p); }));
+                    v.Other = t => SendTyped(t, p);
                     if (handles != null && handles.Count > 0) v.Zoom = () => ZoomRequested?.Invoke(handles);
                     return v;
                 },
@@ -117,12 +124,12 @@ namespace ClaudeCAD.Plugin.UI
             PendingAsk p = null;
             void Next()
             {
-                if (!flow.Done) { _askWindow?.Set(p.View()); return; }
+                if (!flow.Done) { RefreshAsk(p); return; }
                 string message = flow.Message();
-                NextAsk();
+                NextAsk(p);
                 reply.IsEnabled = false;
                 _openConfirmButtons.Remove(reply);
-                if (answered != null) answered(flow); else SendRequested?.Invoke(new ComposedMessage { Text = message });
+                if (answered != null) Answer(p, () => answered(flow)); else SendRequested?.Invoke(new ComposedMessage { Text = message, TabId = p.Tab });
             }
             p = new PendingAsk
             {
@@ -140,58 +147,66 @@ namespace ClaudeCAD.Plugin.UI
                     }
                     if (answered == null) v.Other = t => { if (!flow.Answer(t)) return false; Next(); return true; };
                     if (q.Handles.Count > 0) v.Zoom = () => ZoomRequested?.Invoke(q.Handles);
-                    if (flow.Index > 0) v.Back = () => { if (flow.Back()) _askWindow?.Set(p.View()); };
+                    if (flow.Index > 0) v.Back = () => { if (flow.Back()) RefreshAsk(p); };
                     return v;
                 },
             };
             StartAsk(p);
         });
 
-        private bool SendTyped(string text)
+        private bool SendTyped(string text, PendingAsk p)
         {
             if (string.IsNullOrWhiteSpace(text)) return false;
-            EndAsk();
-            SendRequested?.Invoke(new ComposedMessage { Text = text.Trim() });
+            EndAsksOf(p.Tab);
+            SendRequested?.Invoke(new ComposedMessage { Text = text.Trim(), TabId = p.Tab });
             return true;
         }
 
         private void StartAsk(PendingAsk p)
         {
-            if (_ask != null && !_ask.Open()) { _ask = null; }
+            if (p.Tab == null) p.Tab = _engineTab;
+            if (_ask != null && !_ask.Live) { _ask = null; }
             // câu bắt buộc chen lên trước câu không bắt buộc
             if (_ask == null) _ask = p;
+            else if (Held(p) && !Held(_ask)) _askQueue.Add(p);   // popup đang là câu của tab khác: để yên, hết lượt mới tới câu này
             else if (_ask.Optional && !p.Optional) { _askQueue.Insert(0, _ask); _ask = p; }
             else { int at = p.Optional ? _askQueue.Count : _askQueue.TakeWhile(x => !x.Optional).Count(); _askQueue.Insert(at, p); }
-            if (_busy) return;
+            if (Held(p)) return;
             if (_ask == p) ShowAsk(true); else ShowWaiting();
         }
 
         /// <summary>Câu đang hiện đã xong: sang câu kế còn chờ, hết thì đóng popup. Đang chạy lượt (câu trả lời vừa gửi đi) thì để hết lượt.</summary>
-        private void NextAsk()
+        /// <param name="done">câu vừa xong; đang hiện câu khác thì chỉ bỏ nó khỏi hàng. null = câu đang hiện.</param>
+        private void NextAsk(PendingAsk done = null)
         {
+            if (done != null && _ask != done) { _askQueue.Remove(done); ShowWaiting(); return; }
             _ask = null;
-            while (_askQueue.Count > 0 && _ask == null)
-            {
-                var n = _askQueue[0];
-                _askQueue.RemoveAt(0);
-                if (n.Open()) _ask = n;
-            }
-            if (_ask != null && !_busy) { ShowAsk(false); return; }
+            _askQueue.RemoveAll(x => !x.Live);
+            _ask = _askQueue.FirstOrDefault(x => !Held(x)) ?? _askQueue.FirstOrDefault();
+            if (_ask != null) _askQueue.Remove(_ask);
+            if (_ask != null && !Held(_ask)) { ShowAsk(false); return; }
             CloseAskWindow();
         }
 
         /// <summary>Lượt vừa dừng: còn câu chờ thì hiện popup.</summary>
         private void AskAfterTurn()
         {
-            if (_ask == null) return;
-            if (!_ask.Open()) NextAsk(); else ShowAsk(true);
+            if (_ask == null || !_ask.Live) { if (_ask != null || _askQueue.Count > 0) NextAsk(); return; }
+            if (_askWindow == null) { ShowAsk(true); return; }
+            // popup đang là câu của luồng khác: để yên, nhưng vẫn báo có thêm câu mới
+            RefreshAsk(_ask);
+            ShowWaiting();
+            var fresh = _askQueue.FirstOrDefault(x => x.Tab == _engineTab && x.Live);
+            if (fresh == null) return;
+            var view = ViewOf(fresh);
+            AskShown?.Invoke(view.Title, view.Notice.Length > 0 ? view.Notice : view.Text);
         }
 
         private void ShowAsk(bool announce)
         {
-            if (_ask == null || _busy) return;
-            if (!_ask.Open()) { NextAsk(); return; }
-            var view = _ask.View();
+            if (_ask == null || Held(_ask)) return;
+            if (!_ask.Live) { NextAsk(); return; }
+            var view = ViewOf(_ask);
             try
             {
                 if (_askWindow == null)
@@ -209,10 +224,11 @@ namespace ClaudeCAD.Plugin.UI
             if (announce) AskShown?.Invoke(view.Title, view.Notice.Length > 0 ? view.Notice : view.Text);
         }
 
-        /// <summary>Câu hỏi đã xong hoặc không còn hiệu lực: đóng popup, bỏ trạng thái chờ.</summary>
-        public void EndAsk()
+        /// <summary>Câu hỏi của tab đang làm đã xong hoặc không còn hiệu lực: đóng popup, bỏ trạng thái chờ. Câu của tab khác giữ nguyên.</summary>
+        public void EndAsk() => EndAsksOf(_engineTab);
+
+        private void EndAllAsks()
         {
-            if (!Dispatcher.CheckAccess()) { Ui(EndAsk); return; }
             _ask = null;
             _askQueue.Clear();
             CloseAskWindow();
@@ -229,7 +245,7 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>Dòng trạng thái "đang chờ" và thanh nổi mở lại popup (khi popup đã bị đóng).</summary>
         private void ShowWaiting()
         {
-            bool waiting = _ask != null && !_busy && _ask.Open();
+            bool waiting = _ask != null && !Held(_ask) && _ask.Live;
             RefreshTabMarks();
             if (!_busy)
             {
@@ -245,7 +261,7 @@ namespace ClaudeCAD.Plugin.UI
                 Grid.SetRow(_askBar, 1);
                 _middle.Children.Add(_askBar);
             }
-            _askBar.Content = $"❓ Có {1 + _askQueue.Count(x => x.Open())} câu hỏi đang chờ — bấm để trả lời";
+            _askBar.Content = $"❓ Có {1 + _askQueue.Count(x => x.Live && !Held(x))} câu hỏi đang chờ — bấm để trả lời";
             _askBar.Visibility = waiting && _askWindow == null ? Visibility.Visible : Visibility.Collapsed;
         }
 

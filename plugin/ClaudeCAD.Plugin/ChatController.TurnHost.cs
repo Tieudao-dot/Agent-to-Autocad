@@ -173,7 +173,7 @@ namespace ClaudeCAD.Plugin
             _watchedDocs.Remove(e.Document);
             FollowDrawing(e.Document, true);   // lưu ngay lúc đóng: chuyển lịch sử sang tên mới trước khi bản vẽ biến mất
             UnwatchKey(e.Document);
-            if (e.Document == _transcriptDoc) { SaveTranscript(); _transcriptDoc = null; }
+            if (e.Document == _transcriptDoc) { AbandonWaiting(); SaveTranscript(); _transcriptDoc = null; }
             if (cancel)
             {
                 _ipc.Send(new Dictionary<string, object> { ["type"] = "cancel" });
@@ -210,6 +210,7 @@ namespace ClaudeCAD.Plugin
                 _pendingSwitch = true;
                 return;
             }
+            if (!isVersion && e.Document == _transcriptDoc) Drain();   // vừa đóng tab phiên bản cũ: chạy tiếp việc đang chờ
             if (isVersion || !_started || e.Document == _transcriptDoc) return; // a version tab has no chat of its own
             if (_busy) { _pendingSwitch = true; return; }
             WatchDoc(e.Document);

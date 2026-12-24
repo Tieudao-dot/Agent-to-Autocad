@@ -121,7 +121,8 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>
         /// Shows the message typed while Claude was working: it is sent when the turn ends. null hides the row.
         /// </summary>
-        public void SetQueued(string text) => Ui(() =>
+        /// <param name="wait">"Đang chờ · sau luồng 1": tin của tab khác tab đang chạy; null = tin gõ thêm ở tab đang chạy.</param>
+        public void SetQueued(string text, string wait = null) => Ui(() =>
         {
             if (string.IsNullOrWhiteSpace(text))
             {
@@ -130,7 +131,7 @@ namespace ClaudeCAD.Plugin.UI
                 return;
             }
             var oneLine = text.Replace("\r", " ").Replace("\n", " ").Trim();
-            _queuedText.Text = "⏳ Chờ gửi khi CAD xong: " + oneLine;
+            _queuedText.Text = "⏳ " + (wait ?? "Chờ gửi khi CAD xong") + ": " + oneLine;
             _queuedRow.ToolTip = "Tin này tự gửi ngay khi CAD làm xong (lượt đang chạy hoặc đang nén):\n" + text;
             _queuedRow.Visibility = Visibility.Visible;
         });
@@ -192,6 +193,7 @@ namespace ClaudeCAD.Plugin.UI
             }
             _pickSel.IsEnabled = _pickPt.IsEnabled = !busy;
             AutoBusy(busy);
+            if (_peekPanel != null) ApplyPeek();
             foreach (var b in _macroRows.Children.OfType<FrameworkElement>().SelectMany(r => FindButtons(r)).Where(b => (b.Tag as string) == "run")) b.IsEnabled = !busy;
             if (_lastEditButton != null) _lastEditButton.IsEnabled = !busy;
             if (!busy) _toolStatus.Text = "";

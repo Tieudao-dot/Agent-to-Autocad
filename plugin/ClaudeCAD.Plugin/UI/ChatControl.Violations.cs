@@ -45,19 +45,19 @@ namespace ClaudeCAD.Plugin.UI
             {
                 answer.IsEnabled = false;
                 _openConfirmButtons.Remove(answer);
-                NextAsk();
+                NextAsk(p);
             }
             void Fix(List<RuleFinding> items)
             {
                 if (items.Count == 0) { ShowToast("Tích ít nhất một mục để sửa.", ToastKind.Info); return; }
                 // gửi tin đi là khóa thẻ và đóng câu hỏi (AddUserCore); chưa nhận thì giữ nguyên để bấm lại
-                if (q.Fix(items)) { if (_ask == p) Done(); else answer.IsEnabled = false; }
+                if (q.Fix(items)) { if (_ask == p) Done(); else { answer.IsEnabled = false; NextAsk(p); } }
             }
             void Pick(bool on)
             {
                 picking = on;
                 foreach (var f in fixable) ticks[f].Checked = on ? (ticks[f].Checked ?? false) : (bool?)null;
-                _askWindow?.Set(p.View());
+                RefreshAsk(p);
             }
             p = new PendingAsk
             {
@@ -84,16 +84,16 @@ namespace ClaudeCAD.Plugin.UI
                     if (q.Extra.Count > 0) v.Top.Add(new AskSection { Rows = q.Extra });
                     if (picking)
                     {
-                        v.Options.Add(("Sửa các mục đã chọn", "Các mục còn lại giữ nguyên lần này", () => Fix(fixable.Where(f => ticks[f].Checked == true).ToList())));
+                        v.Options.Add(("Sửa các mục đã chọn", "Các mục còn lại giữ nguyên lần này", () => { var some = fixable.Where(f => ticks[f].Checked == true).ToList(); if (some.Count == 0) Fix(some); else Answer(p, () => Fix(some)); }));
                         v.Back = () => Pick(false);
                     }
                     else
                     {
-                        if (fixable.Count > 0) v.Options.Add(($"Sửa tất cả ({fixable.Count})", fixable.Count < all.Count ? "Không gồm phần trong bản vẽ nền" : "", () => Fix(fixable)));
+                        if (fixable.Count > 0) v.Options.Add(($"Sửa tất cả ({fixable.Count})", fixable.Count < all.Count ? "Không gồm phần trong bản vẽ nền" : "", () => Answer(p, () => Fix(fixable))));
                         if (fixable.Count > 1) v.Options.Add(("Chọn từng cái để sửa", "", () => Pick(true)));
-                        v.Options.Add(("Giữ nguyên", "Báo xong kèm các vi phạm này; lần sau không hỏi lại", () => { Done(); q.Keep(); }));
+                        v.Options.Add(("Giữ nguyên", "Báo xong kèm các vi phạm này; lần sau không hỏi lại", () => Answer(p, () => { Done(); q.Keep(); })));
                     }
-                    v.Other = t => SendTyped(t);
+                    v.Other = t => SendTyped(t, p);
                     var hs = all.SelectMany(f => f.Handles).Distinct().Take(200).ToList();
                     if (hs.Count > 0) v.Zoom = () => ZoomRequested?.Invoke(hs);
                     if (q.ClearMarks != null) v.Buttons.Add(("Xóa đánh dấu", "Xóa mây đỏ và nhãn trên layer " + RuleGate.MarkLayer, q.ClearMarks));

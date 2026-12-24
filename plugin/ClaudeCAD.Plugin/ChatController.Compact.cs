@@ -101,7 +101,7 @@ namespace ClaudeCAD.Plugin
         {
             if (_busy || _compacting) return;
             if (send != null) { send(); return; }
-            if (_queued != null)
+            if (_queued != null && !_waiting.Any)
             {
                 if (_review != null) { _folderTools.ReportReview("cậu vừa nhắn tin khác"); ForgetReview(); }
                 var q = _queued;
@@ -111,6 +111,7 @@ namespace ClaudeCAD.Plugin
                 return;
             }
             after?.Invoke();
+            Drain();
         }
 
         private void HandleCompactEnd(Dictionary<string, object> msg)
