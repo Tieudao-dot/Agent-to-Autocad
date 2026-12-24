@@ -44,6 +44,10 @@ chủ dự án nêu số FB.
 | FB-23 | 24/12 | Kiểm hành lang: quá 8.000 đoạn thì không kiểm, thời gian tăng theo bình phương | Cần nghiên cứu | 3–5 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
 | FB-24 | 24/12 | So phiên bản bỏ qua số thứ tư và coi "-beta" như bản chính | Gộp nhánh & phát hành | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
 | FB-25 | 24/12 | Chỉ mục tài liệu: file chữ thường nặng gấp 2,7 lần tài liệu, cần kiểm việc dọn | Cần nghiên cứu | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-26 | 24/12 | `draw_hatch` lỗi 8/8 cách gọi trên bản vẽ mới (mẫu inch) | Fix bug feedback 0.9.18 | 2–3 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-27 | 24/12 | `find_text` phân biệt dấu: gõ "phong khach" không ra "Phòng khách" | Fix bug feedback 0.9.18 | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-28 | 24/12 | Trang in: `create_layout` nhận máy in / khổ giấy nhưng không dùng; `list_layouts` không cho biết hướng giấy, lề | Fix bug feedback 0.9.18 | 2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-29 | 24/12 | Bản vẽ mới từ mẫu inch: plugin chỉ cảnh báo cho Claude, không đề nghị đổi sang mm | Cần nghiên cứu | 2–3 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
 
 **Từ 24/12 (tối): toàn bộ FB-1 đến FB-12 do thread "Fix bug feedback 0.9.18" sửa** (`session_01D56HmJtZN8z8Uk3rcnAjuK`, nhánh
 `claude/fix-bug-0.9.18`, tách từ `main` 0.9.18). Chủ dự án: "mở sub-thread từ nhánh chính để Fix bug feedback version 0.9.18 đi. Gửi toàn bộ
@@ -399,6 +403,74 @@ bản vẽ thì cho phép kèm cảnh báo).
   + 8 `BlockEnd`…). Chữ ký của mỗi đối tượng gồm cả hộp bao; nghi hộp bao của chữ / kích thước / đối tượng trên trang in chưa mở đổi sau khi mở lại
   file. `BlockBegin` / `BlockEnd` không phải đối tượng vẽ, không nên nằm trong snapshot.
 - **FB-11:** có file chat khóa kiểu file cho `Drawing2.dwg`, `Drawing3.dwg`.
+
+## Đợt thử thứ ba: chạy lệnh trong một AutoCAD riêng (24/12/2026, 20:55–21:05) — FB-26 đến FB-29
+
+Chủ dự án đồng ý ("Thử trong AutoCAD riêng"). Cách làm: biên dịch một file thử trong `Claudetest`, thêm tạm thư mục đó vào thư mục tin cậy của
+AutoCAD, mở một AutoCAD 2024 thứ hai trên bản vẽ tạm `Drawing1`, gọi lệnh qua đúng bộ điều phối lệnh của plugin 0.9.18.0 (116 lệnh đăng ký) với
+tham số như trợ lý gửi, không qua Claude. Hai lượt: lượt 1 khoảng 150 lần gọi (bị chạy chồng hai lần do script thừa một dòng trống, nên chỉ dùng
+các kết quả không phụ thuộc thứ tự); lượt 2 khoảng 75 lần gọi, chạy sạch. Sau khi thử: thư mục tin cậy đã trả về như cũ, AutoCAD và bản vẽ gốc
+của chủ dự án không bị đụng (giờ sửa file vẫn 18:20:56).
+
+**Giới hạn của đợt này:** bản vẽ tạm theo mẫu inch mặc định của AutoCAD, không phải bản vẽ thật; bộ thử tự đóng vai "lượt chat" nên chưa đi qua
+giới hạn layer, chuẩn của skill, bước xin xác nhận; `attach_base_drawing` không thử được vì cần dự án (thử bằng `attach_xref`); chưa thử giao diện
+và Claude thật.
+
+**Chạy đúng:**
+
+| Nhóm | Kết quả |
+| --- | --- |
+| C. Vẽ hình | 13/14 lệnh vẽ đúng (trừ hatch, FB-26); tham số sai đều bị từ chối bằng câu tiếng Việt rõ; tọa độ 586123,456 / 2345678,123 giữ đủ số lẻ |
+| D. Chú thích | Chữ, chữ nhiều dòng, 5 loại kích thước, mũi tên ghi chú, bảng đều tạo được; tiếng Việt đọc lại đúng; số đo kích thước đúng (4000; 7211,1) |
+| E. Sửa hình | Dời, chép, xoay, phóng, đối xứng, offset, 2 loại mảng, bo góc, vát góc, phá khối, nối, đổi màu, sửa polyline, xóa, cắt, kéo dài: đúng. Handle không có / đã xóa: báo rõ. Layer khóa: từ chối cả sửa lẫn vẽ |
+| H. Đọc, đo | Khoảng cách 4000; diện tích 24 m² và 6 m²; hộp bao, đếm, liệt kê có ghi "còn 103 đối tượng"; bắt điểm trên đối tượng của bản vẽ: đúng |
+| F, G. Layer, kiểu, block | Đúng; tên layer có dấu được; ký tự cấm bị từ chối; block trùng tên được báo |
+| L. Lệnh gộp | 200 đường trong 13 ms; lệnh hỏng giữa chừng không làm hỏng lệnh trước / sau; lệnh cấm trong gộp bị từ chối |
+| M. An toàn | **Một lần U đưa bản vẽ về đúng trước lượt** (13 → 8 đối tượng, hình đã dời về chỗ cũ). **"Chỉ xem": cả 78 lệnh ghi đều bị từ chối** |
+| N. Tự kiểm bản vẽ | Bắt đúng đường trùng, polyline hở 3 mm, cao độ Z khác 0, đoạn chồng nhau; mặc định tự sửa 2 loại đầu |
+| X. Tốc độ | Hầu hết lệnh dưới 20 ms; chụp hình bản vẽ nhỏ 0,04–0,46 giây |
+
+### FB-26 — `draw_hatch` lỗi mọi cách gọi
+
+- **Thử:** 8 cách (theo hình chữ nhật, polyline kín, đường tròn, theo điểm; mẫu ANSI31, SOLID, không đưa mẫu; có / không tỷ lệ). **Cả 8 đều lỗi**
+  "AutoCAD không nhận hình này (InvalidInput)…", lặp lại ở cả hai lượt.
+- **Chưa biết:** có lỗi trên bản vẽ đơn vị mm không (bản vẽ thử theo mẫu inch). Log 4 ngày của máy này không có lần gọi `draw_hatch` nào.
+- **Cần làm:** thử lại trên bản vẽ mm; nếu vẫn lỗi thì đây là lệnh hỏng hoàn toàn.
+
+### FB-27 — `find_text` phân biệt dấu
+
+- "phong khach" → 0 kết quả; "Phòng khách" → tìm thấy. Tìm trong tài liệu của Thư mục làm việc đã không phân biệt dấu, tìm chữ trên bản vẽ thì chưa.
+
+### FB-28 — Thông tin trang in chưa đủ cho Claude
+
+- `create_layout` với `device` "DWG To PDF.pc3" và `media` khổ A3 tràn lề: trang tạo ra vẫn ghi máy in "None", khổ giấy thành "ISO_A3" (không
+  phải khổ đã đưa). Có thể là chủ ý ("trang mới không gán máy in") nhưng khi đó hai tham số này gây hiểu nhầm.
+- `list_layouts` trả tên, máy in, khổ giấy, kích thước giấy, số khung nhìn, số đối tượng; **không có hướng giấy, lề, vùng in được**. Thiếu các số
+  này thì Claude không tự thấy được tình huống FB-1 (giấy dọc, khung tên ngang).
+
+### FB-29 — Bản vẽ mới từ mẫu inch
+
+- `Drawing1` mặc định của máy này là mẫu inch (`INSUNITS` = 1). `get_drawing_info` trả một câu cảnh báo tiếng Anh cho Claude ("…Coordinates are
+  still interpreted as drawing units = mm") rồi vẽ tiếp theo mm. Bản vẽ làm ra vì vậy mang đơn vị inch dù nội dung là mm.
+- Bản sao bản vẽ của chủ dự án khi gắn làm nền được báo "units: inch, mm_per_unit: 25.4". Rủi ro (chưa kiểm): gắn bản vẽ như vậy vào một bản vẽ mm
+  thì bị phóng 25,4 lần; mẫu hatch và kiểu nét cũng theo bộ inch.
+- **Cần nghiên cứu:** khi bắt đầu trên bản vẽ trống đơn vị không phải mm, hỏi người dùng có đổi sang mm không.
+
+### Bổ sung có bằng chứng cho các mục cũ
+
+- **FB-2 (xác nhận trên 0.9.18):** khi đang ở trang in, `capture_view` trả đúng tấm ảnh của Model (hai ảnh trùng nhau từng byte), `zoom_extents`
+  trả phạm vi của Model. Plugin 0.9.18 không nhìn thấy trang giấy.
+- **FB-13 (đã khoanh được chỗ lỗi):** trên trang A3 vừa tạo, `plot_pdf` lỗi "InvalidInput" sau 17–40 ms ở 3 cách gọi dùng vùng in mặc định (theo
+  trang): chỉ đưa trang + file; thêm máy in + khổ giấy; thêm tỷ lệ 1:1. Đổi `area` thành `extents` thì in được, PDF đúng A3 ngang (1191 × 842
+  điểm). Tức là **in theo trang (vùng in mặc định) đang hỏng**; `scale` dạng số bị từ chối vì đòi chuỗi. Mỗi lần in thành công mất **28,6 giây
+  dù bản vẽ chỉ có 8 đối tượng**, nên thời gian không do bản vẽ nặng (in tay ngoài plugin trên máy này cũng khoảng 35 giây mỗi tờ: nghi do máy /
+  trình điều khiển PDF, cần đo riêng).
+- **FB-14 (tái hiện 100 %):** gắn nền, gọi `list_base_entities` nhận handle dạng `NEN|3CA`, đưa ngay handle đó cho `get_snap_points` và cho bắt
+  điểm trong `measure_distance`: cả hai báo "nền NEN không có đối tượng 3CA". Lặp lại với tên nền có dấu cách, ngoặc và tiếng Việt. Không cần nạp
+  lại nền mới lỗi. (Thử với `attach_xref`; `attach_base_drawing` cần dự án nên chưa thử.)
+- **FB-22 (nặng hơn đã ghi):** đặt file thành chỉ đọc rồi gọi `save_drawing`: **lệnh không bao giờ trả về** (chờ hơn 4 phút, log không có dòng
+  kết thúc; nhiều khả năng AutoCAD đang hiện hộp thoại báo file chỉ đọc). Trong khung chat thì lượt sẽ treo cho tới khi người dùng thấy hộp thoại.
+- **FB-16:** mỗi lần mở AutoCAD thử lại sinh thêm file chat rỗng cho `Drawing1`, `t1.dwg`, `t2.dwg`.
 
 ## Bài tự kiểm "Thư mục làm việc" (24/12/2026)
 

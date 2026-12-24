@@ -614,3 +614,12 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Máy Windows của chủ dự án, plugin 0.9.18.0. Đọc dữ liệu thật của plugin (chỉ đọc), thống kê 845 lần gọi lệnh trong log 21–24/12, gọi hàm lõi
   qua một đoạn kiểm biên dịch tại chỗ. Kết quả và 13 mục mới FB-13…FB-25: `docs/feedback-0.9.18.md`.
 - Chưa thử: mọi nhóm phải chạy lệnh bên trong AutoCAD (vẽ, sửa, trang in, tự kiểm bản vẽ, giao diện, Claude thật).
+
+## 24/12/2026 (20:55–21:05): gọi lệnh trong một AutoCAD 2024 riêng trên máy chủ dự án
+
+- Plugin 0.9.18.0 đang cài, bản vẽ tạm theo mẫu inch, gọi qua bộ điều phối lệnh (không qua Claude), hai lượt khoảng 150 và 75 lần gọi.
+- Đạt: vẽ (13/14 lệnh), chú thích, sửa hình, đo, layer, kiểu, block, lệnh gộp, hoàn tác một lần U, "Chỉ xem" chặn cả 78 lệnh ghi, tự kiểm bản vẽ.
+- Không đạt: `draw_hatch` (8/8 lỗi), `plot_pdf` theo trang (3/3 lỗi), bắt điểm trong nền (lỗi 100 %), `save_drawing` trên file chỉ đọc (treo),
+  chụp hình trang in (ra ảnh Model). Chi tiết: `docs/feedback-0.9.18.md`, FB-26…FB-29 và phần bổ sung FB-2, 13, 14, 22.
+- Chưa thử: bản vẽ mm thật, giới hạn layer / chuẩn skill / xin xác nhận, `attach_base_drawing`, giao diện, Claude thật.
+
