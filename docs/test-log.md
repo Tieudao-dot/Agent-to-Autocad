@@ -609,3 +609,8 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   thư mục cài, chạy ngoài AutoCAD: **59/59 mục đạt**, 0 mục không chạy, 1,2 giây. Nhật ký / chỉ mục thật không bị ghi.
 - Chưa chạy qua lệnh `CLAUDECHATSELFTEST` trong AutoCAD thật.
 
+## 24/12/2026 (tối): thử theo kế hoạch tự kiểm toàn plugin, phần không cần mở AutoCAD
+
+- Máy Windows của chủ dự án, plugin 0.9.18.0. Đọc dữ liệu thật của plugin (chỉ đọc), thống kê 845 lần gọi lệnh trong log 21–24/12, gọi hàm lõi
+  qua một đoạn kiểm biên dịch tại chỗ. Kết quả và 13 mục mới FB-13…FB-25: `docs/feedback-0.9.18.md`.
+- Chưa thử: mọi nhóm phải chạy lệnh bên trong AutoCAD (vẽ, sửa, trang in, tự kiểm bản vẽ, giao diện, Claude thật).

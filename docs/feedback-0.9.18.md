@@ -31,6 +31,19 @@ chủ dự án nêu số FB.
 | FB-10 | 24/12 | Mở lại file, plugin báo 137 đối tượng "sửa tay" | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
 | FB-11 | 24/12 | Bản vẽ tạm Drawing2 / Drawing3 bị ghi chat như file đã lưu | Thư mục làm việc | 1 giờ | ĐÃ GỬI 24/12 |
 | FB-12 | 24/12 | Báo cáo rà soát đếm cả thư mục quy tắc của plugin và thư mục ẩn vào số "file không xem được" | Thư mục làm việc | 1 giờ | ĐÃ GỬI 24/12 |
+| FB-13 | 24/12 | `plot_pdf` lỗi 6/11 lần và mỗi lần mất khoảng 29 giây | Fix bug feedback 0.9.18 | 2–4 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-14 | 24/12 | Bắt điểm trong bản vẽ nền (`get_snap_points`) lỗi 9/10 lần | Fix bug feedback 0.9.18 | 2–3 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-15 | 24/12 | Trợ lý nạp 19 skill không liên quan CAD của Claude Code | Fix bug feedback 0.9.18 | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-16 | 24/12 | File chat rác: chat rỗng, chat của bài tự kiểm, chat "Drawing1" mồ côi | Fix bug feedback 0.9.18 | 2–3 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-17 | 24/12 | Log không bao giờ được dọn (khoảng 1–1,5 MB mỗi ngày) | Fix bug feedback 0.9.18 | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-18 | 24/12 | Bộ cài kèm cả script đo đạc nội bộ (`agent/dist/dev`) | Gộp nhánh & phát hành | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-19 | 24/12 | Token mỗi tin tăng gấp 3 trong 3 ngày khi đoạn chat dài ra | Cần nghiên cứu | chưa ước | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-20 | 24/12 | Claude gọi lệnh sai lặp lại theo cùng một kiểu (5 kiểu) | Cần nghiên cứu | 3–5 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-21 | 24/12 | Lời từ chối khi đính kèm .dwg / .heic / .webp / file không đuôi chưa chỉ đường | Fix bug feedback 0.9.18 | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-22 | 24/12 | `save_drawing` lỗi thì báo "internal plugin error", không nói vì sao | Fix bug feedback 0.9.18 | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-23 | 24/12 | Kiểm hành lang: quá 8.000 đoạn thì không kiểm, thời gian tăng theo bình phương | Cần nghiên cứu | 3–5 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-24 | 24/12 | So phiên bản bỏ qua số thứ tư và coi "-beta" như bản chính | Gộp nhánh & phát hành | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-25 | 24/12 | Chỉ mục tài liệu: file chữ thường nặng gấp 2,7 lần tài liệu, cần kiểm việc dọn | Cần nghiên cứu | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
 
 **Từ 24/12 (tối): toàn bộ FB-1 đến FB-12 do thread "Fix bug feedback 0.9.18" sửa** (`session_01D56HmJtZN8z8Uk3rcnAjuK`, nhánh
 `claude/fix-bug-0.9.18`, tách từ `main` 0.9.18). Chủ dự án: "mở sub-thread từ nhánh chính để Fix bug feedback version 0.9.18 đi. Gửi toàn bộ
@@ -255,6 +268,137 @@ Mẫu một mục:
   khác, thread này chưa tự xem được. Phần đụng AutoCAD mới biên dịch, chưa chạy thật.
 - Thử gộp (không ghi): `claude/fix-fb-0.9.18` với `claude/thu-muc-lam-viec` chỉ đụng `bo-cai/README.md`; với nhánh vẽ shop đụng 4 file, với nhánh
   làm việc song song đụng 5 file.
+
+## Đợt thử thứ hai theo kế hoạch tự kiểm (24/12/2026, tối) — FB-13 đến FB-25
+
+Chủ dự án yêu cầu: "sau đó dùng remote control để test theo file đó. ghi lại bug hoặc các case tính năng có thể cải thiện thành list feedback tiếp
+theo gửi về thread này để nhiên cứu". File kế hoạch: `docs/ke-hoach-selftest-toan-plugin.md`.
+
+**Đã thử (máy chủ dự án, plugin 0.9.18.0, không mở thêm AutoCAD, không đụng bản vẽ đang mở):**
+
+| Nhóm trong kế hoạch | Cách thử | Kết quả |
+| --- | --- | --- |
+| A. Môi trường | Liệt kê thư mục cài, thư mục dữ liệu, màn hình | Đủ file, 3 bản build cùng 0.9.18.0; màn hình hiệu dụng 1280×720 (150 %) → FB-18 |
+| P. Lịch sử chat | Đọc 30 file chat (chỉ khóa, tên, số tin; không đọc nội dung) | → FB-16, bổ sung FB-11 |
+| M. Snapshot, bản sao phiên bản | Đọc 6 snapshot, 11 bản sao | Bản sao đúng thiết kế; → bổ sung FB-10 |
+| X / R. Hiệu năng, trợ lý | Thống kê 845 lần gọi lệnh trong log 21–24/12 và log trợ lý | → FB-13, 14, 15, 19, 20, 22, bổ sung FB-5 |
+| W. Cập nhật | Gọi hàm so phiên bản, đọc manifest | Đúng với 7/8 ca → FB-24 |
+| U. File đính kèm | 24 đuôi file, giới hạn ảnh, PDF in từ AutoCAD | Giới hạn ảnh đúng; PDF in từ AutoCAD đọc được chữ (981 và 3.099 ký tự) → FB-21 |
+| B. Cửa sổ nổi | Tính kích thước popup trên màn hình 1280×680 | 560×300 và 860×544: vừa màn hình; 5 vị trí đã lưu đều nằm trong màn hình |
+| Y. Lời báo lỗi | 12 loại lỗi | Đều ra tiếng Việt → FB-22 |
+| X. Tốc độ lõi | Kiểm hành lang 500–16.000 đường; lập chỉ mục 500 file | → FB-23, FB-25 |
+
+**Chưa thử được:** các nhóm cần chạy lệnh bên trong AutoCAD (C–L lệnh vẽ / sửa / block / layer, J trang in, N tự kiểm bản vẽ, O quy tắc trên bản vẽ
+thật, Q giao diện, S Claude thật). Lý do: AutoCAD duy nhất đang mở giữ bản vẽ gốc chưa lưu của chủ dự án; AutoCAD đặt `SECURELOAD=1` nên nạp một
+DLL thử từ `Claudetest` phải thêm thư mục tin cậy (đổi cài đặt bảo mật của AutoCAD, tớ không tự làm); màn hình 150 % có lúc chặn AutoCAD thứ hai.
+
+### FB-13 — `plot_pdf` lỗi 6/11 lần, mỗi lần khoảng 29 giây
+
+- **Số liệu:** log 21–24/12: 11 lần gọi, 6 lần lỗi. Thời gian trung vị 28,7 giây, lớn nhất 28,9 giây (gần như mọi lần đều xấp xỉ 28,7 giây, giống chạm
+  một hạn thời gian; chưa xác nhận). Lỗi: 5 lần "AutoCAD không nhận hình này (InvalidInput). Kiểm tra điểm / kích thước…", 1 lần "parameter 'scale'
+  must be a string".
+- **Vì sao đáng sửa:** hơn nửa số lần in thất bại; câu báo lỗi nói về "điểm / kích thước" trong khi đây là lệnh in, nên Claude không biết sửa gì.
+  Liên quan FB-1 (hướng giấy, lề) nhưng là lỗi riêng.
+- **Cần nghiên cứu:** `InvalidInput` phát ra ở bước nào của `PlotPdf` (`Drawing/LayoutTools.cs`); vì sao mọi lần đều mất khoảng 29 giây (in thử ngoài
+  plugin trên bản vẽ này mất khoảng 35 giây mỗi tờ); nhận `scale` dạng số.
+
+### FB-14 — Bắt điểm trong bản vẽ nền lỗi 9/10 lần
+
+- **Số liệu:** `get_snap_points` 10 lần, 9 lần lỗi `ENTITY_NOT_FOUND`: "nền … không có đối tượng <handle> (lấy từ list_base_entities…)".
+  `measure_distance` 1 lần lỗi cùng kiểu. Trong khi `list_base_entities` 31 lần đều thành công.
+- **Suy đoán (chưa kiểm):** handle mà `list_base_entities` trả về không dùng lại được ở `get_snap_points` (khác nền, nền đã gắn lại, hoặc handle
+  bị rút gọn / đổi dạng khi gửi cho Claude).
+- **Vì sao đáng sửa:** đây là đường chính để vẽ bám theo bản vẽ nền; lỗi thì Claude phải ước lượng tọa độ.
+
+### FB-15 — Trợ lý nạp 19 skill không liên quan CAD
+
+- **Số liệu:** dòng khởi tạo phiên trong log trợ lý liệt kê 22 skill: 3 skill của dự án và 19 skill có sẵn của Claude Code (nghiên cứu sâu, thiết
+  kế, biểu đồ, rà soát code, lịch hẹn, vòng lặp, viết plugin…). Số lệnh mỗi phiên: 115–126.
+- **Vì sao đáng sửa:** mô tả 19 skill này nằm trong lời nhắc của mọi lượt (tốn token), và Claude có thể kích hoạt nhầm một skill không dành cho
+  AutoCAD.
+- **Cần nghiên cứu:** tắt skill có sẵn khi tạo phiên trong `agent/src/agent/session.ts`, chỉ để skill của plugin.
+
+### FB-16 — File chat rác
+
+- **Số liệu (30 file chat):** 13 file có 0 tin (chỉ mở bản vẽ, chưa chat); trong đó có chat của chính bài tự kiểm (`selftest.dwg`,
+  `version-copy.dwg`) và của bản vẽ tạm `Drawing2.dwg`, `Drawing3.dwg` mang khóa kiểu file (bằng chứng thêm cho FB-11). 15 chat "Drawing1" kiểu
+  chưa lưu, 8 cái có nội dung (nhiều nhất 66, 45, 38 tin) không còn gắn với bản vẽ nào. Còn một file sao lưu `.truoc-khi-co-tab` 224 KB.
+- **Vì sao đáng sửa:** chat rỗng và chat mồ côi là nguồn của popup FB-8; chat dài trên bản vẽ chưa lưu thì người dùng khó tìm lại.
+- **Yêu cầu (tớ tự đặt):** không ghi file khi đoạn chat chưa có tin; bài tự kiểm dọn chat của bản vẽ thử; có chỗ xem / gắn lại / xóa chat mồ côi.
+
+### FB-17 — Log không được dọn
+
+- **Số liệu:** log plugin 0,7–1,4 MB mỗi ngày, log trợ lý 50–130 KB mỗi ngày; 4 ngày = 4,1 MB. Trong code không thấy chỗ nào xóa log cũ (chỉ có chỗ
+  gom log vào gói báo cáo lỗi).
+- **Yêu cầu:** giữ N ngày gần nhất (vd. 14) hoặc giới hạn tổng dung lượng.
+
+### FB-18 — Bộ cài kèm script đo đạc nội bộ
+
+- **Số liệu:** thư mục cài có `agent\dist\dev\` gồm 6 script (chạy khô, đo lời nhắc, đo lượt, đo thật, so bộ nhớ đệm, đọc số token), khoảng 77 KB.
+- **Vì sao đáng sửa:** không dùng khi chạy plugin; là công cụ nội bộ nằm trên máy khách.
+
+### FB-19 — Token mỗi tin tăng nhanh khi đoạn chat dài
+
+- **Số liệu (log trợ lý, token đọc từ bộ nhớ đệm chia cho số tin):** 21/12: 0,67 triệu / tin (42 tin); 22/12: 1,38 triệu (45 tin); 23/12: 2,16
+  triệu (85 tin); 24/12: 2,53 triệu (39 tin). Token ghi bộ nhớ đệm ngày 23/12: 4,25 triệu. Lời nhắc cố định của một đoạn chat mới khoảng 27 nghìn
+  token. Một lượt 24/12 gồm 16 lần gọi mô hình.
+- **Cần nghiên cứu:** phần nào làm ngữ cảnh mỗi lần gọi lớn dần (lịch sử chat 119–170 tin, kết quả lệnh đọc, ảnh chụp); gợi ý "Nén ngay" có hiện
+  đúng lúc không; FB-15 góp bao nhiêu.
+
+### FB-20 — Claude gọi lệnh sai lặp lại theo cùng kiểu
+
+Từ 845 lần gọi (31 lần lỗi) và các dòng cảnh báo:
+1. `set_chat_standard` 3/7 lần bị từ chối: ghi layer mà người dùng chưa nhắc tới.
+2. `LAYER_NOT_IN_STANDARD` 3 lần (`set_entity_props`, `import_file`): layer có sẵn trong bản vẽ nhưng không có trong bảng layer của skill.
+3. `edit_text` 8 lần bị dừng vì "cần xác nhận": Claude gọi sửa trước khi xin xác nhận.
+4. `erase_entities` 3/14 lần dùng handle đã xóa.
+5. Tạo / xóa trang in lặp lại: `create_layout` 56 lần, `delete_layout` 43 lần trong 4 ngày.
+
+Mỗi kiểu là một lượt gọi thừa (tốn thời gian và token). Cần nghiên cứu: sửa mô tả lệnh / lời nhắc, hay để plugin tự xử lý (vd. layer đã có trong
+bản vẽ thì cho phép kèm cảnh báo).
+
+### FB-21 — Lời từ chối khi đính kèm file chưa chỉ đường
+
+- `.dwg`, `.dxf`: "chưa hỗ trợ loại file", trong khi plugin đọc được bản vẽ qua thư mục dự án / Bản vẽ gốc. Nên chỉ sang cách đó.
+- `.heic`, `.webp` (ảnh điện thoại), `.msg`, `.eml`: không có gợi ý chuyển đổi.
+- File không có đuôi: câu báo ghi `loại file ""`.
+- Câu cho `.zip`: "…dùng các file bên trong rồi gửi lại" lặp ý.
+
+### FB-22 — `save_drawing` lỗi không nói vì sao
+
+- Log 21/12: "save_drawing: internal plugin error COMException: Error saving the document" (tiếng Anh, gửi cho Claude). Hàm đổi lời báo lỗi coi mọi
+  `COMException` là "Windows hoặc AutoCAD đang bận, thử lại sau vài giây", có thể sai khi file chỉ đọc hoặc đang bị khóa.
+- **Yêu cầu:** trước khi lưu kiểm file chỉ đọc / đang mở ở nơi khác / chưa có tên và báo đúng lý do.
+
+### FB-23 — Kiểm hành lang: giới hạn 8.000 đoạn, thời gian tăng theo bình phương
+
+- **Đo trên máy chủ dự án (lõi 0.9.18):** 2.000 đường 18 ms; 4.000 đường 70 ms; 8.000 đường 277 ms (gấp đôi số đường thì gấp 4 thời gian);
+  16.000 đường: không kiểm, ghi "không kiểm được" (`RuleCheck.MaxSegments` = 8000).
+- **Vì sao đáng nghiên cứu:** bản vẽ thật có nền thường vượt 8.000 đoạn trên layer tường, khi đó quy tắc bị bỏ (có ghi lý do). Dùng lưới ô để tìm
+  đường gần nhau sẽ bỏ được giới hạn này. Liên quan FB-6.
+
+### FB-24 — So phiên bản
+
+- 0.9.18 → 0.9.18.1: **không** coi là mới hơn (số thứ tư bị bỏ). Bản thử trước đây từng đánh số bốn phần (0.9.16.x).
+- 0.9.18 → 0.9.19-beta: coi là mới hơn (hậu tố bị bỏ).
+- Có thể là chủ ý (bản sửa luôn lấy số kế tiếp); cần xác nhận và ghi vào tài liệu.
+
+### FB-25 — Chỉ mục tài liệu
+
+- **Đo:** 500 file chữ (khoảng 2 MB) → lập chỉ mục 0,36 giây, cập nhật khi không đổi gì 25 ms; file chỉ mục 5,4 MB (gấp 2,7 lần), dạng JSON chữ
+  thường trong `%LocalAppData%\ClaudeCAD\index`. Trên máy thật đang có một file chỉ mục 5,1 MB từ 23/12.
+- **Cần kiểm:** chỉ mục có bị xóa khi xóa dự án / bỏ thư mục không (chưa kiểm); tài liệu "Dữ liệu và quyền riêng tư" đã nói nội dung tài liệu
+  được chép vào đây chưa.
+
+### Bổ sung cho các mục cũ
+
+- **FB-5:** tính cả 4 ngày, `capture_view` 39 lần, trung vị 9,7 giây, lớn nhất 31,7 giây, tổng 355 giây = khoảng 60 % tổng thời gian chạy lệnh
+  (khoảng 590 giây). Có 1 cảnh báo "capture: SetViewFromViewport failed".
+- **FB-9:** bài tự kiểm cũ để lại file chat cho `selftest.dwg` và `version-copy.dwg` (xem FB-16).
+- **FB-10:** snapshot của bản vẽ MAI là loại đầy đủ (739 đối tượng: 295 chữ, 186 đường, 150 polyline, 45 kích thước, 40 chữ nhiều dòng, 8 `BlockBegin`
+  + 8 `BlockEnd`…). Chữ ký của mỗi đối tượng gồm cả hộp bao; nghi hộp bao của chữ / kích thước / đối tượng trên trang in chưa mở đổi sau khi mở lại
+  file. `BlockBegin` / `BlockEnd` không phải đối tượng vẽ, không nên nằm trong snapshot.
+- **FB-11:** có file chat khóa kiểu file cho `Drawing2.dwg`, `Drawing3.dwg`.
 
 ## Bài tự kiểm "Thư mục làm việc" (24/12/2026)
 
