@@ -138,6 +138,22 @@ namespace ClaudeCAD.UI.Tests
         }
 
         [Fact]
+        public void OpeningASecondTab_WhileAQuestionIsOpen_NamesTheTabInThePopup()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                ChatTab Of(ChatTranscript x) => new ChatTab(x.TabId, x.Title, x.FirstRequest, x == _a, false, x.Topic, x == _a, false);
+                c.SetTabs(new List<ChatTab> { Of(_a) });
+                c.AddConfirmCard("k1", "Xóa 30 tường?", 30, new List<string>()); Pump();
+                Assert.False(Has(c.AskWindowForTest, "luồng " + _a.Title));
+                c.SetTabs(new List<ChatTab> { Of(_a), Of(_b) }); Pump();
+                Assert.True(Has(c.AskWindowForTest, "luồng " + _a.Title));
+                c.EndAsk();
+            });
+        }
+
+        [Fact]
         public void DroppingAWaitingAnswer_BringsTheQuestionBack()
         {
             Sta(() =>
@@ -339,6 +355,26 @@ namespace ClaudeCAD.UI.Tests
                 Assert.True(Has(b.AskWindowForTest, "file B"));
                 Click(Opt(b.AskWindowForTest, "Không"));
                 Assert.Null(b.AskWindowForTest);
+            });
+        }
+
+        [Fact]
+        public void RequiredQuestionOfAnotherFile_GoesBeforeAnOptionalOne()
+        {
+            Sta(() =>
+            {
+                var a = Palette();
+                var b = new ChatControl { Width = 360, Height = 700 };
+                b.ApplySettings(new PaletteSettings());
+                b.LoadTranscript(new ChatTranscript { DrawingName = "b.dwg" }, false);
+                a.AddNoteProposal(new List<(string, string)> { ("Lưới trục 6×4", null) }, s => { }); Pump();
+                Assert.NotNull(a.AskWindowForTest);
+                b.AddConfirmCard("b", "Xóa ở file B?", 1, new List<string>()); Pump();
+                Assert.Null(a.AskWindowForTest);
+                Assert.True(Has(b.AskWindowForTest, "file B"));
+                Click(Opt(b.AskWindowForTest, "Không"));
+                Assert.NotNull(a.AskWindowForTest);   // xong câu bắt buộc thì câu kia hiện lại
+                a.EndAsk(); a.Shut();
             });
         }
 

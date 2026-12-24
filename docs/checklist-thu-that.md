@@ -862,6 +862,8 @@ Cần bản có Thư mục làm việc bật.
 35. Hai file đang chạy, gõ `CLOSEALL` rồi thử lại với thoát AutoCAD. Mong đợi: hỏi một lần, ghi tên cả hai file; chọn Không thì không file nào đóng, cả hai chạy tiếp.
 36. A đang chạy ở luồng 1 và có tin chờ ở luồng 2, sang B, bấm ☰ ở đầu khung chat. Mong đợi: thấy A với đủ hai luồng, đúng trạng thái; bấm dòng luồng 2 thì mở A đúng luồng 2.
 37. Giao ở A *"vẽ 5 phòng, chụp lại từng phòng để kiểm"* rồi sang B ngay. Mong đợi: A vẽ xong các phòng rồi mới 🔔 chờ cậu quay lại để chụp, không kẹt từ phòng đầu.
+38. Lúc A đang 🔔 chờ mở ra, mở A rồi bấm **■ Dừng** ngay. Mong đợi: lượt dừng ngay, không treo.
+39. Mở hai file, để một file nằm sau hơn 10 phút rồi mở lại và nhắn tiếp; sau đó thoát AutoCAD. Mong đợi: cả hai lần AutoCAD đều không đứng hình.
 
 ## Gửi lại gì khi lỗi
 

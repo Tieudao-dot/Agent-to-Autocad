@@ -211,7 +211,7 @@ namespace ClaudeCAD.Plugin.UI
             var view = ViewOf(_ask);
             if (_askWindow == null && _asking != null && _asking != this && _asking._askWindow != null)
             {
-                if (!byUser)
+                if (!byUser && !(_asking._ask?.Optional == true && !_ask.Optional))   // câu bắt buộc chen lên trước câu không bắt buộc của file khác
                 {
                     // popup đang là câu của file khác: xếp sau, trả lời xong câu đó thì tới câu này
                     if (!_askNext.Contains(this)) _askNext.Add(this);
@@ -219,7 +219,7 @@ namespace ClaudeCAD.Plugin.UI
                     if (announce) AskShown?.Invoke(view.Title, view.Notice.Length > 0 ? view.Notice : view.Text);
                     return;
                 }
-                var other = _asking;   // người dùng bấm mở câu này: câu kia lùi lại sau
+                var other = _asking;   // câu kia lùi lại sau
                 if (!_askNext.Contains(other)) _askNext.Add(other);
                 other.CloseAskWindow(false);
             }
@@ -263,8 +263,8 @@ namespace ClaudeCAD.Plugin.UI
             _asking = null;
             while (_askNext.Count > 0)
             {
-                var n = _askNext[0];
-                _askNext.RemoveAt(0);
+                var n = _askNext.FirstOrDefault(x => x._ask?.Optional == false) ?? _askNext[0];
+                _askNext.Remove(n);
                 if (n._ask == null || !n._ask.Live || n.Held(n._ask)) continue;
                 n.ShowAsk(false);
                 return;

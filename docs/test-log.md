@@ -626,3 +626,13 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Bảng ☰ các file / luồng đang chạy (đợt 5) và báo trợ lý khi bản vẽ nằm sau để làm trước các bước không cần màn hình (mục 4). Trên Linux: lõi 954/954, trợ lý 432 pass / 0 fail /
   12 skipped; dựng được net48, net8, net10 và dự án UI test.
 - **Chưa chạy:** UI test (`ParallelUiTests.cs` nay 15 test; CI lỗi thanh toán) và AutoCAD thật (checklist AW bước 1–37).
+
+## 24/12/2026: chạy thử trọn luồng làm việc song song
+
+- **UI test chạy thật lần đầu cho phần song song:** chạy trong Wine trên Linux (không phải Windows CI, font thay thế): 120/120 đạt, gồm 17 bài `ParallelUiTests.cs`.
+- **Chạy giả lập trọn luồng:** chính `ClaudeCAD.Plugin.dll` (net8) với AutoCAD giả (nhiều bản vẽ, nhóm hoàn tác, lệnh U, đóng / thoát) và trợ lý giả nối qua đường ống thật, đã ngắt mạng.
+  27 kịch bản / 260 điểm kiểm ở bản bật tính năng, 3 kịch bản / 26 điểm ở bản tắt tính năng; vòng cuối đạt hết, lặp hai lần. Đi đủ 12 tiêu chí ở mục 8 của spec.
+- 2.279 tin plugin gửi ra đều đọc được bằng `parsePluginMessage` thật của trợ lý, không rơi trường nào.
+- Lõi 954/954, trợ lý 432 pass / 0 fail / 12 skipped; dựng được net48, net8, net10.
+- Tìm ra và sửa 4 lỗi, xem `docs/spec-lam-viec-song-song.md` mục 10. Bộ giả lập không đưa vào kho vì bản sao plugin dùng để thử phải bỏ qua bước kích hoạt.
+- **Vẫn chưa kiểm được:** AutoCAD thật (hình vẽ ra có đúng không, `StartUndoMark` ở bản vẽ nằm sau, dấu trên thẻ file), trợ lý thật nối với plugin, bản net48 / net10 lúc chạy.

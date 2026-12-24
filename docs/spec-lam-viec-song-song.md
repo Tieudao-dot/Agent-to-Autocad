@@ -207,3 +207,10 @@ trang diễn đàn từ máy này). Chưa có gì được chạy thử trên Au
 
 `CLAUDECHATSELFTEST` ở bản thử có thêm ba dòng "Song song": vẽ chữ / kích thước / hatch vào bản vẽ tạm nằm sau, một lệnh U bỏ hết, dấu trên thẻ file. Ba dòng này trả lời
 điểm 1, 2 trong mục "Cần thử kỹ" chỉ bằng một lệnh. Dòng lệnh U có thể báo "CHƯA KIỂM ĐƯỢC" nếu AutoCAD không cho chạy U giữa một lệnh khác; khi đó thử tay.
+
+### Chạy thử trọn luồng 24/12 (AutoCAD giả), đã sửa
+1. **Treo khi tắt trợ lý** (`SidecarManager`): `Stop()` giữ `_gate` rồi `Process.Dispose()` chờ khóa của `Process`, trong khi sự kiện `Exited` giữ khóa đó và chờ `_gate`. Có thể treo AutoCAD
+   lúc thoát, hoặc lúc mở lại file có trợ lý vừa ngủ. Lỗi có sẵn từ trước nhánh này (cả ở `main`); mỗi file một trợ lý làm nó dễ gặp hơn. Thử giả lập: trước khi sửa treo 2/2 lần.
+2. Bấm **Dừng** lúc CAD đang 🔔 chờ mở bản vẽ: lệnh đang chờ nay nhả ngay.
+3. Popup đang hỏi mà mở thêm luồng: popup nay ghi thêm tên luồng.
+4. Câu không bắt buộc của file này chặn popup câu bắt buộc của file khác: nay câu bắt buộc hiện trước, xong thì câu kia hiện lại.

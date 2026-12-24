@@ -552,6 +552,7 @@ namespace ClaudeCAD.Plugin
             ReturnQueuedToInput(); // stopping means rethinking: do not fire the queued message on its own
             Ui.SetToolStatus("Đang dừng...");
             _ipc.Send(new Dictionary<string, object> { ["type"] = "cancel" });
+            FailFrontWait("Người dùng đã bấm Dừng.");   // lệnh đang chờ mở bản vẽ thì nhả ngay
             Task.Delay(CancelGrace).ContinueWith(_ =>
             {
                 if (_busy && seq == _turnSeq) EndTurn("Đã dừng lượt (trợ lý không phản hồi lệnh dừng).", false);

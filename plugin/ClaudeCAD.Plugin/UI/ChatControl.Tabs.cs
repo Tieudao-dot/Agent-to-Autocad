@@ -63,7 +63,9 @@ namespace ClaudeCAD.Plugin.UI
             if (_tabEditing && tabs.Select(t => t.Id + t.Active).SequenceEqual(_chatTabs.Select(t => t.Id + t.Active))) { _tabsAfterEdit = tabs; return; }
             _tabEditing = false;
             _tabsAfterEdit = null;
+            string asked = _ask == null ? null : TabInfo(_ask.Tab)?.Title;
             _chatTabs = tabs;
+            if (_ask != null && TabInfo(_ask.Tab)?.Title != asked) RefreshAsk(_ask);   // mở thêm luồng lúc popup đang hỏi: popup phải nói rõ của luồng nào
             _tabMarks.Clear();
             _tabScroll.Items.Children.Clear();
             _activeTab = null;
