@@ -15,11 +15,11 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 
 | Số | Ngày | Tóm tắt | Thread nên nhận | Ước giờ | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
-| FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | CHƯA GỬI |
-| FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | CHƯA GỬI (log 24/12: đoạn chat không mất, xem FB-4) |
-| FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
-| FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | 4–6 giờ (bỏ đợt 2 sau khi đọc log) | CHƯA GỬI |
+| FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
+| FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | ĐÃ GỬI 24/12 |
+| FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | ĐÃ GỬI 24/12 |
+| FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
+| FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | 4–6 giờ (bỏ đợt 2 sau khi đọc log) | ĐÃ GỬI 24/12 |
 
 ## Chi tiết
 
@@ -62,7 +62,7 @@ Mẫu một mục:
 - **Cách tự kiểm:** trên AutoCAD thật: tạo tờ mới, thêm viewport, mở tab thấy đủ khung tên và hình; `list_layouts` = 1.
 - **Ước giờ:** 1–2 giờ.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
-- **Trạng thái:** CHƯA GỬI
+- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
 
 ### FB-2 — Plugin không nhìn được trang giấy
 
@@ -75,7 +75,7 @@ Mẫu một mục:
 - **Cách tự kiểm:** chụp một tờ có khung tên và viewport, ảnh khớp với tab trên màn hình.
 - **Ước giờ:** 3–5 giờ.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
-- **Trạng thái:** CHƯA GỬI
+- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
 
 ### FB-3 — Lưu bản vẽ, mở lại thì khung chat trống
 
@@ -95,7 +95,7 @@ Mẫu một mục:
 - **Cách tự kiểm:** checklist AF1, AF2, AF6; thêm: đổi tên file trong Windows rồi mở, có thẻ hỏi dùng lại.
 - **Ước giờ:** 2–3 giờ.
 - **Thread nên nhận:** Thư mục làm việc (thread đã làm mục FB-12 cũ).
-- **Trạng thái:** CHƯA GỬI
+- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
 
 ### FB-4 — Khung chat không tự hiện khi AutoCAD khởi động mới
 
@@ -110,7 +110,7 @@ Mẫu một mục:
 - **Cách tự kiểm:** để khung chat mở, đóng AutoCAD, mở file .dwg từ thư mục: khung chat hiện kèm đoạn chat cũ.
 - **Ước giờ:** 1–2 giờ.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
-- **Trạng thái:** CHƯA GỬI
+- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
 
 ### FB-5 — AutoCAD lag khi plugin đang làm
 
@@ -139,7 +139,7 @@ Mẫu một mục:
   trong lúc vẽ 300 đối tượng.
 - **Cần thêm:** log của máy chủ dự án (`CLAUDECHATLOG`), cỡ file và số đối tượng.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
-- **Trạng thái:** CHƯA GỬI
+- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
 - **Đo từ log trợ lý 24/12 (giờ UTC; thời gian gồm cả chờ và chạy; 358 lệnh, tổng khoảng 226 giây trên 3089 giây các lượt):**
 
   | Lệnh | Số lần | Lâu nhất | Tổng |
