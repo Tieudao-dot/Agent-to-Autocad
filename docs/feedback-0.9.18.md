@@ -55,6 +55,13 @@ Mẫu một mục:
   đổi khổ, cũng không có dấu hiệu mở tờ; 10:25 lưu; 10:42 chủ dự án báo trắng. Khớp với nguyên nhân trên, chưa rõ hỏng ở bước tạo
   hay bước chép. 11:18 tạo lại 8 tờ, lệnh dài đúng bằng `name` + khổ A3 + `activate: true`; 11:20 lưu. **Nếu file lưu 11:20 vẫn trắng
   thì nguyên nhân trên chưa đủ.**
+- **Chủ dự án trả lời 24/12:** file lưu 11:20 UTC **vẫn trắng**. Các tờ đó có vẻ được mở ngay khi tạo (`activate: true`), nên thiếu viewport
+  giấy **không đủ** giải thích. Nguyên nhân của lần này chưa biết.
+- **Lỗi thứ hai, thấy rõ trong code:** `ZoomExtents` (`Drawing/ViewTools.cs`) luôn lấy phạm vi của Model rồi đặt cho khung nhìn đang mở. Đang ở tờ
+  giấy thì khung nhìn bị đẩy tới tọa độ của Model, tờ 420 × 297 mm có thể nằm ngoài màn hình và trông trắng. Log 10:42: trợ lý mở lần
+  lượt 8 tờ và gọi `zoom_extents` ở từng tờ. Không giải thích được lần 11:20 (không có `zoom_extents` sau khi tạo lại).
+- **Hướng cần kiểm tiếp:** khung nhìn của tờ, viewport tắt hoặc sai tâm, nền đã gỡ lúc 10:28 (`detach_xref`), đang mở nhầm file cũ. Cần ảnh
+  tab bị trắng và file DXF của bản vẽ.
 - **Yêu cầu sửa thêm (tớ tự đặt):** trước khi lưu, kiểm các tờ đủ viewport giấy; thiếu thì sửa hoặc báo rõ, không báo xong.
 - **Yêu cầu sửa (tớ tự đặt):** mở tờ mới một lần rồi trả về tab cũ; `add_viewport` bảo đảm tờ đã khởi tạo trước khi
   thêm (làm ngoài transaction); `list_layouts` đếm đúng.
@@ -69,6 +76,7 @@ Mẫu một mục:
 - **Ngày:** 24/12/2026
 - **Lời chủ dự án:** (cùng ảnh FB-1; tớ tách riêng)
 - **Hiện trạng:** `Drawing/CaptureTools.cs` `Capture.Render` chỉ vẽ Model space.
+- **Có sẵn để dùng lại:** nhánh `claude/optimistic-brown-4npdn8` (không thuộc 0.9.18) commit a8cbf73, `capture_view` hiện tờ như khi in.
 - **Yêu cầu sửa (tớ tự đặt):** `capture_view` chụp được layout; trước mắt trợ lý không đoán nguyên nhân khi chưa
   kiểm được.
 - **Rủi ro:** vừa đến cao (vẽ viewport ngoài màn hình phải thử trên AutoCAD thật).
