@@ -66,7 +66,12 @@ namespace ClaudeCAD.Plugin.Core
         public ShopSheet Find(IList<ShopSheet> sheets)
         {
             string f = TargetFile.Length > 0 ? TargetFile : File;
-            if (TargetHandle.Length > 0) return sheets.FirstOrDefault(s => !s.Planned && s.Handle.Equals(TargetHandle, StringComparison.OrdinalIgnoreCase) && s.File.Equals(f, StringComparison.OrdinalIgnoreCase));
+            if (TargetHandle.Length > 0)
+            {
+                var at = sheets.FirstOrDefault(s => !s.Planned && s.Handle.Equals(TargetHandle, StringComparison.OrdinalIgnoreCase) && s.File.Equals(f, StringComparison.OrdinalIgnoreCase));
+                // cả file đích không còn (đổi tên, dời chỗ): tìm theo số tờ; file còn mà mất khung tên thì là mất tờ đích, không đoán
+                if (at != null || sheets.Any(s => s.File.Equals(f, StringComparison.OrdinalIgnoreCase))) return at;
+            }
             var same = sheets.Where(s => SheetNumbering.Key(s.Number) == SheetNumbering.Key(Number)).ToList();
             return same.Count == 1 ? same[0] : null;
         }
@@ -121,6 +126,46 @@ namespace ClaudeCAD.Plugin.Core
                 add.Add(r);
             }
             Sheets.InsertRange(at < 0 || at > Sheets.Count ? Sheets.Count : at, add);
+            foreach (var o in old) Archive(o);
+        }
+
+        private const string ArchiveKey = "removed_sheets";
+        /// <summary>Tờ không còn thấy trong bản vẽ nhưng đã có lần sửa / lần trình: giữ lại, tờ hiện ra ở file khác hay tên khác thì trả về.</summary>
+        public List<ShopSheet> Removed => Extra.TryGetValue(ArchiveKey, out var v) && v is List<object> l ? l.OfType<Dictionary<string, object>>().Select(ShopSheet.FromJson).ToList() : new List<ShopSheet>();
+
+        private static bool HasHistory(ShopSheet s) => ShopRecords.Revisions(s).Count + ShopRecords.Submittals(s).Count > 0;
+
+        private void Archive(ShopSheet s)
+        {
+            if (!HasHistory(s)) return;
+            var l = Removed;
+            l.RemoveAll(x => x.Place == s.Place);
+            l.Add(s);
+            Extra[ArchiveKey] = l.Select(x => (object)x.ToJson()).ToList();
+        }
+
+        /// <summary>Bỏ các tờ của file không còn trong thư mục; lịch sử được giữ.</summary>
+        public void DropFiles(Func<string, bool> gone)
+        {
+            foreach (var s in Sheets.Where(s => !s.Planned && gone(s.File)).ToList()) { Sheets.Remove(s); Archive(s); }
+            Pointers.RemoveAll(p => gone(p.File));
+        }
+
+        /// <summary>Trả lịch sử đã giữ cho tờ vừa hiện lại: đúng chỗ cũ, không thì đúng một tờ cùng số và chưa có lịch sử. Trả câu báo.</summary>
+        public List<string> ReturnHistory()
+        {
+            var said = new List<string>();
+            var keep = new List<ShopSheet>();
+            foreach (var r in Removed)
+            {
+                var hits = Sheets.Where(s => !s.Planned && s.Place == r.Place).ToList();
+                if (hits.Count == 0 && r.Number.Trim().Length > 0) hits = Sheets.Where(s => !s.Planned && SheetNumbering.Key(s.Number) == SheetNumbering.Key(r.Number)).ToList();
+                if (hits.Count != 1 || HasHistory(hits[0])) { keep.Add(r); continue; }
+                foreach (var kv in r.Extra) hits[0].Extra[kv.Key] = kv.Value;
+                if (!hits[0].File.Equals(r.File, StringComparison.OrdinalIgnoreCase)) said.Add($"Tờ {r.Number} chuyển từ {r.File} sang {hits[0].File}: giữ nguyên lần sửa, lần trình");
+            }
+            if (keep.Count == 0) Extra.Remove(ArchiveKey); else Extra[ArchiveKey] = keep.Select(x => (object)x.ToJson()).ToList();
+            return said;
         }
 
         public void ReplacePointers(string file, IEnumerable<SheetPointer> rows)
@@ -253,6 +298,26 @@ namespace ClaudeCAD.Plugin.Core
             double a = Math.Max(w, h), b = Math.Min(w, h);
             foreach (var p in Papers) if (Math.Abs(p.w - a) < 6 && Math.Abs(p.h - b) < 6) return p.name;
             return ProjectStandard.Num(Math.Round(w)) + "x" + ProjectStandard.Num(Math.Round(h));
+        }
+
+        /// <summary>
+        /// Khổ giấy (mm, đúng chiều) của tờ có khung tên nằm trong Model. Thử theo tỷ lệ chèn block, rồi tỷ lệ ghi trong khung tên; không ra khổ A nào thì
+        /// A3 theo chiều của khung (in thu vừa khổ).
+        /// </summary>
+        public static (double w, double h) ModelPaper(double dx, double dy, double mm, double blockScale, double? textScale)
+        {
+            if (mm <= 0) mm = 1;
+            foreach (double k in new[] { Math.Abs(blockScale) * mm, textScale ?? 0 })
+            {
+                if (k <= 0) continue;
+                double w = dx * mm / k, h = dy * mm / k;
+                foreach (var p in Papers)
+                {
+                    if (Math.Abs(p.w - Math.Max(w, h)) > p.w * 0.02 || Math.Abs(p.h - Math.Min(w, h)) > p.h * 0.02) continue;
+                    return w >= h ? (p.w, p.h) : (p.h, p.w);
+                }
+            }
+            return dx >= dy ? (420, 297) : (297, 420);
         }
 
         /// <summary>"1:100", "1/100", "TL 1:100" → 100; nhiều tỷ lệ hoặc không đọc được → null.</summary>

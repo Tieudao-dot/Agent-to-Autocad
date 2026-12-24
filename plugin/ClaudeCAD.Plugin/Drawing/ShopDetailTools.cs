@@ -296,7 +296,7 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 var t = r.Find(data.Sheets);
                 if (t == null) { lost?.Add(r.Handle); continue; }
-                bool drawn = r.TargetHandle.Length == 0 && !t.Planned;   // tờ dự kiến nay đã vẽ: nối vào tờ thật
+                bool drawn = !t.Planned && (!t.Handle.Equals(r.TargetHandle, StringComparison.OrdinalIgnoreCase) || !t.File.Equals(r.TargetFile.Length > 0 ? r.TargetFile : r.File, StringComparison.OrdinalIgnoreCase));   // tờ dự kiến nay đã vẽ, hoặc file đích đổi tên: nối lại vào tờ thật
                 if (t.Number.Length == 0 || (t.Number == r.Value && !drawn)) continue;
                 var br = GetBlockRef(ctx, r.Handle, true);
                 if (t.Number != r.Value)

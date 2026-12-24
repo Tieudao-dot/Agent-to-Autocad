@@ -32,7 +32,7 @@ namespace ClaudeCAD.Plugin.Drawing
 
         // ------------------------------------------------------------------ layouts
 
-        private static Layout FindLayout(Transaction tr, Database db, string name, OpenMode mode = OpenMode.ForRead)
+        internal static Layout FindLayout(Transaction tr, Database db, string name, OpenMode mode = OpenMode.ForRead)
         {
             var dict = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
             foreach (DBDictionaryEntry e in dict)
@@ -310,16 +310,62 @@ namespace ClaudeCAD.Plugin.Drawing
         }
 
         /// <summary>In một trang ra PDF (chạy trước mặt, không đổi thiết lập của trang). Dùng cho plot_pdf và ảnh xem trang của capture_view.</summary>
+        /// <summary>Đặt máy in PDF, khổ giấy, bảng nét, vùng in, tỷ lệ theo tham số của plot_pdf lên cấu hình in của một trang. Trả tên khổ giấy.</summary>
+        internal static string Configure(PlotSettings ps, Layout lo, Params p)
+        {
+            string device = p.Str("device", DefaultPdfDevice), media = p.Str("media", null), styleSheet = p.Str("plot_style", "monochrome.ctb"), scaleText = p.Str("scale", "fit");
+            string area = p.Str("area", lo.ModelType ? "extents" : "layout").ToLowerInvariant();
+            ps.CopyFrom(lo);
+            var psv = PlotSettingsValidator.Current;
+            // không nói khổ giấy: in đúng khổ của trang (trang A1 không gán máy in vẫn ra A1), không biết khổ thì A3
+            if (media == null)
+            {
+                psv.SetPlotConfigurationName(ps, device, null);
+                psv.RefreshLists(ps);
+                double mm = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 25.4 : 1;
+                bool turned = lo.PlotRotation == PlotRotation.Degrees090 || lo.PlotRotation == PlotRotation.Degrees270;
+                media = (p.Has("paper_w") ? PaperMedia.Match(psv.GetCanonicalMediaNameList(ps).Cast<string>(), p.Num("paper_w", 0), p.Num("paper_h", 0)) : lo.ModelType || turned ? null : PaperMedia.Match(psv.GetCanonicalMediaNameList(ps).Cast<string>(), lo.PlotPaperSize.X * mm, lo.PlotPaperSize.Y * mm)) ?? DefaultPdfMedia;
+            }
+            psv.SetPlotConfigurationName(ps, device, media);
+            psv.SetPlotPaperUnits(ps, PlotPaperUnit.Millimeters);
+            psv.RefreshLists(ps);
+            switch (area)
+            {
+                case "layout": psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Layout); break;
+                case "extents": psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Extents); break;
+                case "display": psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Display); break;
+                case "window":
+                    var w1 = p.Point("window_p1");
+                    var w2 = p.Point("window_p2");
+                    psv.SetPlotWindowArea(ps, new Extents2d(Math.Min(w1[0], w2[0]), Math.Min(w1[1], w2[1]), Math.Max(w1[0], w2[0]), Math.Max(w1[1], w2[1])));
+                    psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Window);
+                    break;
+                default: throw ToolException.Invalid("plot_pdf: area phải là layout, extents, display hoặc window.");
+            }
+            if (scaleText.Equals("fit", StringComparison.OrdinalIgnoreCase))
+            {
+                psv.SetUseStandardScale(ps, true);
+                psv.SetStdScaleType(ps, StdScaleType.ScaleToFit);
+            }
+            else
+            {
+                double f = ParseScale(scaleText);
+                psv.SetUseStandardScale(ps, false);
+                psv.SetCustomPrintScale(ps, new CustomScale(1, 1 / f));
+            }
+            psv.SetPlotCentered(ps, p.Bool("center", true));
+            try { psv.SetCurrentStyleSheet(ps, styleSheet); }
+            catch (Autodesk.AutoCAD.Runtime.Exception) { throw ToolException.Invalid($"plot_pdf: không thấy bảng nét in '{styleSheet}'. Dùng list_plot_media để xem các file .ctb/.stb hiện có."); }
+            if (p.Has("landscape")) psv.SetPlotRotation(ps, p.Bool("landscape", true) ? PlotRotation.Degrees090 : PlotRotation.Degrees000);
+            return media;
+        }
+
         internal static (string media, string scale) Plot(ToolContext ctx, Params p, string layout, string output) => Plot(ctx.Doc, p, layout, output);
 
         internal static (string media, string scale) Plot(Document doc, Params p, string layout, string output)
         {
             var lm = LayoutManager.Current;
-            string device = p.Str("device", DefaultPdfDevice);
-            string media = p.Str("media", null);
-            string styleSheet = p.Str("plot_style", "monochrome.ctb");
-            string area = p.Str("area", layout.Equals("Model", StringComparison.OrdinalIgnoreCase) ? "extents" : "layout").ToLowerInvariant();
-            string scaleText = p.Str("scale", "fit");
+            string media, scaleText = p.Str("scale", "fit");
 
             string previousLayout = lm.CurrentLayout;
             object oldBackground = AcApp.GetSystemVariable("BACKGROUNDPLOT");
@@ -334,48 +380,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         var lo = FindLayout(tr, doc.Database, layout);
                         using (var ps = new PlotSettings(lo.ModelType))
                         {
-                            ps.CopyFrom(lo);
-                            var psv = PlotSettingsValidator.Current;
-                            // không nói khổ giấy: in đúng khổ của trang (trang A1 không gán máy in vẫn ra A1), không biết khổ thì A3
-                            if (media == null)
-                            {
-                                psv.SetPlotConfigurationName(ps, device, null);
-                                psv.RefreshLists(ps);
-                                double mm = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 25.4 : 1;
-                                bool turned = lo.PlotRotation == PlotRotation.Degrees090 || lo.PlotRotation == PlotRotation.Degrees270;
-                                media = (lo.ModelType || turned ? null : PaperMedia.Match(psv.GetCanonicalMediaNameList(ps).Cast<string>(), lo.PlotPaperSize.X * mm, lo.PlotPaperSize.Y * mm)) ?? DefaultPdfMedia;
-                            }
-                            psv.SetPlotConfigurationName(ps, device, media);
-                            psv.SetPlotPaperUnits(ps, PlotPaperUnit.Millimeters);
-                            psv.RefreshLists(ps);
-                            switch (area)
-                            {
-                                case "layout": psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Layout); break;
-                                case "extents": psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Extents); break;
-                                case "display": psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Display); break;
-                                case "window":
-                                    var w1 = p.Point("window_p1");
-                                    var w2 = p.Point("window_p2");
-                                    psv.SetPlotWindowArea(ps, new Extents2d(Math.Min(w1[0], w2[0]), Math.Min(w1[1], w2[1]), Math.Max(w1[0], w2[0]), Math.Max(w1[1], w2[1])));
-                                    psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Window);
-                                    break;
-                                default: throw ToolException.Invalid("plot_pdf: area phải là layout, extents, display hoặc window.");
-                            }
-                            if (scaleText.Equals("fit", StringComparison.OrdinalIgnoreCase))
-                            {
-                                psv.SetUseStandardScale(ps, true);
-                                psv.SetStdScaleType(ps, StdScaleType.ScaleToFit);
-                            }
-                            else
-                            {
-                                double f = ParseScale(scaleText);
-                                psv.SetUseStandardScale(ps, false);
-                                psv.SetCustomPrintScale(ps, new CustomScale(1, 1 / f));
-                            }
-                            psv.SetPlotCentered(ps, p.Bool("center", true));
-                            try { psv.SetCurrentStyleSheet(ps, styleSheet); }
-                            catch (Autodesk.AutoCAD.Runtime.Exception) { throw ToolException.Invalid($"plot_pdf: không thấy bảng nét in '{styleSheet}'. Dùng list_plot_media để xem các file .ctb/.stb hiện có."); }
-                            if (p.Has("landscape")) psv.SetPlotRotation(ps, p.Bool("landscape", true) ? PlotRotation.Degrees090 : PlotRotation.Degrees000);
+                            media = Configure(ps, lo, p);
 
                             var pi = new PlotInfo { Layout = lo.ObjectId, OverrideSettings = ps };
                             var piv = new PlotInfoValidator { MediaMatchingPolicy = MatchingPolicy.MatchEnabled };

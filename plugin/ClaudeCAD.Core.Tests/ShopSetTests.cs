@@ -42,7 +42,7 @@ namespace ClaudeCAD.Core.Tests
 
         public void Dispose() { FolderGate.Set(false); try { Directory.Delete(_dir, true); } catch (IOException) { } }
 
-        private void Plot(ShopSheet s, string full, string pdf)
+        private void Plot(ShopSheet s, string full, string pdf, string style)
         {
             if (s.Number == "KT-09") throw new IOException("in lỗi");
             _printed.Add(s.Number);
@@ -295,5 +295,41 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal("KT-03", PdfMarkups.SheetOf(new (string, double, double)[0], "KT-03_gop y.pdf", 1, d).Number);
             Assert.Null(PdfMarkups.SheetOf(new (string, double, double)[0], "KT-03.pdf", 2, d));
         }
+
+        // ---------------------------------------------------------------- hoàn thiện sau đợt 5
+
+        [Fact]
+        public void History_SurvivesARenamedFile_AndAMissingOne()
+        {
+            Sheet("a.dwg", "KT-01", "Mặt bằng"); Sheet("b.dwg", "KT-02", "Mặt cắt");
+            Run("folder_sheets", "{}");
+            Run("folder_sheets", "{\"action\":\"submit\",\"sheets\":[\"KT-01\",\"KT-02\"],\"date\":\"24/12/2026\"}");
+            File.Move(Path.Combine(_root, "a.dwg"), Path.Combine(_root, "moi.dwg")); _cad["moi.dwg"] = _cad["a.dwg"];
+            string held = File.ReadAllText(Path.Combine(_root, "b.dwg")); File.Delete(Path.Combine(_root, "b.dwg"));
+            var r = Run("folder_sheets", "{}");
+            Assert.Contains(L(r, "notes"), n => n.Contains("KT-01") && n.Contains("moi.dwg"));
+            Assert.Contains(L(r, "notes"), n => n.Contains("vẫn giữ") && n.Contains("KT-02"));
+            Assert.Single(ShopRecords.Submittals(Get("KT-01")));
+            File.WriteAllText(Path.Combine(_root, "b.dwg"), held);
+            Run("folder_sheets", "{}");
+            Assert.Single(ShopRecords.Submittals(Get("KT-02")));
+            Assert.Empty(_store.Load().Removed);
+        }
+
+        [Fact]
+        public void Pointer_FollowsARenamedFile_ButNotALostSheet()
+        {
+            var p = new SheetPointer { File = "a.dwg", TargetFile = "cu.dwg", TargetHandle = "1F", Number = "KT-05", Value = "KT-05" };
+            var moved = new ShopSheet { Number = "KT-05", File = "moi.dwg", Handle = "1F" };
+            Assert.Same(moved, p.Find(new List<ShopSheet> { moved }));
+            Assert.Null(p.Find(new List<ShopSheet> { moved, new ShopSheet { Number = "KT-07", File = "cu.dwg", Handle = "2A" } }));
+        }
+
+        [Theory]
+        [InlineData(84100, 59400, 1, 100, null, 841, 594)]      // block khung A1 chèn tỷ lệ 100, bản vẽ mm
+        [InlineData(29.7, 42, 1000, 0.1, null, 297, 420)]       // bản vẽ mét, khung A3 đứng
+        [InlineData(42050, 29700, 1, 1, 100.0, 420, 297)]       // khung vẽ to sẵn, tỷ lệ ghi trong khung tên
+        [InlineData(5000, 9000, 1, 1, null, 297, 420)]          // không ra khổ nào: A3 theo chiều khung
+        public void ModelSheet_PaperAndDirection(double dx, double dy, double mm, double block, double? text, double w, double h) => Assert.Equal((w, h), SheetScan.ModelPaper(dx, dy, mm, block, text));
     }
 }

@@ -83,8 +83,10 @@ namespace ClaudeCAD.Plugin.Drawing
                 lo.LayoutName = tab.Trim();
                 r["layout"] = tab.Trim();
             }
-            int tables = RefreshTables(ctx, "sheets", null);
-            if (StoreOf(ctx) != null) tables += RefreshTables(ctx, "revisions", null);
+            var stale = new List<string>();
+            int tables = RefreshTables(ctx, "sheets", null, stale);
+            if (StoreOf(ctx) != null) tables += RefreshTables(ctx, "revisions", null, stale);
+            if (stale.Count > 0) r["tables_not_updated"] = stale.Cast<object>().ToList();
             var refs = RefreshPointers(ctx, null);
             if (refs.Count > 0) r["symbols_updated"] = refs;
             if (tables > 0) r["index_tables_updated"] = tables;
@@ -245,7 +247,10 @@ namespace ClaudeCAD.Plugin.Drawing
             var notes = new List<string>();
             if (p.Bool("refresh", false))
             {
-                int n = RefreshTables(ctx, p.Str("kind", null), notes);
+                var failed = new List<string>();
+                int n = RefreshTables(ctx, p.Str("kind", null), notes, failed);
+                if (n == 0 && failed.Count > 0) throw ToolException.Invalid("shop_table: " + string.Join("; ", failed.Take(5)));
+                notes.InsertRange(0, failed);
                 if (n == 0) throw ToolException.Invalid("Bản vẽ này chưa có bảng nào do shop_table chèn để cập nhật.");
                 return new Dictionary<string, object> { ["tables_updated"] = n, ["notes"] = notes.Cast<object>().ToList(), ["summary"] = $"cập nhật {n} bảng" };
             }
@@ -346,7 +351,7 @@ namespace ClaudeCAD.Plugin.Drawing
         private static Dictionary<string, object> Recall(ToolContext ctx, Table tb) => ReadData(ctx.Tr, tb, TableKey);
 
         /// <summary>Cập nhật mọi bảng shop_table đã chèn (kind = null: mọi loại). Vị trí, bề rộng cột người dùng đã chỉnh được giữ.</summary>
-        private static int RefreshTables(ToolContext ctx, string kind, List<string> notes)
+        private static int RefreshTables(ToolContext ctx, string kind, List<string> notes, List<string> failed)
         {
             int n = 0;
             foreach (DBDictionaryEntry entry in (DBDictionary)ctx.Tr.GetObject(ctx.Db.LayoutDictionaryId, OpenMode.ForRead))
@@ -360,7 +365,14 @@ namespace ClaudeCAD.Plugin.Drawing
                     Acad.EnsureLayerUnlocked(ctx, tb, Acad.H(id));
                     double th = raw.TryGetValue("_th", out var h) && h is double hd && hd > 0 ? hd : 2.5;
                     raw.Remove("_th");
-                    var t = BuildTable(ctx, raw, notes ?? new List<string>(), out _);
+                    TableData t;
+                    try { t = BuildTable(ctx, raw, notes ?? new List<string>(), out _); }
+                    catch (ToolException ex)
+                    {
+                        // một bảng không tính lại được: giữ nguyên bảng đó và nói ra, không chặn việc đang làm
+                        failed?.Add($"Bảng {Acad.H(id)} chưa cập nhật: {ex.Message}");
+                        continue;
+                    }
                     tb.UpgradeOpen();
                     FillTable(tb, t, th, false);
                     _lastTable = (ctx.Doc.Name, t);

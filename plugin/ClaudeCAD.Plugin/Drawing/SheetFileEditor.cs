@@ -44,13 +44,13 @@ namespace ClaudeCAD.Plugin.Drawing
                         if (e.BaseFull.Length > 0) AttachBase(db, tr, e);
                         tr.Commit();
                     }
-                    db.SaveAs(target, Known(version) ? version : DwgVersion.Current);
+                    db.SaveAs(target, Known(version) ? version : throw ToolException.Invalid("file lưu ở đời DWG quá cũ (" + version + "), ghi lại sẽ đổi đời file: mở ra sửa tay"));
                 }
                 finally { HostApplicationServices.WorkingDatabase = before; }
             }
         }
 
-        private static bool Known(DwgVersion v) => v == DwgVersion.AC1021 || v == DwgVersion.AC1024 || v == DwgVersion.AC1027 || v == DwgVersion.AC1032;
+        private static bool Known(DwgVersion v) => v == DwgVersion.AC1015 || v == DwgVersion.AC1800 || v == DwgVersion.AC1800a || v == DwgVersion.AC1021 || v == DwgVersion.AC1024 || v == DwgVersion.AC1027 || v == DwgVersion.AC1032;
 
         private static void AttachBase(Database db, Transaction tr, FileEdit e)
         {

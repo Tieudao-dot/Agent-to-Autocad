@@ -89,11 +89,13 @@ namespace ClaudeCAD.Plugin.Core
             string warn = store.Update(d =>
             {
                 foreach (var (file, read) in done) { d.ReplaceFile(file, read.Rows.Select(r => ShopSheet.FromJson(r.ToJson()))); d.ReplacePointers(file, read.Pointers); }
-                if (!whole) return;
+                if (!whole) { notes.AddRange(d.ReturnHistory()); return; }
                 var have = new HashSet<string>(files.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);
                 gone.AddRange(d.Sheets.Where(s => !s.Planned && !have.Contains(s.File)).Select(s => s.File).Distinct(StringComparer.OrdinalIgnoreCase));
-                d.Sheets.RemoveAll(s => !s.Planned && !have.Contains(s.File));
-                d.Pointers.RemoveAll(s => !have.Contains(s.File));
+                d.DropFiles(f => !have.Contains(f));
+                notes.AddRange(d.ReturnHistory());
+                var kept = d.Removed.Select(s => s.Number.Length > 0 ? s.Number : s.File).ToList();
+                if (kept.Count > 0) notes.Add("Không còn thấy trong bản vẽ nhưng vẫn giữ lần sửa / lần trình: " + string.Join(", ", kept.Take(30)));
             });
             Logger.Info($"folder_sheets: {done.Count} file, chờ {waiting}, lỗi {unread.Count}");
             var res = SheetResult(store.Load(), waiting > 0 ? $"Còn {waiting} file chưa đọc: gọi lại folder_sheets action scan để đọc tiếp trước khi kết luận thiếu tờ." : null);

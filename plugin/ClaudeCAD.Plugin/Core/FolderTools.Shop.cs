@@ -33,8 +33,8 @@ namespace ClaudeCAD.Plugin.Core
     // Việc chạy trên cả bộ: lần sửa, sổ trình duyệt (folder_sheets), in cả bộ, cộng khối lượng nhiều file, kiểm trước khi trình.
     public sealed partial class FolderTools
     {
-        /// <summary>(tờ, đường dẫn đầy đủ, file PDF ra): in một trang.</summary>
-        public Action<ShopSheet, string, string> SheetPlotter { get; set; }
+        /// <summary>(tờ, đường dẫn đầy đủ, file PDF ra, bảng nét in; null = của trang): in một trang.</summary>
+        public Action<ShopSheet, string, string, string> SheetPlotter { get; set; }
         /// <summary>(đường dẫn, đếm trong block, tính cả đối tượng ẩn).</summary>
         public Func<string, bool, bool, FileQuantity> QuantityReader { get; set; }
         public Func<string, FileShapes> ShapeReader { get; set; }
@@ -146,6 +146,7 @@ namespace ClaudeCAD.Plugin.Core
             sheets = sheets.GroupBy(s => s.Layout == "Model" ? s.Place : (s.File + "|" + s.Layout).ToLowerInvariant()).Select(g => g.First()).ToList();
             if (sheets.Count == 0) throw ToolException.Invalid("folder_plot: danh sách không có tờ nào đã vẽ. Gọi folder_sheets scan trước.");
             bool merge = p.Bool("merge", false);
+            string style = p.Str("plot_style", null);
             string dir = Path.Combine(store.Folder, "PDF");
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var files = new List<string>();
@@ -167,7 +168,7 @@ namespace ClaudeCAD.Plugin.Core
                     ["summary"] = $"{sheets.Count} tờ sẽ in",
                 };
             if (SheetPlotter == null) throw ToolException.Invalid("Máy này chưa in được cả bộ.");
-            string key = string.Join("|", sheets.Select(s => s.Place)) + "|" + merged;
+            string key = string.Join("|", sheets.Select(s => s.Place)) + "|" + merged + "|" + style;
             var job = _plot != null && _plot.Key == key && _plot.Next < _plot.Sheets.Count ? _plot : null;
             if (job == null)
             {
@@ -186,7 +187,7 @@ namespace ClaudeCAD.Plugin.Core
                 {
                     string full = CheckCad(set, s.File, scope);
                     if (File.Exists(tmp)) File.Delete(tmp);
-                    SheetPlotter(s, full, tmp);
+                    SheetPlotter(s, full, tmp, style);
                     if (!File.Exists(tmp)) throw new IOException("AutoCAD không tạo ra file PDF");
                     CheckPdf(tmp, s, label, job.Notes);
                     if (File.Exists(outPdf)) File.Delete(outPdf);
@@ -236,7 +237,8 @@ namespace ClaudeCAD.Plugin.Core
                 if (d.NumberOfPages != 1) notes.Add($"{label}: PDF có {d.NumberOfPages} trang");
                 var page = d.GetPage(1);
                 string paper = SheetScan.PaperName(page.Width * 25.4 / 72, page.Height * 25.4 / 72);
-                if (s.Paper.StartsWith("A", StringComparison.Ordinal) && paper != s.Paper) notes.Add($"{label}: trang đặt khổ {s.Paper}, PDF ra khổ {paper}");
+                if (s.Layout == "Model") notes.Add($"{label}: khung tên trong Model, in ra khổ {paper}, cần xem lại khổ");
+                else if (s.Paper.StartsWith("A", StringComparison.Ordinal) && paper != s.Paper) notes.Add($"{label}: trang đặt khổ {s.Paper}, PDF ra khổ {paper}");
             }
         }
 
