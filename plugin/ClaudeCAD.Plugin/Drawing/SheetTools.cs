@@ -311,8 +311,9 @@ namespace ClaudeCAD.Plugin.Drawing
                     }
                     SwitchOnViewports(doc, ctxDone);
                     string mended = State(broken, out var v3, out int n3);
-                    bool ok = v1 == SheetRules.Ok && n1 == 1 && v2 == SheetRules.NoPaperView && v3 == SheetRules.Ok && n3 == 1 && shot.Png.Length > 500;
-                    return (ok, $"tờ mới: {made}; tờ hỏng: {bad}; sau khi sửa: {mended}; ảnh {shot.Width}×{shot.Height}", shot.Png);
+                    // v2 only tells how this AutoCAD treats a sheet made the 0.9.18 way ("ok" = it adds the paper view itself)
+                    bool ok = v1 == SheetRules.Ok && n1 == 1 && v3 == SheetRules.Ok && n3 == 1 && shot.Png.Length > 500;
+                    return (ok, $"tờ mới: {made}; tờ làm theo cách cũ: {bad}{(v2 == SheetRules.Ok ? " (AutoCAD này tự thêm)" : "")}; sau khi sửa: {mended}; ảnh {shot.Width}×{shot.Height}", shot.Png);
                 }
                 finally
                 {
