@@ -318,14 +318,14 @@ namespace ClaudeCAD.Plugin.Drawing
                     break;
                 case DBText t:
                     s.Type = "TEXT";
-                    s.Text = t.TextString;
+                    s.Text = LegacyText.Of(t);
                     s.Box = TextBox(t, ext);
                     s.Insert = P2(t.Justify == AttachmentPoint.BaseLeft ? t.Position : t.AlignmentPoint);
                     s.TextHeight = t.Height;
                     break;
                 case MText m:
                     s.Type = "TEXT";
-                    s.Text = m.Text;
+                    s.Text = LegacyText.Of(m);
                     s.Box = MTextBox(m, ext);
                     s.Insert = P2(m.Location);
                     s.TextHeight = m.TextHeight;

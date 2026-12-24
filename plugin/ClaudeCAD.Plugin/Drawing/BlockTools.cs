@@ -127,7 +127,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 if (values != null)
                 {
                     var key = values.Keys.FirstOrDefault(k => k.Equals(def.Tag, StringComparison.OrdinalIgnoreCase));
-                    if (key != null) ar.TextString = Convert.ToString(values[key], CultureInfo.InvariantCulture);
+                    if (key != null) ar.TextString = LegacyText.Edit("", ar.TextStyleId, _ => Convert.ToString(values[key], CultureInfo.InvariantCulture), "insert_block");
                 }
                 br.AttributeCollection.AppendAttribute(ar);
                 ctx.Tr.AddNewlyCreatedDBObject(ar, true);
@@ -229,8 +229,7 @@ namespace ClaudeCAD.Plugin.Drawing
             foreach (ObjectId aid in br.AttributeCollection)
             {
                 if (!(ctx.Tr.GetObject(aid, OpenMode.ForRead) is AttributeReference ar)) continue;
-                if (ar.IsMTextAttribute) { using (var m = ar.MTextAttribute) atts[ar.Tag] = m.Text; }
-                else atts[ar.Tag] = ar.TextString;
+                atts[ar.Tag] = LegacyText.Of(ar);
                 attHandles[ar.Tag] = ar.Handle.ToString();
             }
             var r = new Dictionary<string, object>
@@ -283,11 +282,11 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     using (var m = ar.MTextAttribute)
                     {
-                        m.Contents = text.Replace("\n", "\\P");
+                        m.Contents = LegacyText.EditMText(m.Contents, m.TextStyleId, _ => text.Replace("\n", "\\P"), "set_block_attributes");
                         ar.MTextAttribute = m;
                     }
                 }
-                else ar.TextString = text;
+                else ar.TextString = LegacyText.Edit(ar.TextString, ar.TextStyleId, _ => text, "set_block_attributes");
                 done.Add(ar.Tag);
             }
             var missing = values.Keys.Where(k => !done.Any(t => ((string)t).Equals(k, StringComparison.OrdinalIgnoreCase))).Cast<object>().ToList();

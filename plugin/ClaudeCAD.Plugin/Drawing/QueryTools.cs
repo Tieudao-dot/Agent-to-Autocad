@@ -75,7 +75,7 @@ namespace ClaudeCAD.Plugin.Drawing
             if (Blocks != null && !(e is BlockReference br && !(e is Table) && Blocks.Any(b => DrawingService.WildcardMatch(EntityInfo.BlockName(ctx, br), b)))) return false;
             if (TextContains != null)
             {
-                string content = e is DBText t ? t.TextString : e is MText m ? m.Text : null;
+                string content = e is DBText t ? LegacyText.Of(t) : e is MText m ? LegacyText.Of(m) : null;
                 if (content == null || content.IndexOf(TextContains, StringComparison.OrdinalIgnoreCase) < 0) return false;
             }
             if (WinMin != null)
@@ -236,20 +236,20 @@ namespace ClaudeCAD.Plugin.Drawing
                 if (layers != null && !layers.Any(l => WildcardMatch(e.Layer, l))) continue;
                 switch (e)
                 {
-                    case DBText t when Matches(t.TextString):
-                        Hit(t, "TEXT", t.TextString, t.Position);
+                    case DBText t when Matches(LegacyText.Of(t)):
+                        Hit(t, "TEXT", LegacyText.Of(t), t.Position);
                         break;
-                    case MText mt when Matches(mt.Text):
-                        Hit(mt, "MTEXT", mt.Text, mt.Location);
+                    case MText mt when Matches(LegacyText.Of(mt)):
+                        Hit(mt, "MTEXT", LegacyText.Of(mt), mt.Location);
                         break;
                     case MLeader ml when ml.ContentType == ContentType.MTextContent:
                         using (var mt = ml.MText)
                         {
-                            if (mt != null && Matches(mt.Text)) Hit(ml, "MULTILEADER", mt.Text, mt.Location);
+                            if (mt != null && Matches(LegacyText.Of(mt))) Hit(ml, "MULTILEADER", LegacyText.Of(mt), mt.Location);
                         }
                         break;
-                    case Dimension dim when Matches(dim.DimensionText):
-                        Hit(dim, "DIMENSION", dim.DimensionText, dim.TextPosition);
+                    case Dimension dim when Matches(LegacyText.Of(dim)):
+                        Hit(dim, "DIMENSION", LegacyText.Of(dim), dim.TextPosition);
                         break;
                     case Table tb:
                         for (int r = 0; r < tb.Rows.Count; r++)
@@ -271,9 +271,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         foreach (ObjectId aid in br.AttributeCollection)
                         {
                             if (!(ctx.Tr.GetObject(aid, OpenMode.ForRead) is AttributeReference ar)) continue;
-                            string s;
-                            if (ar.IsMTextAttribute) { using (var m = ar.MTextAttribute) s = m.Text; }
-                            else s = ar.TextString;
+                            string s = LegacyText.Of(ar);
                             if (Matches(s)) Hit(ar, "ATTRIBUTE", s, ar.Position, br.Handle.ToString(), ar.Tag);
                         }
                         break;
@@ -286,7 +284,7 @@ namespace ClaudeCAD.Plugin.Drawing
 
         internal static string SafeCellText(Table tb, int r, int c)
         {
-            try { return tb.Cells[r, c].TextString; } catch { return null; }
+            try { return LegacyText.Read(tb, r, c).Text; } catch { return null; }
         }
 
         private static object MeasureDistance(ToolContext ctx, Params p)

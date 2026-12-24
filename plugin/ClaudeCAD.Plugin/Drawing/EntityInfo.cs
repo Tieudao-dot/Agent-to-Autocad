@@ -55,19 +55,19 @@ namespace ClaudeCAD.Plugin.Drawing
                     d["ratio"] = Acad.R(el.RadiusRatio);
                     break;
                 case DBText t:
-                    d["text"] = Params.Truncate(t.TextString, TextPreview);
+                    d["text"] = Params.Truncate(LegacyText.Of(t), TextPreview);
                     d["height"] = Acad.R(t.Height);
                     d["position"] = Acad.J(t.Position);
                     break;
                 case MText mt:
-                    d["text"] = Params.Truncate(mt.Text, TextPreview);
+                    d["text"] = Params.Truncate(LegacyText.Of(mt), TextPreview);
                     d["height"] = Acad.R(mt.TextHeight);
                     d["position"] = Acad.J(mt.Location);
                     break;
                 case Dimension dim:
                     d["dim_type"] = dim.GetType().Name;
                     d["measurement"] = Acad.R(SafeMeasurement(dim));
-                    if (!string.IsNullOrEmpty(dim.DimensionText)) d["text_override"] = dim.DimensionText;
+                    if (!string.IsNullOrEmpty(dim.DimensionText)) d["text_override"] = LegacyText.Of(dim);
                     break;
                 case Table tb:
                     d["rows"] = tb.Rows.Count;
@@ -100,7 +100,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 case MLeader ml:
                     if (ml.ContentType == ContentType.MTextContent)
                         using (var mt = ml.MText)
-                            if (mt != null) d["text"] = Params.Truncate(mt.Text, TextPreview);
+                            if (mt != null) d["text"] = Params.Truncate(LegacyText.Of(mt), TextPreview);
                     break;
                 case Spline sp:
                     d["fit_points"] = sp.NumFitPoints;
@@ -153,14 +153,14 @@ namespace ClaudeCAD.Plugin.Drawing
                     d["end_angle"] = Acad.Deg(el.EndAngle);
                     break;
                 case DBText t:
-                    d["text"] = t.TextString;
+                    TextWithFont(d, LegacyText.Read(t));
                     d["rotation"] = Acad.Deg(t.Rotation);
                     d["style"] = StyleName(ctx, t.TextStyleId);
                     d["justify"] = t.Justify.ToString();
                     d["width_factor"] = Acad.R(t.WidthFactor);
                     break;
                 case MText mt:
-                    d["text"] = mt.Text;
+                    TextWithFont(d, LegacyText.Read(mt));
                     d["contents"] = mt.Contents;
                     d["width"] = Acad.R(mt.Width);
                     d["rotation"] = Acad.Deg(mt.Rotation);
@@ -178,8 +178,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     {
                         var ar = ctx.Tr.GetObject(aid, OpenMode.ForRead) as AttributeReference;
                         if (ar == null) continue;
-                        if (ar.IsMTextAttribute) { using (var m = ar.MTextAttribute) atts[ar.Tag] = m.Contents; }
-                        else atts[ar.Tag] = ar.TextString;
+                        atts[ar.Tag] = LegacyText.Of(ar);
                     }
                     if (atts.Count > 0) d["attributes"] = atts;
                     d["scale"] = new List<object> { Acad.R(br.ScaleFactors.X), Acad.R(br.ScaleFactors.Y), Acad.R(br.ScaleFactors.Z) };
@@ -201,6 +200,14 @@ namespace ClaudeCAD.Plugin.Drawing
                     break;
             }
             return d;
+        }
+
+        /// <summary>Chữ đọc được + ghi chú khi chữ dùng font cũ.</summary>
+        private static void TextWithFont(Dictionary<string, object> d, VnText t)
+        {
+            d["text"] = t.Text;
+            if (t.Converted) d["legacy_font"] = "TCVN3 / VNI, shown as Unicode; the drawing is unchanged";
+            else if (t.Unsure) d["legacy_font"] = "old Vietnamese font of unknown encoding: raw characters, do not guess the words";
         }
 
         private static void AddDimGeometry(Dictionary<string, object> d, Dimension dim)

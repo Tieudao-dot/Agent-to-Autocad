@@ -174,7 +174,8 @@ describe('release channel: what a run may publish', () => {
 });
 
 describe('release channel: the workflow', () => {
-  const yml = fs.readFileSync(path.join(repo, '.github', 'workflows', 'build.yml'), 'utf8');
+  // a Windows checkout has CRLF line ends
+  const yml = fs.readFileSync(path.join(repo, '.github', 'workflows', 'build.yml'), 'utf8').replace(/\r\n/g, '\n');
 
   it('publishes a new version on main as a pre-release that is not the latest release', () => {
     assert.match(yml, /prerelease: \$\{\{ steps\.rel\.outputs\.new == 'true' \}\}/);

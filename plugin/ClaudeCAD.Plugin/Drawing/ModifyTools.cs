@@ -497,20 +497,20 @@ namespace ClaudeCAD.Plugin.Drawing
                     {
                         using (var m = ar.MTextAttribute)
                         {
-                            m.Contents = Apply(m.Contents, true);
+                            m.Contents = LegacyText.EditMText(m.Contents, m.TextStyleId, c => Apply(c, true), "edit_text");
                             ar.MTextAttribute = m;
                         }
                     }
-                    else ar.TextString = Apply(ar.TextString, false);
+                    else ar.TextString = LegacyText.Edit(ar.TextString, ar.TextStyleId, c => Apply(c, false), "edit_text");
                     if (height.HasValue) ar.Height = height.Value;
                     break;
                 case DBText t:
-                    t.TextString = Apply(t.TextString, false);
+                    t.TextString = LegacyText.Edit(t.TextString, t.TextStyleId, c => Apply(c, false), "edit_text");
                     if (height.HasValue) t.Height = height.Value;
                     if (rotation.HasValue) t.Rotation = Geometry.DegToRad(rotation.Value);
                     break;
                 case MText mt:
-                    mt.Contents = Apply(mt.Contents, true);
+                    mt.Contents = LegacyText.EditMText(mt.Contents, mt.TextStyleId, c => Apply(c, true), "edit_text");
                     if (height.HasValue)
                     {
                         mt.TextHeight = height.Value;
@@ -531,7 +531,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 case MLeader ml when ml.ContentType == ContentType.MTextContent:
                     using (var mm = ml.MText)
                     {
-                        mm.Contents = Apply(mm.Contents, true);
+                        mm.Contents = LegacyText.EditMText(mm.Contents, mm.TextStyleId, c => Apply(c, true), "edit_text");
                         if (height.HasValue) { mm.TextHeight = height.Value; ml.TextHeight = height.Value; }
                         ml.MText = mm;
                     }
