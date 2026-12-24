@@ -145,10 +145,19 @@ namespace ClaudeCAD.Plugin.Drawing
             var r = new Dictionary<string, object> { ["saved"] = true, ["path"] = path };
             try
             {
-                var bad = SheetProblems(ctx.Db);
+                var all = SheetProblems(ctx.Db);
+                // people keep notes beside the paper: those sheets are named once, not reported as broken
+                var off = all.Where(b => b.Value.Contains(SheetRules.OffPaper)).Select(b => (object)b.Key).ToList();
+                if (off.Count > 0)
+                {
+                    r["off_paper"] = off;
+                    r["off_paper_note"] = SheetRules.Explain(SheetRules.OffPaper);
+                }
+                var bad = all.Select(b => (name: b.Key, problem: string.Join(" ", b.Value.Where(v => v != SheetRules.OffPaper).Select(SheetRules.Explain))))
+                    .Where(b => b.problem.Length > 0).ToList();
                 if (bad.Count == 0) return r;
-                r["sheet_problems"] = bad.Select(b => (object)new Dictionary<string, object> { ["name"] = b.Key, ["problem"] = SheetRules.Explain(b.Value) }).ToList();
-                r["note"] = "Saved, but these sheets will show blank or with an empty frame. Say so. Repair the ones this chat made, check them with capture_view, then ask the user before saving again.";
+                r["sheet_problems"] = bad.Select(b => (object)new Dictionary<string, object> { ["name"] = b.name, ["problem"] = b.problem }).ToList();
+                r["note"] = "Saved, but something is wrong with these sheets. Say so. Repair the ones this chat made, check them with capture_view, then ask the user before saving again.";
             }
             catch (Exception ex) { Logger.Warn("sheets not checked after saving: " + ex.Message); }
             return r;

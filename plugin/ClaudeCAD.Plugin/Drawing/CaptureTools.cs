@@ -234,7 +234,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 var sheet = (BlockTableRecord)tr.GetObject(lo.BlockTableRecordId, OpenMode.ForRead);
                 var viewports = Contents(tr, sheet, out Box2? objects);
                 var read = viewports.Select(DrawingService.ReadViewport).ToList();
-                string problem = SheetRules.Explain(SheetRules.Judge(read, Paper(lo)));
+                string problem = DrawingService.SheetProblem(tr, lo);
                 if (read.Count > 0 && SheetRules.IsPaperView(read[0])) viewports.RemoveAt(0);
                 foreach (var v in viewports) objects = Join(objects, Around(v));
 
@@ -312,6 +312,15 @@ namespace ClaudeCAD.Plugin.Drawing
         private static Box2 Join(Box2? a, Box2 b) => a.HasValue
             ? new Box2(Math.Min(a.Value.MinX, b.MinX), Math.Min(a.Value.MinY, b.MinY), Math.Max(a.Value.MaxX, b.MaxX), Math.Max(a.Value.MaxY, b.MaxY)) : b;
 
+        /// <summary>The box around everything on a sheet, model viewports included; null = nothing on it.</summary>
+        internal static Box2? OnSheet(Transaction tr, Layout lo)
+        {
+            var viewports = Contents(tr, (BlockTableRecord)tr.GetObject(lo.BlockTableRecordId, OpenMode.ForRead), out Box2? objects);
+            if (viewports.Count > 0 && SheetRules.IsPaperView(DrawingService.ReadViewport(viewports[0]))) viewports.RemoveAt(0);
+            foreach (var v in viewports) objects = Join(objects, Around(v));
+            return objects;
+        }
+
         /// <summary>The whole sheet in sheet units: the paper and what lies just around it (zoom_extents on a sheet).</summary>
         internal static Box2 SheetWindow(Database db, string layout)
         {
@@ -333,9 +342,9 @@ namespace ClaudeCAD.Plugin.Drawing
             double unit = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 1 / 25.4 : 1;
             double w = lo.PlotPaperSize.X * unit, h = lo.PlotPaperSize.Y * unit;
             if (w <= 0 || h <= 0) return null;
-            double left = lo.PlotPaperMargins.MinPoint.X * unit, bottom = lo.PlotPaperMargins.MinPoint.Y * unit;
-            if (lo.PlotRotation == PlotRotation.Degrees090 || lo.PlotRotation == PlotRotation.Degrees270) { var t = w; w = h; h = t; t = left; left = bottom; bottom = t; }
-            return new Box2(-left, -bottom, w - left, h - bottom);
+            var m = lo.PlotPaperMargins;
+            int turn = lo.PlotRotation == PlotRotation.Degrees090 ? 90 : lo.PlotRotation == PlotRotation.Degrees180 ? 180 : lo.PlotRotation == PlotRotation.Degrees270 ? 270 : 0;
+            return SheetRules.Paper(w, h, m.MinPoint.X * unit, m.MinPoint.Y * unit, m.MaxPoint.X * unit, m.MaxPoint.Y * unit, turn);
         }
 
         /// <summary>The model as seen through one viewport, only the part inside the picture. Returns true when it was cut by the time limit.</summary>

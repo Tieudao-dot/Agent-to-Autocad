@@ -61,12 +61,15 @@ namespace ClaudeCAD.Plugin.Drawing
                     ["model"] = lo.ModelType,
                     ["device"] = lo.PlotConfigurationName,
                     ["media"] = lo.CanonicalMediaName,
-                    ["paper_size_mm"] = new List<object> { Acad.R(lo.PlotPaperSize.X), Acad.R(lo.PlotPaperSize.Y) },
                     ["viewports"] = SheetRules.ModelViewports(viewports),
                     ["entities"] = entities,
                 };
-                string problem = lo.ModelType ? null : SheetRules.Explain(SheetRules.Judge(viewports, Capture.Paper(lo)));
-                if (problem != null) row["problem"] = problem;
+                if (!lo.ModelType)
+                {
+                    PaperFacts(lo, row);
+                    string problem = SheetProblem(ctx.Tr, lo);
+                    if (problem != null) row["problem"] = problem;
+                }
                 list.Add(row);
             }
             return new Dictionary<string, object> { ["current"] = current, ["layouts"] = list.OrderBy(o => (int)((Dictionary<string, object>)o)["tab_order"]).ToList() };
@@ -92,6 +95,11 @@ namespace ClaudeCAD.Plugin.Drawing
             if (match == null) return $"Paper size '{media}' is not available without a printer; the sheet keeps its default size. It can be chosen when printing.";
             psv.SetCanonicalMediaName(lo, match);
             psv.SetPlotPaperUnits(lo, PlotPaperUnit.Millimeters);
+            // "(420.00_x_297.00_MM)" asks for a landscape page; without this the sheet keeps the turn of the template (FB-1)
+            (double w, double h) got = (lo.PlotPaperSize.X, lo.PlotPaperSize.Y);   // the media as the device defines it, never turned
+            if (got.w <= 0 || got.h <= 0) got = PaperMedia.SizeOf(match) ?? got;
+            var wanted = PaperMedia.SizeOf(media) ?? got;
+            psv.SetPlotRotation(lo, SheetRules.TurnFor(wanted.w, wanted.h, got.w, got.h) ? PlotRotation.Degrees090 : PlotRotation.Degrees000);
             return null;
         }
 
@@ -104,6 +112,7 @@ namespace ClaudeCAD.Plugin.Drawing
             bool copied = false;
             string problem;
             int viewports;
+            var facts = new Dictionary<string, object>();
             using (ctx.Doc.LockDocument())
             {
                 if (lm.LayoutExists(name)) throw ToolException.Invalid($"Đã có layout '{name}'.");
@@ -130,15 +139,16 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     var lo = FindLayout(tr, ctx.Db, name, OpenMode.ForWrite);
                     EnsurePaperView(tr, ctx.Db, lo);
-                    var all = ReadViewports(tr, lo);
-                    viewports = SheetRules.ModelViewports(all);
-                    problem = SheetRules.Explain(SheetRules.Judge(all, Capture.Paper(lo)));   // a copy brings the problems of its original along
+                    viewports = SheetRules.ModelViewports(ReadViewports(tr, lo));
+                    problem = SheetProblem(tr, lo);   // a copy brings the problems of its original along
+                    PaperFacts(lo, facts);
                     tr.Commit();
                 }
                 if (p.Bool("activate", false))
                     using (new NoAutoViewport()) lm.CurrentLayout = name;
             }
             var r = new Dictionary<string, object> { ["name"] = name, ["created"] = true, ["viewports"] = viewports };
+            foreach (var f in facts) r[f.Key] = f.Value;
             if (problem != null) r["problem"] = problem;
             if (device == null && !(copied && !p.Has("media"))) r["note"] = LayoutNote;
             if (paperNote != null) r["paper_note"] = paperNote;

@@ -77,6 +77,45 @@ namespace ClaudeCAD.Plugin.Core
             return viewports.Count - (IsPaperView(viewports[0]) ? 1 : 0);
         }
 
+        // ------------------------------------------------------------------ the paper and what is drawn on it
+
+        /// <summary>
+        /// The paper in sheet units; (0,0) of a sheet is the corner of its printable area. mediaW / mediaH and the margins are those of the
+        /// media, before the page is turned; turn = 0, 90, 180 or 270 degrees counterclockwise (PlotRotation).
+        /// </summary>
+        public static Box2 Paper(double mediaW, double mediaH, double left, double bottom, double right, double top, int turn)
+        {
+            switch (turn)
+            {
+                case 90: return new Box2(-bottom, -right, mediaH - bottom, mediaW - right);
+                case 180: return new Box2(-right, -top, mediaW - right, mediaH - top);
+                case 270: return new Box2(-top, -left, mediaH - top, mediaW - left);
+                default: return new Box2(-left, -bottom, mediaW - left, mediaH - bottom);
+            }
+        }
+
+        /// <summary>
+        /// Must the page be turned so it comes out as asked? "A3 (420 x 297)" means a landscape sheet, whether the media found is
+        /// 420 x 297 or 297 x 420. 0.9.18 kept the turn of the template: a landscape A3 became a portrait page.
+        /// </summary>
+        public static bool TurnFor(double wantedW, double wantedH, double mediaW, double mediaH) => (wantedW > wantedH) != (mediaW > mediaH) && wantedW != wantedH;
+
+        /// <summary>Something on the sheet lies beyond the paper.</summary>
+        public const string OffPaper = "off_paper";
+        /// <summary>What is on the sheet does not fit the page, but it would if the page were turned.</summary>
+        public const string TurnPaper = "turn_paper";
+
+        /// <summary>objects = the box around everything on the sheet, viewports included. A tolerance of half a percent of the page.</summary>
+        public static string Fit(Box2 paper, Box2 objects)
+        {
+            double t = 0.005 * Math.Max(paper.Width, paper.Height);
+            if (objects.MinX >= paper.MinX - t && objects.MinY >= paper.MinY - t && objects.MaxX <= paper.MaxX + t && objects.MaxY <= paper.MaxY + t) return Ok;
+            // the turned page starts at the same corner
+            bool turned = objects.MinX >= paper.MinX - t && objects.MinY >= paper.MinY - t
+                && objects.MaxX - paper.MinX <= paper.Height + t && objects.MaxY - paper.MinY <= paper.Width + t;
+            return turned ? TurnPaper : OffPaper;
+        }
+
         /// <summary>For Claude: what is wrong with the sheet and what to do; null when nothing is.</summary>
         public static string Explain(string verdict)
         {
@@ -88,6 +127,10 @@ namespace ClaudeCAD.Plugin.Core
                     return "A viewport of the sheet is switched off and shows an empty frame. If the user did not switch it off, call repair_layouts for it.";
                 case ViewAway:
                     return "The tab of the sheet opens zoomed to a place far from the paper and looks blank, although the sheet itself is fine. repair_layouts puts the view back.";
+                case TurnPaper:
+                    return "The page is turned the wrong way: what is drawn on the sheet sticks out, and would fit the turned page. Ask the user, then repair_layouts with \"turn_paper\": true (it changes the page setup of the sheet).";
+                case OffPaper:
+                    return "Part of what is on the sheet lies outside the paper and will not print. On a sheet this chat made: move or resize it to fit paper_min / paper_max. On the user's own sheet it may be meant (notes beside the paper): mention it only when it matters.";
                 default:
                     return null;
             }

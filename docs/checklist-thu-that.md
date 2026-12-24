@@ -817,7 +817,11 @@ Không tick *Tự động*, ⚙ ▸ *Hỏi kỹ* tắt, trừ khi bước ghi kh
 ## AW. Trang giấy không còn trắng, CAD nhìn được trang giấy (0.9.18: FB-1, FB-2) (~20 phút)
 
 Chạy `CLAUDECHATSELFTEST` trước: dòng *"Tờ mới có khung nhìn hiện hình (FB-1), chụp trang giấy (FB-2)"* phải ✓, ảnh `sheet.png`
-trong thư mục thử có khung nhìn thấy hình. Dòng này ✗ thì gửi báo cáo, khỏi làm các bước dưới.
+trong thư mục thử có khung nhìn thấy hình. Dòng này ✗ thì gửi báo cáo, khỏi làm các bước dưới. Trong dòng đó
+phải có chữ *"A3 ngang ra 420×297"*; ra 297×420 là giấy vẫn bị xoay dọc.
+
+**Chưa rõ vì sao 8 trang tạo lúc 11:18 ngày 24/12 trắng cả trang:** file thật còn đủ khung nhìn, khung tên, chữ. Lỗi chắc chắn tìm thấy
+trong file đó là giấy A3 ngang ra dọc (AW12). AW đạt hết mới coi như xong FB-1.
 
 | Bước | Làm gì | Kết quả đúng | ✅/❌ |
 | --- | --- | --- | --- |
@@ -831,6 +835,9 @@ trong thư mục thử có khung nhìn thấy hình. Dòng này ✗ thì gửi b
 | AW10 | Đang mở tab T1, bấm link đối tượng (của Model) trong câu trả lời | Tự về tab Model rồi phóng tới đối tượng; tab T1 mở lại vẫn thấy tờ giấy | |
 | AW11 | Ở AW1, AW2: mở tab ngay sau khi tạo và sau khi lưu, mở lại | Khung nhìn nào cũng bật (Properties ▸ On = Yes) | |
 | AW7 | Tự tắt một khung nhìn (Properties ▸ On = No), nhờ CAD lưu | CAD lưu và nói trang đó có khung nhìn đang tắt, không tự bật | |
+| AW12 | "tạo trang A3 ngang tên T2, vẽ khung 400×277 cách mép giấy 10" rồi mở tab T2 | Giấy nằm ngang 420×297, khung nằm trọn trong giấy. Làm lại với "A3 dọc": giấy 297×420 | |
+| AW13 | Mở file có trang giấy dọc mà khung vẽ ngang (file 11:18 ngày 24/12), nhờ "kiểm tra các trang giấy" | CAD kể đúng tên các trang bị xoay sai và hỏi trước khi xoay. Đồng ý thì giấy thành ngang, khung nằm trọn; không đồng ý thì không trang nào đổi | |
+| AW14 | Trang có ghi chú đặt ngoài mép giấy, nhờ CAD lưu | Lưu bình thường, không tự dời ghi chú, không báo là trang hỏng | |
 | AW8 | Khung nhìn xoay (view twist) hoặc có layer đóng băng riêng (VP Freeze), chụp trang đó | Ảnh xoay đúng, layer đóng băng không hiện | |
 
 ## AX. AutoCAD bớt đứng khi plugin làm việc (0.9.18: FB-5) (~20 phút)
