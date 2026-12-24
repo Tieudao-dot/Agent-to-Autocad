@@ -1185,6 +1185,17 @@ namespace ClaudeCAD.Plugin.Core
                     Need(!got.Keys.Any(delegate(string k) { return k.Contains(RuleExport.FolderName); }), "file quy tắc do plugin tự ghi bị đưa cho CAD đọc như tài liệu");
                     var progress = (Dictionary<string, object>)last["progress"];
                     Need(S(progress, "remaining") == "0", "báo xong mà còn " + S(progress, "remaining") + " file");
+                    // FB-12: tổng chỉ gồm tài liệu của khách; thư mục quy tắc, file ẩn, file chứa khóa nêu tên ở mục riêng
+                    Need(S(progress, "files") == Visible.ToString(), "báo cáo đếm " + S(progress, "files") + " file, dự án mẫu có " + Visible);
+                    int rules = report.IndexOf("BỎ QUA THEO QUY ĐỊNH", StringComparison.Ordinal);
+                    Need(rules >= 0 && S(progress, "skipped_by_rule") != "0", "báo cáo không có mục \"bỏ qua theo quy định\"");
+                    int unread = report.IndexOf("KHÔNG XEM ĐƯỢC:", StringComparison.Ordinal);
+                    string bad = unread >= 0 && unread < rules ? report.Substring(unread, rules - unread) : "";
+                    foreach (var name in new[] { ".env", "khoa.pem", ".git/", RuleExport.FolderName + "/" })
+                    {
+                        Need(!bad.Contains(name), "\"" + name + "\" bị tính là file không xem được");
+                        Need(report.IndexOf(name, rules, StringComparison.Ordinal) >= 0, "mục \"bỏ qua theo quy định\" không nêu " + name);
+                    }
                     var status = tools.ReviewStatusNow();
                     Need(status != null && status.Pending == 0 && status.Read + status.Bad == status.Total, "sổ rà soát: " + (status == null ? "không có" : status.Read + " đọc + " + status.Bad + " lỗi ≠ " + status.Total));
                     return S(last, "summary") + " · " + steps + " bước, " + turns + " lượt";

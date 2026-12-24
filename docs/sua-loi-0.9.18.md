@@ -19,17 +19,19 @@ Nhánh này gộp `claude/fix-fb-0.9.18` (FB-1, 2, 4, 5), `claude/thu-muc-lam-vi
 | FB-9 | "Biên bản" đọc cỡ file sau khi đã xóa; "Phiên Claude" lỗi khi chưa gửi tin nào; theme / icon chưa dựng xong lúc AutoCAD vừa mở; gắn nền đọc trong transaction chưa ghi (suy đoán) | Đọc trước khi xóa; ghi "–" thay vì ✗ khi chưa kiểm được; ghi transaction rồi mới đọc nền | `SelfTestNotRunTests` | BB3 |
 | FB-10 | **Chưa xác định chắc.** Nghi: dấu nhận dạng đối tượng gồm khung bao AutoCAD tính lại khi mở file và tên tạm `*U…` của block động | Lấy dữ liệu gốc của chữ, block, kích thước; biên bản đổi sang phiên bản 2; log ghi số đối tượng đổi theo loại | `SnapshotVersionTests` | BB4, BB5 |
 | FB-11 | Bản vẽ tạm bị coi là đã có tên | Tên không có thư mục thì không tính là file đã lưu | `ChatKeysTests` | AF11 |
-| FB-12 | Đếm cả thư mục plugin, file ẩn, file khóa | Nêu riêng, không tính "không xem được" | `FolderReviewTests` | AR10 |
+| FB-12 | Đếm cả thư mục plugin, file ẩn, file khóa | Nêu riêng, không tính "không xem được" | `FolderReviewTests`; bài tự kiểm "Rà soát cả thư mục" đã siết theo cách đếm mới | AR10, BA1 |
 
 ## Ghi chú và điểm còn hở
 
 - **FB-1:** phần lề và hướng PDF lấy từ commit 1020980 của thread Gộp nhánh & phát hành. Cách dời gốc trang (plot offset) và cách in
   phần giấy trên tab dựa vào tài liệu AutoCAD, **chưa chạy thật**; bài tự kiểm in thêm vị trí giấy do AutoCAD báo để đối chiếu.
 - **FB-4:** log 0.9.18 cho thấy trên máy chủ dự án AutoCAD tự gọi lại `CLAUDECHAT`, khi đó phần tự mở mới không làm gì. Giữ lại cho máy
-  không tự gọi lại. Trên máy tự gọi lại, ô "Tự mở khi mở AutoCAD" tắt đi có thể không có tác dụng (AY3 sẽ cho biết).
+  không tự gọi lại. Trên máy tự gọi lại, ô "Tự mở khi mở AutoCAD" tắt đi nhiều khả năng không chặn được: lệnh `CLAUDECHAT` mở
+  thẳng khung chat, không xem ô đó (đọc code, AY3 sẽ cho biết).
 - **FB-6:** lần kiểm đầu của mỗi bản vẽ vẫn đọc đủ. Log `rule read: … reused from xrefs, … ms` cho biết có nhanh hơn không.
 - **FB-9:** riêng mục "Drawing1 bị đụng tới" (handle 244 → 245) chưa rõ nguyên nhân, vẫn ghi ✗ và nhắc chạy lại.
 - **FB-10:** lần mở đầu sau khi cập nhật, biên bản cũ chỉ so được số đối tượng theo layer (không báo sửa tay theo từng đối tượng).
+- **Test CRLF `release-channel`:** nhánh có kèm d2d43cf (1 dòng trong file test, từ thread Thư mục làm việc), dù chủ dự án từng chọn để sau.
 - `capture_view` trang giấy (FB-2) trùng việc với commit a8cbf73 của nhánh vẽ shop; khi gộp hai nhánh phải chọn một cách.
 - **CI:** run 51596207460 không khởi động (GitHub báo lỗi thanh toán / hết hạn mức chi của tài khoản). UI test trên Windows **chưa chạy**
   cho nhánh này, mới biên dịch được trên Linux.
