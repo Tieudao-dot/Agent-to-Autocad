@@ -467,7 +467,7 @@ Muốn được hỏi cả việc vừa: ⚙ ▸ **Cách CAD làm việc** ▸ *
 | --- | --- |
 | Thẻ xác nhận | Trước khi xóa theo điều kiện hoặc sửa hơn 20 đối tượng, CAD dừng lại hỏi. Thẻ ghi to số đối tượng bị ảnh hưởng. **⌖ Xem trên bản vẽ** chọn sẵn các đối tượng đó để bạn nhìn. Bấm **Đồng ý** hoặc **Hủy**. Đang tick **Tự động** (mục 5.10b) thì không hỏi, chỉ ghi vào báo cáo |
 | Kế hoạch nhiều bước | Việc lớn (cả mặt bằng, cả hệ MEP, khoảng trên 50 đối tượng): CAD trình thẻ **Kế hoạch** với các bước, kích thước, giả định. Chọn **Làm**, **Sửa kế hoạch** hoặc **Bỏ** |
-| Lưu và in | CAD chỉ lưu bản vẽ hoặc xuất PDF khi bạn yêu cầu trong tin nhắn, trong kế hoạch đã duyệt hoặc trên thẻ vừa đồng ý; không thì hỏi trước. Ghi đè một file khác đã có cũng hỏi trước. Bạn tự lưu bằng Ctrl+S thì như thường |
+| Lưu và in | CAD chỉ lưu bản vẽ hoặc xuất PDF khi bạn yêu cầu trong tin nhắn, trong kế hoạch đã duyệt hoặc trên thẻ vừa đồng ý; không thì hỏi trước. Ghi đè một file khác đã có cũng hỏi trước. Bạn tự lưu bằng Ctrl+S thì như thường Trang mới do CAD tạo không gán máy in: tự bấm Plot thì chọn máy in, khổ giấy rồi đặt *Plot offset* X, Y = 0 |
 | Hoàn tác cả lượt | Mọi thay đổi của một lượt là một bước hoàn tác. Gõ `U` một lần, hoặc bấm **Hoàn tác lượt này** dưới câu trả lời mới nhất. Lượt chỉ hỏi / đo không chiếm bước U |
 | Phiên bản DWG | Ngay trước khi chat sửa bản vẽ, nếu bản sao gần nhất đã cũ hơn 30 phút, plugin lưu một bản sao DWG. Giữ 10 bản gần nhất. Bản vẽ đang mở không bị đụng tới |
 | Chỉ xem | Bấm **🔓** (đang sửa được) để chuyển thành **🔒 Chỉ xem**. CAD chỉ đọc, đo, trả lời; không sửa bản vẽ. Lưu riêng cho từng bản vẽ |

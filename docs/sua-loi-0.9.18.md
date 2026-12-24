@@ -8,7 +8,7 @@ Nhánh này gộp `claude/fix-fb-0.9.18` (FB-1, 2, 4, 5), `claude/thu-muc-lam-vi
 
 | Số | Nguyên nhân | Cách sửa | Test đã thêm | Thử thật |
 | --- | --- | --- | --- | --- |
-| FB-1 | Giấy A3 ngang bị xoay dọc; lề 7,5 / 20 mm khi trang chưa gán máy in; `plot_pdf` coi `landscape` là góc xoay. **Vì sao 8 trang trắng cả trang thì chưa rõ** | Đặt hướng giấy theo khổ yêu cầu, báo khổ giấy thật và nội dung tràn giấy, `repair_layouts`; `plot_pdf` tính góc xoay theo khổ giấy | `Feedback0918Tests`, `PlotTurnTests` | AW, BB1 |
+| FB-1 | Giấy A3 ngang bị xoay dọc; lề 7,5 / 20 mm khi trang chưa gán máy in; `plot_pdf` coi `landscape` là góc xoay. **Vì sao 8 trang trắng cả trang thì chưa rõ** | Đặt hướng giấy theo khổ yêu cầu; gốc (0,0) của trang mới trùng góc giấy; báo nội dung tràn giấy; `repair_layouts` với `fix_paper`; `plot_pdf` ra đúng hướng và đúng phần giấy thấy trên tab | `Feedback0918Tests` | AW, BB1 |
 | FB-2 | Chỉ chụp được Model | `capture_view` có `layout` | `Feedback0918Tests` | AW |
 | FB-3 | Đoạn chat lưu theo đường dẫn file | Nhận ra file đổi tên bằng mã trong DWG, chỉ hỏi | `ChatKeysTests` | AF5, AF7–AF9 |
 | FB-4 | Plugin không tự mở khung chat | Nhớ trạng thái, tự mở lại | `Feedback0918Tests`, UI test | AY |
@@ -23,9 +23,8 @@ Nhánh này gộp `claude/fix-fb-0.9.18` (FB-1, 2, 4, 5), `claude/thu-muc-lam-vi
 
 ## Ghi chú và điểm còn hở
 
-- **FB-1, lề trang:** trang chưa gán máy in (mặc định từ FB-16) vẫn có lề; CAD được báo `paper_min` / `paper_max` để vẽ cho vừa. In trang
-  đó ra `DWG To PDF` khổ full bleed (lề 0) có thể lệch đúng bằng phần lề: **chưa kiểm được** nếu không có AutoCAD (BB1). Lần thử 24/12
-  đạt là sau khi trang đã được gán `DWG To PDF.pc3` + full bleed.
+- **FB-1:** phần lề và hướng PDF lấy từ commit 1020980 của thread Gộp nhánh & phát hành. Cách dời gốc trang (plot offset) và cách in
+  phần giấy trên tab dựa vào tài liệu AutoCAD, **chưa chạy thật**; bài tự kiểm in thêm vị trí giấy do AutoCAD báo để đối chiếu.
 - **FB-4:** log 0.9.18 cho thấy trên máy chủ dự án AutoCAD tự gọi lại `CLAUDECHAT`, khi đó phần tự mở mới không làm gì. Giữ lại cho máy
   không tự gọi lại. Trên máy tự gọi lại, ô "Tự mở khi mở AutoCAD" tắt đi có thể không có tác dụng (AY3 sẽ cho biết).
 - **FB-6:** lần kiểm đầu của mỗi bản vẽ vẫn đọc đủ. Log `rule read: … reused from xrefs, … ms` cho biết có nhanh hơn không.

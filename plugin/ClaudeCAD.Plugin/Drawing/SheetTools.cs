@@ -229,14 +229,14 @@ namespace ClaudeCAD.Plugin.Drawing
         /// <summary>
         /// Repairs sheets that are blank because their first viewport looks at the model: that viewport becomes the paper view
         /// AutoCAD takes it for, and a copy of it shows the model again. Viewports that are off are switched on, a tab that opens far
-        /// from the paper gets its view back. A page turned the wrong way is turned only when asked (turn_paper): it is the user's page setup.
+        /// from the paper gets its view back. Paper turned the wrong way or lying a margin off is corrected only when asked (fix_paper): it is the user's page setup.
         /// </summary>
         private static object RepairLayouts(ToolContext ctx, Params p)
         {
             var only = p.StringsOpt("names");
-            bool turnPaper = p.Bool("turn_paper", false);
+            bool fixPaper = p.Bool("fix_paper", false);
             var done = new List<object>();
-            var toTurn = new List<object>();
+            var toFix = new List<object>();
             var dict = (DBDictionary)ctx.Tr.GetObject(ctx.Db.LayoutDictionaryId, OpenMode.ForRead);
             if (only != null)
                 foreach (var n in only)
@@ -247,16 +247,14 @@ namespace ClaudeCAD.Plugin.Drawing
                 var lo = (Layout)ctx.Tr.GetObject(e.Value, OpenMode.ForRead);
                 if (lo.ModelType) continue;
                 var row = new Dictionary<string, object> { ["name"] = lo.LayoutName };
-                bool turn = SheetVerdicts(ctx.Tr, lo).Contains(SheetRules.TurnPaper);
-                if (turn && !turnPaper) { toTurn.Add(lo.LayoutName); turn = false; }
+                var verdicts = SheetVerdicts(ctx.Tr, lo);
+                bool turn = verdicts.Contains(SheetRules.TurnPaper) || verdicts.Contains(SheetRules.ShiftPaper);
+                if (turn && !fixPaper) { toFix.Add(lo.LayoutName); turn = false; }
                 if (turn)
                 {
-                    var psv = PlotSettingsValidator.Current;
-                    var page = (Layout)ctx.Tr.GetObject(e.Value, OpenMode.ForWrite);
-                    bool sideways = page.PlotRotation == PlotRotation.Degrees090 || page.PlotRotation == PlotRotation.Degrees270;
-                    psv.SetPlotRotation(page, sideways ? PlotRotation.Degrees000 : PlotRotation.Degrees090);
-                    PaperFacts(page, row);
-                    row["turned"] = true;
+                    FixPaper(ctx.Tr, (Layout)ctx.Tr.GetObject(e.Value, OpenMode.ForWrite), verdicts.Contains(SheetRules.TurnPaper));
+                    PaperFacts(lo, row);
+                    row["paper_fixed"] = SheetVerdicts(ctx.Tr, lo).All(v => v != SheetRules.TurnPaper && v != SheetRules.ShiftPaper && v != SheetRules.OffPaper);
                     ctx.NeedsRegen = true;
                 }
                 var paper = Capture.Paper(lo);
@@ -297,12 +295,32 @@ namespace ClaudeCAD.Plugin.Drawing
             r["note"] = done.Count == 0
                 ? "No sheet needed a repair. A sheet that is still blank has no viewport of the model (list_layouts: viewports 0) or its viewport looks at an empty area: check with capture_view {\"layout\": name}."
                 : "Look at each repaired sheet with capture_view {\"layout\": name} before telling the user it is fixed.";
-            if (toTurn.Count > 0)
+            if (toFix.Count > 0)
             {
-                r["not_turned"] = toTurn;
-                r["not_turned_note"] = "The page of these sheets is turned the wrong way. Turning it changes their page setup: ask the user, then call again with \"turn_paper\": true.";
+                r["paper_not_fixed"] = toFix;
+                r["paper_note"] = "The paper of these sheets is turned the wrong way or lies a margin off what is drawn. Correcting it changes their page setup: ask the user, then call again with \"fix_paper\": true.";
             }
             return r;
+        }
+
+        /// <summary>Turns the page (same size, the other way) and, if what is drawn starts at the corner of the paper, puts the corner there.</summary>
+        private static void FixPaper(Transaction tr, Layout lo, bool turn)
+        {
+            if (turn)
+            {
+                var psv = PlotSettingsValidator.Current;
+                if (Sideways(lo)) psv.SetPlotRotation(lo, PlotRotation.Degrees000);
+                else
+                {
+                    var page = (w: lo.PlotPaperSize.Y, h: lo.PlotPaperSize.X);
+                    psv.RefreshLists(lo);
+                    string media = PaperMedia.Match(psv.GetCanonicalMediaNameList(lo).Cast<string>(), page.w, page.h);
+                    if (media != null) SetPage(lo, media, page); else Turn(lo, page);
+                }
+            }
+            var paper = Capture.Paper(lo);
+            var objects = Capture.OnSheet(tr, lo);
+            if (paper.HasValue && objects.HasValue && SheetRules.Fit(paper.Value, objects.Value) != SheetRules.Ok) PaperTo(lo, 0, 0);
         }
 
         private static Viewport FirstViewport(Transaction tr, Layout lo) =>
@@ -359,14 +377,26 @@ namespace ClaudeCAD.Plugin.Drawing
                     using (var tr = doc.TransactionManager.StartTransaction())
                     {
                         var lo = FindLayout(tr, doc.Database, name, OpenMode.ForWrite);
-                        string noMedia = SetUpSheet(lo, NoPrinter, "ISO_full_bleed_A3_(420.00_x_297.00_MM)");
+                        string noMedia = SetUpSheet(lo, NoPrinter, "ISO_full_bleed_A3_(420.00_x_297.00_MM)", false);
                         added.Add((name, Put(tr, name, true), new Dictionary<string, object>()));
                         var paper = Capture.Paper(lo);
                         landscape = noMedia != null || (paper.HasValue && paper.Value.Width > paper.Value.Height);
-                        page = noMedia != null ? "không có khổ A3" : paper.HasValue ? $"A3 ngang ra {paper.Value.Width:0}×{paper.Value.Height:0}" : "không đọc được khổ giấy";
+                        page = noMedia != null ? "không có khổ A3" : paper.HasValue
+                            ? $"A3 ngang ra {paper.Value.Width:0}×{paper.Value.Height:0}, góc giấy {paper.Value.MinX:0.#};{paper.Value.MinY:0.#}" : "không đọc được khổ giấy";
                         tr.Commit();
                     }
                     SwitchOnViewports(doc, added);
+                    // where AutoCAD itself says the paper lies, to compare with the line above
+                    try
+                    {
+                        VisitLayouts(new[] { name }, _ =>
+                        {
+                            var a = (Point2d)AcApp.GetSystemVariable("LIMMIN");
+                            var b = (Point2d)AcApp.GetSystemVariable("LIMMAX");
+                            page += $" (AutoCAD báo {a.X:0.#};{a.Y:0.#} đến {b.X:0.#};{b.Y:0.#})";
+                        });
+                    }
+                    catch (Exception ex) { Logger.Warn("self-test: limits not read: " + ex.Message); }
                     string made = State(name, out var v1, out int n1);
                     var shot = Capture.RenderSheet(doc, name, null, 800);
 
