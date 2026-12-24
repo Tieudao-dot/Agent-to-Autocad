@@ -266,3 +266,10 @@ Chủ dự án yêu cầu: "viết thêm selftest test chi tiết tính năng th
   Dựng được plugin bản net48 và net8; **chưa dựng bản net10** (phiên này không có SDK 10) và **chưa chạy trong AutoCAD**.
 - **Không kiểm được ở bài này:** giao diện (nút 📁, chip, cửa sổ tìm kiếm, bảng duyệt), đọc DWG thật, câu trả lời của Claude, công tắc trong Google Sheet.
 - **Kết quả với lõi 0.9.18:** không mục nào lộ lỗi chức năng; tìm ra một điểm trình bày (FB-12).
+- **Chạy trên máy chủ dự án với plugin 0.9.18 đang cài (24/12, 20:20):** chép `FolderSelfTest.cs` sang `C:\Users\Khang\Desktop\Claudetest`
+  (4 phần, mã băm khớp bản gốc), biên dịch bằng trình biên dịch có sẵn của Windows với `ClaudeCAD.Plugin.dll` 0.9.18.0 trong thư mục cài (không cần
+  SDK, không mở AutoCAD). **59/59 mục đạt, không mục nào bị bỏ**, 1,2 giây; mục "file ẩn của Windows" chạy thật và đạt; PDF bộ quy tắc đọc lại đúng
+  tiếng Việt (máy có phông). Nhật ký và chỉ mục thật của plugin không bị ghi (đặt tạm sang `Claudetest\tu-kiem`); cổng tính năng trở lại tắt.
+  Báo cáo: `Claudetest\tu-kiem\ket-qua.txt`.
+  - Mục rà soát trên máy thật ghi "đã đọc 11/19 file, 8 không xem được" trong khi dự án mẫu chỉ có 13 file nhìn thấy: khớp với FB-12.
+  - Chưa làm: chạy bài này qua lệnh `CLAUDECHATSELFTEST` trong AutoCAD (bản 0.9.18 đang cài chưa có bài này).

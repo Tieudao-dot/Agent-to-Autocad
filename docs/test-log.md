@@ -605,5 +605,7 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Linux, .NET SDK 8: `dotnet test plugin/ClaudeCAD.Core.Tests` 890/890. Bài tự kiểm: 58 đạt, 1 không chạy (thuộc tính ẩn của Windows).
 - Dựng `ClaudeCAD.Plugin` bản net48 và net8.0-windows: được. Bản net10.0-windows: chưa dựng (không có SDK 10). UI test, CI Windows: chưa chạy.
 - File `FolderSelfTest.cs` biên dịch được ở mức C# 5 (để chạy trên máy khách bằng trình biên dịch có sẵn của Windows, không cần SDK).
-- Chưa chạy trong AutoCAD thật.
+- Máy Windows của chủ dự án, plugin 0.9.18.0 đang cài (net48), 20:20: biên dịch `FolderSelfTest.cs` bằng `Add-Type` của PowerShell 5.1 với DLL trong
+  thư mục cài, chạy ngoài AutoCAD: **59/59 mục đạt**, 0 mục không chạy, 1,2 giây. Nhật ký / chỉ mục thật không bị ghi.
+- Chưa chạy qua lệnh `CLAUDECHATSELFTEST` trong AutoCAD thật.
 
