@@ -170,14 +170,13 @@ namespace ClaudeCAD.Plugin.Drawing
             var id = Acad.Add(ctx, hatch, p); // must be database-resident before loops are added
             hatch.Normal = Vector3d.ZAxis;
             hatch.Elevation = 0;
-            hatch.PatternScale = scale;
-            hatch.PatternAngle = angle;
             try
             {
-                hatch.SetHatchPattern(HatchPatternType.PreDefined, pattern);
+                SetPattern(hatch, pattern, scale, angle);
             }
-            catch (Autodesk.AutoCAD.Runtime.Exception)
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
             {
+                Logger.Warn($"draw_hatch: pattern {pattern} x{scale}: {ex.ErrorStatus}");
                 throw ToolException.Invalid($"draw_hatch: không có mẫu '{pattern}'. Dùng SOLID hoặc tên chuẩn trong acadiso.pat (ANSI31, ANSI32, AR-CONC, AR-SAND, AR-BRSTD, GRAVEL, NET, DOTS...).");
             }
 
@@ -232,6 +231,19 @@ namespace ClaudeCAD.Plugin.Drawing
             }
             hatch.EvaluateHatch(true);
             return Acad.Handles(id);
+        }
+
+        /// <summary>
+        /// FB-26: a new hatch has no pattern yet, and AutoCAD refuses a scale or an angle for it (InvalidInput). So: the pattern, then
+        /// what differs from its defaults, then the pattern again, which is what applies them.
+        /// </summary>
+        internal static void SetPattern(Hatch hatch, string pattern, double scale, double angle)
+        {
+            hatch.SetHatchPattern(HatchPatternType.PreDefined, pattern);
+            if (pattern == "SOLID" || (scale == 1 && angle == 0)) return;
+            if (scale != 1) hatch.PatternScale = scale;
+            if (angle != 0) hatch.PatternAngle = angle;
+            hatch.SetHatchPattern(HatchPatternType.PreDefined, pattern);
         }
 
         private static object DrawWipeout(ToolContext ctx, Params p)

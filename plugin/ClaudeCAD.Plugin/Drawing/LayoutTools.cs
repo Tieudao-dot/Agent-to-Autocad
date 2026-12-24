@@ -374,8 +374,9 @@ namespace ClaudeCAD.Plugin.Drawing
             string media = p.Str("media", null);
             string styleSheet = p.Str("plot_style", "monochrome.ctb");
             string area = p.Str("area", layout.Equals("Model", StringComparison.OrdinalIgnoreCase) ? "extents" : "layout").ToLowerInvariant();
-            string scaleText = p.Str("scale", "fit");
+            string scaleText = p.Get("scale") is double sn ? sn.ToString(CultureInfo.InvariantCulture) : p.Str("scale", "fit");
 
+            string step = "đặt máy in và khổ giấy";   // FB-13: lỗi in phải nói hỏng ở đâu
             double pageW = 0, pageH = 0;
             string problem = null;
             string previousLayout = lm.CurrentLayout;
@@ -412,6 +413,10 @@ namespace ClaudeCAD.Plugin.Drawing
                             if (own) psv.SetPlotRotation(ps, lo.PlotRotation);
                             else if (!lo.ModelType) PaperOffsetOff(ps);
                             bool paperWindow = area == "layout" && tab.HasValue && !own;
+                            // in "theo trang": AutoCAD không nhận canh giữa và co vừa giấy (InvalidInput), trang vốn đã nằm đúng 1:1 trên giấy (FB-13)
+                            bool byLayout = area == "layout" && !paperWindow;
+                            if (byLayout && own && lo.PlotPaperUnits != ps.PlotPaperUnits) psv.SetPlotPaperUnits(ps, lo.PlotPaperUnits);
+                            step = "đặt vùng in";
                             switch (area)
                             {
                                 case "layout" when paperWindow:
@@ -429,10 +434,11 @@ namespace ClaudeCAD.Plugin.Drawing
                                     break;
                                 default: throw ToolException.Invalid("plot_pdf: area phải là layout, extents, display hoặc window.");
                             }
+                            step = "đặt tỷ lệ in";
                             if (scaleText.Equals("fit", StringComparison.OrdinalIgnoreCase))
                             {
                                 psv.SetUseStandardScale(ps, true);
-                                psv.SetStdScaleType(ps, StdScaleType.ScaleToFit);
+                                psv.SetStdScaleType(ps, byLayout ? StdScaleType.StdScale1To1 : StdScaleType.ScaleToFit);
                             }
                             else
                             {
@@ -440,9 +446,10 @@ namespace ClaudeCAD.Plugin.Drawing
                                 psv.SetUseStandardScale(ps, false);
                                 psv.SetCustomPrintScale(ps, new CustomScale(1, 1 / f));
                             }
-                            psv.SetPlotCentered(ps, p.Bool("center", true));
+                            if (!byLayout) psv.SetPlotCentered(ps, p.Bool("center", true));
                             try { psv.SetCurrentStyleSheet(ps, styleSheet); }
                             catch (Autodesk.AutoCAD.Runtime.Exception) { throw ToolException.Invalid($"plot_pdf: không thấy bảng nét in '{styleSheet}'. Dùng list_plot_media để xem các file .ctb/.stb hiện có."); }
+                            step = "in ra file";
                             pageW = Math.Round(page.w); pageH = Math.Round(page.h);
                             if (!lo.ModelType) problem = SheetProblem(tr, lo);
 
@@ -465,6 +472,11 @@ namespace ClaudeCAD.Plugin.Drawing
                         }
                         tr.Commit();
                     }
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception ex)
+                {
+                    Logger.Error("plot_pdf: " + step, ex);
+                    throw new ToolException(ErrorCodes.AcadError, $"plot_pdf: AutoCAD không in được trang '{layout}' ({ex.ErrorStatus}, bước: {step}). Không phải lỗi hình vẽ. Thử một lần với \"area\": \"extents\"; vẫn lỗi thì báo người dùng.");
                 }
                 finally
                 {

@@ -200,7 +200,8 @@ namespace ClaudeCAD.Plugin.Drawing
             private void ReadXref(BlockContent c, ObjectId id, BlockTableRecord btr, int depth)
             {
                 long signature = 17;
-                foreach (ObjectId oid in btr) signature = unchecked(signature * 1000003 + oid.Handle.Value);
+                // đối tượng của nền giữ nguyên handle khi nạp lại (handle là của file nền), chỉ ObjectId đổi
+                foreach (ObjectId oid in btr) signature = unchecked((signature * 1000003 + oid.Handle.Value) * 1000003 + oid.OldIdPtr.ToInt64());
                 var hit = _cache.Find(id, signature, _left);
                 if (hit != null)
                 {

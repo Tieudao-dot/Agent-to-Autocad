@@ -281,6 +281,30 @@ namespace ClaudeCAD.Plugin
                 return new SelfTestRules.Verdict(ok, ok ? detail + ", file nền không đổi" : "sai: " + detail);
             });
 
+            Do("Tô hatch: SOLID, ANSI31 có tỷ lệ và góc", () =>
+            {
+                using (doc.LockDocument())
+                using (var tr = doc.TransactionManager.StartTransaction())
+                {
+                    var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(doc.Database), OpenMode.ForWrite);
+                    foreach (var (pattern, scale, angle) in new[] { ("SOLID", 1.0, 0.0), ("ANSI31", 1.0, 0.0), ("ANSI31", 20.0, Math.PI / 4) })
+                    {
+                        var h = new Hatch();
+                        h.SetDatabaseDefaults(doc.Database);
+                        ms.AppendEntity(h);
+                        tr.AddNewlyCreatedDBObject(h, true);
+                        DrawingService.SetPattern(h, pattern, scale, angle);
+                        var pts = new Point2dCollection { new Point2d(0, 0), new Point2d(1000, 0), new Point2d(1000, 1000), new Point2d(0, 1000), new Point2d(0, 0) };
+                        h.AppendLoop(HatchLoopTypes.Polyline, pts, new DoubleCollection { 0, 0, 0, 0, 0 });
+                        h.EvaluateHatch(true);
+                        if (Math.Abs(h.Area - 1e6) > 1) throw new InvalidOperationException($"{pattern}: diện tích {h.Area:0}, cần 1000000");
+                        if (pattern != "SOLID" && Math.Abs(h.PatternScale - scale) > 1e-9) throw new InvalidOperationException($"{pattern}: tỷ lệ {h.PatternScale}, cần {scale}");
+                    }
+                    tr.Abort();
+                }
+                return "3 kiểu tô được";
+            });
+
             Do("Nhóm hoàn tác theo lượt (StartUndoMark / EndUndoMark)", () =>
             {
                 var undo = new UndoScope();
