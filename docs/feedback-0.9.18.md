@@ -18,6 +18,7 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 | FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
 | FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | CHƯA GỬI |
 | FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | CHƯA GỬI, chờ cậu thử `CLAUDECHATHISTORY` |
+| FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
 
 ## Chi tiết
 
@@ -46,6 +47,10 @@ Mẫu một mục:
   mô hình thêm vào đầu tiên bị AutoCAD coi là viewport giấy, nên tờ trắng. `list_layouts` cũng đếm thiếu 1 ở tờ đó.
   Câu "16 đối tượng layer 0 bị xóa là khung nhìn giấy" trong câu trả lời không đúng: `DrawingHistory.cs` bỏ qua mọi
   `Viewport` khi ghi sửa tay.
+- **Bổ sung 24/12:** chủ dự án nhờ khung chat lưu file sau khi báo xong, rồi mở file từ thư mục thì vẫn trắng. `SaveDrawing`
+  (`Drawing/ViewTools.cs`) lưu nguyên trạng, không kiểm các tờ, nên tờ hỏng nằm luôn trong file; file mở ra ở tab
+  đang mở lúc lưu. Chưa biết tab Model còn hình không.
+- **Yêu cầu sửa thêm (tớ tự đặt):** trước khi lưu, kiểm các tờ đủ viewport giấy; thiếu thì sửa hoặc báo rõ, không báo xong.
 - **Yêu cầu sửa (tớ tự đặt):** mở tờ mới một lần rồi trả về tab cũ; `add_viewport` bảo đảm tờ đã khởi tạo trước khi
   thêm (làm ngoài transaction); `list_layouts` đếm đúng.
 - **Rủi ro:** vừa. Đổi tab làm màn hình nháy; đổi tab trong lúc có transaction dễ lỗi.
@@ -84,4 +89,19 @@ Mẫu một mục:
 - **Cách tự kiểm:** checklist AF1, AF2, AF6; thêm: đổi tên file trong Windows rồi mở, có thẻ hỏi dùng lại.
 - **Ước giờ:** 2–3 giờ.
 - **Thread nên nhận:** Thư mục làm việc (thread đã làm mục FB-12 cũ).
+- **Trạng thái:** CHƯA GỬI
+
+### FB-4 — Khung chat không tự hiện khi AutoCAD khởi động mới
+
+- **Ngày:** 24/12/2026
+- **Lời chủ dự án:** "tớ yêu cầu khung chat lưu file làm việc đó sau khi báo làm xong 1 lượng task file đó tớ mở từ folder
+  lưu trữ file thì hiển thị lên bị trắng như vậy, mất luôn cả phần khung chat"
+- **Hiện trạng:** `PluginApp.cs` `Initialize` chỉ in dòng "Gõ CLAUDECHAT để mở khung chat"; khung chat tự mở đúng một lần
+  sau khi cài (`ScheduleFirstStart`). Lần sau phải gõ `CC` / `CLAUDECHAT` hoặc bấm biểu tượng ở thanh trạng thái.
+- **Chưa chắc:** "mất khung chat" là không thấy khung (mục này) hay có khung nhưng trống (FB-3).
+- **Yêu cầu sửa (tớ tự đặt):** lần trước khung chat đang mở thì lần khởi động sau tự mở lại; có ô tắt trong ⚙.
+- **Rủi ro:** thấp. AutoCAD khởi động thêm trợ lý nên có thể chậm hơn một chút.
+- **Cách tự kiểm:** để khung chat mở, đóng AutoCAD, mở file .dwg từ thư mục: khung chat hiện kèm đoạn chat cũ.
+- **Ước giờ:** 1–2 giờ.
+- **Thread nên nhận:** Gộp nhánh & phát hành.
 - **Trạng thái:** CHƯA GỬI
