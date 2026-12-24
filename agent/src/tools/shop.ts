@@ -30,7 +30,7 @@ export function shopTools(b: ToolBridge): AnyTool[] {
       }),
 
     cadTool(b, 'go_to_comment',
-      'Open the sheet of a consultant comment and zoom to its place. Returns the box on paper and, through the viewport, in model space (model_box): look there with find_entities or capture_view.',
+      'Open the sheet of a consultant comment and zoom to its place. Returns the box on paper and, through the viewport, in model space (model_box): look there with list_entities or capture_view.',
       { no: z.number().int().positive() },
       { readOnly: true }),
 
