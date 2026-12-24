@@ -31,6 +31,8 @@ namespace ClaudeCAD.Plugin
         {
             public string Name;
             public bool Ok;
+            /// <summary>Không chạy được trên máy này (vd. tính năng đang tắt): không tính là lỗi, báo cáo ghi "–".</summary>
+            public bool Skipped;
             public string Detail;
             public long Ms;
         }
@@ -61,6 +63,7 @@ namespace ClaudeCAD.Plugin
                 {
                     var v = check();
                     st.Ok = v.Ok;
+                    st.Skipped = !v.Ok && SelfTestRules.IsNotRun(v.Detail);
                     st.Detail = v.Detail;
                 }
                 catch (Exception ex)
@@ -79,7 +82,7 @@ namespace ClaudeCAD.Plugin
                 try
                 {
                     foreach (var (name, ok, detail) in source())
-                        steps.Add(new Step { Name = name, Ok = ok, Detail = detail });
+                        steps.Add(new Step { Name = name, Ok = ok, Skipped = !ok && SelfTestRules.IsNotRun(detail), Detail = detail });
                 }
                 catch (Exception ex)
                 {
@@ -107,6 +110,22 @@ namespace ClaudeCAD.Plugin
                 steps.Add(st);
             }
 
+            // "Thư mục làm việc" (feedback 0.9.18): đọc, chặn, phạm vi, tìm kiếm, bộ quy tắc, rà soát, một luồng trọn vẹn — trên một dự án
+            // mẫu dựng trong thư mục người dùng (không dùng %TEMP%: vùng đó bị chặn làm thư mục làm việc). Không đụng dự án thật, không bật / tắt cổng.
+            void FolderChecks()
+            {
+                try
+                {
+                    foreach (var f in FolderSelfTest.Run(new FolderSelfTest.Options()))
+                        steps.Add(new Step { Name = "Thư mục làm việc · " + f.Group + " · " + f.Name, Ok = f.Ok, Skipped = f.Skipped, Detail = f.Detail, Ms = f.Ms });
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error("selftest: Thư mục làm việc", ex);
+                    steps.Add(new Step { Name = "Thư mục làm việc", Ok = false, Detail = ErrorText.Reason(ex) + " [" + ex.GetType().Name + "]" });
+                }
+            }
+
             Do("Phiên bản AutoCAD / plugin", () => DrawingService.BuildInfo);
 
             Do("Tạo bản vẽ thử (không đụng bản vẽ của cậu)", () =>
@@ -119,6 +138,7 @@ namespace ClaudeCAD.Plugin
             if (doc == null)
             {
                 // no test drawing: the checks that need none still run
+                FolderChecks();
                 UiChecks(Check, Collect);
                 return Report(steps, dir);
             }
@@ -220,11 +240,12 @@ namespace ClaudeCAD.Plugin
                 long baseTicks = new FileInfo(basePath).LastWriteTimeUtc.Ticks;
                 VShape shape;
                 double scale;
+                ObjectId xid;
                 using (doc.LockDocument())
                 using (var tr = doc.TransactionManager.StartTransaction())
                 {
                     var db = doc.Database;
-                    var xid = db.OverlayXref(basePath, "NEN-THU");
+                    xid = db.OverlayXref(basePath, "NEN-THU");
                     var xbtr = (BlockTableRecord)tr.GetObject(xid, OpenMode.ForRead);
                     int ins = 0;
                     try { ins = (int)xbtr.GetXrefDatabase(false).Insunits; } catch (Exception) { }
@@ -233,11 +254,24 @@ namespace ClaudeCAD.Plugin
                     var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
                     ms.AppendEntity(br);
                     tr.AddNewlyCreatedDBObject(br, true);
-                    string lineHandle = null;
-                    foreach (ObjectId id in xbtr) if (tr.GetObject(id, OpenMode.ForRead) is Line) { lineHandle = id.Handle.ToString(); break; }
-                    if (lineHandle == null) return new SelfTestRules.Verdict(false, "nền gắn vào nhưng không thấy đường bên trong (xref chưa nạp)");
-                    shape = DrawingService.BaseShape(tr, db, BaseRef.Make("NEN-THU", lineHandle), "selftest");
-                    tr.Abort();   // không giữ nền trong bản vẽ thử
+                    tr.Commit();   // ghi xong mới đọc bên trong nền (như lệnh bắt điểm của lượt sau)
+                }
+                using (doc.LockDocument())
+                {
+                    var db = doc.Database;
+                    string problem = null;
+                    shape = null;
+                    using (var tr = doc.TransactionManager.StartTransaction())
+                    {
+                        var xbtr = (BlockTableRecord)tr.GetObject(xid, OpenMode.ForRead);
+                        string lineHandle = null;
+                        foreach (ObjectId id in xbtr) if (tr.GetObject(id, OpenMode.ForRead) is Line) { lineHandle = id.Handle.ToString(); break; }
+                        if (lineHandle == null) problem = $"nền gắn vào nhưng không thấy đường bên trong (đã nạp: {!xbtr.IsUnloaded && xbtr.IsResolved})";
+                        else shape = DrawingService.BaseShape(tr, db, BaseRef.Make("NEN-THU", lineHandle), "selftest");
+                        tr.Commit();
+                    }
+                    db.DetachXref(xid);   // không giữ nền trong bản vẽ thử
+                    if (problem != null) return new SelfTestRules.Verdict(false, problem);
                 }
                 var a = shape.Pts[0];
                 var b = shape.Pts[shape.Pts.Count - 1];
@@ -283,8 +317,9 @@ namespace ClaudeCAD.Plugin
                 var file = DrawingHistory.LocalFile(key);
                 if (!File.Exists(file)) throw new FileNotFoundException("không thấy file biên bản", file);
                 var snap = DrawingSnapshot.FromBytes(File.ReadAllBytes(file));
+                long bytes = new FileInfo(file).Length;       // đọc trước: Reset xóa file
                 DrawingHistory.Instance.Reset(doc, key, dwg); // do not leave the test snapshot behind
-                return $"{snap.Entries.Count} đối tượng, {new FileInfo(file).Length / 1024.0:0.0} KB trước khi xóa, {sw.ElapsedMilliseconds} ms";
+                return $"{snap.Entries.Count} đối tượng, {bytes / 1024.0:0.0} KB trước khi xóa, {sw.ElapsedMilliseconds} ms";
             });
 
             Do("Chụp ảnh bản vẽ ẩn (capture_view)", () =>
@@ -366,6 +401,7 @@ namespace ClaudeCAD.Plugin
 
             Do("Phím tắt Ctrl+Shift+Space", () => PluginApp.HotkeyEnabled ? "đã bật (thử bấm sau khi test xong)" : "đang tắt trong ⚙");
 
+            FolderChecks();
             UiChecks(Check, Collect);
 
             // clean up: close the test drawing, back to the user's drawing
@@ -383,7 +419,10 @@ namespace ClaudeCAD.Plugin
                     if (original == null || original.IsDisposed)
                         return new SelfTestRules.Verdict(false, "bản vẽ đang mở lúc bắt đầu đã bị đóng trong lúc kiểm tra");
                     var after = DrawingState.Of(original);
-                    return SelfTestRules.CheckUntouched(before.Name, before.Handseed, after.Handseed, before.Count, after.Count, before.Dbmod, after.Dbmod);
+                    var v = SelfTestRules.CheckUntouched(before.Name, before.Handseed, after.Handseed, before.Count, after.Count, before.Dbmod, after.Dbmod);
+                    // lỗi thật vẫn là lỗi: chỉ nhắc chạy lại, vì lúc mới mở AutoCAD còn tự tạo đối tượng
+                    if (!v.Ok && SelfTestRules.StillStarting(Uptime())) v.Detail += " — AutoCAD vừa mở, chạy lại sau một phút để chắc";
+                    return v;
                 });
             }
             return Report(steps, dir);
@@ -406,7 +445,9 @@ namespace ClaudeCAD.Plugin
                 return SelfTestRules.CheckBuild(acad.Major, acad.Minor, framework, Environment.Version.Major, path);
             });
 
-            check("Theme palette của AutoCAD (màu + font cho khung chat)", () =>
+            void Settled(string name, Func<SelfTestRules.Verdict> verdict) => check(name, () => SelfTestRules.WhenSettled(verdict(), Uptime()));
+
+            Settled("Theme palette của AutoCAD (màu + font cho khung chat)", () =>
             {
                 var info = AcadTheme.Read();
                 bool variableDark = Theme.AutoCadIsDark();
@@ -420,7 +461,7 @@ namespace ClaudeCAD.Plugin
                     info.Font?.Source, info.FontSize, contrast, AcadTheme.IsSubscribed);
             });
 
-            check("Icon ClaudeCAD trên thanh trạng thái", StatusTray.SelfCheck);
+            Settled("Icon ClaudeCAD trên thanh trạng thái", StatusTray.SelfCheck);
 
             collect("Kiểm tra khung chat", () => PluginApp.Controller.UiSelfChecks());
             collect("Kiểm tra kết nối", () => PluginApp.Controller.Diagnostics());
@@ -467,6 +508,13 @@ namespace ClaudeCAD.Plugin
             }
         }
 
+        /// <summary>Số giây từ lúc AutoCAD mở; không đọc được thì coi như đã lâu.</summary>
+        private static double Uptime()
+        {
+            try { return (DateTime.Now - Process.GetCurrentProcess().StartTime).TotalSeconds; }
+            catch { return double.MaxValue; }
+        }
+
         /// <summary>Test folders of earlier runs (kept when something failed) older than a week.</summary>
         private static void CleanOldRuns()
         {
@@ -485,11 +533,12 @@ namespace ClaudeCAD.Plugin
             sb.AppendLine("ClaudeCAD — tự kiểm tra " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
             sb.AppendLine(new string('=', 60));
             foreach (var s in steps)
-                sb.AppendLine($"{(s.Ok ? "✓" : "✗")} {s.Name}{(s.Ms > 0 ? $" ({s.Ms} ms)" : "")}: {s.Detail}");
-            int bad = steps.Count(s => !s.Ok);
+                sb.AppendLine($"{(s.Skipped ? "–" : s.Ok ? "✓" : "✗")} {s.Name}{(s.Ms > 0 ? $" ({s.Ms} ms)" : "")}: {s.Detail}");
+            int bad = steps.Count(s => !s.Ok && !s.Skipped), skipped = steps.Count(s => s.Skipped);
             var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
             sb.AppendLine(new string('=', 60));
             sb.AppendLine(bad == 0 ? "Tất cả đều đạt." : $"{bad} mục chưa đạt — gửi file này (và log CLAUDECHATLOG) cho người phát triển.");
+            if (skipped > 0) sb.AppendLine($"{skipped} mục không chạy được trên máy này (dòng có dấu –, lý do ghi ở cuối dòng).");
             if (bad == 0)
             {
                 // nothing to investigate: keep only the picture (next to the report), drop the test drawings
@@ -516,7 +565,7 @@ namespace ClaudeCAD.Plugin
                 Process.Start("notepad.exe", "\"" + file + "\"");
             }
             catch (Exception ex) { Logger.Warn("selftest report not written: " + ex.Message); }
-            return $"{steps.Count - bad}/{steps.Count} mục đạt. Báo cáo: {file}";
+            return $"{steps.Count - bad - skipped}/{steps.Count} mục đạt" + (skipped > 0 ? $", {skipped} mục không chạy" : "") + $". Báo cáo: {file}";
         }
     }
 }

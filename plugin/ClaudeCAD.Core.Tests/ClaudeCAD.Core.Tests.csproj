@@ -78,6 +78,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\TextMatch.cs" Link="Core\TextMatch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\WorkProject.cs" Link="Core\WorkProject.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderIndex.cs" Link="Core\FolderIndex.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderSelfTest.cs" Link="Core\FolderSelfTest.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSet.cs" Link="Core\RuleSet.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleExport.cs" Link="Core\RuleExport.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ProjectRules.cs" Link="Core\ProjectRules.cs" />
@@ -92,6 +93,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\CaptureRules.cs" Link="Core\CaptureRules.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RenderPace.cs" Link="Core\RenderPace.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\PaletteMemory.cs" Link="Core\PaletteMemory.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\XrefReadCache.cs" Link="Core\XrefReadCache.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

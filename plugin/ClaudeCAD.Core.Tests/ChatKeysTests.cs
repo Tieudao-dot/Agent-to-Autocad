@@ -148,6 +148,38 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal(4, _s.History(A, "A.dwg", null, 20, 20).Count);              // bản vẽ không đọc được mã: vẫn liệt kê đủ
         }
 
+        [Theory]
+        [InlineData(true, @"D:\Du an\Drawing2.dwg", true)]
+        [InlineData(true, @"\\server\duan\a.dwg", true)]
+        [InlineData(true, "Drawing2.dwg", false)]          // AutoCAD báo "đã có tên" cho bản vẽ chưa lưu (mở bằng lệnh tự động)
+        [InlineData(false, @"D:\Mau\acad.dwt", false)]
+        [InlineData(true, null, false)]
+        public void UnsavedDrawing_IsNeverKeyedAsAFile(bool named, string name, bool file) => Assert.Equal(file, ChatKeys.HasFile(named, name));
+
+        [Fact]
+        public void ChatsWronglyKeyedByABareName_CountAsUnsaved()
+        {
+            Assert.False(ChatKeys.IsFile("drawing2.dwg"));
+            Assert.True(ChatKeys.IsFile(A) && ChatKeys.IsFile(@"\\server\duan\a.dwg"));
+            Assert.False(ChatKeys.IsFile(Temp) || ChatKeys.IsFile("(none)") || ChatKeys.IsFile("old:1:" + A) || ChatKeys.IsFile(null));
+            _s.Save(Chat("drawing2.dwg", "Drawing2.dwg", "cũ"));
+            var f = Assert.Single(_s.History(A, "A.dwg", null, 20, 20));                 // vẫn tìm lại được
+            Assert.True(f.Unsaved);
+            Assert.Equal("bản vẽ chưa lưu", f.Where);
+        }
+
+        [Fact]
+        public void UnsavedChats_AreOfferedOnlyForTheirOwnDrawing()
+        {
+            ChatFound F(int day) => new ChatFound { Key = "unsaved:" + day, Last = new DateTime(2026, 12, day) };
+            Assert.Equal("unsaved:20", Assert.Single(ChatKeys.LostFirstSave(new[] { F(20), F(10) }.ToList(), new DateTime(2026, 12, 15))).Key);   // đoạn đã bỏ qua lần trước thì thôi
+            Assert.Empty(ChatKeys.LostFirstSave(Enumerable.Range(1, ChatKeys.MaxCopies + 1).Select(F).ToList(), DateTime.MinValue));             // trùng mã vì cùng file mẫu
+            // khác mã, hoặc đoạn chat cũ chưa có mã: không hỏi
+            _s.Save(WithGuid(Temp, "Drawing1.dwg", G2, "không liên quan"));
+            _s.Save(Chat("unsaved:2:drawing1.dwg", "Drawing1.dwg", "chưa có mã"));
+            Assert.Empty(_s.Find((k, n, g) => !ChatKeys.IsFile(k) && g == ChatKeys.CleanGuid(G1), 20));
+        }
+
         [Fact]
         public void MappedDriveAndShare_AreOneKey()
         {

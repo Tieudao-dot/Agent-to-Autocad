@@ -69,7 +69,7 @@ namespace ClaudeCAD.Plugin
             if (!(sender is Database db) || !_saveWatched.TryGetValue(db, out var doc)) return;
             string file = e.FileName;
             // tự lưu của AutoCAD ghi ra .sv$: không phải tên mới
-            if (!doc.IsNamedDrawing && !string.IsNullOrEmpty(file) && file.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase)) _firstSave[doc] = file;
+            if (!ChatKeys.HasFile(doc.IsNamedDrawing, doc.Name) && !string.IsNullOrEmpty(file) && file.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase)) _firstSave[doc] = file;
             Ui.Enqueue(() => Quiet("drawing key", () => { if (!doc.IsDisposed) FollowDrawing(doc, false); }));   // sau khi AutoCAD đổi xong doc.Name
         });
 
@@ -143,7 +143,8 @@ namespace ClaudeCAD.Plugin
         private bool IsOpenKey(string key) => _docKeys.ContainsValue(key);
 
         /// <summary>
-        /// Bản vẽ chưa có lịch sử: có file cùng tên ở chỗ khác (bị dời, mở từ Zalo / email) hoặc có đoạn chat của bản chưa lưu thì HỎI,
+        /// Bản vẽ chưa có lịch sử: có file cùng tên ở chỗ khác (bị dời, mở từ Zalo / email), hoặc đoạn chat của bản chưa lưu mang đúng mã của bản
+        /// vẽ này (lưu lần đầu mà chat chưa kịp theo) thì HỎI,
         /// không tự gắn (hai dự án có thể cùng có "mat-bang.dwg"). File đổi tên / bản sao nhận ra bằng mã trong DWG; cũng chỉ hỏi, vì các file tạo
         /// từ một file gốc có thể trùng mã.
         /// </summary>
@@ -160,14 +161,14 @@ namespace ClaudeCAD.Plugin
                 var same = _store.Find((k, n) => k != key && !k.StartsWith(ChatKeys.UnsavedPrefix, StringComparison.Ordinal) && string.Equals(n, name, StringComparison.OrdinalIgnoreCase), 4).Where(x => twin.All(y => y.Key != x.Key)).ToList();
                 bool renamed = twin.Count > 0;
                 same.InsertRange(0, twin);
-                var lost = same.Count > 0 ? new List<ChatFound>() : _store.Find((k, n) => k.StartsWith(ChatKeys.UnsavedPrefix, StringComparison.Ordinal), 6).Where(x => x.Last > seen).ToList();
+                var lost = same.Count > 0 ? new List<ChatFound>() : ChatKeys.LostFirstSave(guid == null ? new List<ChatFound>() : _store.Find((k, n, g) => !ChatKeys.IsFile(k) && !k.StartsWith(ChatKeys.AsidePrefix, StringComparison.Ordinal) && g == guid, 20), seen);
                 if (same.Count + lost.Count == 0) return;
                 Ui.Enqueue(() => Quiet("offer old chats", () =>
                 {
                     if (gen != _chatGen || t != _transcript || t.Entries.Count > 0) return;
                     lost.RemoveAll(x => IsOpenKey(x.Key));
                     if (same.Count > 0) Ui.AddOldChatsCard(renamed ? "Bản vẽ này chưa có lịch sử chat, nhưng có đoạn chat của cùng bản vẽ ở tên hoặc chỗ khác. Dùng lại?" : $"Bản vẽ này chưa có lịch sử chat, nhưng có đoạn chat của {name} ở chỗ khác. Dùng lại?", same, "Bỏ qua");
-                    else if (lost.Count > 0) Ui.AddOldChatsCard("Có đoạn chat của bản vẽ chưa lưu lần nào. Nếu là của bản vẽ này thì chọn để dùng lại:", lost, "Không phải của bản vẽ này");
+                    else if (lost.Count > 0) Ui.AddOldChatsCard("Có đoạn chat lúc bản vẽ này chưa được lưu. Dùng lại?", lost, "Không phải của bản vẽ này");
                 }));
             });
         }

@@ -604,3 +604,23 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - CI run 51575308006 (b99f9ec): ĐỎ 1 test trợ lý có sẵn trên `main` (`release-channel`, so chữ theo xuống dòng LF, Windows lấy file về là CRLF); lõi và UI chưa chạy. Đã sửa cách đọc file.
 - CI run 51575719697 (d2d43cf): test XANH hết: lõi 890/890, UI 103/103, trợ lý 431 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact. Trên Linux dựng được net48,
   net8, net10. Chưa thử trên AutoCAD thật.
+
+- CI FB-7, 8, 11, 12 của sổ 0.9.18 (run 51594546074, commit 0960e12): test XANH hết: lõi 899/899, UI 103/103, trợ lý 431 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng
+  artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
+
+## 24/12/2026: bài tự kiểm Thư mục làm việc (nhánh `claude/feedback-0.9.18`)
+
+- `FolderSelfTest` (59 mục, 12 nhóm) chạy trong `CLAUDECHATSELFTEST` và trong test lõi `FolderSelfTestTests` (3 test: mọi mục đạt; máy tắt tính năng thì
+  ghi "không chạy" chứ không ghi lỗi; có mục lỗi thì giữ thư mục mẫu).
+- Linux, .NET SDK 8: `dotnet test plugin/ClaudeCAD.Core.Tests` 890/890. Bài tự kiểm: 58 đạt, 1 không chạy (thuộc tính ẩn của Windows).
+- Dựng `ClaudeCAD.Plugin` bản net48 và net8.0-windows: được. Bản net10.0-windows: chưa dựng (không có SDK 10). UI test, CI Windows: chưa chạy.
+- File `FolderSelfTest.cs` biên dịch được ở mức C# 5 (để chạy trên máy khách bằng trình biên dịch có sẵn của Windows, không cần SDK).
+- Chưa chạy trong AutoCAD thật.
+
+
+## 24/12/2026: gộp các bản sửa feedback 0.9.18 và sửa thêm FB-1, 6, 9, 10 (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 926/926; trợ lý 431 đạt / 12 bỏ qua / 0 lỗi; dựng được plugin net48, net8, net10. CI kho chính (run 51596207460) không khởi động vì lỗi thanh toán.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51597211049 @849172e XANH, lõi 926/926, UI 105/105, trợ lý 431 / 0 lỗi / 12 bỏ qua;
+  run 51597214421 @849172e + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 929/929, UI 105/105.
+- Chưa thử trên AutoCAD thật (checklist AF, AR, AW, AX, AY, BA, BB).

@@ -604,6 +604,8 @@ Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 | AF5 | Gõ `CLAUDECHATHISTORY` | Danh sách mọi đoạn chat gần đây; đoạn có thể là của bản vẽ đang mở đứng trước, có ghi lý do |
 | AF7 | Mở A.dwg đã chat, đóng; trong Windows đổi tên thành A-moi.dwg, mở | Thẻ hỏi dùng lại, ghi "cùng bản vẽ, file đã đổi tên hoặc dời chỗ"; chọn thì hiện đủ lịch sử |
 | AF8 | Chép A.dwg thành A-copy.dwg trong Windows, mở bản chép | Thẻ hỏi; chọn thì bản chép có lịch sử, A.dwg vẫn giữ lịch sử của nó |
+| AF10 | Có vài đoạn chat ở Drawing1 chưa lưu; mở một file đã lưu khác chưa từng chat | Không hỏi về các đoạn chat Drawing1 |
+| AF11 | Mở AutoCAD bằng script (`acad /b`) tạo bản vẽ mới, chat 1 câu, không lưu, đóng; làm lại lần hai | Lần hai khung chat trống, không hiện chat của lần trước |
 | AF9 | Tạo 5 bản vẽ mới từ cùng một file mẫu, chat ở từng bản, mở bản thứ 6 | Không bị hỏi về 5 bản kia |
 | AF6 | Mở lại bản vẽ đã chat, không đổi gì | Còn nguyên |
 
@@ -747,6 +749,7 @@ Chạy `CLAUDECHATSELFTEST` trước: dòng *"Đọc đối tượng trong block
 | AR1 | Cửa 800 là block nằm trong block tầng; quy tắc cửa ≥ 900; *Kiểm tra bản vẽ* | Báo "… (trong block …)", bấm dòng thì phóng đúng cửa đó; mỗi cửa một lần, nét trong cửa không bị tính thêm | |
 | AR2 | Block xoay 90°, lật (mirror), tỷ lệ khác 1 | Số đo và chỗ khoanh mây đỏ vẫn đúng | |
 | AR3 | Gắn bản vẽ kiến trúc làm nền, trong nền có hành lang hẹp | Nhóm "Trong bản vẽ nền: chỉ báo", ghi tên file; không có nút sửa cho nhóm này; bấm dòng phóng đúng chỗ | |
+| AR10 | Bản vẽ có 2 lỗi, bản vẽ nền có nhiều lỗi; *Kiểm tra bản vẽ* và sau một lượt vẽ | Ghi tách "2 vi phạm của bản vẽ, … trong bản vẽ nền"; CAD cũng nói tách hai số | |
 | AR4 | *Giữ nguyên*, nạp lại nền (reload), kiểm lại | Không hỏi lại các vi phạm đã giữ | |
 | AR5 | Gỡ nạp nền (unload) rồi kiểm | Ghi chú "Nền … chưa nạp", phần còn lại vẫn kiểm | |
 | AR6 | Chữ 2 mm trên layout, quy tắc chữ ≥ 2,5 mm | Báo "trên layout …"; bấm dòng thì chuyển sang đúng trang và phóng tới chữ | |
@@ -820,7 +823,12 @@ Không tick *Tự động*, ⚙ ▸ *Hỏi kỹ* tắt, trừ khi bước ghi kh
 ## AW. Trang giấy không còn trắng, CAD nhìn được trang giấy (0.9.18: FB-1, FB-2) (~20 phút)
 
 Chạy `CLAUDECHATSELFTEST` trước: dòng *"Tờ mới có khung nhìn hiện hình (FB-1), chụp trang giấy (FB-2)"* phải ✓, ảnh `sheet.png`
-trong thư mục thử có khung nhìn thấy hình. Dòng này ✗ thì gửi báo cáo, khỏi làm các bước dưới.
+trong thư mục thử có khung nhìn thấy hình. Dòng này ✗ thì gửi báo cáo, khỏi làm các bước dưới. Trong dòng đó
+phải có chữ *"A3 ngang ra 420×297, góc giấy 0;0 (AutoCAD báo 0;0 đến 420;297)"*. Ra 297×420 là giấy vẫn bị xoay dọc; hai cặp số
+góc giấy khác nhau thì gửi báo cáo, vì khung vẽ sẽ lệch đúng bằng phần chênh đó.
+
+**Nguyên nhân chính của FB-1 (thấy trong file thật 24/12, thử trên AutoCAD 2024):** giấy A3 ngang ra dọc, và lề 7,5 / 20 mm của trang
+không gán máy in đẩy khung vẽ ra ngoài giấy. Mở lại file đó từ đĩa thì không trang nào trắng cả trang, mọi khung nhìn đều bật.
 
 | Bước | Làm gì | Kết quả đúng | ✅/❌ |
 | --- | --- | --- | --- |
@@ -834,6 +842,12 @@ trong thư mục thử có khung nhìn thấy hình. Dòng này ✗ thì gửi b
 | AW10 | Đang mở tab T1, bấm link đối tượng (của Model) trong câu trả lời | Tự về tab Model rồi phóng tới đối tượng; tab T1 mở lại vẫn thấy tờ giấy | |
 | AW11 | Ở AW1, AW2: mở tab ngay sau khi tạo và sau khi lưu, mở lại | Khung nhìn nào cũng bật (Properties ▸ On = Yes) | |
 | AW7 | Tự tắt một khung nhìn (Properties ▸ On = No), nhờ CAD lưu | CAD lưu và nói trang đó có khung nhìn đang tắt, không tự bật | |
+| AW12 | "tạo trang A3 ngang tên T2, vẽ khung 400×277 cách mép giấy 10" rồi mở tab T2 | Giấy nằm ngang 420×297, khung nằm trọn trong giấy, cách đều 4 mép 10 mm (trước đây tràn mép trên). Làm lại với "A3 dọc": giấy 297×420 | |
+| AW13 | Mở file có trang giấy dọc mà khung vẽ ngang (file 11:18 ngày 24/12), nhờ "kiểm tra các trang giấy" | CAD kể đúng tên các trang bị xoay sai và hỏi trước khi sửa giấy. Đồng ý thì giấy thành ngang, khung nằm trọn (cả mép trên), hình vẽ không dời; không đồng ý thì không trang nào đổi | |
+| AW14 | Trang có ghi chú đặt ngoài mép giấy, nhờ CAD lưu | Lưu bình thường, không tự dời ghi chú, không báo là trang hỏng | |
+| AW15 | "xuất PDF trang T2" (trang AW12, chưa gán máy in), rồi "xuất PDF trang T2, khổ ngang" | Cả hai PDF đều nằm ngang 420×297, khung cách đều 4 mép, giống trên tab. Trang dọc thì PDF dọc | |
+| AW16 | Trang tự làm, đã gán sẵn DWG To PDF và khổ giấy: "xuất PDF trang này" | PDF giống hệt khi tự bấm Plot | |
+| AW17 | Trang T2: tự bấm Plot, chọn DWG To PDF, khổ ISO full bleed A3 ngang, Plot offset X = 0, Y = 0 | Khung nằm trọn trong giấy | |
 | AW8 | Khung nhìn xoay (view twist) hoặc có layer đóng băng riêng (VP Freeze), chụp trang đó | Ảnh xoay đúng, layer đóng băng không hiện | |
 
 ## AX. AutoCAD bớt đứng khi plugin làm việc (0.9.18: FB-5) (~20 phút)
@@ -857,6 +871,16 @@ trong thư mục thử có khung nhìn thấy hình. Dòng này ✗ thì gửi b
 | AY3 | ⚙ ▸ tắt *Tự mở khi mở AutoCAD*, để khung chat mở, đóng rồi mở lại AutoCAD | Không tự mở; gõ `CC` vẫn mở được | |
 | AY4 | Khung chat đang mở, đóng hết bản vẽ (về trang Start), đợi 5 giây, đóng AutoCAD, mở lại một file | Khung chat tự mở | |
 
+## BA. Tự kiểm Thư mục làm việc trong `CLAUDECHATSELFTEST` (~3 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| BA1 | Máy đã bật Thư mục làm việc: gõ `CLAUDECHATSELFTEST` | Báo cáo có 59 dòng bắt đầu bằng *"Thư mục làm việc ·"*, đủ 12 nhóm (1. Dự án … 12. An toàn dữ liệu), tất cả ✓ | |
+| BA2 | Đọc dòng *"Dọn dẹp sau khi kiểm"* rồi mở `C:\Users\<tên>` | Ghi *"đã xóa thư mục mẫu và chỉ mục của nó"*; không còn thư mục `ClaudeCAD-tu-kiem` | |
+| BA3 | Máy đang tắt Thư mục làm việc: gõ `CLAUDECHATSELFTEST` | Dòng *"Tính năng tắt thì mọi lệnh thư mục bị từ chối"* ✓; các mục cần lệnh thư mục ghi **–** *"không chạy: tính năng … đang tắt"*; cuối báo cáo ghi số mục không chạy; không có ✗ | |
+| BA4 | Có dòng ✗ | Dòng *"Dọn dẹp"* ghi đường dẫn thư mục mẫu được giữ lại; gửi báo cáo kèm thư mục đó | |
+| BA5 | Mở dự án thật đang dùng sau khi chạy | Dự án, bộ quy tắc, chip 📁 như cũ; công tắc tính năng không đổi | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".
@@ -879,3 +903,13 @@ Ghi chú lỗi (mỗi lỗi một dòng: mã bước — thấy gì):
 -
 
 Sau khi thử xong, các mục tương ứng trong `docs/test-log.md` được đổi từ "⬜ chưa chạy" sang ✅ / ❌ theo cột "Mã gốc".
+
+## BB. Sửa thêm sau 0.9.18: FB-1, FB-6, FB-9, FB-10 (~15 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| BB1 | Trang A3 ngang có khung tên, trang chưa gán máy in: "in trang này ra PDF, khổ ngang" | PDF nằm ngang, khung tên đủ bốn cạnh, không lệch | |
+| BB2 | Bản vẽ có gắn nền lớn, bật bộ quy tắc, nhờ vẽ hai việc nhỏ liên tiếp; mở `CLAUDECHATLOG` | Dòng `rule read:` lần hai có `reused from xrefs` lớn hơn 0 và số ms nhỏ hơn hẳn; số vi phạm như lần một. Sửa file nền, Reload: lần sau đọc lại nền | |
+| BB3 | `CLAUDECHATSELFTEST` sau khi AutoCAD mở hơn 1 phút | Không còn ✗ ở "Biên bản (snapshot)", "Gắn bản vẽ gốc làm nền", theme, icon; chưa gửi tin nào thì "Phiên Claude" ghi – | |
+| BB4 | File có kích thước, chữ, block động: nhờ vẽ một việc, lưu, đóng AutoCAD, mở lại, gửi một tin (lần mở thứ hai sau khi cập nhật) | Không báo "sửa tay" khi không sửa gì; nếu có báo thì gửi log (dòng `snapshot compare` có số theo loại) | |
+| BB5 | Tiếp BB4: sửa tay một ô trong bảng (Table), dời một chữ, lưu, mở lại, gửi một tin | Báo đúng 2 đối tượng sửa tay | |

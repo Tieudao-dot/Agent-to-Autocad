@@ -43,6 +43,27 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal("F", NestedShapes.Top(leaf.Handle));
         }
 
+        [Fact]
+        public void ViolationsInXref_AreCountedApart_AndDoNotCrowdOutTheDrawing()
+        {
+            VShape Door(string h, bool xref) { var s = Dev(h, "CUA", 0, 0, "A-DOOR", 800); s.ReadOnly = xref; return s; }
+            var rule = R("cửa", "chiều rộng", ">=", 900, "mm", "A-DOOR");
+            var shapes = Enumerable.Range(0, 60).Select(i => Door("X" + i, true)).Concat(new[] { Door("A1", false), Door("A2", false) }).ToList();
+            var rep = RuleCheck.Run(shapes, new[] { rule });
+            Assert.Equal((2, 60), (rep.Own, rep.InXref));                                     // gồm cả phần không liệt kê
+            Assert.Equal((10, 10), (rep.Omitted, rep.OmittedInXref));
+            Assert.Equal(2, rep.Violations.Count(v => !v.ReadOnly));                          // nền nhiều lỗi vẫn thấy đủ lỗi của bản vẽ
+            string sum = RuleCheck.Summary(rep, "PCCC", "cả bản vẽ");
+            Assert.Contains("2 vi phạm của bản vẽ, 60 trong bản vẽ nền", sum);
+            Assert.Equal("2 vi phạm quy tắc (thêm 50 trong bản vẽ nền)", RuleCheck.Title(rep.Violations));
+            Assert.Equal("50 vi phạm quy tắc trong bản vẽ nền", RuleCheck.Title(rep.Violations.Where(v => v.ReadOnly).ToList()));
+            Assert.Equal("2 vi phạm quy tắc", RuleCheck.Title(rep.Violations.Where(v => !v.ReadOnly).ToList()));
+            var ai = RuleGate.ForClaude(rep, "PCCC", null, null, new[] { "A1" }, false);
+            Assert.Equal((2, 50), ((int)ai["violations_left"], (int)ai["in_attached_drawings"]));
+            var first = (Dictionary<string, object>)((List<object>)ai["violations"])[0];
+            Assert.Null(first["read_only"]);                                                  // lỗi của bản vẽ đứng trước
+        }
+
         [Theory]
         [InlineData(899, 1)]
         [InlineData(900, 0)]

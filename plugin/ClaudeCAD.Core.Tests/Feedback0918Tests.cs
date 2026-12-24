@@ -70,6 +70,65 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void The_page_comes_out_as_asked()
+        {
+            Assert.False(SheetRules.TurnFor(420, 297, 420, 297));            // landscape asked, landscape media: not turned (0.9.18 kept 90 degrees)
+            Assert.True(SheetRules.TurnFor(420, 297, 297, 420));             // only the portrait media found
+            Assert.False(SheetRules.TurnFor(297, 420, 297, 420));
+            Assert.True(SheetRules.TurnFor(297, 420, 420, 297));
+            Assert.False(SheetRules.TurnFor(300, 300, 420, 297));
+        }
+
+        [Fact]
+        public void The_pdf_page_lies_as_the_tab_does()
+        {
+            (double, double) a3 = (420, 297), up = (297, 420);
+            Assert.Equal(a3, SheetRules.PageFor(a3, null, null, a3));
+            Assert.Equal(up, SheetRules.PageFor(up, null, null, a3));
+            Assert.Equal(a3, SheetRules.PageFor(a3, null, true, a3));          // landscape asked of a landscape sheet: nothing to turn
+            Assert.Equal(up, SheetRules.PageFor(a3, null, false, a3));
+            Assert.Equal(up, SheetRules.PageFor(up, a3, null, a3));            // the media is named the wide way, the sheet is upright
+            Assert.Equal((841, 594), SheetRules.PageFor(a3, (841, 594), null, a3));
+            Assert.Equal(a3, SheetRules.PageFor(null, null, null, a3));        // model space
+            Assert.Equal(up, SheetRules.PageFor(null, up, null, a3));
+            Assert.Equal(a3, SheetRules.PageFor(null, up, true, a3));
+        }
+
+        [Fact]
+        public void The_paper_is_turned_with_its_margins()
+        {
+            Box2 P(int turn) => SheetRules.Paper(420, 297, 5, 6, 7, 8, turn); // left, bottom, right, top
+            void Is(Box2 b, double x0, double y0, double x1, double y1) => Assert.Equal((x0, y0, x1, y1), (b.MinX, b.MinY, b.MaxX, b.MaxY));
+            Is(P(0), -5, -6, 415, 291);
+            Is(P(90), -6, -7, 291, 413);
+            Is(P(180), -7, -8, 413, 289);
+            Is(P(270), -8, -5, 289, 415);
+            // a sheet without a printer: margins 7.5 / 20; the plot origin brings the corner of the paper to (0,0)
+            Is(SheetRules.Paper(420, 297, 7.5, 20, 7.5, 20, 0), -7.5, -20, 412.5, 277);
+            Is(SheetRules.Paper(420, 297, 7.5, 20, 7.5, 20, 0, -7.5, -20), 0, 0, 420, 297);
+        }
+
+        [Fact]
+        public void A_frame_wider_than_the_page_is_reported()
+        {
+            var portrait = new Box2(0, 0, 297, 420);                         // the file of 24/12: page 297 x 420, frame 400 x 277
+            var frame = new Box2(10, 10, 410, 287);
+            Assert.Equal(SheetRules.TurnPaper, SheetRules.Fit(portrait, frame));
+            Assert.Equal(SheetRules.Ok, SheetRules.Fit(new Box2(0, 0, 420, 297), frame));
+            Assert.Equal(SheetRules.Ok, SheetRules.Fit(new Box2(0, 0, 420, 297), new Box2(0, 0, 420, 297)));
+            Assert.Equal(SheetRules.Ok, SheetRules.Fit(new Box2(-5, -5, 415, 292), new Box2(-6, -6, 416, 293)));   // a frame on the edge of the paper
+            // the real sheets of 24/12, without a printer: turned, then still a margin off
+            Assert.Equal(SheetRules.TurnPaper, SheetRules.Fit(SheetRules.Paper(420, 297, 7.5, 20, 7.5, 20, 90), frame));
+            Assert.Equal(SheetRules.ShiftPaper, SheetRules.Fit(SheetRules.Paper(420, 297, 7.5, 20, 7.5, 20, 0), frame));
+            Assert.Equal(SheetRules.Ok, SheetRules.Fit(SheetRules.Paper(420, 297, 7.5, 20, 7.5, 20, 0, -7.5, -20), frame));
+            Assert.Contains("fix_paper", SheetRules.Explain(SheetRules.ShiftPaper));
+            Assert.Equal(SheetRules.OffPaper, SheetRules.Fit(new Box2(0, 0, 420, 297), new Box2(10, 10, 600, 287)));
+            Assert.Equal(SheetRules.OffPaper, SheetRules.Fit(portrait, new Box2(-80, 10, 320, 287)));               // turning does not help
+            Assert.Contains("Ask the user", SheetRules.Explain(SheetRules.TurnPaper));
+            Assert.NotNull(SheetRules.Explain(SheetRules.OffPaper));
+        }
+
+        [Fact]
         public void The_paper_view_is_recognised()
         {
             Assert.True(SheetRules.IsPaperView(Paper()));

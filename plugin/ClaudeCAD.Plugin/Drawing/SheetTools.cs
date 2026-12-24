@@ -62,21 +62,49 @@ namespace ClaudeCAD.Plugin.Drawing
             Logger.Info($"sheet '{lo.LayoutName}': paper view made by hand");
         }
 
+        /// <summary>Everything wrong with a sheet, in words for Claude; null = nothing.</summary>
+        internal static string SheetProblem(Transaction tr, Layout lo)
+        {
+            var all = SheetVerdicts(tr, lo);
+            return all.Count == 0 ? null : string.Join(" ", all.Select(SheetRules.Explain));
+        }
+
+        /// <summary>The verdicts of <see cref="SheetRules"/> on a sheet that need words; empty = the sheet is fine.</summary>
+        private static List<string> SheetVerdicts(Transaction tr, Layout lo)
+        {
+            var paper = Capture.Paper(lo);
+            var all = new List<string> { SheetRules.Judge(ReadViewports(tr, lo), paper) };
+            var objects = paper.HasValue ? Capture.OnSheet(tr, lo) : null;
+            if (objects.HasValue) all.Add(SheetRules.Fit(paper.Value, objects.Value));
+            return all.Where(v => SheetRules.Explain(v) != null).ToList();
+        }
+
+        /// <summary>The page as it really is (turned if the page setup turns it), for drawing a frame that fits.</summary>
+        private static void PaperFacts(Layout lo, Dictionary<string, object> row)
+        {
+            var paper = Capture.Paper(lo);
+            if (!paper.HasValue) return;
+            double mm = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 25.4 : 1;
+            var b = paper.Value;
+            row["paper_size_mm"] = new List<object> { Acad.R(b.Width * mm), Acad.R(b.Height * mm) };
+            row["paper_min"] = new List<object> { Acad.R(b.MinX), Acad.R(b.MinY) };
+            row["paper_max"] = new List<object> { Acad.R(b.MaxX), Acad.R(b.MaxY) };
+            if (mm != 1) row["sheet_units"] = "inch";
+        }
+
         private static void SetPaperView(Viewport vp, Layout lo, Database db)
         {
-            double unit = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 1 / 25.4 : 1;   // PlotPaperSize is always in mm
-            double w = lo.PlotPaperSize.X * unit, h = lo.PlotPaperSize.Y * unit;
-            if (lo.PlotRotation == PlotRotation.Degrees090 || lo.PlotRotation == PlotRotation.Degrees270) { var t = w; w = h; h = t; }
-            if (w <= 0 || h <= 0) { w = 420 * unit; h = 297 * unit; }
+            var paper = Capture.Paper(lo) ?? new Box2(0, 0, 420, 297);
+            double w = paper.Width, h = paper.Height, x = (paper.MinX + paper.MaxX) / 2, y = (paper.MinY + paper.MaxY) / 2;
             vp.Locked = false;
             vp.LayerId = db.LayerZero;
-            vp.CenterPoint = new Point3d(w / 2, h / 2, 0);
+            vp.CenterPoint = new Point3d(x, y, 0);
             vp.Width = w * 1.1;
             vp.Height = h * 1.1;
             vp.ViewDirection = Vector3d.ZAxis;
             vp.ViewTarget = Point3d.Origin;
             vp.TwistAngle = 0;
-            vp.ViewCenter = new Point2d(w / 2, h / 2);
+            vp.ViewCenter = new Point2d(x, y);
             vp.ViewHeight = h * 1.1;
         }
 
@@ -179,10 +207,10 @@ namespace ClaudeCAD.Plugin.Drawing
             }
         }
 
-        /// <summary>Sheets that would show blank or with an empty frame: layout → verdict of <see cref="SheetRules"/>.</summary>
-        internal static List<KeyValuePair<string, string>> SheetProblems(Database db)
+        /// <summary>Sheets that would show blank, with an empty frame or with something beyond the paper: layout → verdicts.</summary>
+        internal static List<KeyValuePair<string, List<string>>> SheetProblems(Database db)
         {
-            var bad = new List<KeyValuePair<string, string>>();
+            var bad = new List<KeyValuePair<string, List<string>>>();
             using (var tr = db.TransactionManager.StartOpenCloseTransaction())
             {
                 var dict = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
@@ -190,8 +218,8 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     var lo = (Layout)tr.GetObject(e.Value, OpenMode.ForRead);
                     if (lo.ModelType) continue;
-                    string verdict = SheetRules.Judge(ReadViewports(tr, lo), Capture.Paper(lo));
-                    if (SheetRules.Explain(verdict) != null) bad.Add(new KeyValuePair<string, string>(lo.LayoutName, verdict));
+                    var verdicts = SheetVerdicts(tr, lo);
+                    if (verdicts.Count > 0) bad.Add(new KeyValuePair<string, List<string>>(lo.LayoutName, verdicts));
                 }
                 tr.Commit();
             }
@@ -201,12 +229,14 @@ namespace ClaudeCAD.Plugin.Drawing
         /// <summary>
         /// Repairs sheets that are blank because their first viewport looks at the model: that viewport becomes the paper view
         /// AutoCAD takes it for, and a copy of it shows the model again. Viewports that are off are switched on, a tab that opens far
-        /// from the paper gets its view back.
+        /// from the paper gets its view back. Paper turned the wrong way or lying a margin off is corrected only when asked (fix_paper): it is the user's page setup.
         /// </summary>
         private static object RepairLayouts(ToolContext ctx, Params p)
         {
             var only = p.StringsOpt("names");
+            bool fixPaper = p.Bool("fix_paper", false);
             var done = new List<object>();
+            var toFix = new List<object>();
             var dict = (DBDictionary)ctx.Tr.GetObject(ctx.Db.LayoutDictionaryId, OpenMode.ForRead);
             if (only != null)
                 foreach (var n in only)
@@ -216,13 +246,31 @@ namespace ClaudeCAD.Plugin.Drawing
                 if (only != null && !only.Any(n => n.Equals(e.Key, StringComparison.OrdinalIgnoreCase))) continue;
                 var lo = (Layout)ctx.Tr.GetObject(e.Value, OpenMode.ForRead);
                 if (lo.ModelType) continue;
+                var row = new Dictionary<string, object> { ["name"] = lo.LayoutName };
+                var verdicts = SheetVerdicts(ctx.Tr, lo);
+                bool turn = verdicts.Contains(SheetRules.TurnPaper) || verdicts.Contains(SheetRules.ShiftPaper);
+                if (turn && !fixPaper) { toFix.Add(lo.LayoutName); turn = false; }
+                if (turn)
+                {
+                    FixPaper(ctx.Tr, (Layout)ctx.Tr.GetObject(e.Value, OpenMode.ForWrite), verdicts.Contains(SheetRules.TurnPaper));
+                    PaperFacts(lo, row);
+                    row["paper_fixed"] = SheetVerdicts(ctx.Tr, lo).All(v => v != SheetRules.TurnPaper && v != SheetRules.ShiftPaper && v != SheetRules.OffPaper);
+                    ctx.NeedsRegen = true;
+                }
                 var paper = Capture.Paper(lo);
                 var before = ReadViewports(ctx.Tr, lo);
                 string verdict = SheetRules.Judge(before, paper);
-                if (SheetRules.Explain(verdict) == null) continue;
+                if (SheetRules.Explain(verdict) == null)
+                {
+                    if (!turn) continue;
+                    // the tab was fitted to the page as it was; the sheet on screen keeps the view of the user
+                    if (before.Count > 0 && before[0].Number != 1) SetPaperView(FirstViewport(ctx.Tr, lo), lo, ctx.Db);
+                    done.Add(row);
+                    continue;
+                }
+                row["problem"] = verdict;
                 var sheet = (BlockTableRecord)ctx.Tr.GetObject(lo.BlockTableRecordId, OpenMode.ForWrite);
                 var ids = ViewportIds(sheet);
-                var row = new Dictionary<string, object> { ["name"] = lo.LayoutName, ["problem"] = verdict };
                 if (verdict == SheetRules.NoPaperView)
                 {
                     var first = (Viewport)ctx.Tr.GetObject(ids[0], OpenMode.ForWrite);
@@ -237,7 +285,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 }
                 else
                 {
-                    if (paper.HasValue && SheetRules.LooksAway(before[0], paper.Value)) SetPaperView((Viewport)ctx.Tr.GetObject(ids[0], OpenMode.ForWrite), lo, ctx.Db);
+                    if (turn || (paper.HasValue && SheetRules.LooksAway(before[0], paper.Value))) SetPaperView(FirstViewport(ctx.Tr, lo), lo, ctx.Db);
                     ids.RemoveAt(0);
                 }
                 foreach (var id in ids) ctx.NewViewports.Add((lo.LayoutName, id, row));
@@ -247,12 +295,40 @@ namespace ClaudeCAD.Plugin.Drawing
             r["note"] = done.Count == 0
                 ? "No sheet needed a repair. A sheet that is still blank has no viewport of the model (list_layouts: viewports 0) or its viewport looks at an empty area: check with capture_view {\"layout\": name}."
                 : "Look at each repaired sheet with capture_view {\"layout\": name} before telling the user it is fixed.";
+            if (toFix.Count > 0)
+            {
+                r["paper_not_fixed"] = toFix;
+                r["paper_note"] = "The paper of these sheets is turned the wrong way or lies a margin off what is drawn. Correcting it changes their page setup: ask the user, then call again with \"fix_paper\": true.";
+            }
             return r;
         }
 
+        /// <summary>Turns the page (same size, the other way) and, if what is drawn starts at the corner of the paper, puts the corner there.</summary>
+        private static void FixPaper(Transaction tr, Layout lo, bool turn)
+        {
+            if (turn)
+            {
+                var psv = PlotSettingsValidator.Current;
+                if (Sideways(lo)) psv.SetPlotRotation(lo, PlotRotation.Degrees000);
+                else
+                {
+                    var page = (w: lo.PlotPaperSize.Y, h: lo.PlotPaperSize.X);
+                    psv.RefreshLists(lo);
+                    string media = PaperMedia.Match(psv.GetCanonicalMediaNameList(lo).Cast<string>(), page.w, page.h);
+                    if (media != null) SetPage(lo, media, page); else Turn(lo, page);
+                }
+            }
+            var paper = Capture.Paper(lo);
+            var objects = Capture.OnSheet(tr, lo);
+            if (paper.HasValue && objects.HasValue && SheetRules.Fit(paper.Value, objects.Value) != SheetRules.Ok) PaperTo(lo, 0, 0);
+        }
+
+        private static Viewport FirstViewport(Transaction tr, Layout lo) =>
+            (Viewport)tr.GetObject(ViewportIds((BlockTableRecord)tr.GetObject(lo.BlockTableRecordId, OpenMode.ForRead))[0], OpenMode.ForWrite);
+
         /// <summary>
         /// For CLAUDECHATSELFTEST: makes a sheet the way the chat does, puts a viewport on it without opening it, checks both and
-        /// takes the picture; then damages a sheet as 0.9.18 did and repairs it. The sheets are deleted again.
+        /// takes the picture (the page asked for is a landscape A3); then damages a sheet as 0.9.18 did and repairs it. The sheets are deleted again.
         /// </summary>
         internal static (bool ok, string detail, byte[] png) SheetSelfTest(Document doc, string name)
         {
@@ -296,12 +372,31 @@ namespace ClaudeCAD.Plugin.Drawing
                 try
                 {
                     lm.CreateLayout(name);
+                    string page;
+                    bool landscape;
                     using (var tr = doc.TransactionManager.StartTransaction())
                     {
+                        var lo = FindLayout(tr, doc.Database, name, OpenMode.ForWrite);
+                        string noMedia = SetUpSheet(lo, NoPrinter, "ISO_full_bleed_A3_(420.00_x_297.00_MM)", false);
                         added.Add((name, Put(tr, name, true), new Dictionary<string, object>()));
+                        var paper = Capture.Paper(lo);
+                        landscape = noMedia != null || (paper.HasValue && paper.Value.Width > paper.Value.Height);
+                        page = noMedia != null ? "không có khổ A3" : paper.HasValue
+                            ? $"A3 ngang ra {paper.Value.Width:0}×{paper.Value.Height:0}, góc giấy {paper.Value.MinX:0.#};{paper.Value.MinY:0.#}" : "không đọc được khổ giấy";
                         tr.Commit();
                     }
                     SwitchOnViewports(doc, added);
+                    // where AutoCAD itself says the paper lies, to compare with the line above
+                    try
+                    {
+                        VisitLayouts(new[] { name }, _ =>
+                        {
+                            var a = (Point2d)AcApp.GetSystemVariable("LIMMIN");
+                            var b = (Point2d)AcApp.GetSystemVariable("LIMMAX");
+                            page += $" (AutoCAD báo {a.X:0.#};{a.Y:0.#} đến {b.X:0.#};{b.Y:0.#})";
+                        });
+                    }
+                    catch (Exception ex) { Logger.Warn("self-test: limits not read: " + ex.Message); }
                     string made = State(name, out var v1, out int n1);
                     var shot = Capture.RenderSheet(doc, name, null, 800);
 
@@ -319,8 +414,8 @@ namespace ClaudeCAD.Plugin.Drawing
                     SwitchOnViewports(doc, ctxDone);
                     string mended = State(broken, out var v3, out int n3);
                     // v2 only tells how this AutoCAD treats a sheet made the 0.9.18 way ("ok" = it adds the paper view itself)
-                    bool ok = v1 == SheetRules.Ok && n1 == 1 && v3 == SheetRules.Ok && n3 == 1 && shot.Png.Length > 500;
-                    return (ok, $"tờ mới: {made}; tờ làm theo cách cũ: {bad}{(v2 == SheetRules.Ok ? " (AutoCAD này tự thêm)" : "")}; sau khi sửa: {mended}; ảnh {shot.Width}×{shot.Height}", shot.Png);
+                    bool ok = landscape && v1 == SheetRules.Ok && n1 == 1 && v3 == SheetRules.Ok && n3 == 1 && shot.Png.Length > 500;
+                    return (ok, $"tờ mới: {page}, {made}; tờ làm theo cách cũ: {bad}{(v2 == SheetRules.Ok ? " (AutoCAD này tự thêm)" : "")}; sau khi sửa: {mended}; ảnh {shot.Width}×{shot.Height}", shot.Png);
                 }
                 finally
                 {

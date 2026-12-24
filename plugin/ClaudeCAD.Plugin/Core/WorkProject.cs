@@ -276,7 +276,7 @@ namespace ClaudeCAD.Plugin.Core
 
         private void AddSkips(FolderListing res, FolderRoot r, FolderListing l)
         {
-            foreach (var s in l.SkippedItems) res.SkippedItems.Add(new FolderSkip { Path = Join(r, s.Path), Reason = s.Reason });
+            foreach (var s in l.SkippedItems) res.SkippedItems.Add(new FolderSkip { Path = Join(r, s.Path), Reason = s.Reason, ByRule = s.ByRule });
         }
 
         /// <summary>Đường dẫn đầy đủ trên đĩa của một file (đã kiểm như FolderReader.Resolve).</summary>
