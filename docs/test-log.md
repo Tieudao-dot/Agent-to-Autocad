@@ -598,3 +598,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   Mã nguồn = `claude/thu-muc-lam-viec` @08204ca (FB-23 đến FB-26, chốt in / lưu) + số bản thử + `FolderTrialOn=true` + bước đặt file vào Releases (chỉ trên nhánh trial). Tải:
   https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.16.9 . ClaudeCAD-Setup.exe 143377863 byte, SHA-256
   2AF26A1EBBB044C2597826ABC3760AE87DEBCDB1F56B7CAE5D5BC00CF40D747E. Chưa thử trên AutoCAD thật.
+
+## 24/12/2026: tìm lại đoạn chat khi file đổi tên (FB-3 của sổ 0.9.18)
+
+- CI run 51575308006 (b99f9ec): ĐỎ 1 test trợ lý có sẵn trên `main` (`release-channel`, so chữ theo xuống dòng LF, Windows lấy file về là CRLF); lõi và UI chưa chạy. Đã sửa cách đọc file.
+- CI run 51575719697 (d2d43cf): test XANH hết: lõi 890/890, UI 103/103, trợ lý 431 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact. Trên Linux dựng được net48,
+  net8, net10. Chưa thử trên AutoCAD thật.

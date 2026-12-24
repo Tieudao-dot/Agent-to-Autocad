@@ -613,7 +613,7 @@ phiên bản plugin.
 | `CLAUDECHATRESTART` | Khởi động lại trợ lý khi không phản hồi |
 | `CLAUDECHATUPDATE` | Tải bản mới (cài khi đóng AutoCAD) |
 | `CLAUDECHATSELFTEST` | Tự kiểm tra; báo cáo ✓ / ✗ mở trong Notepad |
-| `CLAUDECHATHISTORY` | Tìm lại đoạn chat cũ: của bản vẽ chưa lưu, của file đã dời chỗ hoặc bị lưu đè |
+| `CLAUDECHATHISTORY` | Tìm lại đoạn chat cũ: mọi đoạn chat gần đây trên máy, của file đã đổi tên, dời chỗ, bị lưu đè hoặc chưa lưu |
 | `CLAUDECHATLOG` | Mở thư mục log |
 | `U` | Hoàn tác cả lượt chat gần nhất (hoặc cả một lần chạy macro) |
 | Enter / Shift+Enter | Gửi (khi CAD đang làm: Gửi thêm) / xuống dòng |

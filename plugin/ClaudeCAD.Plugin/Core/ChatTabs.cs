@@ -144,6 +144,7 @@ namespace ClaudeCAD.Plugin.Core
             DrawingKey = from.DrawingKey;
             DrawingName = from.DrawingName;
             DrawingPath = from.DrawingPath;
+            DrawingGuid = from.DrawingGuid;
             HistoryAsked = from.HistoryAsked;
             ReadOnly = from.ReadOnly;
             Notes = from.Notes;
@@ -162,7 +163,7 @@ namespace ClaudeCAD.Plugin.Core
             AutoMaps.Clear();
         }
 
-        private static readonly string[] DrawingFields = { "version", "drawing_key", "drawing_name", "drawing_path", "history_asked", "read_only", "notes", "kept_violations", "absent_objects" };
+        private static readonly string[] DrawingFields = { "version", "drawing_key", "drawing_name", "drawing_path", "drawing_guid", "history_asked", "read_only", "notes", "kept_violations", "absent_objects" };
 
         private void AddTabs(Dictionary<string, object> d)
         {

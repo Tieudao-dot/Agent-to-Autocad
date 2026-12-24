@@ -165,7 +165,7 @@ namespace ClaudeCAD.UI.Tests
                 bool accept = false; bool? skipped = null; string got = null;
                 c.OldChatChosen = k => { got = k; return accept; };
                 c.OldChatsSkipped += lost => skipped = lost;
-                var list = new List<ChatFound> { new ChatFound { Key = "unsaved:1:drawing1.dwg", Name = "Drawing1.dwg", Last = new DateTime(2026, 12, 20), Messages = 3, FirstRequest = "vẽ tường" } };
+                var list = new List<ChatFound> { new ChatFound { Why = "cùng bản vẽ gốc", Key = "unsaved:1:drawing1.dwg", Name = "Drawing1.dwg", Last = new DateTime(2026, 12, 20), Messages = 3, FirstRequest = "vẽ tường" } };
                 c.AddOldChatsCard("Dùng lại?", list, "Bỏ qua"); Pump();
                 Button Pick() => All<Button>(c).Single(b => b.Tag as string == "old-chat");
                 Assert.True(Has(Pick(), "bản vẽ chưa lưu") && Has(Pick(), "vẽ tường"));

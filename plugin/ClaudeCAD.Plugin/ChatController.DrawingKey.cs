@@ -121,8 +121,21 @@ namespace ClaudeCAD.Plugin
             }
             var t = _store.Load(key, name);
             t.DrawingPath = path;
+            string guid = GuidOf(doc);
+            if (guid != null && t.DrawingGuid != guid)
+            {
+                t.DrawingGuid = guid;
+                if (path != null && t.HasContent) _store.Save(t);   // đoạn chat cũ: có mã ngay từ lần mở này, file đổi tên sau đó vẫn nhận ra
+            }
+            foreach (var tab in t.Tabs) tab.DrawingGuid = t.DrawingGuid;
             if (doc != null) _docKeys[doc] = key;
             return t;
+        }
+
+        private static string GuidOf(Document doc)
+        {
+            try { return ChatKeys.CleanGuid(doc?.Database?.FingerprintGuid); }
+            catch (Exception ex) { Logger.Warn("drawing guid: " + ex.Message); return null; }
         }
 
         // ================================================================= tìm lại lịch sử
@@ -131,44 +144,48 @@ namespace ClaudeCAD.Plugin
 
         /// <summary>
         /// Bản vẽ chưa có lịch sử: có file cùng tên ở chỗ khác (bị dời, mở từ Zalo / email) hoặc có đoạn chat của bản chưa lưu thì HỎI,
-        /// không tự gắn (hai dự án có thể cùng có "mat-bang.dwg").
+        /// không tự gắn (hai dự án có thể cùng có "mat-bang.dwg"). File đổi tên / bản sao nhận ra bằng mã trong DWG; cũng chỉ hỏi, vì các file tạo
+        /// từ một file gốc có thể trùng mã.
         /// </summary>
         private void OfferOldChats(Document doc)
         {
             var t = _transcript;
             if (doc == null || t == null || t.HistoryAsked || t.Entries.Count > 0 || t.Tabs.Count > 1 || !ChatKeys.IsFile(t.DrawingKey)) return;
             int gen = _chatGen;
-            string key = t.DrawingKey, name = t.DrawingName;
+            string key = t.DrawingKey, name = t.DrawingName, guid = t.DrawingGuid;
             DateTime.TryParse(_settings.OrphansSeen, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var seen);
             Task.Run(() =>
             {
-                var same = _store.Find((k, n) => k != key && !k.StartsWith(ChatKeys.UnsavedPrefix, StringComparison.Ordinal) && string.Equals(n, name, StringComparison.OrdinalIgnoreCase), 4);
+                var twin = guid == null ? new List<ChatFound>() : ChatKeys.SameDrawing(_store.Find((k, n, g) => k != key && ChatKeys.IsFile(k) && g == guid, 20), File.Exists).Take(4).ToList();
+                var same = _store.Find((k, n) => k != key && !k.StartsWith(ChatKeys.UnsavedPrefix, StringComparison.Ordinal) && string.Equals(n, name, StringComparison.OrdinalIgnoreCase), 4).Where(x => twin.All(y => y.Key != x.Key)).ToList();
+                bool renamed = twin.Count > 0;
+                same.InsertRange(0, twin);
                 var lost = same.Count > 0 ? new List<ChatFound>() : _store.Find((k, n) => k.StartsWith(ChatKeys.UnsavedPrefix, StringComparison.Ordinal), 6).Where(x => x.Last > seen).ToList();
                 if (same.Count + lost.Count == 0) return;
                 Ui.Enqueue(() => Quiet("offer old chats", () =>
                 {
                     if (gen != _chatGen || t != _transcript || t.Entries.Count > 0) return;
                     lost.RemoveAll(x => IsOpenKey(x.Key));
-                    if (same.Count > 0) Ui.AddOldChatsCard($"Bản vẽ này chưa có lịch sử chat, nhưng có đoạn chat của {name} ở chỗ khác. Dùng lại?", same, "Bỏ qua");
+                    if (same.Count > 0) Ui.AddOldChatsCard(renamed ? "Bản vẽ này chưa có lịch sử chat, nhưng có đoạn chat của cùng bản vẽ ở tên hoặc chỗ khác. Dùng lại?" : $"Bản vẽ này chưa có lịch sử chat, nhưng có đoạn chat của {name} ở chỗ khác. Dùng lại?", same, "Bỏ qua");
                     else if (lost.Count > 0) Ui.AddOldChatsCard("Có đoạn chat của bản vẽ chưa lưu lần nào. Nếu là của bản vẽ này thì chọn để dùng lại:", lost, "Không phải của bản vẽ này");
                 }));
             });
         }
 
-        /// <summary>CLAUDECHATHISTORY: mọi đoạn chat không còn gắn với bản vẽ nào đang mở mà có thể cần tìm lại.</summary>
+        /// <summary>CLAUDECHATHISTORY: đoạn chat có thể là của bản vẽ đang mở, rồi các đoạn chat gần đây của mọi bản vẽ khác.</summary>
         public void ShowOldChats()
         {
             ShowPalette();
             var t = _transcript;
-            string name = t?.DrawingName ?? "", key = t?.DrawingKey;
+            string name = t?.DrawingName ?? "", key = t?.DrawingKey, guid = t?.DrawingGuid;
             Task.Run(() =>
             {
-                var list = _store.Find((k, n) => k != key && (!ChatKeys.IsFile(k) || string.Equals(n, name, StringComparison.OrdinalIgnoreCase)), 20);
+                var list = _store.History(key, name, guid, 20, 20);
                 Ui.Enqueue(() => Quiet("old chats", () =>
                 {
                     list.RemoveAll(x => IsOpenKey(x.Key));
-                    if (list.Count == 0) Ui.AddNote("Không có đoạn chat nào để tìm lại (của bản vẽ chưa lưu, của file cùng tên ở chỗ khác, hoặc bị lưu đè).");
-                    else Ui.AddOldChatsCard("Các đoạn chat có thể tìm lại. Chọn để gắn vào bản vẽ đang mở:", list, "Đóng");
+                    if (list.Count == 0) Ui.AddNote("Trên máy này chưa có đoạn chat nào của bản vẽ khác.");
+                    else Ui.AddOldChatsCard("Các đoạn chat đã lưu trên máy này, đoạn có thể là của bản vẽ đang mở đứng trước. Chọn để gắn vào bản vẽ đang mở:", list, "Đóng");
                 }));
             });
         }

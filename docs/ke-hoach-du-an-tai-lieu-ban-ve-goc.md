@@ -754,3 +754,10 @@ chat hẹp, để ô tick và nút Gửi không bị che.
 ## 37. FB-26: giảm câu hỏi vặt (23/12/2026)
 
 Bảng mức, cách làm, giới hạn: `docs/spec-muc-do-cau-hoi.md`.
+
+## 38. Tìm lại đoạn chat khi file đổi tên ngoài AutoCAD (24/12/2026, FB-3 của `docs/feedback-0.9.18.md`)
+
+- Đoạn chat lưu thêm mã nhận dạng trong DWG (FINGERPRINTGUID). Mở bản vẽ chưa có lịch sử mà trùng mã với một đoạn chat cũ thì hỏi, không tự gắn.
+- File cũ không còn ở chỗ cũ (đổi tên): luôn hỏi. File cũ còn đó (bản sao): chỉ hỏi khi có tối đa 3 file trùng mã, vì nhiều hơn là các file tạo từ cùng một file mẫu.
+- Đoạn chat từ bản trước chưa có mã: vẫn đọc bình thường, được ghi mã ở lần mở bản vẽ kế tiếp. Đổi tên file **trước** lần mở đó thì chưa nhận ra được; tìm bằng `CLAUDECHATHISTORY`.
+- `CLAUDECHATHISTORY`: tối đa 20 đoạn có thể là của bản vẽ đang mở, rồi 20 đoạn gần đây của mọi bản vẽ khác.
