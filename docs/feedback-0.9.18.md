@@ -15,6 +15,8 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 
 | Số | Ngày | Tóm tắt | Thread nên nhận | Ước giờ | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
+| FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
+| FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | CHƯA GỬI |
 
 ## Chi tiết
 
@@ -32,3 +34,34 @@ Mẫu một mục:
 - **Thread nên nhận:**
 - **Trạng thái:** CHƯA GỬI
 -->
+
+### FB-1 — Các tờ layout tạo ra hiện trắng
+
+- **Ngày:** 24/12/2026
+- **Lời chủ dự án:** "tại sao lại trả ra kết quả như thế này ở các page con" (kèm ảnh câu trả lời: 8 tờ MAI.TAHK khổ A3 trắng).
+- **Hiện trạng:** `Drawing/LayoutTools.cs`: `CreateLayout` chỉ mở tờ mới khi `activate` = true (mặc định false);
+  `AddViewport` thêm thẳng viewport vào tờ chưa từng mở; `ListLayouts` luôn trừ 1 viewport giấy.
+- **Nguyên nhân (suy từ code, chưa thử trên AutoCAD thật):** tờ chưa mở lần nào thì chưa có viewport giấy; viewport
+  mô hình thêm vào đầu tiên bị AutoCAD coi là viewport giấy, nên tờ trắng. `list_layouts` cũng đếm thiếu 1 ở tờ đó.
+  Câu "16 đối tượng layer 0 bị xóa là khung nhìn giấy" trong câu trả lời không đúng: `DrawingHistory.cs` bỏ qua mọi
+  `Viewport` khi ghi sửa tay.
+- **Yêu cầu sửa (tớ tự đặt):** mở tờ mới một lần rồi trả về tab cũ; `add_viewport` bảo đảm tờ đã khởi tạo trước khi
+  thêm (làm ngoài transaction); `list_layouts` đếm đúng.
+- **Rủi ro:** vừa. Đổi tab làm màn hình nháy; đổi tab trong lúc có transaction dễ lỗi.
+- **Cách tự kiểm:** trên AutoCAD thật: tạo tờ mới, thêm viewport, mở tab thấy đủ khung tên và hình; `list_layouts` = 1.
+- **Ước giờ:** 1–2 giờ.
+- **Thread nên nhận:** Gộp nhánh & phát hành.
+- **Trạng thái:** CHƯA GỬI
+
+### FB-2 — Plugin không nhìn được trang giấy
+
+- **Ngày:** 24/12/2026
+- **Lời chủ dự án:** (cùng ảnh FB-1; tớ tách riêng)
+- **Hiện trạng:** `Drawing/CaptureTools.cs` `Capture.Render` chỉ vẽ Model space.
+- **Yêu cầu sửa (tớ tự đặt):** `capture_view` chụp được layout; trước mắt trợ lý không đoán nguyên nhân khi chưa
+  kiểm được.
+- **Rủi ro:** vừa đến cao (vẽ viewport ngoài màn hình phải thử trên AutoCAD thật).
+- **Cách tự kiểm:** chụp một tờ có khung tên và viewport, ảnh khớp với tab trên màn hình.
+- **Ước giờ:** 3–5 giờ.
+- **Thread nên nhận:** Gộp nhánh & phát hành.
+- **Trạng thái:** CHƯA GỬI
