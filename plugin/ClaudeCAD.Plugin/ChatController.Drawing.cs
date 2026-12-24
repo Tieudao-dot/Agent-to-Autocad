@@ -115,7 +115,7 @@ namespace ClaudeCAD.Plugin
 
         private string DrawingPathOf(Document d)
         {
-            try { return d != null && d.IsNamedDrawing ? d.Name : null; } catch { return null; }
+            try { return d != null && ChatKeys.HasFile(d.IsNamedDrawing, d.Name) ? d.Name : null; } catch { return null; }
         }
 
         private Document _notesDoc;
@@ -294,7 +294,7 @@ namespace ClaudeCAD.Plugin
         {
             try
             {
-                if (d != null && d.IsNamedDrawing) return Path.GetDirectoryName(d.Name);
+                if (d != null && ChatKeys.HasFile(d.IsNamedDrawing, d.Name)) return Path.GetDirectoryName(d.Name);
             }
             catch { }
             return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);

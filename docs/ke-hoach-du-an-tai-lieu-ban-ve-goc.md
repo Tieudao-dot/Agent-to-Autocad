@@ -761,3 +761,13 @@ Bảng mức, cách làm, giới hạn: `docs/spec-muc-do-cau-hoi.md`.
 - File cũ không còn ở chỗ cũ (đổi tên): luôn hỏi. File cũ còn đó (bản sao): chỉ hỏi khi có tối đa 3 file trùng mã, vì nhiều hơn là các file tạo từ cùng một file mẫu.
 - Đoạn chat từ bản trước chưa có mã: vẫn đọc bình thường, được ghi mã ở lần mở bản vẽ kế tiếp. Đổi tên file **trước** lần mở đó thì chưa nhận ra được; tìm bằng `CLAUDECHATHISTORY`.
 - `CLAUDECHATHISTORY`: tối đa 20 đoạn có thể là của bản vẽ đang mở, rồi 20 đoạn gần đây của mọi bản vẽ khác.
+
+## 39. Sửa theo lần thử 0.9.18 trên máy thật: FB-7, FB-8, FB-11, FB-12 của `docs/feedback-0.9.18.md` (24/12/2026)
+
+- **FB-7:** số vi phạm ghi tách "của bản vẽ" và "trong bản vẽ nền" ở popup, dòng báo, menu kiểm tra và phần gửi CAD (`violations_left`, `in_attached_drawings`). Kèm theo: mỗi quy tắc liệt kê tối
+  đa 50 chỗ của bản vẽ và 50 chỗ trong nền; trước đây chung 50, nền nhiều lỗi có thể che mất lỗi của bản vẽ.
+- **FB-8:** chỉ hỏi dùng lại đoạn chat của bản chưa lưu khi nó mang đúng mã DWG của bản vẽ đang mở, và không quá 3 đoạn trùng mã. Đoạn chat cũ chưa có mã thì tìm bằng `CLAUDECHATHISTORY`.
+- **FB-11:** bản vẽ chỉ được coi là đã có file khi tên có đủ đường dẫn. Đoạn chat từng bị khóa nhầm theo "drawing2.dwg" được coi là của bản chưa lưu, vẫn tìm lại được. Nguyên nhân AutoCAD báo
+  "đã có tên" thì chưa tự tái hiện được.
+- **FB-12:** thư mục quy tắc của plugin, file / thư mục ẩn, file chứa khóa, file tạm không tính vào số file rà soát; nêu tên ở mục "Bỏ qua theo quy định". Liên kết (shortcut / junction) và thư mục
+  không mở được vẫn tính là không xem được.

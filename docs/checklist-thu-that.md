@@ -604,6 +604,8 @@ Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 | AF5 | Gõ `CLAUDECHATHISTORY` | Danh sách mọi đoạn chat gần đây; đoạn có thể là của bản vẽ đang mở đứng trước, có ghi lý do |
 | AF7 | Mở A.dwg đã chat, đóng; trong Windows đổi tên thành A-moi.dwg, mở | Thẻ hỏi dùng lại, ghi "cùng bản vẽ, file đã đổi tên hoặc dời chỗ"; chọn thì hiện đủ lịch sử |
 | AF8 | Chép A.dwg thành A-copy.dwg trong Windows, mở bản chép | Thẻ hỏi; chọn thì bản chép có lịch sử, A.dwg vẫn giữ lịch sử của nó |
+| AF10 | Có vài đoạn chat ở Drawing1 chưa lưu; mở một file đã lưu khác chưa từng chat | Không hỏi về các đoạn chat Drawing1 |
+| AF11 | Mở AutoCAD bằng script (`acad /b`) tạo bản vẽ mới, chat 1 câu, không lưu, đóng; làm lại lần hai | Lần hai khung chat trống, không hiện chat của lần trước |
 | AF9 | Tạo 5 bản vẽ mới từ cùng một file mẫu, chat ở từng bản, mở bản thứ 6 | Không bị hỏi về 5 bản kia |
 | AF6 | Mở lại bản vẽ đã chat, không đổi gì | Còn nguyên |
 
@@ -747,6 +749,7 @@ Chạy `CLAUDECHATSELFTEST` trước: dòng *"Đọc đối tượng trong block
 | AR1 | Cửa 800 là block nằm trong block tầng; quy tắc cửa ≥ 900; *Kiểm tra bản vẽ* | Báo "… (trong block …)", bấm dòng thì phóng đúng cửa đó; mỗi cửa một lần, nét trong cửa không bị tính thêm | |
 | AR2 | Block xoay 90°, lật (mirror), tỷ lệ khác 1 | Số đo và chỗ khoanh mây đỏ vẫn đúng | |
 | AR3 | Gắn bản vẽ kiến trúc làm nền, trong nền có hành lang hẹp | Nhóm "Trong bản vẽ nền: chỉ báo", ghi tên file; không có nút sửa cho nhóm này; bấm dòng phóng đúng chỗ | |
+| AR10 | Bản vẽ có 2 lỗi, bản vẽ nền có nhiều lỗi; *Kiểm tra bản vẽ* và sau một lượt vẽ | Ghi tách "2 vi phạm của bản vẽ, … trong bản vẽ nền"; CAD cũng nói tách hai số | |
 | AR4 | *Giữ nguyên*, nạp lại nền (reload), kiểm lại | Không hỏi lại các vi phạm đã giữ | |
 | AR5 | Gỡ nạp nền (unload) rồi kiểm | Ghi chú "Nền … chưa nạp", phần còn lại vẫn kiểm | |
 | AR6 | Chữ 2 mm trên layout, quy tắc chữ ≥ 2,5 mm | Báo "trên layout …"; bấm dòng thì chuyển sang đúng trang và phóng tới chữ | |

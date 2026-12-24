@@ -476,7 +476,7 @@ namespace ClaudeCAD.Plugin.Drawing
         /// <summary>Key of a saved drawing as the chat history uses it (null for unsaved drawings).</summary>
         public static string KeyOf(Document doc)
         {
-            try { return doc != null && doc.IsNamedDrawing ? ChatTranscript.KeyFor(doc.Name) : null; } catch { return null; }
+            try { return doc != null && ChatKeys.HasFile(doc.IsNamedDrawing, doc.Name) ? ChatTranscript.KeyFor(doc.Name) : null; } catch { return null; }
         }
 
         /// <summary>

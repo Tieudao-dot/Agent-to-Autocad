@@ -59,6 +59,25 @@ namespace ClaudeCAD.Core.Tests
             return p;
         }
 
+        [Fact]
+        public void PluginFolderHiddenAndSecretFiles_AreNamedButNotCountedAsUnreadable()
+        {
+            W("a.txt", "một");
+            W(".env", "KEY=1"); W(".git/x", "x"); W(RuleExport.FolderName + "/b.txt", "quy tắc");
+            All(out var last);
+            var p = (Dictionary<string, object>)last["progress"];
+            Assert.Equal((1, 1, 0, 3), ((int)p["files"], (int)p["read"], (int)p["not_viewable"], (int)p["skipped_by_rule"]));
+            Assert.Equal("rà soát: đã đọc 1/1 file", last["summary"]);
+            string report = (string)last["report"];
+            Assert.Contains(": 1 file.", report);
+            Assert.Contains("không xem được 0", report);
+            Assert.DoesNotContain("KHÔNG XEM ĐƯỢC", report);
+            string part = report.Substring(report.IndexOf("BỎ QUA THEO QUY ĐỊNH", StringComparison.Ordinal));
+            foreach (var name in new[] { ".env", ".git/", RuleExport.FolderName + "/" }) Assert.Contains(name, part);
+            var s = _tools.ReviewStatusNow();
+            Assert.Equal((1, 1, 0), (s.Total, s.Read, s.Bad));
+        }
+
         private Dictionary<string, object> Step(params (string, object)[] kv) =>
             _tools.Run("folder_review", new Params("folder_review", kv.ToDictionary(x => x.Item1, x => x.Item2)));
 

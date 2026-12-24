@@ -18,7 +18,7 @@ namespace ClaudeCAD.Plugin.Core
         public string Guid;
         /// <summary>Vì sao có thể là của bản vẽ đang mở; trống = chỉ là đoạn chat gần đây.</summary>
         public string Why = "";
-        public bool Unsaved => Key.StartsWith(ChatKeys.UnsavedPrefix, StringComparison.Ordinal);
+        public bool Unsaved => !SetAside && !ChatKeys.IsFile(Key);
         public bool SetAside => Key.StartsWith(ChatKeys.AsidePrefix, StringComparison.Ordinal);
 
         /// <summary>Đoạn chat nằm ở đâu, viết cho người dùng.</summary>
@@ -64,7 +64,16 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Khóa kiểu cũ (trước FB-12): đường dẫn viết thường, chưa đổi ổ mạng.</summary>
         public static string Legacy(string path) => string.IsNullOrEmpty(path) ? "(none)" : path.Trim().ToLowerInvariant();
 
-        public static bool IsFile(string key) => !string.IsNullOrEmpty(key) && key != "(none)" && !key.StartsWith(UnsavedPrefix, StringComparison.Ordinal) && !key.StartsWith(AsidePrefix, StringComparison.Ordinal);
+        /// <summary>
+        /// Bản vẽ đã có file trên đĩa. Mở / tạo bản vẽ bằng lệnh tự động thì AutoCAD có lúc báo "đã có tên" cho Drawing2.dwg chưa lưu: tên không có
+        /// thư mục thì chưa phải là file.
+        /// </summary>
+        public static bool HasFile(bool named, string docName) => named && HasFolder(docName);
+
+        private static bool HasFolder(string path) => path != null && (path.StartsWith("\\\\", StringComparison.Ordinal) || path.StartsWith("/", StringComparison.Ordinal) || (path.Length > 3 && path[1] == ':' && (path[2] == '\\' || path[2] == '/')));
+
+        /// <summary>Khóa cũ kiểu "drawing2.dwg" (bản vẽ chưa lưu bị ghi nhầm trước 24/12/2026) không phải là file.</summary>
+        public static bool IsFile(string key) => HasFolder(key) && !key.StartsWith(UnsavedPrefix, StringComparison.Ordinal) && !key.StartsWith(AsidePrefix, StringComparison.Ordinal);
 
         /// <summary>FINGERPRINTGUID viết hoa, bỏ ngoặc; null = trống hoặc toàn số 0.</summary>
         public static string CleanGuid(string s) => System.Guid.TryParse(s, out var g) && g != System.Guid.Empty ? g.ToString("D").ToUpperInvariant() : null;
@@ -90,6 +99,13 @@ namespace ClaudeCAD.Plugin.Core
             if (copies.Count <= MaxCopies) res.AddRange(copies);
             return res;
         }
+
+        /// <summary>
+        /// Đoạn chat của bản chưa lưu (đã lọc cùng mã với bản vẽ đang mở) đáng hỏi: chưa bị bỏ qua lần trước, và ít thôi; nhiều đoạn trùng mã là
+        /// do cùng một file mẫu.
+        /// </summary>
+        public static List<ChatFound> LostFirstSave(List<ChatFound> sameGuid, DateTime seen) =>
+            sameGuid.Count > MaxCopies ? new List<ChatFound>() : sameGuid.Where(x => x.Last > seen).ToList();
 
         internal static void ResetDrives() { lock (Drives) Drives.Clear(); }
     }

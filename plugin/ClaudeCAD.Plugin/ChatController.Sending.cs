@@ -27,7 +27,7 @@ namespace ClaudeCAD.Plugin
             try
             {
                 // unsaved drawings ("Drawing1.dwg") must not share history across AutoCAD sessions
-                return doc.IsNamedDrawing
+                return ChatKeys.HasFile(doc.IsNamedDrawing, doc.Name)
                     ? ChatTranscript.KeyFor(doc.Name)
                     : "unsaved:" + Process.GetCurrentProcess().StartTime.Ticks.ToString(CultureInfo.InvariantCulture) + ":" + doc.Name.ToLowerInvariant();
             }
