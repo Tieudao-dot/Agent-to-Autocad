@@ -129,7 +129,7 @@ namespace ClaudeCAD.Plugin.UI
                 NextAsk(p);
                 reply.IsEnabled = false;
                 _openConfirmButtons.Remove(reply);
-                if (answered != null) Answer(p, () => answered(flow)); else SendRequested?.Invoke(new ComposedMessage { Text = message, TabId = p.Tab });
+                if (answered != null) Answer(p, () => answered(flow)); else SendRequested?.Invoke(new ComposedMessage { Text = message, TabId = p.Tab, Answers = true });
             }
             p = new PendingAsk
             {
@@ -179,6 +179,8 @@ namespace ClaudeCAD.Plugin.UI
         /// <param name="done">câu vừa xong; đang hiện câu khác thì chỉ bỏ nó khỏi hàng. null = câu đang hiện.</param>
         private void NextAsk(PendingAsk done = null)
         {
+            var ended = (done ?? _ask)?.Tab;
+            if (ended != null) AskEnded?.Invoke(ended);
             if (done != null && _ask != done) { _askQueue.Remove(done); ShowWaiting(); return; }
             _ask = null;
             _askQueue.RemoveAll(x => !x.Live);
@@ -264,6 +266,9 @@ namespace ClaudeCAD.Plugin.UI
             _askBar.Content = $"❓ Có {1 + _askQueue.Count(x => x.Live && !Held(x))} câu hỏi đang chờ — bấm để trả lời";
             _askBar.Visibility = waiting && _askWindow == null ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        /// <summary>Một câu hỏi của tab này vừa xong: tin chuyển đang chờ câu đó có thể chạy.</summary>
+        public event Action<string> AskEnded;
 
         // ---- test
         public AskWindow AskWindowForTest => _askWindow;

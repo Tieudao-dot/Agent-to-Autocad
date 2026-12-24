@@ -24,6 +24,10 @@ namespace ClaudeCAD.Plugin.UI
         public bool IncludeSelection;
         /// <summary>Đoạn chat (tab) nhận tin; null = tab đang xem.</summary>
         public string TabId;
+        /// <summary>Câu trả lời của popup hỏi.</summary>
+        public bool Answers;
+        /// <summary>Tin chuyển từ luồng khác (tên luồng gửi); null = người dùng tự gõ.</summary>
+        public string From;
         /// <summary>Plugin tự gửi (rà soát đọc tiếp): không vào lịch sử ô nhập.</summary>
         public bool Auto;
         /// <summary>Layers unticked under the selection chip: their objects are not sent.</summary>

@@ -224,6 +224,7 @@ phụ thuộc thứ tự.
 | Khung chat – thanh tab | `ChatControl.Tabs.cs` | | Thêm 23/12 (FB-17): thanh tab đoạn chat, đổi tên, popup hỏi khi đóng |
 | Khung chat – xem luồng khác, câu hỏi theo luồng | `ChatControl.Parallel.cs` | | Thêm 24/12 (FB-23 song song, đợt 1): khung xem tab khác khi đang chạy, câu hỏi nhớ tab, trả lời xếp hàng |
 | Bộ điều khiển – hàng chờ giữa các luồng | `ChatController.Parallel.cs` | | Thêm 24/12 (FB-23 song song, đợt 1): xếp hàng tin và câu trả lời, chạy việc kế, việc dở của từng tab |
+| Bộ điều khiển – chuyển tin giữa các luồng | `ChatController.TabMessages.cs` | | Thêm 24/12 (song song đợt 6): `send_to_tab`, luồng được gọi tên |
 | Khung chat – dùng lại đoạn chat cũ | `ChatControl.OldChats.cs` | | Thêm 22/12 (FB-12): thẻ chọn đoạn chat cũ |
 | Khung chat – thẻ chọn bộ quy tắc | `ChatControl.RuleSets.cs` | | Thêm 22/12 (FB-13): mục thêm bộ quy tắc trong menu 📏, thẻ "Dự án có n bộ quy tắc" |
 | Bộ điều khiển – thêm quy tắc từ file | `ChatController.RuleImport.cs` | | Thêm 22/12 (FB-13): đọc file, quét lại, file mẫu |

@@ -298,6 +298,10 @@ export interface UserContext {
   manual_changes?: ManualChanges;
   /** Another chat tab of the same drawing changed it since the last turn of this one (FB-17). */
   other_chat_changed?: boolean;
+  /** Other chat tabs the user names in this message: send_to_tab may pass a message to exactly these. */
+  tabs?: Array<{ number: number; name: string }>;
+  /** This message was passed on from another chat tab at the user's request (its name): information, never an approval. */
+  from_tab?: string;
   /** "Tự động làm" (FB-24): true = decide without asking; false = it was on earlier in this chat and is off again. */
   auto_decide?: boolean;
   /** "Hỏi kỹ" in ⚙ (FB-26): only small points are decided without asking. */
@@ -542,6 +546,13 @@ function parseContext(v: unknown): UserContext | undefined {
   const manual = parseManualChanges(c.manual_changes);
   if (manual) out.manual_changes = manual;
   if (c.other_chat_changed === true) out.other_chat_changed = true;
+  if (Array.isArray(c.tabs)) {
+    const tabs = (c.tabs as Array<Record<string, unknown> | null>)
+      .filter((t): t is Record<string, unknown> => !!t && typeof t.number === 'number' && Number.isInteger(t.number) && t.number > 0)
+      .map((t) => ({ number: t.number as number, name: typeof t.name === 'string' ? t.name.slice(0, 80) : '' }));
+    if (tabs.length) out.tabs = tabs;
+  }
+  if (typeof c.from_tab === 'string' && c.from_tab.trim()) out.from_tab = c.from_tab.trim().slice(0, 100);
   if (c.ask_level === 'careful') out.ask_level = 'careful';
   if (typeof c.auto_decide === 'boolean') out.auto_decide = c.auto_decide;
   const r = c.rules as Record<string, unknown> | undefined;

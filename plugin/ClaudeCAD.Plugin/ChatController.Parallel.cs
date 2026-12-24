@@ -60,6 +60,13 @@ namespace ClaudeCAD.Plugin
                 WaitingChanged();
                 Drain(true);
             });
+            ui.AskEnded += tab => MainThread.Post(() => Guard("ask ended", () =>
+            {
+                var x = TabOf(tab);
+                if (x == null || Ui.HasAsk(tab)) return;
+                x.Waiting = null;   // đã trả lời hoặc bỏ qua
+                if (_waiting.Any) Drain();
+            }));
         }
 
         // ------------------------------------------------------------------ xem tab khác lúc đang chạy
@@ -102,7 +109,7 @@ namespace ClaudeCAD.Plugin
             m.TabId = x.TabId;
             if (x == _transcript) return false;
             var last = _waiting.Of(x.TabId).LastOrDefault();
-            if (last?.Message != null) MergeQueued(last.Message, m);
+            if (last?.Message != null && last.Message.From == null && m.From == null) MergeQueued(last.Message, m);
             else _waiting.Add(x.TabId, new WaitingItem { Message = m });
             WaitingChanged();
             Drain(true);
@@ -134,7 +141,8 @@ namespace ClaudeCAD.Plugin
                 _waiting.Add(_transcript.TabId, new WaitingItem { Message = _queued }, _queuedAt);
                 _queued = null;
             }
-            if (!_waiting.TryNext(out var tab, out var item)) return;
+            // tin chuyển không được thay câu trả lời của người dùng: chờ luồng nhận hết câu hỏi
+            if (!_waiting.TryNext(out var tab, out var item, (t, i) => i.Message?.From != null && Unanswered(t))) { Settle(); return; }
             var x = TabOf(tab);
             if (x == null) { Drain(byUser); return; }
             if (x != _transcript) OpenTab(x, true);
@@ -144,13 +152,15 @@ namespace ClaudeCAD.Plugin
             Drain();   // việc vừa rồi không mở lượt nào (vd. "Giữ nguyên"): sang việc kế; đang chạy thì lệnh này không làm gì
         }
 
+        private bool Unanswered(string tab) => Ui.HasAsk(tab) || !string.IsNullOrEmpty(TabOf(tab)?.Waiting) || _waiting.Of(tab).Any(i => i.Run != null);
+
         /// <summary>Dòng "đang chờ" trên ô nhập và dấu trên thanh tab theo tab đang xem.</summary>
         private void WaitingChanged()
         {
             ShowTabs();
             var v = View;
             if (v == null) return;
-            var lines = _waiting.Of(v.TabId).Select(i => i.Message?.Text ?? "câu trả lời của cậu").ToList();
+            var lines = _waiting.Of(v.TabId).Select(i => i.Message == null ? "câu trả lời của cậu" : (i.Message.From != null ? "✉ từ " + i.Message.From + ": " : "") + i.Message.Text).ToList();
             if (v == _transcript)
             {
                 if (_queued != null) lines.Add(_queued.Text);
@@ -169,6 +179,9 @@ namespace ClaudeCAD.Plugin
             var v = View;
             var gone = v == null ? new List<WaitingItem>() : _waiting.Remove(v.TabId);
             if (v == _transcript) ReturnQueuedToInput();
+            foreach (var i in gone.Where(x => x.Message?.From != null))
+                v.Entries.Add(new ChatEntry { Role = "note", Text = $"✉ Tin từ {i.Message.From} đã bỏ, không chạy:\n{i.Message.Text}" });
+            gone.RemoveAll(x => x.Message?.From != null);
             var text = string.Join("\n", gone.Where(i => i.Message != null).Select(i => i.Message.Text).Where(s => !string.IsNullOrWhiteSpace(s)));
             if (text.Length > 0) Ui.SetInputText(text);
             var files = gone.Where(i => i.Message != null).SelectMany(i => i.Message.Files).Select(f => f.Path).ToList();
@@ -198,6 +211,7 @@ namespace ClaudeCAD.Plugin
             if (texts.Count > 0) Ui.ShowToast($"{texts.Count} tin đang chờ chưa gửi vì cậu rời bản vẽ. Nội dung ghi lại trong đoạn chat của từng tin.", ChatControl.ToastKind.Warning, 8);
             _returned.Clear();
             _tabStates.Clear();
+            _namedTabs.Clear();
             _undoLost.Clear();
             _undoBefore = null;
         }
@@ -244,6 +258,7 @@ namespace ClaudeCAD.Plugin
             _waiting.Remove(x.TabId);
             _returned.Remove(x);
             _tabStates.Remove(x);
+            _namedTabs.Remove(x);
             _undoLost.Remove(x);
             _pendingDeviations.RemoveAll(p => p.Transcript == x);
             if (_undoBefore == x) _undoBefore = null;

@@ -145,7 +145,7 @@ namespace ClaudeCAD.Plugin.UI
             bool Asking(string id) => AllAsks.Any(p => p.Tab == id && !Held(p) && p.Live);
             foreach (var (tab, mark) in _tabMarks)
             {
-                mark.Text = tab.Working && _busy ? "⏳" : tab.Queued ? "◷" : (tab.Working ? Asking(_engineTab) : tab.Waiting || Asking(tab.Id)) ? "⏸" : "";
+                mark.Text = tab.Working && _busy ? "⏳" : (tab.Working ? Asking(_engineTab) : tab.Waiting || Asking(tab.Id)) ? "⏸" : tab.Queued ? "◷" : "";
                 mark.ToolTip = mark.Text == "⏳" ? "CAD đang làm" : mark.Text == "◷" ? "Tin đang chờ, tự chạy khi luồng khác xong lượt" : mark.Text == "⏸" ? "CAD đang chờ cậu trả lời" : null;
                 mark.Visibility = mark.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }

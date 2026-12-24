@@ -1,7 +1,8 @@
 # Làm việc song song trong một file và giữa nhiều file dự án (FB-23)
 
 Trạng thái: bản kế hoạch chốt 24/12/2026. Nhánh `claude/lam-viec-song-song`, tách từ `claude/thu-muc-lam-viec`
-(commit `49288bc`). **Đợt 1 đã code 24/12/2026** (chưa thử trên AutoCAD thật); đợt khác chưa làm.
+(commit `49288bc`). **Đợt 1, đợt 6 (phần trong file) đã code 24/12/2026**
+(chưa thử trên AutoCAD thật); đợt khác chưa làm.
 
 ## 0. Ràng buộc
 - Không sửa gì vào `main` (chỉ đọc / chép). Không push vào `claude/thu-muc-lam-viec`; muốn lấy thay đổi mới thì merge
@@ -116,6 +117,15 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
 - Trợ lý không đổi. **Giới hạn đã biết:** luồng 1 hỏi xác nhận, luồng 2 chạy xen vào, rồi cậu *gõ* "đồng ý" ở luồng 1 (không bấm nút):
   trợ lý đã quên câu hỏi khi đổi phiên nên có thể hỏi lại một lần nếu sửa trên 20 đối tượng. Bấm nút thì không bị. Sửa ở đợt 3
   (trợ lý nhiều phiên).
+
+### Đợt 6, phần trong file
+- `Core/TabMention.cs` đọc tin cậu gõ: chỉ tính khi có chữ "luồng" / "tab" / "đoạn chat" rồi tới số hoặc tên việc. "số lượng 2", "ghi kích thước cột
+  móng" không tính. Nêu file khác thì chưa nhận (làm sau đợt 2–3).
+- Tool `send_to_tab` chỉ có khi cậu đã gọi tên một luồng; plugin kiểm lại lần nữa và mỗi lần nhờ chỉ chuyển một tin cho mỗi luồng. Bấm "Đồng ý" /
+  "Làm" hoặc trả lời popup vẫn tính là việc đã nhờ ở tin trước.
+- Tin chuyển không gọi được luồng khác, không cho phép in / lưu / chọn layer, không tính là "đồng ý". Luồng nhận đang chờ cậu trả lời thì tin
+  chuyển đợi cậu trả lời xong.
+- Nút **"Gửi ngay"** chưa có: trong một file mỗi lúc chỉ một lượt, nên lúc tin tới thì luồng nhận không bao giờ đang chạy. Làm cùng phần sang file khác.
 
 ### Chưa rà (đợt 2 trở đi)
 `ChatController.TurnHost.cs` (`ResolveDocument`, `OnDocumentActivated`), `agent/src/index.ts`, `agent/src/agent/session.ts`,

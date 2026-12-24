@@ -149,6 +149,8 @@ Thanh tab nằm dưới hàng công cụ, tối đa 10 đoạn chat mỗi bản 
 - Luồng dừng để hỏi không chặn luồng khác: popup ghi tên luồng và vẫn mở. Trả lời lúc luồng khác đang chạy thì phần làm tiếp chờ lượt đó xong. Bản vẽ
   đã bị luồng khác sửa thì popup có dòng nhắc.
 - Lúc đang xem luồng khác, skill, dự án, bộ quy tắc tạm khóa tới khi lượt đang chạy xong.
+- Nhờ CAD chuyển tin sang luồng khác: gọi đúng luồng, ví dụ *"báo luồng 2: lưới trục đã đổi thành 6×4"* hoặc *"gửi cho luồng Cột móng kích thước cột"*.
+  Tin hiện ở luồng đó với nhãn *✉ TỪ LUỒNG 1* và chạy thành một lượt. Không gọi tên luồng thì CAD không tự nhắn được.
 - *Hoàn tác lượt này* chỉ dùng cho lượt vẽ gần nhất của bản vẽ; luồng khác đã vẽ sau thì nút tắt kèm lý do.
 - Đóng AutoCAD mở lại, hoặc Save As sang tên khác, cả bộ tab vẫn còn.
 

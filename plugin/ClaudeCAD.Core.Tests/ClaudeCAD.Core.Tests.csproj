@@ -59,6 +59,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\AutoDecide.cs" Link="Core\AutoDecide.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ChatTabs.cs" Link="Core\ChatTabs.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\TabQueue.cs" Link="Core\TabQueue.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\TabMention.cs" Link="Core\TabMention.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\KeywordSearch.cs" Link="Core\KeywordSearch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\NestedShapes.cs" Link="Core\NestedShapes.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\OutputGate.cs" Link="Core\OutputGate.cs" />

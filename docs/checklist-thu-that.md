@@ -830,6 +830,9 @@ Cần bản có Thư mục làm việc bật.
 8. Đóng tab có tin chờ, rồi đóng tab đang chạy. Mong đợi: có hỏi lại; tin chờ bị bỏ / lượt dừng rồi mới xóa.
 9. Có tin chờ thì chuyển sang bản vẽ khác. Mong đợi: tin không chạy ở bản vẽ kia; quay lại thấy ghi chú có nguyên văn tin.
 10. Đang xem luồng 2 khi luồng 1 chạy: gõ dở một câu. Mong đợi: câu đang gõ không mất khi lượt xong.
+11. (Đợt 6) Ở luồng 1 gõ *"báo luồng 2: lưới trục đã đổi thành 6×4"*. Mong đợi: luồng 2 có tin *✉ TỪ LUỒNG 1*, luồng 1 có bản sao *✉ Đã chuyển…*.
+12. (Đợt 6) Ở luồng 1 nhờ vẽ bình thường. Mong đợi: không có tin nào sang luồng khác.
+13. (Đợt 6) Luồng 2 đang chờ cậu trả lời, luồng 1 chuyển tin sang. Mong đợi: câu hỏi còn nguyên; tin chỉ chạy sau khi cậu trả lời.
 
 ## Gửi lại gì khi lỗi
 

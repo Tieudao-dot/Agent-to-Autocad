@@ -19,6 +19,7 @@ Triển khai mục 6 của spec. Nguồn: `agent/src/ipc/protocol.ts` (TypeScrip
 | `tool_status` | `tool`, `state` = `running`/`done`/`error` | Dòng trạng thái "đang vẽ gì". |
 | `turn_end` | `error?`, `cancelled?` | Kết thúc lượt. Plugin đóng undo group, mở khóa ô nhập. |
 | `ready` | `info`, `version` | *(mở rộng)* sidecar đã nối pipe / phiên đã khởi tạo (model, kiểu đăng nhập). |
+| `tool_call` `send_to_tab` | `tab`, `text` | *(24/12)* chuyển tin sang luồng khác; plugin từ chối nếu người dùng không gọi tên luồng (`context.tabs`). Tin tới nơi mang `context.from_tab`. |
 | `agent_error` | `message` | *(mở rộng)* lỗi không chặn lượt (đăng nhập, rate limit...) để hiện trên palette. |
 | `session_reset` | — | *(mở rộng)* xác nhận `new_session`. |
 | `confirm_request` | `id`, `text`, `count?`, `handles?` | *(v0.4)* thẻ xác nhận Đồng ý / Hủy. |

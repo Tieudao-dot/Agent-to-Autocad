@@ -162,7 +162,7 @@ namespace ClaudeCAD.Plugin
             if (tool == "plot_pdf" && path != null && OutputGate.IsDefaultPdf(path, _turnStartDoc?.Name, S("layout"))) path = null;
             // cậu vừa chọn "Vẫn lưu" cho đúng lệnh đã được phép ở lượt trước (FB-15 đợt 3)
             if (_outputOk && _outputAllowed == tool + "|" + path) return null;
-            string why = OutputGate.Refusal(tool, path, _turnStartDoc?.Name, System.IO.File.Exists, _turnLabel, _turnAgreed, _turnAgreedTool);
+            string why = OutputGate.Refusal(tool, path, _turnStartDoc?.Name, System.IO.File.Exists, TurnWords, _turnAgreed, _turnAgreedTool);
             if (why == null) { _outputAllowed = tool + "|" + path; return null; }
             Logger.Info($"{tool} not run: not requested");
             return $"{tool}: chưa chạy, {why}. " + (_turnAuto ? "\"Tự động làm\" không áp dụng cho việc ghi ra ngoài bản vẽ. " : "") +

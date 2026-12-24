@@ -143,7 +143,7 @@ namespace ClaudeCAD.Plugin.UI
             Theme.Ref(tb, ForegroundProperty, Theme.Fg);
             ForwardWheel(tb);
             var stack = new StackPanel();
-            stack.Children.Add(SpeakerLabel("CẬU"));
+            stack.Children.Add(SpeakerLabel(e.From == null ? "CẬU" : "✉ TỪ " + e.From.ToUpperInvariant()));
             stack.Children.Add(tb);
             var extras = new List<string>();
             if (e.SelectionCount > 0) extras.Add($"kèm {e.SelectionCount} đối tượng");

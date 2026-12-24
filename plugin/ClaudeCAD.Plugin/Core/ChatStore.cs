@@ -37,6 +37,8 @@ namespace ClaudeCAD.Plugin.Core
         public SelfCheckSummary SelfCheck;
         /// <summary>Layers the user chose for this request (user entries).</summary>
         public List<string> Layers = new List<string>();
+        /// <summary>Tin chuyển từ luồng khác (tên luồng gửi); null = người dùng gõ ở đây.</summary>
+        public string From;
     }
 
     /// <summary>
@@ -169,6 +171,7 @@ namespace ClaudeCAD.Plugin.Core
                     ["role"] = e.Role,
                     ["text"] = e.Text,
                     ["time"] = e.Time.ToString("o", CultureInfo.InvariantCulture),
+                    ["from"] = e.From,
                     ["images"] = e.ImageCount,
                     ["files"] = e.FileNames.Count > 0 ? e.FileNames.Cast<object>().ToList() : null,
                     ["selection"] = e.SelectionCount,
@@ -246,6 +249,7 @@ namespace ClaudeCAD.Plugin.Core
                     if (o.TryGetValue("changes", out var cv) && cv is Dictionary<string, object> cd) e.Changes = ChangeSummary.FromDict(cd);
                     if (o.TryGetValue("self_check", out var scv) && scv is Dictionary<string, object> scd) e.SelfCheck = SelfCheckSummary.FromDict(scd);
                     if (o.TryGetValue("layers", out var lv) && lv is List<object> ll) e.Layers = ll.OfType<string>().ToList();
+                    e.From = o.TryGetValue("from", out var fromv) ? fromv as string : null;
                     if (o.TryGetValue("files", out var fv) && fv is List<object> fl) e.FileNames = fl.OfType<string>().ToList();
                     if (o.TryGetValue("tools", out var tv) && tv is List<object> tl)
                         foreach (var to in tl.OfType<Dictionary<string, object>>())
@@ -266,7 +270,7 @@ namespace ClaudeCAD.Plugin.Core
             sb.AppendLine();
             foreach (var e in Entries)
             {
-                string who = e.Role == "user" ? "Người dùng" : e.Role == "assistant" ? "CAD" : e.Role == "error" ? "Lỗi" : "Ghi chú";
+                string who = e.Role == "user" ? e.From != null ? "✉ từ " + e.From : "Người dùng" : e.Role == "assistant" ? "CAD" : e.Role == "error" ? "Lỗi" : "Ghi chú";
                 sb.Append("## ").Append(who).Append(" · ").AppendLine(e.Time.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
                 sb.AppendLine();
                 if (e.SelectionCount > 0) sb.AppendLine($"_Kèm {e.SelectionCount} đối tượng đang chọn_").AppendLine();

@@ -47,7 +47,7 @@ namespace ClaudeCAD.Plugin
             : null;
 
         /// <summary>FB-16: tin của lượt yêu cầu in / xuất PDF, hoặc thẻ người dùng vừa đồng ý nói rõ là in. Macro: người dùng tự bấm chạy.</summary>
-        public bool PrintAsked => _macroRunning || PrintIntent.Asked(_turnLabel) || PrintIntent.Asked(_turnAgreed) || _turnAgreedTool == "plot_pdf";
+        public bool PrintAsked => _macroRunning || PrintIntent.Asked(TurnWords) || PrintIntent.Asked(_turnAgreed) || _turnAgreedTool == "plot_pdf";
 
         private string _turnAgreed = "", _agreedNext;    // nội dung thẻ xác nhận / kế hoạch vừa được đồng ý
         private readonly Dictionary<string, string> _cardTexts = new Dictionary<string, string>();
@@ -101,7 +101,7 @@ namespace ClaudeCAD.Plugin
             if (UserAllowsLayer(layer)) return true;
             var t = _transcript;
             if (t != null)
-                foreach (var e in t.Entries.Where(x => x.Role == "user"))
+                foreach (var e in t.Entries.Where(x => x.Role == "user" && x.From == null))
                     if (e.Layers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase)) || DrawingStandard.TextNamesLayer(e.Text, layer)) return true;
             try { return DrawingStandard.TextNamesLayer(NotesFor(_transcriptDoc), layer); }
             catch (Exception ex) { Logger.Warn("notes not read: " + ex.Message); return false; }
@@ -109,7 +109,7 @@ namespace ClaudeCAD.Plugin
 
         public bool UserAllowsLayer(string layer) =>
             !string.IsNullOrEmpty(layer) &&
-            (_turnLayers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase)) || DrawingStandard.TextNamesLayer(_turnLabel, layer));
+            (_turnLayers.Any(l => string.Equals(l, layer, StringComparison.OrdinalIgnoreCase)) || DrawingStandard.TextNamesLayer(TurnWords, layer));
 
         /// <summary>The machine-readable tables of the chat's skills (layer B); a broken file only loses its standard.</summary>
         private DrawingStandard LoadStandard(List<string> skills)

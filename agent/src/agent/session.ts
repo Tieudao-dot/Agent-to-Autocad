@@ -149,6 +149,8 @@ export class AgentSession {
   private folderOn = false;
   /** A message of this conversation carried a long attached file: attached_read stays in the server until a new chat. */
   private filesOn = false;
+  /** The user named another chat tab in this conversation: send_to_tab stays in the server until a new chat. */
+  private tabsOn = false;
   private lastSentSkills?: string[];
   /** Skills last sent per conversation: the "−" / "+" note survives a switch to another drawing and back. */
   private readonly skillsBySession = new Map<string, string[]>();
@@ -244,7 +246,7 @@ export class AgentSession {
       if (req.type === 'suggestions') this.toolSuggested = true;
       if (req.type === 'confirm_request' || req.type === 'plan_request') this.turnAsked = true; // a card asks too
       this.cfg.emit(req);
-    }, this.folderOn, this.filesOn, this.auto);
+    }, this.folderOn, this.filesOn, this.auto, this.tabsOn);
     const plugin = prepareSkillsPlugin(this.cfg.skillsDir, this.cfg.workDir, this.chatSkills);
     this.loadedSkillsKey = skillsKey(this.chatSkills);
     if (plugin) this.cfg.log(`skills loaded: ${plugin.skills.join(', ') || '(none)'}`);
@@ -351,6 +353,10 @@ export class AgentSession {
       this.filesOn = true;
       if (this.q) this.closeQuery();
     }
+    if (!this.tabsOn && msg.context?.tabs) {
+      this.tabsOn = true;
+      if (this.q) this.closeQuery();
+    }
     if (msg.drawing && !this.q) this.sessionTitle = `ClaudeCAD · ${msg.drawing}`.slice(0, 120);
     // a new conversation, a saved one continued by a new Claude process (other drawing, restart), or the same process
     const start: TurnStats['start'] = this.q ? 'same process' : this.sessionId ? 'resume' : 'new chat';
@@ -368,7 +374,8 @@ export class AgentSession {
     this.cancelRequested = false;
     // this message answers what the previous turn asked; a previous turn that produced nothing (usage limit,
     // error) asked nothing new: what it answered (e.g. a resent "đồng ý") still stands
-    this.answersQuestion = this.turnAsked || (!this.turnHadText && this.answersQuestion);
+    // a message passed on from another chat tab answers nothing: an "đồng ý" in it is not the user's approval here
+    this.answersQuestion = !msg.context?.from_tab && (this.turnAsked || (!this.turnHadText && this.answersQuestion));
     this.turnAsked = false;
     this.turnHadText = false;
     this.touchedThisTurn = new Set();
@@ -517,6 +524,7 @@ export class AgentSession {
     }
     this.closeQuery();
     this.sessionId = undefined;
+    this.tabsOn = false;
     this.filesOn = false; // attached files belong to the old chat
     this.turnActive = false;
     this.turnAsked = false;

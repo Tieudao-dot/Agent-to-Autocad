@@ -335,6 +335,7 @@ namespace ClaudeCAD.Plugin
             if (_transcript?.Stale == true) { ctx["other_chat_changed"] = true; _transcript.Stale = false; }
             // các chỗ sửa tay chỉ báo được cho một đoạn chat: các tab kia phải tự đọc lại
             if (manual != null || _transcript?.Entries.Any(x => x.Role == "assistant") != true) MarkOtherTabsStale();
+            AddTabsToContext(ctx, m, confirm != null || plan != null);
             AddRulesToContext(ctx, m.Text); // bộ quy tắc dự án: chỉ các quy tắc liên quan (ChatController.Rules.cs)
             var baseText = ProjectStandard.ForPrompt(LoadProjectStandard());
             if (baseText != null) ctx["base_standard"] = baseText;
@@ -347,10 +348,10 @@ namespace ClaudeCAD.Plugin
             if (plan != null) payload["plan"] = plan;
 
             NoteChatImages(m.Images.Count);
-            var entry = new ChatEntry { Role = "user", Text = m.Text, SelectionCount = selCount, ImageCount = m.Images.Count, Layers = m.Layers.ToList(), FileNames = m.Files.Select(f => f.Name).ToList() };
+            var entry = new ChatEntry { Role = "user", Text = m.Text, From = m.From, SelectionCount = selCount, ImageCount = m.Images.Count, Layers = m.Layers.ToList(), FileNames = m.Files.Select(f => f.Name).ToList() };
             _lastPayload = payload;
             _lastUserEntry = entry;
-            if (!m.Auto) { ForgetReview(); _settings.AddHistory(m.Text); _settings.Save(); }
+            if (!m.Auto) { ForgetReview(); if (m.From == null) { _settings.AddHistory(m.Text); _settings.Save(); } }
             if (selCount > 0) { _selection = null; Ui.SetSelectionChip(null, false); }
             if (manualShort != null)
             {
@@ -397,6 +398,7 @@ namespace ClaudeCAD.Plugin
                 _turnDb = doc?.Database;
                 _turnStartDoc = doc;
                 _turnLabel = userEntry?.Text ?? "";
+                _turnFrom = userEntry?.From;
                 _turnAuto = AutoIn(payload);
                 _outputDecision = null;
                 _turnAgreed = _agreedNext ?? "";
@@ -455,7 +457,7 @@ namespace ClaudeCAD.Plugin
                 Ui.SetToolStatus("Yêu cầu trước thuộc bản vẽ khác — gõ lại yêu cầu cho bản vẽ này.");
                 return;
             }
-            var copy = new ChatEntry { Role = "user", Text = _lastUserEntry?.Text ?? "", SelectionCount = _lastUserEntry?.SelectionCount ?? 0, ImageCount = _lastUserEntry?.ImageCount ?? 0, FileNames = _lastUserEntry?.FileNames?.ToList() ?? new List<string>(), Layers = _lastUserEntry?.Layers?.ToList() ?? new List<string>() };
+            var copy = new ChatEntry { Role = "user", From = _lastUserEntry?.From, Text = _lastUserEntry?.Text ?? "", SelectionCount = _lastUserEntry?.SelectionCount ?? 0, ImageCount = _lastUserEntry?.ImageCount ?? 0, FileNames = _lastUserEntry?.FileNames?.ToList() ?? new List<string>(), Layers = _lastUserEntry?.Layers?.ToList() ?? new List<string>() };
             if (!_ipc.IsConnected)
             {
                 Ui.AddErrorCard("Vẫn chưa kết nối được với trợ lý.", true);
@@ -486,7 +488,7 @@ namespace ClaudeCAD.Plugin
         private void AnswerConfirm(string id, bool yes)
         {
             if (_busy) { _pendingConfirm = (id, yes); return; } // the card arrived before the turn ended
-            MainThread.Post(() => { if (yes) Agreed(id); Send(new ComposedMessage { Text = yes ? "Đồng ý" : "Không, hủy thao tác đó." }, false, yes ? "yes" : "no"); });
+            PostHere(() => { if (yes) Agreed(id); Send(new ComposedMessage { Text = yes ? "Đồng ý" : "Không, hủy thao tác đó." }, false, yes ? "yes" : "no"); });
         }
 
         private void Cancel()

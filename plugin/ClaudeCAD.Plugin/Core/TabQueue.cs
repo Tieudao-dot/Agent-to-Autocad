@@ -28,14 +28,16 @@ namespace ClaudeCAD.Plugin.Core
             _items.Insert(i < 0 ? _items.Count : i, (at, tab, item));
         }
 
-        public bool TryNext(out string tab, out T item)
+        /// <param name="held">việc chưa được chạy (vd. tin chuyển tới tab đang chờ trả lời): bỏ qua, giữ trong hàng.</param>
+        public bool TryNext(out string tab, out T item, Func<string, T, bool> held = null)
         {
             tab = null;
             item = null;
-            if (_items.Count == 0) return false;
-            tab = _items[0].tab;
-            item = _items[0].item;
-            _items.RemoveAt(0);
+            int i = _items.FindIndex(x => held == null || !held(x.tab, x.item));
+            if (i < 0) return false;
+            tab = _items[i].tab;
+            item = _items[i].item;
+            _items.RemoveAt(i);
             return true;
         }
 

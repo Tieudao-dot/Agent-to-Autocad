@@ -12,6 +12,7 @@ import { drawTools } from './draw.js';
 import { editTools } from './edit.js';
 import { extraTools } from './extras.js';
 import { attachedFileTools } from './attachedFiles.js';
+import { chatTabTools } from './chatTabs.js';
 import { folderTools } from './folder.js';
 import { layerTools } from './layers.js';
 import { layoutTools } from './layouts.js';
@@ -27,7 +28,7 @@ import { wallGridTools } from './wallgrid.js';
 export const MCP_SERVER_NAME = 'claudecad';
 
 /** The ClaudeCAD tools by source file, in the order Claude sees them (dev/measurePrompt.ts reports per group). */
-export function toolGroups(bridge: ToolBridge, withFolder = false, withFiles = false): Array<[string, AnyTool[]]> {
+export function toolGroups(bridge: ToolBridge, withFolder = false, withFiles = false, withTabs = false): Array<[string, AnyTool[]]> {
   return [
     ['query', queryTools(bridge)],
     ['verify', verifyTools(bridge)],
@@ -51,19 +52,21 @@ export function toolGroups(bridge: ToolBridge, withFolder = false, withFiles = f
     ...(withFolder ? ([['folder', folderTools(bridge)]] as Array<[string, AnyTool[]]>) : []),
     // only once a message of the chat carried a long attached file (read piece by piece); independent of the work folder
     ...(withFiles ? ([['attached', attachedFileTools(bridge)]] as Array<[string, AnyTool[]]>) : []),
+    // only once the user named another chat tab of the drawing
+    ...(withTabs ? ([['tabs', chatTabTools(bridge)]] as Array<[string, AnyTool[]]>) : []),
   ];
 }
 
 /** Every ClaudeCAD tool, in the order Claude sees them. */
-export function buildTools(bridge: ToolBridge, withFolder = false, withFiles = false): AnyTool[] {
-  return toolGroups(bridge, withFolder, withFiles).flatMap(([, list]) => list);
+export function buildTools(bridge: ToolBridge, withFolder = false, withFiles = false, withTabs = false): AnyTool[] {
+  return toolGroups(bridge, withFolder, withFiles, withTabs).flatMap(([, list]) => list);
 }
 
 /** emit: palette messages of the local tools (confirmation / plan / suggestion / skill draft cards). */
-export function createCadServer(bridge: ToolBridge, version: string, emit?: (msg: SidecarToPlugin) => void, withFolder = false, withFiles = false, auto?: AutoDecide) {
+export function createCadServer(bridge: ToolBridge, version: string, emit?: (msg: SidecarToPlugin) => void, withFolder = false, withFiles = false, auto?: AutoDecide, withTabs = false) {
   return createSdkMcpServer({
     name: MCP_SERVER_NAME,
     version,
-    tools: [...buildTools(bridge, withFolder, withFiles), ...(emit ? interactionTools(emit, auto) : [])],
+    tools: [...buildTools(bridge, withFolder, withFiles, withTabs), ...(emit ? interactionTools(emit, auto) : [])],
   });
 }
