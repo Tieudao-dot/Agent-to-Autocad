@@ -9,9 +9,13 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 - Chỉ chuyển sang thread khác khi chủ dự án cho phép rõ (nêu số FB hoặc "gửi hết"). Gửi xong đổi thành
   **ĐÃ GỬI <ngày>**.
 - Phần chưa phát hành (nhánh đang làm) ghi rõ "không thuộc 0.9.18".
-- Thread này không sửa code, không build, không chạy CI, không đụng `main`.
+- Thread này không sửa code sản phẩm, trừ khi chủ dự án yêu cầu đích danh (24/12: bài tự kiểm Thư mục làm việc, xem cuối sổ).
+  Không chạy CI phát hành, không đụng `main`.
 
 ## Bảng tóm tắt
+
+Chủ dự án dặn 24/12: các mục tìm được khi thử trên máy (FB-6 trở đi) **tổng hợp, lưu tại thread này**; chưa gửi thread nào cho tới khi
+chủ dự án nêu số FB.
 
 | Số | Ngày | Tóm tắt | Thread nên nhận | Ước giờ | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
@@ -20,12 +24,13 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 | FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | 4–6 giờ (bỏ đợt 2 sau khi đọc log) | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
-| FB-6 | 24/12 | Sau mỗi lượt vẽ, plugin quét tới 60.000 đối tượng để kiểm quy tắc | Gộp nhánh & phát hành | 3–4 giờ | CHƯA GỬI |
-| FB-7 | 24/12 | Số "vi phạm quy tắc" gồm cả lỗi nằm trong bản vẽ nền | Thư mục làm việc | 1–2 giờ | CHƯA GỬI |
-| FB-8 | 24/12 | Mở file đã lưu mà chưa có chat thì hiện popup hỏi dùng chat của các bản vẽ chưa lưu | Thư mục làm việc | 1 giờ | CHƯA GỬI |
-| FB-9 | 24/12 | Lệnh tự kiểm báo lỗi sai | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
-| FB-10 | 24/12 | Mở lại file, plugin báo 137 đối tượng "sửa tay" | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
-| FB-11 | 24/12 | Bản vẽ tạm Drawing2 / Drawing3 bị ghi chat như file đã lưu | Thư mục làm việc | 1 giờ | CHƯA GỬI |
+| FB-6 | 24/12 | Sau mỗi lượt vẽ, plugin quét tới 60.000 đối tượng để kiểm quy tắc | Gộp nhánh & phát hành | 3–4 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-7 | 24/12 | Số "vi phạm quy tắc" gồm cả lỗi nằm trong bản vẽ nền | Thư mục làm việc | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-8 | 24/12 | Mở file đã lưu mà chưa có chat thì hiện popup hỏi dùng chat của các bản vẽ chưa lưu | Thư mục làm việc | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-9 | 24/12 | Lệnh tự kiểm báo lỗi sai | Gộp nhánh & phát hành | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-10 | 24/12 | Mở lại file, plugin báo 137 đối tượng "sửa tay" | Gộp nhánh & phát hành | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-11 | 24/12 | Bản vẽ tạm Drawing2 / Drawing3 bị ghi chat như file đã lưu | Thư mục làm việc | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-12 | 24/12 | Báo cáo rà soát đếm cả thư mục quy tắc của plugin và thư mục ẩn vào số "file không xem được" | Thư mục làm việc | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
 
 ## Chi tiết
 
@@ -224,9 +229,40 @@ Mẫu một mục:
 - **Không phải lỗi plugin:** in PDF bản vẽ này khoảng 35 giây mỗi tờ kể cả khi in ngoài plugin. Báo "không thấy bản mới" (404) là do kho riêng tư, đã biết.
 - **Thấy một lần:** `save_drawing` lỗi "Error saving the document" ngày 21/12 (0.9.16.x), chưa lặp lại.
 
+### FB-12 — Báo cáo rà soát đếm thừa "file không xem được"
+
+- **Ngày:** 24/12/2026 (tìm ra khi viết bài tự kiểm Thư mục làm việc)
+- **Hiện trạng:** `Core/FolderReview.cs` `Result` / `Report`: tổng số "file" = file đã vào sổ + mọi thứ bị bỏ qua, gồm cả **thư mục** `Quy tắc ClaudeCAD/`
+  do chính plugin tạo, thư mục ẩn (`.git/`…) và file bí mật. Thử: thư mục có 1 tài liệu + `.env` + `.git/` + thư mục quy tắc ra
+  "4 file · không xem được 3". Log máy chủ dự án 24/12: "đã đọc 22/28 file, 6 không xem được".
+- **Vì sao đáng sửa:** người đọc hiểu là 6 tài liệu của mình không đọc được, trong khi một phần là thư mục của plugin và thư mục ẩn.
+- **Yêu cầu sửa (tớ tự đặt):** không tính thư mục quy tắc của plugin vào tổng; thư mục ẩn / file bí mật ghi ở dòng riêng "bỏ qua theo quy định",
+  không gộp vào "không xem được". Vẫn nêu đủ tên như hiện nay.
+- **Rủi ro:** thấp. **Ước giờ:** 1 giờ. **Thread nên nhận:** Thư mục làm việc.
+- **Trạng thái:** LƯU TẠI THREAD NÀY, chưa gửi
+
 ## Kết quả đợt 1 (24/12/2026)
 
 - Thread báo test đạt cho cả hai nhánh: lõi 898/898, UI 105/105, trợ lý 431 đạt / 12 bỏ qua / 0 lỗi (nhánh `claude/fix-fb-0.9.18`). CI ở kho
   khác, thread này chưa tự xem được. Phần đụng AutoCAD mới biên dịch, chưa chạy thật.
 - Thử gộp (không ghi): `claude/fix-fb-0.9.18` với `claude/thu-muc-lam-viec` chỉ đụng `bo-cai/README.md`; với nhánh vẽ shop đụng 4 file, với nhánh
   làm việc song song đụng 5 file.
+
+## Bài tự kiểm "Thư mục làm việc" (24/12/2026)
+
+Chủ dự án yêu cầu: "viết thêm selftest test chi tiết tính năng thư mục làm việc đi, trong đó có tìm kiếm, quy tắc và luồng làm việc".
+
+- **Code (nhánh `claude/feedback-0.9.18`, chưa gộp `main`):** `plugin/ClaudeCAD.Plugin/Core/FolderSelfTest.cs` (bài kiểm, không cần AutoCAD),
+  `SelfTest.cs` (lệnh `CLAUDECHATSELFTEST` chạy thêm bài này, báo cáo có dấu "–" cho mục không chạy được), test lõi
+  `plugin/ClaudeCAD.Core.Tests/FolderSelfTestTests.cs`.
+- **Cách làm:** dựng dự án mẫu 2 thư mục trong thư mục người dùng (`ClaudeCAD-tu-kiem`, ngoài %TEMP% vì vùng đó bị chặn), chạy 59 mục, xóa
+  khi mọi mục đạt. Không đụng dự án thật, không bật / tắt công tắc tính năng của máy. Máy đang tắt tính năng thì các mục cần lệnh thư mục ghi "–".
+- **59 mục, 12 nhóm:** dự án (5) · bật / tắt (2) · liệt kê (3) · đọc file: Word, Excel, PDF, PDF scan, 3 bảng mã, file dài, csv, ảnh, file hỏng,
+  file đang bị khóa, file quá 20 MB, file ẩn của Windows, bản vẽ (13) · chặn đọc ra ngoài (3) · phạm vi (2) · chỉ mục và tìm kiếm: không dấu, viết tắt,
+  đủ các từ, số trang PDF, thêm / sửa / xóa file, lệnh `folder_search`, tìm theo từ khóa, mục lục (11) · bộ quy tắc: đề xuất, trùng số, lưu, đổi tên,
+  máy khác, nhập Excel, hai bộ trái nhau, câu nhờ vẽ trái quy tắc, gửi kèm tin (10) · kiểm hình theo quy tắc (5) · rà soát cả thư mục (2) · luồng trọn
+  vẹn hỏi → tìm → đọc → lập quy tắc → lưu → nhờ vẽ → kiểm → sửa (1) · an toàn dữ liệu (2).
+- **Kết quả trong phiên làm việc (Linux, .NET 8):** 58 mục đạt, 1 mục không chạy (thuộc tính ẩn của Windows). Cả bộ test lõi 890/890.
+  Dựng được plugin bản net48 và net8; **chưa dựng bản net10** (phiên này không có SDK 10) và **chưa chạy trong AutoCAD**.
+- **Không kiểm được ở bài này:** giao diện (nút 📁, chip, cửa sổ tìm kiếm, bảng duyệt), đọc DWG thật, câu trả lời của Claude, công tắc trong Google Sheet.
+- **Kết quả với lõi 0.9.18:** không mục nào lộ lỗi chức năng; tìm ra một điểm trình bày (FB-12).

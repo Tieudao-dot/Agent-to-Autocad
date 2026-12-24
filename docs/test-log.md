@@ -597,3 +597,13 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   Mã nguồn = `claude/thu-muc-lam-viec` @08204ca (FB-23 đến FB-26, chốt in / lưu) + số bản thử + `FolderTrialOn=true` + bước đặt file vào Releases (chỉ trên nhánh trial). Tải:
   https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.16.9 . ClaudeCAD-Setup.exe 143377863 byte, SHA-256
   2AF26A1EBBB044C2597826ABC3760AE87DEBCDB1F56B7CAE5D5BC00CF40D747E. Chưa thử trên AutoCAD thật.
+
+## 24/12/2026: bài tự kiểm Thư mục làm việc (nhánh `claude/feedback-0.9.18`)
+
+- `FolderSelfTest` (59 mục, 12 nhóm) chạy trong `CLAUDECHATSELFTEST` và trong test lõi `FolderSelfTestTests` (3 test: mọi mục đạt; máy tắt tính năng thì
+  ghi "không chạy" chứ không ghi lỗi; có mục lỗi thì giữ thư mục mẫu).
+- Linux, .NET SDK 8: `dotnet test plugin/ClaudeCAD.Core.Tests` 890/890. Bài tự kiểm: 58 đạt, 1 không chạy (thuộc tính ẩn của Windows).
+- Dựng `ClaudeCAD.Plugin` bản net48 và net8.0-windows: được. Bản net10.0-windows: chưa dựng (không có SDK 10). UI test, CI Windows: chưa chạy.
+- File `FolderSelfTest.cs` biên dịch được ở mức C# 5 (để chạy trên máy khách bằng trình biên dịch có sẵn của Windows, không cần SDK).
+- Chưa chạy trong AutoCAD thật.
+
