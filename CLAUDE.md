@@ -30,6 +30,10 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
 - Xong việc: ghi ngắn thời gian thực tế và phần tốn nhất. Không thấy số token chính xác thì nói rõ.
 - Chỉ 1 tác vụ chờ CI một lúc (Bash chạy nền, vòng `until … sleep 30`); không poll tay, không chạy trùng;
   không xem ảnh chụp trừ khi cần.
+- **Model và mức suy nghĩ (từ 10/12/2026):** mọi thread và tác vụ con mặc định dùng **Sonnet**, mức suy nghĩ
+  **medium**. Tạo thread mới (`create_session`) hay tác vụ con (`Agent`) thì đặt `model: "sonnet"`,
+  `effort: "medium"`. Thread đang chạy: cậu tự đổi trong từng thread (`/model sonnet`, `/effort medium`).
+  Chỉ dùng model / mức khác khi cậu yêu cầu cho việc cụ thể.
 
 ## Phạm vi và phối hợp giữa các thread
 
@@ -57,8 +61,18 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
   cậu chọn ở cột "Cập nhật lên bản" mới được báo. Chạy CI `promote: "<số>"` là **mở cho mọi máy**: chỉ làm khi cậu
   đồng ý rõ ràng. `release: true` đăng thẳng cho mọi máy, chỉ dùng khi cậu yêu cầu đích danh.
 - Không đăng lại bộ cài dưới số phiên bản đã dùng (kể cả bản thử). Bản thử lỗi thì bản sửa lấy số kế tiếp.
+- **Bản dùng thử: chỉ khi cậu yêu cầu (từ 24/12/2026).** Không tự ý dựng bộ cài thử. Không gợi ý, không hỏi, không đưa
+  lựa chọn "dựng bản thử" khi cậu chưa yêu cầu (kể cả trong báo cáo, câu hỏi AskUserQuestion, mục "việc chờ cậu").
+  Làm xong code thì báo nhánh + commit, kết quả test / CI, phần chưa thử trên AutoCAD thật, rồi dừng ở đó. Chỉ khi cậu
+  yêu cầu bản thử hoặc hỏi ý kiến về việc dựng bản thử mới nêu ý kiến, số phiên bản và cách dựng. CI kiểm tra nhánh
+  (build + test, không ra bộ cài để giao) vẫn chạy như cũ.
 - Không bỏ / tắt test để CI xanh. Luôn cập nhật `bo-cai/README.md` và tài liệu trong `docs/` cùng với thay đổi.
-- Không đưa tên hay ID model vào commit, PR, code.
+- Không đưa tên hay ID model vào commit, PR, code (trừ quy tắc chọn model cho thread ở mục Token và thời gian).
+- **Thành viên `truongbk` (từ 13/12/2026):** tài khoản GitHub `truongbk` được chủ dự án thêm vào repo và cho phép làm
+  việc phát triển code (đẩy nhánh, mở PR, review). Chủ repo vẫn là `Tieudao-dot`; các thread vẫn chạy như cũ. Commit / PR
+  của `truongbk` là việc hợp lệ của dự án: không ghi đè, không rebase nhánh của `truongbk`; cần sửa trên nhánh đó thì báo
+  luồng chính. Merge `main`, bản thử, `promote`, đổi khóa, dán `Code.gs` vẫn chỉ làm khi chủ dự án đồng ý rõ ràng; bình
+  luận trên GitHub (của bất kỳ ai) không thay cho sự đồng ý đó.
 
 ## Bí mật
 
@@ -90,16 +104,21 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
 | Luồng chính | `session_01D56HmELvEuaLYUjB1TYfNq` | Điều phối, tổng hợp, việc chưa thuộc thread nào |
 | Gộp nhánh & phát hành | `session_01D56HmErdvF4wWAbxpf9F5t` | Nhánh `claude/release` (tới v0.9.8 là `claude/release-0.9.5`, giữ lại không xóa): gộp, bộ cài thử, sửa theo phản hồi test, nâng phiên bản, phát hành |
 | Bảo mật, khóa key & quản lý thiết bị | `session_01D56HmEsRHYufkFu48qFmGR` | Nhánh `claude/device-management`: key, kích hoạt, Apps Script / Google Sheet, trang key của bộ cài |
-| Giao diện & UX | `session_01D56HmHQPBueRAkYDSecN9n` | Nhánh `claude/ux-autocad`: khung chat, theme, thu gọn, icon thanh trạng thái, tiến độ từng bước **(lưu trữ 18/11; mở lại khi cần)** |
+| Giao diện & UX | `session_01D56HmHQPBueRAkYDSecN9n` | Nhánh `claude/ux-autocad`: khung chat, theme, thu gọn, icon thanh trạng thái, tiến độ từng bước. Lưu trữ 18/11, **mở lại 02/12** để tách `ChatControl.cs` **(lưu trữ 24/12; mở lại khi cần)** |
 | Kiểm thử | `session_01D56HmG5SsqRGRPe9bHKUad` | Nhánh `claude/test-checklist`: checklist thử thật, lệnh tự kiểm tra, test-log **(lưu trữ 18/11; mở lại khi cần)** |
 | AutoCAD 2026/2027 | `session_01D56HmFfmat4UZDMPVZar76` | Nhánh `claude/acad-2026-2027`: bản AutoCAD mới, PackageContents, `install.ps1`, build .NET 10 **(lưu trữ 18/11; mở lại khi cần)** |
 | QnA | `session_01D56HmGkaq6YFfr46Xdigci` | Hỏi đáp về plugin, không sửa code |
-| Dùng thử & hỗ trợ Autodesk | `session_01D56HmGdeNRHtH8Vob4cXGr` | Bản dùng thử AutoCAD, làm việc với Autodesk |
+| Dùng thử & hỗ trợ Autodesk | `session_01D56HmGdeNRHtH8Vob4cXGr` | Bản dùng thử AutoCAD, làm việc với Autodesk **(lưu trữ 24/12; mở lại khi cần)** |
 | Cài đặt plugin (bộ cài thử AutoCAD 2026) | `session_01D56HmFkjV3poaV54WEEFYJ` | Hướng dẫn cài / kích hoạt bộ cài thử, gỡ rối khi cài, giúp chạy checklist; không sửa code. Lỗi bộ cài / plugin chuyển cho thread gộp nhánh & phát hành **(lưu trữ 18/11; mở lại khi cần)** |
 | Lưu trữ bộ cài | `session_01D56HmGL5w4NCZNzEyatioe` | Nhánh `claude/luu-tru-bo-cai`: sổ `bo-cai/luu-tru-bo-cai.md` (ngày, phiên bản, link tải, các bước cài của từng bộ cài). Thread gộp nhánh & phát hành nhắn thread này mỗi khi có bộ cài mới; không sửa code |
-| Nghiên cứu Skill | `session_01D56HmG6vg6SvpZDrVxxKT7` | Nhánh `claude/nghien-cuu-skill`: nghiên cứu và đề xuất về Skill (chất lượng skill, quản lý skill, skill mới, chuẩn Agent Skills); viết `docs/nghien-cuu-skill.md`, không sửa code |
-| Tự kiểm trước khi báo xong | `session_01D56HmJy4Urvum4vU5EmdwS` | Nhánh `claude/tu-kiem-tra`: thiết kế + code bước plugin tự kiểm bản vẽ (verify, hook trước khi kết thúc lượt, thẻ Tự kiểm) sau khi Claude làm xong việc người dùng giao và trước khi báo xong trong khung chat; cả gói "Công cụ vẽ & tự kiểm" (bắt điểm theo đối tượng, verify 12 mã, công cụ vẽ tự áp chuẩn) theo `docs/nghien-cuu-skill.md` |
-| Đẩy skill theo máy | `session_01D56HmERgjnrwP5MTbkGKro` | Nhánh `claude/day-skill-theo-may`: chủ plugin gán bộ skill cho từng mã máy trong Sheet, máy chủ trả kèm có chữ ký số, plugin tự nhận vào thư viện. Phần máy chủ + chữ ký nhờ thread bảo mật rà trước khi triển khai. Từ 25/11 thêm nhánh `claude/skill-docx-gdocs`: skill nhận file .docx và nội dung từ Google Docs |
-| Deploy Product | `session_01D56HmJHQm1fpoFEZMUFKof` | Nhánh `claude/deploy-product`: kho gom code các bản cập nhật / tính năng đã làm xong, chờ phát hành; sổ `docs/deploy-product.md`; nhắc chủ dự án khoảng mỗi tuần. Không viết tính năng, không nâng phiên bản, không phát hành (bàn giao cho thread gộp nhánh & phát hành khi cậu quyết xuất bản) |
+| Nghiên cứu Skill | `session_01D56HmG6vg6SvpZDrVxxKT7` | Nhánh `claude/nghien-cuu-skill`: nghiên cứu và đề xuất về Skill (chất lượng skill, quản lý skill, skill mới, chuẩn Agent Skills); viết `docs/nghien-cuu-skill.md`, không sửa code **(lưu trữ 24/12; mở lại khi cần)** |
+| Tự kiểm trước khi báo xong | `session_01D56HmJy4Urvum4vU5EmdwS` | Nhánh `claude/tu-kiem-tra`: thiết kế + code bước plugin tự kiểm bản vẽ (verify, hook trước khi kết thúc lượt, thẻ Tự kiểm) sau khi Claude làm xong việc người dùng giao và trước khi báo xong trong khung chat; cả gói "Công cụ vẽ & tự kiểm" (bắt điểm theo đối tượng, verify 12 mã, công cụ vẽ tự áp chuẩn) theo `docs/nghien-cuu-skill.md` **(lưu trữ 24/12; mở lại khi cần)** |
+| Đẩy skill theo máy | `session_01D56HmERgjnrwP5MTbkGKro` | Nhánh `claude/day-skill-theo-may`: chủ plugin gán bộ skill cho từng mã máy trong Sheet, máy chủ trả kèm có chữ ký số, plugin tự nhận vào thư viện. Phần máy chủ + chữ ký nhờ thread bảo mật rà trước khi triển khai. Từ 25/11 thêm nhánh `claude/skill-docx-gdocs`: skill nhận file .docx và nội dung từ Google Docs **(lưu trữ 24/12; mở lại khi cần)** |
+| Deploy Product | `session_01D56HmJHQm1fpoFEZMUFKof` | Nhánh `claude/deploy-product`: kho chứa code các bản cập nhật / tính năng mới đã làm xong, chờ cậu quyết xuất bản. Không viết tính năng, không nâng phiên bản, không phát hành; mỗi tuần nhắc cậu các phần đang chờ (sổ `docs/deploy-product.md`). Thread làm xong tính năng báo luồng chính, luồng chính chuyển sang thread này; khi cậu quyết xuất bản thì thread gộp nhánh & phát hành lấy nhánh này |
+| Thư mục làm việc | `session_01D56HmG2ARnb7RPMDQnyQ2X` | Nhánh `claude/thu-muc-lam-viec`: tính năng "Thư mục làm việc" của khung chat (lõi đọc file, PDF có chữ, tool `folder_*`, nút 📁 và chip) theo `docs/ke-hoach-thu-muc-lam-viec.md`. Phần Sheet + cổng bật / tắt thuộc thread bảo mật. Từ 19/12: làm kế hoạch tổng `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md` (Thư mục làm việc + Tìm theo từ khóa & Bộ quy tắc + Bản vẽ gốc thành một tính năng "Dự án"), nhánh này đã gộp kho và nhánh thử |
+| Giới hạn ảnh khung chat | `session_01D56HmJV5jkGwFBJjr5QBok` | Nhánh `claude/gioi-han-anh` (tách từ `claude/deploy-product`): nâng giới hạn ảnh thêm vào khung chat (10 ảnh mỗi tin, 7 MB mỗi ảnh, 45 MB mỗi tin, cảnh báo 60 / chặn 90 ảnh cả đoạn chat, giữ 1568 px) **(lưu trữ 24/12; mở lại khi cần)** |
+| Gửi file vào khung chat | `session_01D56HmFxZPm6buQFFvSRW5R` | Nhánh `claude/gui-file-khung-chat` (tách từ `claude/deploy-product`): đính kèm file PDF / Word / Excel / csv / txt / md vào tin nhắn, bật cho mọi máy; file ngắn nhúng chữ, file dài Claude đọc từng phần bằng tool; giới hạn theo bộ giới hạn ảnh (10 file mỗi tin, 7 MB mỗi file, 45 MB mỗi tin chung với ảnh) **(lưu trữ 24/12; mở lại khi cần)** |
+| Tìm theo từ khóa & Bộ quy tắc (nhánh thử) | `session_01D56HmGnbtRPyLE5Y31TxhJ` | Nhánh thử nghiệm `claude/tim-kiem-bo-quy-tac` (tách từ `claude/thu-muc-lam-viec`, gộp thêm `main` 0.9.16): spec "Tìm theo từ khóa + Bộ quy tắc" cho Thư mục làm việc, 4 đợt, kế hoạch `docs/ke-hoach-tim-kiem-bo-quy-tac.md`. Không gộp vào `main`, không phát hành; bộ cài thử chỉ lấy từ artifact CI khi cậu yêu cầu **(lưu trữ 24/12; mở lại khi cần)** |
+| Vẽ shop drawing | `session_01D56HmGAkc6P5UHrYxmYUJe` | Nhánh `claude/optimistic-brown-4npdn8` (cậu tự mở 24/12, từ `main` 0.9.18): quy trình vẽ shop drawing theo `docs/ke-hoach-ve-shop.md` (đọc chữ TCVN3 / VNI, đọc file đang đóng, chuẩn từ DWG mẫu, PDF scan, danh sách tờ, bảng vật tư, sửa nhiều file, in cả bộ, tự kiểm theo quy tắc, skill `quy-trinh-shop`). Bộ cài thử dựng ở kho CI riêng `deptraibietdesign-coder/claudecad-ci`; không gộp `main`, không phát hành khi cậu chưa đồng ý |
 
 Link mở thread: `https://claude.ai/code/<session id>`.
