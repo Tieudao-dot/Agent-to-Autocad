@@ -153,6 +153,12 @@ Thanh tab nằm dưới hàng công cụ, tối đa 10 đoạn chat mỗi bản 
   Tin hiện ở luồng đó với nhãn *✉ TỪ LUỒNG 1* và chạy thành một lượt. Không gọi tên luồng thì CAD không tự nhắn được.
 - **Bảng ghi chú chung của dự án** (📁 ▸ *Bảng ghi chú chung…*): số liệu đã chốt như lưới trục, cao độ, quy ước layer; mọi file và luồng cùng dự án đọc
   khi bắt đầu lượt. CAD có thể đề xuất dòng mới ở cuối lượt, cậu bấm ghi thì mới lưu. Dòng máy khác ghi phải xem lại rồi CAD mới dùng.
+- **Nhiều bản vẽ cùng lúc** (bản thử): giao việc ở file A rồi sang file B, A vẫn chạy tiếp. Tối đa 3 file chạy cùng lúc, file thứ tư xếp hàng. Mỗi file có
+  khung chat riêng, đổi file thì khung chat đổi theo.
+- Dải ở đầu khung chat cho biết file khác đang làm gì: ⏳ đang chạy, ⏸ chờ cậu trả lời, 🔔 cần cậu mở ra (chụp màn hình, in, lưu… chỉ làm được ở file đứng
+  trước; có tiếng báo). Bấm tên file để mở.
+- Chuyển tin sang file khác: *"gửi cho luồng 1 của file KetCau.dwg kích thước cột"*. Luồng đó đang chạy thì bấm **Gửi ngay** để CAD nhận ở bước kế tiếp.
+- Các file cùng dự án: sửa bộ quy tắc ở một file thì file đang chạy giữ bản cũ tới hết lượt, lượt sau dùng bản mới.
 - *Hoàn tác lượt này* chỉ dùng cho lượt vẽ gần nhất của bản vẽ; luồng khác đã vẽ sau thì nút tắt kèm lý do.
 - Đóng AutoCAD mở lại, hoặc Save As sang tên khác, cả bộ tab vẫn còn.
 

@@ -24,10 +24,33 @@ namespace ClaudeCAD.Plugin.Drawing
             return MainThread.InvokeAsync(() => ReadOnMain(fullPath)).GetAwaiter().GetResult();
         }
 
+        /// <summary>Bản vẽ đang mở trong cửa sổ này; null = không mở.</summary>
+        private static Autodesk.AutoCAD.ApplicationServices.Document OpenDoc(string fullPath)
+        {
+            foreach (Autodesk.AutoCAD.ApplicationServices.Document doc in Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager)
+                if (doc.IsNamedDrawing && !doc.IsReadOnly && string.Equals(doc.Name, fullPath, StringComparison.OrdinalIgnoreCase)) return doc;
+            return null;
+        }
+
+        public static bool IsOpen(string fullPath)
+        {
+            if (MainThread.IsMainThread) return OpenDoc(fullPath) != null;
+            return MainThread.InvokeAsync(() => OpenDoc(fullPath) != null).GetAwaiter().GetResult();
+        }
+
         public static CadDrawing ReadOnMain(string fullPath)
         {
             var d = new CadDrawing { File = Path.GetFileName(fullPath) };
-            var sw = Stopwatch.StartNew();
+            var open = OpenDoc(fullPath);
+            if (open != null)
+            {
+                d.Live = true;
+                d.ReadFrom = "bản đang mở trong AutoCAD (gồm cả phần chưa lưu)";
+                Fill(d, open.Database);
+                return d;
+            }
+            bool locked = File.Exists(Path.ChangeExtension(fullPath, ".dwl"));
+            d.ReadFrom = $"bản lưu lúc {File.GetLastWriteTime(fullPath):HH:mm dd/MM/yyyy}" + (locked ? "; file đang được mở ở cửa sổ hoặc máy khác nên phần chưa lưu không có ở đây, báo người dùng biết" : "");
             using (var db = new Database(false, true))
             {
                 if (Path.GetExtension(fullPath).Equals(".dxf", StringComparison.OrdinalIgnoreCase)) db.DxfIn(fullPath, null);
@@ -36,53 +59,59 @@ namespace ClaudeCAD.Plugin.Drawing
                     db.ReadDwgFile(fullPath, FileOpenMode.OpenForReadAndAllShare, true, "");
                     db.CloseInput(true);   // nạp hết rồi nhả file: không giữ khóa đọc trên file của khách
                 }
-                d.InsUnits = (int)db.Insunits;
-                using (var tr = db.TransactionManager.StartOpenCloseTransaction())
-                {
-                    var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-                    foreach (ObjectId id in lt)
-                    {
-                        var l = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                        if (l.IsDependent) continue;   // layer của xref lồng trong file gốc
-                        var row = new CadLayer { Name = l.Name, Off = l.IsOff, Frozen = l.IsFrozen, Locked = l.IsLocked };
-                        if (l.Color.IsByAci) row.Color = l.Color.ColorIndex;
-                        else if (l.Color.IsByColor) { row.Color = -1; row.Rgb = l.Color.Red + "," + l.Color.Green + "," + l.Color.Blue; }
-                        try { row.Linetype = ((LinetypeTableRecord)tr.GetObject(l.LinetypeObjectId, OpenMode.ForRead)).Name; } catch (Exception) { }
-                        int lw = (int)l.LineWeight;
-                        if (lw >= 0) row.Lineweight = lw / 100.0;
-                        d.Layers.Add(row);
-                    }
-                    var ts = (TextStyleTable)tr.GetObject(db.TextStyleTableId, OpenMode.ForRead);
-                    foreach (ObjectId id in ts)
-                    {
-                        var s = (TextStyleTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                        if (!s.IsShapeFile && !s.IsDependent && s.Name.Length > 0) d.TextStyles.Add(s.Name);
-                    }
-                    var ds = (DimStyleTable)tr.GetObject(db.DimStyleTableId, OpenMode.ForRead);
-                    foreach (ObjectId id in ds)
-                    {
-                        var s = (DimStyleTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                        if (!s.IsDependent) d.DimStyles.Add(s.Name);
-                    }
-
-                    var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
-                    foreach (ObjectId id in ms)
-                    {
-                        d.Total++;
-                        if (d.Truncated != null) continue;   // vẫn đếm cho đủ tổng
-                        if (d.Entities.Count >= CadProfile.MaxEntities) { d.Truncated = $"quá {CadProfile.MaxEntities} đối tượng"; continue; }
-                        if ((d.Total & 255) == 0 && sw.Elapsed.TotalSeconds > MaxSeconds) { d.Truncated = $"đọc quá {MaxSeconds} giây"; continue; }
-                        try
-                        {
-                            var e = tr.GetObject(id, OpenMode.ForRead) as Entity;
-                            if (e != null) d.Entities.Add(Map(e, tr));
-                        }
-                        catch (Exception) { /* một đối tượng hỏng không làm hỏng cả bản vẽ */ }
-                    }
-                    tr.Commit();
-                }
+                Fill(d, db);
             }
             return d;
+        }
+
+        private static void Fill(CadDrawing d, Database db)
+        {
+            var sw = Stopwatch.StartNew();
+            d.InsUnits = (int)db.Insunits;
+            using (var tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+                foreach (ObjectId id in lt)
+                {
+                    var l = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                    if (l.IsDependent) continue;   // layer của xref lồng trong file gốc
+                    var row = new CadLayer { Name = l.Name, Off = l.IsOff, Frozen = l.IsFrozen, Locked = l.IsLocked };
+                    if (l.Color.IsByAci) row.Color = l.Color.ColorIndex;
+                    else if (l.Color.IsByColor) { row.Color = -1; row.Rgb = l.Color.Red + "," + l.Color.Green + "," + l.Color.Blue; }
+                    try { row.Linetype = ((LinetypeTableRecord)tr.GetObject(l.LinetypeObjectId, OpenMode.ForRead)).Name; } catch (Exception) { }
+                    int lw = (int)l.LineWeight;
+                    if (lw >= 0) row.Lineweight = lw / 100.0;
+                    d.Layers.Add(row);
+                }
+                var ts = (TextStyleTable)tr.GetObject(db.TextStyleTableId, OpenMode.ForRead);
+                foreach (ObjectId id in ts)
+                {
+                    var s = (TextStyleTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                    if (!s.IsShapeFile && !s.IsDependent && s.Name.Length > 0) d.TextStyles.Add(s.Name);
+                }
+                var ds = (DimStyleTable)tr.GetObject(db.DimStyleTableId, OpenMode.ForRead);
+                foreach (ObjectId id in ds)
+                {
+                    var s = (DimStyleTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                    if (!s.IsDependent) d.DimStyles.Add(s.Name);
+                }
+
+                var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+                foreach (ObjectId id in ms)
+                {
+                    d.Total++;
+                    if (d.Truncated != null) continue;   // vẫn đếm cho đủ tổng
+                    if (d.Entities.Count >= CadProfile.MaxEntities) { d.Truncated = $"quá {CadProfile.MaxEntities} đối tượng"; continue; }
+                    if ((d.Total & 255) == 0 && sw.Elapsed.TotalSeconds > MaxSeconds) { d.Truncated = $"đọc quá {MaxSeconds} giây"; continue; }
+                    try
+                    {
+                        var e = tr.GetObject(id, OpenMode.ForRead) as Entity;
+                        if (e != null) d.Entities.Add(Map(e, tr));
+                    }
+                    catch (Exception) { /* một đối tượng hỏng không làm hỏng cả bản vẽ */ }
+                }
+                tr.Commit();
+            }
         }
 
         private static double[] P(Point3d p) => new[] { p.X, p.Y };

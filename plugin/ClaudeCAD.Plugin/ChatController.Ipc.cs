@@ -288,6 +288,7 @@ namespace ClaudeCAD.Plugin
                     : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
                 if (FileTools.Contains(toolName)) NoteOutput(response);
                 if (toolName == DrawingService.VerifyTool) response = await AddRulesToVerify(msg, response).ConfigureAwait(false); // FB-15
+                await AttachPassedMessage(response).ConfigureAwait(false);
                 await _ipc.SendAsync(response).ConfigureAwait(false);
                 // capture_view / folder_read pictures stay in the conversation: they count towards the chat's images
                 if (ImageLimits.ResultHasImage(response)) NoteChatImages(1);

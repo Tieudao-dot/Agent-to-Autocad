@@ -122,8 +122,10 @@ namespace ClaudeCAD.Plugin.UI
         /// Shows the message typed while Claude was working: it is sent when the turn ends. null hides the row.
         /// </summary>
         /// <param name="wait">"Đang chờ · sau luồng 1": tin của tab khác tab đang chạy; null = tin gõ thêm ở tab đang chạy.</param>
-        public void SetQueued(string text, string wait = null) => Ui(() =>
+        /// <param name="now">hiện nút "Gửi ngay" (tin chuyển từ luồng khác, luồng này đang chạy).</param>
+        public void SetQueued(string text, string wait = null, bool now = false) => Ui(() =>
         {
+            _sendNow.Visibility = now ? Visibility.Visible : Visibility.Collapsed;
             if (string.IsNullOrWhiteSpace(text))
             {
                 _queuedRow.Visibility = Visibility.Collapsed;

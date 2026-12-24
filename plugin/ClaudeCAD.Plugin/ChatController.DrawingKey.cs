@@ -70,6 +70,7 @@ namespace ClaudeCAD.Plugin
             string file = e.FileName;
             // tự lưu của AutoCAD ghi ra .sv$: không phải tên mới
             if (!doc.IsNamedDrawing && !string.IsNullOrEmpty(file) && file.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase)) _firstSave[doc] = file;
+            if (_hub.PerFile && !string.IsNullOrEmpty(file) && file.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase)) Ui.Enqueue(() => _hub.DrawingSaved(this, file));
             Ui.Enqueue(() => Quiet("drawing key", () => { if (!doc.IsDisposed) FollowDrawing(doc, false); }));   // sau khi AutoCAD đổi xong doc.Name
         });
 

@@ -837,6 +837,21 @@ Cần bản có Thư mục làm việc bật.
 15. (Đợt 7) Mở file khác cùng dự án, hỏi "lưới trục dự án là bao nhiêu". Mong đợi: CAD trả lời 6×4. Làm lại, lần này bấm *Không ghi*: file khác không biết.
 16. (Đợt 7) Mở dự án đó ở máy khác. Mong đợi: có dòng nhắc xem lại; CAD chỉ dùng sau khi bấm đã xem lại.
 
+**Nhiều bản vẽ (đợt 2–6, chỉ có ở bộ cài thử). Dùng bản sao, không dùng file thật.**
+
+17. Giao việc dài ở file A, sang file B. Mong đợi: A không dừng; B có dải *"⏳ A.dwg · đang chạy"*; bấm dải thì về A.
+18. Giao việc ở A và B gần cùng lúc. Mong đợi: cả hai cùng tiến; **không có đối tượng của A trong B và ngược lại** (đếm đối tượng theo layer ở cả hai file).
+19. File A vẽ chữ, kích thước, hatch lúc nằm sau. Mong đợi: mở A ra thấy đúng, kích thước có số, chữ canh đúng.
+20. Lượt của A chạy xong lúc nằm sau, mở A, gõ U một lần. Mong đợi: hoàn tác cả lượt.
+21. A chạy nền cần chụp màn hình (nhờ "xong thì chụp lại kiểm tra"). Mong đợi: có tiếng, dải 🔔, không chụp nhầm B; mở A thì làm tiếp.
+22. Đang gõ dở lệnh LINE ở B trong lúc A được vẽ. Mong đợi: lệnh LINE không bị ngắt.
+23. Bốn file cùng giao việc. Mong đợi: file thứ tư báo đủ 3 file, tự chạy khi một file xong.
+24. A và B cùng dự án: sửa bộ quy tắc ở A lúc B đang vẽ. Mong đợi: B có dòng báo, lượt đang chạy không đổi, lượt sau dùng bản mới.
+25. A và B cùng hỏi. Mong đợi: mỗi lúc một popup, tên popup có tên file; trả lời xong mới tới câu kia.
+26. Ở A gõ *"gửi cho luồng 1 của file B.dwg …"* lúc B đang chạy. Mong đợi: B có tin chờ và nút **Gửi ngay**; bấm thì CAD ở B nhận trong lượt đó.
+27. Đóng A lúc A đang chạy. Mong đợi: có hỏi; chọn Không thì A còn nguyên và chạy tiếp; chọn Có thì đóng, AutoCAD không treo.
+28. Thoát AutoCAD lúc hai file đang chạy. Mong đợi: thoát được, Task Manager không còn node.exe của plugin.
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

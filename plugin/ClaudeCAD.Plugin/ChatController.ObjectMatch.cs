@@ -138,6 +138,7 @@ namespace ClaudeCAD.Plugin
                 try { store.SaveBackup(target, Environment.MachineName, DateTime.UtcNow); copies.Add(RuleSet.FromJson(target.ToJson())); }
                 catch (Exception ex) { Ui.AddNote($"⚠ Không lưu được phần khớp đối tượng của bộ \"{target.Name}\": " + ErrorText.Reason(ex) + ". Chỉ dùng cho lần kiểm này.", true); }
             }
+            if (copies.Count > 0) TellProject(project.Id, "Phần khớp đối tượng với layer / block");
             if (store.WriteFolder != null && copies.Count > 0)
                 Task.Run(() =>
                 {

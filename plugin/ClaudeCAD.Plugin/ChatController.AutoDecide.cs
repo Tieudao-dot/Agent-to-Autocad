@@ -47,7 +47,7 @@ namespace ClaudeCAD.Plugin
 
         /// <summary>Chỗ hai bộ quy tắc trái nhau theo bên nào: người dùng đã chọn; đang tự động thì phần còn lại tự chọn (không lưu).</summary>
         private IDictionary<string, string> RuleChoicesFor(List<RuleSet> sets) =>
-            AutoOn ? RuleGroup.WithAuto(sets, _transcript.RuleChoices) : _transcript?.RuleChoices;
+            AutoOn ? RuleGroup.WithAuto(sets, Choices()) : Choices();
 
         // ------------------------------------------------------------------ gửi tin
 
@@ -97,7 +97,7 @@ namespace ClaudeCAD.Plugin
             {
                 if (_transcript == null || _transcript.ReadOnly) return null;
                 var sets = ActiveSets();
-                foreach (var c in RuleGroup.ToAsk(sets, RuleGroup.Merge(sets, _transcript.RuleChoices), m.Text)) DecideBefore(RuleGroup.Decision(c));
+                foreach (var c in RuleGroup.ToAsk(sets, RuleGroup.Merge(sets, Choices()), m.Text)) DecideBefore(RuleGroup.Decision(c));
                 var items = DeviationsIn(m);
                 if (items.Count == 0) return null;
                 foreach (var i in items) DecideBefore(i.Decision());

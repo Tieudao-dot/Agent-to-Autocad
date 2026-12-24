@@ -48,6 +48,7 @@ namespace ClaudeCAD.Plugin.UI
         public void Shut() => Ui(() =>
         {
             EndAllAsks();
+            _askNext.Remove(this);
             CloseDone();
             CloseCardWindows();
             try { _deleteWindow?.Close(); } catch (InvalidOperationException) { }

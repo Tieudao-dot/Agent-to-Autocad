@@ -301,7 +301,7 @@ export interface UserContext {
   /** Notes shared by all drawings and chats of the project; the user approved every line (docs/spec-lam-viec-song-song.md, đợt 7). */
   shared_notes?: string;
   /** Other chat tabs the user names in this message: send_to_tab may pass a message to exactly these. */
-  tabs?: Array<{ number: number; name: string }>;
+  tabs?: Array<{ number: number; name: string; file?: string }>;
   /** This message was passed on from another chat tab at the user's request (its name): information, never an approval. */
   from_tab?: string;
   /** "Tự động làm" (FB-24): true = decide without asking; false = it was on earlier in this chat and is off again. */
@@ -560,7 +560,7 @@ function parseContext(v: unknown): UserContext | undefined {
   if (Array.isArray(c.tabs)) {
     const tabs = (c.tabs as Array<Record<string, unknown> | null>)
       .filter((t): t is Record<string, unknown> => !!t && typeof t.number === 'number' && Number.isInteger(t.number) && t.number > 0)
-      .map((t) => ({ number: t.number as number, name: typeof t.name === 'string' ? t.name.slice(0, 80) : '' }));
+      .map((t) => ({ number: t.number as number, name: typeof t.name === 'string' ? t.name.slice(0, 80) : '', ...(typeof t.file === 'string' && t.file ? { file: t.file.slice(0, 200) } : {}) }));
     if (tabs.length) out.tabs = tabs;
   }
   if (typeof c.from_tab === 'string' && c.from_tab.trim()) out.from_tab = c.from_tab.trim().slice(0, 100);

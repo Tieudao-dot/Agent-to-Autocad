@@ -603,3 +603,8 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Commit 24829cd (`claude/lam-viec-song-song`), chạy trên Linux: lõi 926/926, trợ lý 428 pass / 0 fail / 12 skipped; dựng được net48, net8, net10 và dự án UI test.
 - **UI test chưa chạy** (thêm 8 test ở `ParallelUiTests.cs`, mới chỉ biên dịch): CI run 51543015307 không khởi động vì tài khoản GitHub lỗi thanh toán.
   Chưa thử trên AutoCAD thật (checklist mục AW).
+
+## 24/12/2026: làm việc song song, đợt 2–5 và phần sang file khác của đợt 6
+
+- Chạy trên Linux: lõi 943/943, trợ lý 430 pass / 0 fail / 12 skipped; dựng được net48, net8, net10 (net48 và net8 có `FolderTrialOn=true`) và dự án UI test.
+- **UI test chưa chạy** (`ParallelUiTests.cs` nay 12 test, mới biên dịch) vì CI lỗi thanh toán. Chưa thử trên AutoCAD thật: checklist mục AW, bước 17–28 là phần rủi ro nhất.

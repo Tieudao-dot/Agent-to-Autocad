@@ -36,6 +36,7 @@ namespace ClaudeCAD.Plugin
             _folderTools = new FolderTools(() => FolderGate.Enabled ? CurrentFolders() : null, EncodeFolderImage, ScopeOfChat);
             // "Bản vẽ gốc": .dwg / .dxf trong dự án đọc chỉ đọc ở database phụ, trên luồng chính AutoCAD
             _folderTools.CadReader = FolderCadTools.ReadCad;
+            _folderTools.CadIsOpen = FolderCadTools.IsOpen;
             InitBaseDrawing(ui); // chuẩn từ bản vẽ gốc (ChatController.BaseDrawing.cs)
             DrawingService.BasePathResolver = _folderTools.ResolveCadPath; // G3: gắn bản vẽ gốc làm nền (ResolveDocument đặt lại trước mỗi lệnh)
             FolderTools.AbbreviationsProvider = () => Abbreviations.Load(AbbreviationsFile);

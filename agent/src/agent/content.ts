@@ -163,8 +163,8 @@ export function contextPreamble(msg: UserMessage): string[] {
   }
   if (msg.context?.tabs) {
     lines.push(
-      `[Người dùng gọi tên đoạn chat khác của bản vẽ này: ${msg.context.tabs.map((t) => `luồng ${t.number} (${q(t.name)})`).join(', ')}. If they ask to tell or send ` +
-        'something there, call send_to_tab for that tab (once, after you know the content) and say in one line that it was passed on. If they only mention it, do not send.]',
+      `[Người dùng gọi tên đoạn chat khác: ${msg.context.tabs.map((t) => `luồng ${t.number} (${q(t.name)})${t.file ? ` của file ${q(t.file)}` : ''}`).join(', ')}. If they ask to tell or send ` +
+        'something there, call send_to_tab for that tab (with file when it is given here; once, after you know the content) and say in one line that it was passed on. If they only mention it, do not send.]',
     );
   }
   if (msg.context?.from_tab) {

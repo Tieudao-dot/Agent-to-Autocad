@@ -62,6 +62,7 @@ namespace ClaudeCAD.Plugin
                 WaitingChanged();
                 Drain(true);
             });
+            ui.SendNowRequested += () => Guard("send now", SendNow);
             ui.AskEnded += _ => _hub.StateChanged();
             ui.AskEnded += tab => MainThread.Post(() => Guard("ask ended", () =>
             {
@@ -173,7 +174,7 @@ namespace ClaudeCAD.Plugin
             if (v == _transcript)
             {
                 if (_queued != null) lines.Add(_queued.Text);
-                Ui.SetQueued(lines.Count == 0 ? null : string.Join("\n", lines), full);
+                Ui.SetQueued(lines.Count == 0 ? null : string.Join("\n", lines), full, CanSendNow);
                 return;
             }
             var ahead = new List<ChatTranscript>();

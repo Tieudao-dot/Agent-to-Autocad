@@ -1,8 +1,8 @@
 # Làm việc song song trong một file và giữa nhiều file dự án (FB-23)
 
 Trạng thái: bản kế hoạch chốt 24/12/2026. Nhánh `claude/lam-viec-song-song`, tách từ `claude/thu-muc-lam-viec`
-(commit `49288bc`). **Đợt 1, đợt 6 (phần trong file), đợt 7 đã code 24/12/2026**
-(chưa thử trên AutoCAD thật); đợt khác chưa làm.
+(commit `49288bc`). **Cả 7 đợt đã code 24/12/2026, chưa thử trên
+AutoCAD thật** (chủ dự án cho làm tiếp đợt 2 trở đi, tạm gác bộ cài thử).
 
 ## 0. Ràng buộc
 - Không sửa gì vào `main` (chỉ đọc / chép). Không push vào `claude/thu-muc-lam-viec`; muốn lấy thay đổi mới thì merge
@@ -125,7 +125,7 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
   "Làm" hoặc trả lời popup vẫn tính là việc đã nhờ ở tin trước.
 - Tin chuyển không gọi được luồng khác, không cho phép in / lưu / chọn layer, không tính là "đồng ý". Luồng nhận đang chờ cậu trả lời thì tin
   chuyển đợi cậu trả lời xong.
-- Nút **"Gửi ngay"** chưa có: trong một file mỗi lúc chỉ một lượt, nên lúc tin tới thì luồng nhận không bao giờ đang chạy. Làm cùng phần sang file khác.
+- Nút **"Gửi ngay"** chỉ có ý nghĩa khi tin tới từ file khác (trong một file, luồng nhận không bao giờ đang chạy). Xem phần sang file khác.
 
 ### Đợt 7
 - `Core/SharedNotes.cs`: file `Quy tắc ClaudeCAD\Ghi chú chung.ghichu.json` ở thư mục đầu tiên của dự án (chưa có thư mục thì nằm trên máy này). Mỗi lần ghi
@@ -136,6 +136,45 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
 - Cậu tự sửa ở 📁 ▸ *Bảng ghi chú chung…*. Tối đa 100 dòng, mỗi dòng 300 ký tự; mỗi tin gửi kèm tối đa khoảng 6.000 ký tự, ưu tiên dòng mới.
 - Mỗi tin đọc lại bảng nên file khác dùng ngay từ lượt sau. Thứ tự ưu tiên ở mục 6 ghi trong tin gửi trợ lý (`content.ts`).
 
-### Chưa rà (đợt 2 trở đi)
-`ChatController.TurnHost.cs` (`ResolveDocument`, `OnDocumentActivated`), `agent/src/index.ts`, `agent/src/agent/session.ts`,
-`Core/ProjectRules.cs`.
+### Đợt 2–3: mỗi bản vẽ một bộ điều khiển
+- **Chỉ bật ở bộ cài thử** (`FolderGate.ForcedOn`, dựng với `-p:FolderTrialOn=true`). Bật cổng bằng Sheet hay bản chính thì vẫn một bộ điều khiển đi theo
+  bản vẽ đứng trước, đổi bản vẽ giữa lượt thì dừng như cũ.
+- `ChatHub.cs` giữ mỗi bản vẽ một `ChatController`: khung chat, trợ lý (tiến trình, pipe, bản sao skill riêng `--slot`), lượt, nhóm hoàn tác, hàng chờ riêng.
+  Bộ điều khiển gắn chặt với `Home`, mọi lệnh lấy bản vẽ từ đó chứ không từ bản vẽ đứng trước. Đây là chốt chính chống vẽ nhầm file.
+- **Lệnh chạy nền** (`Core/FrontTools.cs`): danh sách cho phép. Lệnh không có tên trong danh sách thì chờ bản vẽ ra trước, nên quên khai báo chỉ làm chậm.
+  Phải đứng trước: chụp, zoom, regen, lưu, hoàn tác, in, trang in, khung nhìn, xref, nhập file, tạo kiểu kích thước (đổi biến DIMBLK), hatch dò điểm trong.
+  Test trợ lý kiểm mọi lệnh đăng ký đều được xếp loại.
+- Lúc chạy nền, `WorkingDatabase` đổi sang bản vẽ của lệnh rồi trả lại ngay; không vẽ lại màn hình, khi mở ra mới regen một lần.
+- Chờ bản vẽ ra trước: tiếng + dải 🔔 ở đầu khung chat + icon thanh trạng thái; tin `tool_wait` tạm ngừng đồng hồ hết giờ của lệnh.
+- **"Icon trên file đó" nằm ở dải trong khung chat**, không nằm trên thẻ file của AutoCAD (chưa thấy API cho đổi icon thẻ file).
+- Tối đa 3 file (`FileSlots`): file thứ tư xếp hàng theo lúc gửi. File đang chờ cậu mở ra vẫn giữ chỗ.
+- Tỉ lệ in chung mọi file: lượt đang chạy giữ tỉ lệ lúc bắt đầu.
+- Trợ lý của file nằm sau, không việc gì trong 10 phút thì tắt cho nhẹ máy, mở lại tự chạy và vẫn nhớ hội thoại.
+- Đóng file đang chạy / còn tin chờ: hỏi trước, chọn Không thì file không đóng.
+
+### Đợt 4
+- Bộ quy tắc và lựa chọn "theo bộ nào" chốt lúc bắt đầu lượt (`FreezeRules`), giữ tới khi kiểm xong bản vẽ. File khác cùng dự án sửa thì có dòng báo.
+- "Theo bộ nào" nhớ theo dự án trên máy này (`Core/ProjectChoices.cs`), không còn theo đoạn chat.
+- Bảng khớp đối tượng: lần khớp sau cộng thêm vào bảng đang có nên không ghi đè; vì vậy không cần hỏi khi khác nhau. Sửa hẳn thì vào menu 📏.
+- Cách nói cùng nghĩa: đọc lại rồi mới ghi. Từ điển viết tắt là file chữ do cậu sửa, đọc lại mỗi lần dùng.
+- Đọc bản vẽ khác (`folder_cad_*`): đang mở cùng cửa sổ thì đọc bản đang sửa; không thì trả kèm "bản lưu lúc …" và nói rõ khi file đang mở ở nơi khác.
+- File nền vừa lưu mà bản vẽ khác đang mở có dùng làm xref: nhắc nạp lại.
+
+### Đợt 5
+- Dải các file khác đang có việc (đang chạy luồng mấy, chờ trả lời, cần mở ra, có tin chờ); bấm để mở file.
+- Mỗi lúc một popup câu hỏi cho mọi file, ghi tên file và luồng; trả lời xong mới tới câu của file kế. Bấm "Xem trên bản vẽ" / "Hoàn tác" ở popup của file
+  nằm sau thì plugin mở file đó trước.
+- Thông báo Windows ghi tên file. Số token của lượt hiện riêng ở khung chat từng file; nhắc khi file thứ hai, thứ ba bắt đầu chạy. Thanh % hạn mức là của cả
+  tài khoản nên giống nhau ở mọi file.
+
+### Đợt 6, phần sang file khác
+- Phải nêu cả luồng và tên file đang mở. Hai file trùng tên đang mở thì không chuyển.
+- "Gửi ngay": tin được kèm vào kết quả của lệnh kế tiếp trong lượt đang chạy, ghi rõ là thông tin chứ không phải lời đồng ý. Lượt xong trước thì tin chạy
+  thành lượt riêng.
+
+### Cần thử kỹ trên AutoCAD thật (không kiểm được bằng test)
+1. Nhóm hoàn tác (`StartUndoMark`) trên bản vẽ nằm sau: một lần U có hoàn tác cả lượt không.
+2. Chữ, kích thước, hatch vẽ ở nền có đúng như khi vẽ ở bản vẽ đứng trước không.
+3. Đang gõ dở một lệnh AutoCAD ở file B trong lúc CAD vẽ ở file A.
+4. Đổi khung chat trong palette khi chuyển file (neo, nổi, thu gọn).
+5. Đóng file / thoát AutoCAD lúc nhiều file đang chạy.

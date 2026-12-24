@@ -291,5 +291,48 @@ namespace ClaudeCAD.UI.Tests
                 Assert.False(c.AnyAsk);
             });
         }
+
+        [Fact]
+        public void TwoFilesAsk_OnePopupAtATime()
+        {
+            Sta(() =>
+            {
+                var a = Palette();
+                var b = new ChatControl { Width = 360, Height = 700 };
+                b.ApplySettings(new PaletteSettings());
+                b.LoadTranscript(new ChatTranscript { DrawingName = "b.dwg" }, false);
+                int shown = 0;
+                b.AskShown += (t, x) => shown++;
+                a.AddConfirmCard("a", "Xóa ở file A?", 1, new List<string>()); Pump();
+                b.AddConfirmCard("b", "Xóa ở file B?", 1, new List<string>()); Pump();
+                Assert.NotNull(a.AskWindowForTest);
+                Assert.Null(b.AskWindowForTest);
+                Assert.Equal(1, shown);                       // vẫn báo là file B có câu hỏi
+                Assert.True(b.AskBarVisibleForTest);
+                Click(Opt(a.AskWindowForTest, "Không"));
+                Assert.Null(a.AskWindowForTest);
+                Assert.True(Has(b.AskWindowForTest, "file B"));
+                Click(Opt(b.AskWindowForTest, "Không"));
+                Assert.Null(b.AskWindowForTest);
+            });
+        }
+
+        [Fact]
+        public void SendNow_OnlyForAPassedMessageOfTheRunningTab()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                int sent = 0;
+                c.SendNowRequested += () => sent++;
+                Button Now() => All<Button>(c).Single(b => b.Tag as string == "send-now");
+                c.SetQueued("✉ từ luồng 1: đổi", null, true); Pump();
+                Assert.Equal(Visibility.Visible, Now().Visibility);
+                Click(Now());
+                Assert.Equal(1, sent);
+                c.SetQueued("tin thường"); Pump();
+                Assert.Equal(Visibility.Collapsed, Now().Visibility);
+            });
+        }
     }
 }

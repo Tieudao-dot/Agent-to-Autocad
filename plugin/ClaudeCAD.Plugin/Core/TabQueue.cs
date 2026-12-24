@@ -43,6 +43,14 @@ namespace ClaudeCAD.Plugin.Core
 
         public bool AllHeld(Func<string, T, bool> held) => _items.All(x => held(x.tab, x.item));
 
+        /// <summary>Lấy ra các việc của tab thỏa điều kiện.</summary>
+        public List<T> Take(string tab, Func<T, bool> which)
+        {
+            var got = Of(tab).Where(which).ToList();
+            _items.RemoveAll(x => x.tab == tab && got.Contains(x.item));
+            return got;
+        }
+
         public List<T> Remove(string tab)
         {
             var gone = Of(tab);

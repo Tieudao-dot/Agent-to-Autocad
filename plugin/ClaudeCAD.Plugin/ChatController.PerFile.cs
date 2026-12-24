@@ -44,6 +44,8 @@ namespace ClaudeCAD.Plugin
 
         internal bool ShowsVersion(Document doc) => _openingVersion.HasValue || _versionDocs.ContainsKey(doc);
 
+        internal IEnumerable<ChatTranscript> OpenTabs => _transcript?.Tabs.ToList() ?? new List<ChatTranscript>();
+
         internal bool OwnsKey(string key) => _docKeys.ContainsValue(key);
 
         /// <summary>Bản vẽ này (hoặc phiên bản cũ của nó) vừa ra trước.</summary>
@@ -163,7 +165,7 @@ namespace ClaudeCAD.Plugin
 
         internal (string mark, string text, bool urgent) FileState =>
             WaitsForFront ? ("🔔", "cần cậu mở ra để làm tiếp", true)
-            : _busy ? ("⏳", "đang chạy", false)
+            : _busy ? ("⏳", "đang chạy" + (_transcript?.Tabs.Count > 1 ? " luồng " + _transcript.Number : ""), false)
             : _ui.AnyAsk ? ("⏸", "chờ cậu trả lời", true)
             : _compacting ? ("⏳", "đang nén", false)
             : _waiting.Any ? ("◷", "có tin đang chờ", false)

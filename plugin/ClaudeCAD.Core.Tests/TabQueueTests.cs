@@ -51,6 +51,20 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void HeldItems_AreSkippedButKept_AndTakeOnlyTakesTheChosen()
+        {
+            var q = new TabQueue<string>();
+            q.Add("2", "giữ"); q.Add("3", "chạy"); q.Add("2", "khác");
+            Assert.True(q.TryNext(out var tab, out _, (t, i) => i == "giữ"));
+            Assert.Equal("3", tab);
+            Assert.False(q.AllHeld((t, i) => i == "giữ"));
+            Assert.Equal(new[] { "khác" }, q.Take("2", i => i != "giữ"));
+            Assert.True(q.AllHeld((t, i) => i == "giữ"));
+            Assert.False(q.TryNext(out _, out _, (t, i) => true));
+            Assert.True(q.Has("2"));
+        }
+
+        [Fact]
         public void Text()
         {
             Assert.Equal("Đang chờ · sau luồng 1, 3", TabQueueText.After(new[] { 1, 3, 1 }));

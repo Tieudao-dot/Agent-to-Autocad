@@ -402,6 +402,7 @@ namespace ClaudeCAD.Plugin
                 _turnCancelled = false;
                 _turnSeq++;
                 _turnScale = _settings.Scale;
+                _sendNow = false;
                 if (payload != null) payload["turn_id"] = "t-" + _turnSeq.ToString(CultureInfo.InvariantCulture);
                 _turnDoc = doc;
                 _turnInvalidReason = null;
@@ -429,6 +430,7 @@ namespace ClaudeCAD.Plugin
             _changes.Clear();
             _selfCheck = null;
             _turnLayers = userEntry?.Layers?.ToList() ?? new List<string>();
+            FreezeRules();
             ComputeTurnStandard(); // bộ quy tắc > bản vẽ gốc > chat > skill (ChatController.Deviation.cs)
             // a slow (Wblock) version copy is prepared now, before any tool call can time out waiting for it
             if (_settings.Versions && doc != null)
@@ -452,7 +454,7 @@ namespace ClaudeCAD.Plugin
             _lastActive = DateTime.UtcNow;
             _hub.StateChanged();
             int files = toAgent && _hub.PerFile ? _hub.Running() : 0;
-            if (files > 1) Ui.ShowToast($"{files} file đang chạy cùng lúc: hạn mức Claude dùng nhanh hơn.", ChatControl.ToastKind.Info, 6);
+            if (files > 1) Ui.ShowToast($"{files} file đang chạy cùng lúc: hạn mức tài khoản dùng nhanh hơn.", ChatControl.ToastKind.Info, 6);
             _turnAsked = _turnPlanned = false;
             _trayAttention = null;
             _hub.Tray(this, StatusTray.State.Busy);
@@ -582,6 +584,7 @@ namespace ClaudeCAD.Plugin
                 catch (Exception ex) { Logger.Warn("snapshot after turn failed: " + ex.Message); }
                 if (gen != _chatGen)
                 {
+                    ThawRules();
                     // New chat / drawing switch happened meanwhile: the old reply belongs nowhere
                     lock (_gate) { _turnDoc = null; _turnInvalidReason = null; }
                     Ui.DiscardAssistant();
@@ -637,6 +640,7 @@ namespace ClaudeCAD.Plugin
                 Ui.SetBusy(false);
                 if (goOn)
                 {
+                    ThawRules();
                     _hub.Tray(this, StatusTray.State.Busy);
                     if (usage != null) ShowUsage(usage);
                     Ui.Enqueue(() => MainThread.Post(() => Guard("review", ContinueReview)));
@@ -648,6 +652,7 @@ namespace ClaudeCAD.Plugin
                 ReportTurnOnTray(assistant, errorNote, limitHit);
                 if (!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled && !_turnAsked) FinishTurn(assistant, hadGroup, wrote, handles, changes, turnStartDoc); // FB-14, FB-15
                 else if (!_turnPlanned && !_turnAsked) ReportDecisions();   // lượt lỗi / bị dừng: vẫn cho biết đã tự quyết gì
+                ThawRules();   // sau khi kiểm bản vẽ đã lấy bộ quy tắc của lượt
                 if (reviewed != null) Ui.ShowDone(new DoneItem { Turn = true, Title = "Đã rà soát hết thư mục", Summary = $"{reviewed.Total} file: đọc được {reviewed.Read}, không đọc được {reviewed.Bad} (lý do ở bảng 📋 trong khung chat).", Markdown = assistant?.Text ?? "" });
                 AskNoteIdeas(!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled);
                 _decisionsKept = _turnPlanned || _turnAsked;
@@ -690,7 +695,7 @@ namespace ClaudeCAD.Plugin
             if (_turnAsked) return; // đang chờ trả lời: đã báo riêng (OnAskShown), không phải "đã xong"
             if (!_settings.Notify || DateTime.UtcNow - started < NotifyAfter || !Notifier.AutoCadInBackground()) return;
             string text = error ?? MarkdownLite.ToPlainText(assistant?.Text ?? "").Split('\n').FirstOrDefault() ?? "Đã xong.";
-            Notifier.Show(error != null ? "ClaudeCAD: lượt bị lỗi" : "ClaudeCAD đã xong", string.IsNullOrWhiteSpace(text) ? "Đã xong." : text);
+            Notifier.Show((error != null ? "ClaudeCAD: lượt bị lỗi" : "ClaudeCAD đã xong") + (_hub.PerFile ? " · " + SafeDocName(Home) : ""), string.IsNullOrWhiteSpace(text) ? "Đã xong." : text);
         }
 
         private void ShowUsage(Dictionary<string, object> u)

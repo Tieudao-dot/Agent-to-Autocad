@@ -62,6 +62,8 @@ namespace ClaudeCAD.Plugin.Core
         /// Drawing/FolderCadTools.ReadCad). null = máy này chưa đọc được bản vẽ.
         /// </summary>
         public Func<string, CadDrawing> CadReader { get; set; }
+        /// <summary>Bản vẽ này đang mở trong cửa sổ AutoCAD này (đọc bản đang sửa, không dùng bản đã đọc trước).</summary>
+        public Func<string, bool> CadIsOpen { get; set; }
 
         /// <summary>Chuẩn của skill đang dùng trong đoạn chat (để so lệch); null = không có.</summary>
         public Func<DrawingStandard> SkillStandard { get; set; }
@@ -498,7 +500,7 @@ namespace ClaudeCAD.Plugin.Core
                 return new Dictionary<string, object> { ["file"] = shown, ["readable"] = false, ["reason"] = "Máy này chưa đọc được bản vẽ CAD.", ["summary"] = name };
             string key = full + "|" + info.Length + "|" + info.LastWriteTimeUtc.Ticks;
             CadDrawing d;
-            lock (_lock) d = _cadKey == key ? _cadLast : null;
+            lock (_lock) d = _cadKey == key && !_cadLast.Live && CadIsOpen?.Invoke(full) != true ? _cadLast : null;
             if (d == null)
             {
                 try { d = CadReader(full); }

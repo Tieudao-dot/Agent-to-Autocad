@@ -154,7 +154,8 @@ trên mọi máy; chủ plugin bật từng máy (trang Sheet riêng, có chữ 
   liên kết (symlink / junction) ra ngoài thư mục. Tối đa 2.000 file, sâu 12 cấp; tối đa 30 lần đọc lẻ mỗi lượt.
 - **Hàng chờ giữa các luồng chat (song song đợt 1, 24/12, chưa phát hành, chưa có trong bản thử nào):** CAD đang làm ở một tab vẫn xem và nhắn ở tab
   khác được, tin tự chạy theo thứ tự gửi; tab đang chờ trả lời không chặn tab khác. Gọi tên luồng thì CAD chuyển tin sang luồng đó (đợt 6). Bảng ghi chú chung
-  của dự án: CAD đề xuất, duyệt mới ghi (đợt 7). Xem `docs/spec-lam-viec-song-song.md`.
+  của dự án: CAD đề xuất, duyệt mới ghi (đợt 7). Riêng bản thử: mỗi bản vẽ một khung chat, đổi bản vẽ CAD không dừng, tối đa 3 file chạy cùng lúc
+  (đợt 2–5). Xem `docs/spec-lam-viec-song-song.md`.
 - **Bớt câu hỏi vặt (FB-26, 23/12, chưa phát hành, có trong bản thử 0.9.16.9):** việc nhỏ và vừa CAD tự quyết, ghi ở báo cáo cuối; ⚙ ▸ *Hỏi kỹ* để quay về hỏi nhiều. Xem `docs/spec-muc-do-cau-hoi.md`.
 - **Tự động làm (FB-24, 23/12, chưa phát hành, có trong bản thử 0.9.16.9):** ô tick cạnh Gửi; duyệt kế hoạch xong thì CAD không hỏi nữa, kể cả xóa / sửa
   nhiều đối tượng; các điều đã tự quyết liệt kê ở báo cáo cuối. Mặc định tắt. Xem `docs/spec-tu-dong-lam.md`.

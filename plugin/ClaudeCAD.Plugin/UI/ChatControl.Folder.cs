@@ -432,7 +432,7 @@ namespace ClaudeCAD.Plugin.UI
                 m.Items.Add(PerSet("Sửa bộ quy tắc…", "Mở bảng duyệt quy tắc: sửa số, xóa dòng, chọn layer", id => RuleSetEditRequested?.Invoke(id)));
                 if (_ruleChoices > 0)
                 {
-                    var again = new MenuItem { Header = $"Chọn lại chỗ hai bộ trái nhau ({_ruleChoices})", ToolTip = "Bỏ lựa chọn \"theo bộ nào\" của đoạn chat này; lần vẽ tới plugin hỏi lại" };
+                    var again = new MenuItem { Header = $"Chọn lại chỗ hai bộ trái nhau ({_ruleChoices})", ToolTip = "Bỏ lựa chọn \"theo bộ nào\" của dự án này; lần vẽ tới plugin hỏi lại" };
                     again.Click += (s, e) => RuleChoicesResetRequested?.Invoke();
                     m.Items.Add(again);
                 }

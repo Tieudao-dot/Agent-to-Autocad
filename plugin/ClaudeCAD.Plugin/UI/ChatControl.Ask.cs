@@ -209,12 +209,28 @@ namespace ClaudeCAD.Plugin.UI
             if (_ask == null || Held(_ask)) return;
             if (!_ask.Live) { NextAsk(); return; }
             var view = ViewOf(_ask);
+            if (_askWindow == null && _asking != null && _asking != this && _asking._askWindow != null)
+            {
+                if (announce)
+                {
+                    // popup đang là câu của file khác: xếp sau, trả lời xong câu đó thì tới câu này
+                    if (!_askNext.Contains(this)) _askNext.Add(this);
+                    ShowWaiting();
+                    AskShown?.Invoke(view.Title, view.Notice.Length > 0 ? view.Notice : view.Text);
+                    return;
+                }
+                var other = _asking;   // người dùng bấm mở câu này: câu kia lùi lại sau
+                if (!_askNext.Contains(other)) _askNext.Add(other);
+                other.CloseAskWindow(false);
+            }
+            _asking = this;
+            _askNext.Remove(this);
             try
             {
                 if (_askWindow == null)
                 {
                     var w = new AskWindow(Resources, FontFamily, FontSize);
-                    w.Closed += (s, e) => { if (_askWindow == w) _askWindow = null; ShowWaiting(); };
+                    w.Closed += (s, e) => { if (_askWindow != w) return; _askWindow = null; ShowWaiting(); NextFileAsk(); };
                     w.Set(view);
                     _askWindow = w;
                     ShowWindow(w);
@@ -236,12 +252,32 @@ namespace ClaudeCAD.Plugin.UI
             CloseAskWindow();
         }
 
-        private void CloseAskWindow()
+        // popup câu hỏi: mỗi lúc một cái cho mọi file (mọi khung chat chạy trên cùng luồng giao diện)
+        [ThreadStatic] private static ChatControl _asking;
+        [ThreadStatic] private static List<ChatControl> _askWaiting;
+        private static List<ChatControl> _askNext => _askWaiting ?? (_askWaiting = new List<ChatControl>());
+
+        private void NextFileAsk()
+        {
+            if (_asking != this) return;
+            _asking = null;
+            while (_askNext.Count > 0)
+            {
+                var n = _askNext[0];
+                _askNext.RemoveAt(0);
+                if (n._ask == null || !n._ask.Live || n.Held(n._ask)) continue;
+                n.ShowAsk(false);
+                return;
+            }
+        }
+
+        private void CloseAskWindow(bool next = true)
         {
             var w = _askWindow;
             _askWindow = null;
             if (w != null) try { w.Close(); } catch (InvalidOperationException) { }
             ShowWaiting();
+            if (next) NextFileAsk();
         }
 
         /// <summary>Dòng trạng thái "đang chờ" và thanh nổi mở lại popup (khi popup đã bị đóng).</summary>

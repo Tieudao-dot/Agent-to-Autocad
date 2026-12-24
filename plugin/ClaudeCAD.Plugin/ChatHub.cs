@@ -168,6 +168,11 @@ namespace ClaudeCAD.Plugin
             if (then != null) MainThread.Post(then);
         }));
 
+        /// <summary>Mọi luồng của mọi bản vẽ đang có khung chat.</summary>
+        public List<(ChatController owner, ChatTranscript tab)> AllTabs() => All.SelectMany(c => c.OpenTabs.Select(t => (c, t))).ToList();
+
+        public (ChatController owner, ChatTranscript tab) FindTab(string id) => AllTabs().FirstOrDefault(x => x.tab.TabId == id);
+
         public bool IsOpenKey(string key) => All.Any(c => c.OwnsKey(key));
 
         // ------------------------------------------------------------------ chỗ chạy
@@ -233,6 +238,14 @@ namespace ClaudeCAD.Plugin
 
         /// <summary>Cài đặt vừa đổi ở một khung chat: các khung khác dùng theo.</summary>
         public void SettingsChanged(ChatController from) { foreach (var c in All) if (c != from) c.AdoptSettings(); }
+
+        public void ProjectChanged(ChatController from, string projectId, string what)
+        {
+            if (projectId == null) return;
+            foreach (var c in All) if (c != from) c.OnProjectChanged(projectId, what, NameOf(from.Home));
+        }
+
+        public void DrawingSaved(ChatController from, string file) { foreach (var c in All) if (c != from) Quiet("xref saved", () => c.OnDrawingSaved(file)); }
 
         /// <summary>Quyền dùng máy này vừa đổi (chủ plugin duyệt / khóa, hết hạn).</summary>
         public void AccessChanged(ChatController from) { foreach (var c in All) if (c != from) c.AdoptAccess(); }

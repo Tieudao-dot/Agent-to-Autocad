@@ -45,6 +45,10 @@ namespace ClaudeCAD.Plugin.Core
     public sealed class CadDrawing
     {
         public string File = "";
+        /// <summary>Đọc từ bản đang mở hay bản lưu trên đĩa (lúc nào).</summary>
+        public string ReadFrom;
+        /// <summary>Đọc thẳng từ bản vẽ đang mở: lần sau phải đọc lại.</summary>
+        public bool Live;
         public int InsUnits;
         public double[] ExtMin, ExtMax;
         public readonly List<CadLayer> Layers = new List<CadLayer>();
@@ -170,6 +174,7 @@ namespace ClaudeCAD.Plugin.Core
             var r = new Dictionary<string, object>
             {
                 ["file"] = d.File,
+                ["read_from"] = d.ReadFrom,
                 ["units"] = uname,
                 ["entities"] = d.Total,
                 ["by_type"] = d.Entities.GroupBy(e => e.Type).OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => (object)g.Count()),
@@ -236,6 +241,7 @@ namespace ClaudeCAD.Plugin.Core
             var r = new Dictionary<string, object>
             {
                 ["file"] = d.File,
+                ["read_from"] = d.ReadFrom,
                 ["matched"] = hits.Count,
                 ["count"] = rows.Count,
                 ["entities"] = rows,

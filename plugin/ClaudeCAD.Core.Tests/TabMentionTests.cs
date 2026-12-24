@@ -45,6 +45,23 @@ namespace ClaudeCAD.Core.Tests
         public void TwoTabsWithTheSameName_NoneIsChosen() =>
             Assert.Empty(TabMention.Find("báo luồng Lưới trục: xong", new[] { ("a", 1, "Lưới trục"), ("b", 2, "Lưới trục") }, null));
 
+        private static readonly (string, int, string, string)[] Files =
+        {
+            ("a2", 2, "Dim", "KetCau.dwg"), ("k1", 1, "Cột", "Mat bang.dwg"), ("k2", 2, "Dầm", "Mat bang.dwg"), ("m1", 1, "Ống", "Mat bang tang 2.dwg"), ("x1", 1, "Cột", "Trung.dwg"), ("y1", 1, "Cột", "Trung.dwg"),
+        };
+
+        [Theory]
+        [InlineData("gửi cho luồng 1 của file Mat bang.dwg kích thước cột", "k1")]
+        [InlineData("gửi cho luồng 1 của file mat bang tang 2 cao độ", "m1")]        // tên dài hơn thắng, không cần đuôi
+        [InlineData("báo luồng Dầm của file Mat bang.dwg: đổi", "k2")]
+        [InlineData("báo luồng 2: đổi", "a2")]                                       // không nêu file: chỉ bản vẽ này
+        [InlineData("báo luồng 1: đổi", "")]                                         // luồng 1 chỉ có ở file khác
+        [InlineData("báo luồng Cột: đổi", "")]
+        [InlineData("gửi luồng 1 của file KhongMo.dwg cao độ", "")]
+        [InlineData("gửi luồng 1 của file Trung.dwg cao độ", "")]                    // hai file cùng tên
+        [InlineData("báo luồng 1 và 2 của file Mat bang.dwg: đổi", "k1,k2")]
+        public void OtherFiles_NeedTheirName(string text, string expected) => Assert.Equal(expected, string.Join(",", TabMention.Find(text, Files, "KetCau.dwg")));
+
         [Fact]
         public void ForwardedMark_IsSavedWithTheChat()
         {

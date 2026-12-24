@@ -47,6 +47,8 @@ namespace ClaudeCAD.Plugin.UI
         public event Action<ComposedMessage> SendRequested;
         /// <summary>"Bỏ" on the queued-message row: the message typed while Claude was working is dropped.</summary>
         public event Action QueueCancelRequested;
+        /// <summary>"Gửi ngay" ở dòng đang chờ.</summary>
+        public event Action SendNowRequested;
         /// <summary>The palette went compact (true) or back to full (false): the host resizes the palette set.</summary>
         public event Action<bool> CompactChanged;
         public event Action StopRequested;
@@ -171,6 +173,7 @@ namespace ClaudeCAD.Plugin.UI
         private DispatcherTimer _busyTimer;
         private DateTime _busySince;
         private DockPanel _queuedRow;
+        private Button _sendNow;
         private TextBlock _queuedText;
         private TextBlock _usageLabel, _usageReset;
         private ColumnDefinition _usageFill, _usageRest;
@@ -417,6 +420,12 @@ namespace ClaudeCAD.Plugin.UI
             dropQueued.Click += (s, e) => QueueCancelRequested?.Invoke();
             DockPanel.SetDock(dropQueued, Dock.Right);
             _queuedRow.Children.Add(dropQueued);
+            _sendNow = SmallButton("Gửi ngay", "Đưa tin này vào lượt đang chạy, không chờ hết lượt");
+            _sendNow.Tag = "send-now";
+            _sendNow.Visibility = Visibility.Collapsed;
+            _sendNow.Click += (s, e) => SendNowRequested?.Invoke();
+            DockPanel.SetDock(_sendNow, Dock.Right);
+            _queuedRow.Children.Add(_sendNow);
             _queuedText = MutedText("");
             _queuedText.FontSize = 11;
             _queuedRow.Children.Add(_queuedText);

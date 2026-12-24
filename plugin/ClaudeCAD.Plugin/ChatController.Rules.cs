@@ -90,6 +90,8 @@ namespace ClaudeCAD.Plugin
         {
             var p = CurrentProject();
             if (!FolderGate.Enabled || p == null || _transcript == null) return new List<RuleSet>();
+            var frozen = _turnSets;
+            if (frozen != null) return frozen.Select(s => RuleSet.FromJson(s.ToJson())).ToList();   // trong lượt: bản lúc bắt đầu, file khác sửa thì lượt sau mới áp
             var on = Rules(p).All().Where(s => !_transcript.RulesOff.Contains(s.Id)).ToList();
             foreach (var s in on.Where(s => s.ReviewReason != null))
                 // máy khác vừa sửa / chưa duyệt trên máy này: không gửi kèm, không kiểm cho tới khi cậu xem lại (rà code 22/12)
@@ -111,7 +113,7 @@ namespace ClaudeCAD.Plugin
         {
             if (p == null) { Ui.SetRuleBar(false); return; }
             MigrateRules(p);
-            Ui.SetRuleBar(true, ChipsOf(Rules(p).All()), _transcript?.RuleChoices.Count ?? 0);
+            Ui.SetRuleBar(true, ChipsOf(Rules(p).All()), Choices().Count);
         }
 
         private List<RuleChip> ChipsOf(List<RuleSet> sets) =>
@@ -136,7 +138,7 @@ namespace ClaudeCAD.Plugin
             {
                 if (_transcript == null || _transcript.ReadOnly) return false;
                 var sets = ActiveSets();
-                var clashes = RuleGroup.ToAsk(sets, RuleGroup.Merge(sets, _transcript.RuleChoices), m.Text);
+                var clashes = RuleGroup.ToAsk(sets, RuleGroup.Merge(sets, Choices()), m.Text);
                 if (clashes.Count == 0) return false;
                 var chat = _transcript;
                 _trayAttention = "hai bộ quy tắc trái nhau, chờ cậu chọn";
@@ -144,14 +146,21 @@ namespace ClaudeCAD.Plugin
                 {
                     if (!ReferenceEquals(chat, _transcript)) return;
                     var lines = new List<string>();
+                    var picks = new Dictionary<string, string>();
                     for (int i = 0; i < clashes.Count; i++)
                     {
                         string pick = RuleGroup.Picked(clashes[i], flow.Items[i].Answer);
                         if (pick == null) continue;
-                        chat.RuleChoices[clashes[i].Key] = pick;
+                        chat.RuleChoices[clashes[i].Key] = picks[clashes[i].Key] = pick;
                         lines.Add($"• {clashes[i].Object} · {clashes[i].Param}: {flow.Items[i].Answer}");
                     }
-                    string note = "Chỗ hai bộ quy tắc trái nhau, cậu chọn (nhớ cho đoạn chat này; đổi ở chip 📏):\n" + string.Join("\n", lines);
+                    var project = CurrentProject();
+                    if (project != null && picks.Count > 0)
+                    {
+                        ProjectChoices.Add(_projects.ProjectDir(project.Id), picks);
+                        TellProject(project.Id, "Lựa chọn theo bộ quy tắc nào");
+                    }
+                    string note = "Chỗ hai bộ quy tắc trái nhau, cậu chọn (nhớ cho cả dự án; đổi ở chip 📏):\n" + string.Join("\n", lines);
                     Ui.AddNote(note);
                     chat.Entries.Add(new ChatEntry { Role = "note", Text = note });
                     SaveTranscript();
@@ -171,6 +180,8 @@ namespace ClaudeCAD.Plugin
         {
             if (_transcript == null) return;
             _transcript.RuleChoices.Clear();
+            var project = CurrentProject();
+            if (project != null) { ProjectChoices.Clear(_projects.ProjectDir(project.Id)); TellProject(project.Id, "Lựa chọn theo bộ quy tắc nào"); }
             SaveTranscript();
             ShowRuleBar(CurrentProject());
             Ui.ShowToast("Đã bỏ các lựa chọn cũ. Lần vẽ tới đụng chỗ hai bộ trái nhau, plugin hỏi lại.", ChatControl.ToastKind.Success);
@@ -241,8 +252,12 @@ namespace ClaudeCAD.Plugin
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) { throw new InvalidOperationException("Không hỏi được CAD: " + ErrorText.Reason(ex), ex); }
             var items = (r.TryGetValue("items", out var it) && it is List<object> l ? l.OfType<string>() : Enumerable.Empty<string>()).Take(10).ToList();
-            cache[key] = items;
-            SaveMeaningsCache(cache);
+            lock (MeaningsLock)
+            {
+                cache = LoadMeaningsCache();   // file khác vừa thêm từ khóa thì giữ cả hai
+                cache[key] = items;
+                SaveMeaningsCache(cache);
+            }
             Logger.Info($"meanings: {items.Count} phrase(s) cached");
             return items;
         }
@@ -412,6 +427,7 @@ namespace ClaudeCAD.Plugin
                 SaveTranscript();
             }
             Logger.Info($"rule set saved: {set.Rules.Count} rule(s)");
+            TellProject(projectId, $"Bộ quy tắc \"{set.Name}\"");
             ShowRuleBar(p);
             ExportRuleSet(p, set);
             return null;

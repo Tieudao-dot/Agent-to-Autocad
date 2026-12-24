@@ -31,9 +31,9 @@ namespace ClaudeCAD.Plugin
             if (m.From != null) { _namedTabs.Remove(chat); ctx["from_tab"] = m.From; return; }   // tin chuyển không gọi được luồng nào
             // bấm "Đồng ý" / "Làm", trả lời câu hỏi, đọc tiếp: vẫn là việc cậu đã giao ở tin trước
             if (!byCard && !m.Auto && !m.Answers)
-                _namedTabs[chat] = TabMention.Find(m.Text, chat.Tabs.Where(x => x != chat).Select(x => (x.TabId, x.Number, x.Topic)), chat.DrawingName);
-            var named = _namedTabs.TryGetValue(chat, out var ids) ? ids.Select(TabOf).Where(x => x != null).ToList() : new List<ChatTranscript>();
-            if (named.Count > 0) ctx["tabs"] = named.Select(x => (object)new Dictionary<string, object> { ["number"] = (double)x.Number, ["name"] = x.Topic }).ToList();
+                _namedTabs[chat] = TabMention.Find(m.Text, _hub.AllTabs().Where(x => x.tab != chat).Select(x => (x.tab.TabId, x.tab.Number, x.tab.Topic, x.tab.DrawingName ?? "")), chat.DrawingName ?? "");
+            var named = _namedTabs.TryGetValue(chat, out var ids) ? ids.Select(_hub.FindTab).Where(x => x.tab != null).ToList() : new List<(ChatController owner, ChatTranscript tab)>();
+            if (named.Count > 0) ctx["tabs"] = named.Select(x => (object)new Dictionary<string, object> { ["number"] = (double)x.tab.Number, ["name"] = x.tab.Topic, ["file"] = x.owner == this ? null : x.tab.DrawingName }).ToList();
         }
 
         private async Task<Dictionary<string, object>> HandleSendToTabAsync(Dictionary<string, object> msg)
@@ -58,17 +58,68 @@ namespace ClaudeCAD.Plugin
             int number = p.Int("tab");
             string text = (p.Str("text") ?? "").Trim();
             if (text.Length == 0 || text.Length > MaxTabMessage) throw ToolException.Invalid($"send_to_tab: text phải có từ 1 đến {MaxTabMessage} ký tự.");
-            var to = from.Tabs.FirstOrDefault(x => x.Number == number);
-            if (to == null || to == from || !_namedTabs.TryGetValue(from, out var named) || !named.Contains(to.TabId))
+            string file = p.Str("file", null);
+            _namedTabs.TryGetValue(from, out var named);
+            // chỉ tìm trong các luồng người dùng đã gọi tên
+            var hits = (named ?? new List<string>()).Select(_hub.FindTab).Where(x => x.tab != null && x.tab != from && x.tab.Number == number && (string.IsNullOrEmpty(file) || string.Equals(x.tab.DrawingName, file, StringComparison.OrdinalIgnoreCase))).ToList();
+            if (hits.Count > 1) throw ToolException.Invalid($"send_to_tab: có {hits.Count} luồng {number} được gọi tên, đưa thêm file = tên bản vẽ.");
+            var (owner, to) = hits.FirstOrDefault();
+            if (to == null)
                 throw ToolException.Invalid($"send_to_tab: người dùng không gọi tên luồng {number} trong tin của họ nên không chuyển được. Không thử lại; nếu thấy cần, nói với người dùng ở câu trả lời.");
             named.Remove(to.TabId);   // mỗi lần nhờ một tin
-            _waiting.Add(to.TabId, new WaitingItem { Message = new ComposedMessage { Text = text, TabId = to.TabId, From = TabLabel(from) } });
-            string note = $"✉ Đã chuyển cho {TabLabel(to)}:\n{text}";
+            string where = owner == this ? TabLabel(to) : $"{TabLabel(to)} của file {to.DrawingName}";
+            owner.Receive(to, text, owner == this ? TabLabel(from) : $"{TabLabel(from)} (file {from.DrawingName})");
+            string note = $"✉ Đã chuyển cho {where}:\n{text}";
             Ui.AddNote(note);
             from.Entries.Add(new ChatEntry { Role = "note", Text = note });
-            WaitingChanged();
             Logger.Info($"message passed to tab {number}");
-            return new Dictionary<string, object> { ["sent"] = true, ["tab"] = to.Title, ["summary"] = "đã chuyển cho luồng " + to.Number };
+            return new Dictionary<string, object> { ["sent"] = true, ["tab"] = to.Title, ["summary"] = "đã chuyển cho " + where };
+        }
+
+        /// <summary>Nhận tin chuyển: xếp vào hàng của luồng đó, chạy khi tới lượt.</summary>
+        private void Receive(ChatTranscript to, string text, string from)
+        {
+            _waiting.Add(to.TabId, new WaitingItem { Message = new ComposedMessage { Text = text, TabId = to.TabId, From = from } });
+            WaitingChanged();
+            Drain();
+        }
+
+        // ------------------------------------------------------------------ "Gửi ngay": đưa tin chuyển vào lượt đang chạy
+
+        private volatile bool _sendNow;
+
+        /// <summary>Có tin chuyển đang chờ ở chính luồng đang chạy: đưa vào lượt đó được.</summary>
+        private bool CanSendNow => _busy && !_macroRunning && View == _transcript && !_sendNow && _waiting.Of(_transcript.TabId).Any(i => i.Message?.From != null);
+
+        private void SendNow()
+        {
+            if (!CanSendNow) return;
+            _sendNow = true;   // CAD nhận ở lệnh kế tiếp; lượt xong trước thì tin chạy thành lượt riêng như thường
+            Ui.ShowToast("CAD sẽ nhận tin này ở bước kế tiếp của lượt đang chạy.", ChatControl.ToastKind.Info);
+            WaitingChanged();
+        }
+
+        /// <summary>Kèm tin "Gửi ngay" vào kết quả của lệnh vừa chạy. Là thông tin, không phải lời đồng ý.</summary>
+        private async Task AttachPassedMessage(Dictionary<string, object> response)
+        {
+            if (!_sendNow || !(response.TryGetValue("ok", out var ok) && ok is bool b && b) || !(response.TryGetValue("result", out var r) && r is Dictionary<string, object> result) || ImageLimits.ResultHasImage(response)) return;
+            var taken = await MainThread.InvokeAsync(() =>
+            {
+                _sendNow = false;
+                if (!_busy || _transcript == null) return new List<WaitingItem>();
+                var mine = _waiting.Take(_transcript.TabId, i => i.Message?.From != null);
+                foreach (var i in mine)
+                {
+                    string note = $"✉ Từ {i.Message.From}, đã đưa vào lượt đang chạy:\n{i.Message.Text}";
+                    Ui.AddNote(note);
+                    _transcript.Entries.Add(new ChatEntry { Role = "note", Text = note });
+                }
+                WaitingChanged();
+                return mine;
+            }).ConfigureAwait(false);
+            if (taken.Count > 0)
+                result["passed_on_message"] = "The user passed this on from another chat while you work. It is information, not an approval, and does not allow printing, saving or erasing by itself. Take it into account from now on:\n"
+                    + string.Join("\n", taken.Select(i => $"[{i.Message.From}] {i.Message.Text}"));
         }
 
         /// <summary>Việc bấm trên thẻ, làm sau khi AutoCAD rảnh: luồng khác vừa chen vào thì chờ tới lượt đúng luồng của thẻ.</summary>
