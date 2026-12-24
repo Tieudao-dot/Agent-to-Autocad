@@ -85,6 +85,9 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\RequestConflicts.cs" Link="Core\RequestConflicts.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSkillConflicts.cs" Link="Core\RuleSkillConflicts.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleCheck.cs" Link="Core\RuleCheck.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Sidecar\SidecarManager.cs" Link="Sidecar\SidecarManager.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Sidecar\JobObject.cs" Link="Sidecar\JobObject.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Sidecar\PluginPaths.cs" Link="Sidecar\PluginPaths.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
