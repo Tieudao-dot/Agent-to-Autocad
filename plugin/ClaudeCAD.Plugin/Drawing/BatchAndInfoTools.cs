@@ -127,7 +127,9 @@ namespace ClaudeCAD.Plugin.Drawing
             };
             if (moreLayers != null) info["by_layer_more"] = moreLayers;
             if (insunits != 4)
-                info["warning"] = "Drawing units are not millimeters (INSUNITS != 4). Coordinates are still interpreted as drawing units = mm.";
+                info["warning"] = count == 0
+                    ? "The drawing is empty and its units are not millimeters (INSUNITS != 4), usually because it was started from an inch template. What you draw is in mm, but the file will say otherwise: hatches, linetypes and any drawing it is attached to come out at the wrong scale. Before drawing, ask the user once (ask_user) whether they will switch it to millimeters: command UNITS, Insertion scale = Millimeters."
+                    : "Drawing units are not millimeters (INSUNITS != 4). Coordinates are still interpreted as drawing units = mm. If a known size (a door, a column) shows the drawing really is in mm, tell the user its unit setting is wrong.";
             return info;
         }
 

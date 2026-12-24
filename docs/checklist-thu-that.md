@@ -913,3 +913,16 @@ Sau khi thử xong, các mục tương ứng trong `docs/test-log.md` được �
 | BB3 | `CLAUDECHATSELFTEST` sau khi AutoCAD mở hơn 1 phút | Không còn ✗ ở "Biên bản (snapshot)", "Gắn bản vẽ gốc làm nền", theme, icon; chưa gửi tin nào thì "Phiên Claude" ghi – | |
 | BB4 | File có kích thước, chữ, block động: nhờ vẽ một việc, lưu, đóng AutoCAD, mở lại, gửi một tin (lần mở thứ hai sau khi cập nhật) | Không báo "sửa tay" khi không sửa gì; nếu có báo thì gửi log (dòng `snapshot compare` có số theo loại) | |
 | BB5 | Tiếp BB4: sửa tay một ô trong bảng (Table), dời một chữ, lưu, mở lại, gửi một tin | Báo đúng 2 đối tượng sửa tay | |
+
+## BC. Sửa FB-13 đến FB-29 (~20 phút)
+
+Chạy `CLAUDECHATSELFTEST` trước: các dòng *"Tô hatch"* và *"Gắn bản vẽ gốc làm nền"* phải ✓.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| BC1 | Trang A3 có khung tên: "in trang này ra PDF"; làm lại với trang đã gán `DWG To PDF.pc3` và tỷ lệ 1:1 | Cả hai ra PDF đúng khổ, đúng hướng, đủ khung tên; không báo InvalidInput | |
+| BC2 | Gắn nền, "đo từ giữa đường này tới giữa đường kia trong nền"; sửa file nền, Reload rồi đo lại | Đo được, không báo "không có đối tượng"; lần sau theo nền mới | |
+| BC3 | Đặt file .dwg thành Chỉ đọc (Properties của Windows), nhờ CAD lưu | CAD trả lời ngay, nói file chỉ đọc; không treo, không hiện hộp thoại | |
+| BC4 | "tô hatch ANSI31 tỷ lệ 20 cho hình chữ nhật này"; làm lại với SOLID, với đường tròn; thử cả bản vẽ mm và bản vẽ mẫu inch | Tô được cả bốn | |
+| BC5 | Bản vẽ trống theo mẫu inch, nhờ vẽ một phòng; sau đó "tìm chữ phong khach" | CAD hỏi đổi đơn vị sang mm trước khi vẽ; tìm ra "Phòng khách" | |
+| BC6 | Mở rồi đóng một bản vẽ mà không nhắn gì | `%LocalAppData%\ClaudeCAD\chats` không thêm file | |

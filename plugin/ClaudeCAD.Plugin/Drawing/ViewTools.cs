@@ -127,14 +127,36 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 if (!path.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase))
                     throw ToolException.Invalid("save_drawing: 'path' phải kết thúc bằng .dwg.");
-                acadDoc.SaveAs(path);
+                Writable(path, SaveCheck.SameFile(path, ctx.Doc.Name), ctx.Doc.IsReadOnly);
+                Write(() => acadDoc.SaveAs(path), path);
                 return Saved(ctx, path);
             }
             if (!named)
                 throw ToolException.Invalid("save_drawing: bản vẽ này chưa được lưu lần nào. Hỏi người dùng đường dẫn đầy đủ (…\\name.dwg) rồi đưa vào 'path'.");
-            acadDoc.Save();
+            Writable(ctx.Doc.Name, true, ctx.Doc.IsReadOnly);
+            Write(() => acadDoc.Save(), ctx.Doc.Name);
             return Saved(ctx, ctx.Doc.Name);
         }
+
+        /// <summary>FB-22: AutoCAD answers a file it cannot write with a dialog (the call never returns) or with "Error saving the document".</summary>
+        private static void Writable(string path, bool open, bool readOnly)
+        {
+            var why = SaveCheck.Problem(path, open, readOnly);
+            if (why != null) throw NotSaved(path, why);
+        }
+
+        private static void Write(Action save, string path)
+        {
+            try { save(); }
+            catch (System.Runtime.InteropServices.COMException ex)
+            {
+                Logger.Error("save_drawing", ex);
+                throw NotSaved(path, "AutoCAD không ghi được file (đĩa đầy, mất ổ mạng, hoặc chương trình khác đang giữ file)");
+            }
+        }
+
+        private static ToolException NotSaved(string path, string why) =>
+            new ToolException(ErrorCodes.AcadError, $"save_drawing: chưa lưu được {path}: {why}. Đừng gọi lại y như cũ: nói lý do cho người dùng và hỏi lưu ra file khác ('path') hay để họ xử lý file.");
 
         /// <summary>
         /// The answer of save_drawing, with the sheets that would open blank (FB-1): Claude must not report them as done. The file is

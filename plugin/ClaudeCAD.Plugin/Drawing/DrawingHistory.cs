@@ -344,7 +344,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 s.Full = ids.Count <= DrawingSnapshot.FullLimit;
                 foreach (var id in ids)
                 {
-                    if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport) continue;
+                    if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport || e is BlockBegin || e is BlockEnd) continue;
                     var layer = e.Layer;
                     if (layer == RuleGate.MarkLayer) { s.EntityCount--; continue; }
                     s.LayerCounts[layer] = s.LayerCounts.TryGetValue(layer, out var n) ? n + 1 : 1;

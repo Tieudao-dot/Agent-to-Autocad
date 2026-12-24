@@ -94,6 +94,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\RenderPace.cs" Link="Core\RenderPace.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\PaletteMemory.cs" Link="Core\PaletteMemory.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\XrefReadCache.cs" Link="Core\XrefReadCache.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\SaveCheck.cs" Link="Core\SaveCheck.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

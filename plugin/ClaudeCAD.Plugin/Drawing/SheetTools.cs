@@ -89,6 +89,12 @@ namespace ClaudeCAD.Plugin.Drawing
             row["paper_size_mm"] = new List<object> { Acad.R(b.Width * mm), Acad.R(b.Height * mm) };
             row["paper_min"] = new List<object> { Acad.R(b.MinX), Acad.R(b.MinY) };
             row["paper_max"] = new List<object> { Acad.R(b.MaxX), Acad.R(b.MaxY) };
+            row["orientation"] = b.Width >= b.Height ? "landscape" : "portrait";
+            var m = lo.PlotPaperMargins;   // mm, theo tờ giấy chưa xoay
+            var t = SheetRules.TurnedMargins(m.MinPoint.X, m.MinPoint.Y, m.MaxPoint.X, m.MaxPoint.Y,
+                lo.PlotRotation == PlotRotation.Degrees090 ? 90 : lo.PlotRotation == PlotRotation.Degrees180 ? 180 : lo.PlotRotation == PlotRotation.Degrees270 ? 270 : 0);
+            if (t.left > 0 || t.bottom > 0 || t.right > 0 || t.top > 0)
+                row["margins_mm"] = new Dictionary<string, object> { ["left"] = Acad.R(t.left), ["bottom"] = Acad.R(t.bottom), ["right"] = Acad.R(t.right), ["top"] = Acad.R(t.top) };
             if (mm != 1) row["sheet_units"] = "inch";
         }
 

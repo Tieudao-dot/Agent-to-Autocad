@@ -52,6 +52,24 @@ namespace ClaudeCAD.Plugin.Core
         public static void Ipc(string direction, string line) =>
             Write("IPC  ", direction + " " + (FullIpc ? Params.Truncate(line, 2000) : Diagnostics.SummarizeMessage(line)));
 
+        /// <summary>Số ngày giữ nhật ký (FB-17): đủ cho một báo cáo lỗi, không để dồn mãi trên máy người dùng.</summary>
+        public const int KeepDays = 14;
+
+        /// <summary>Xóa nhật ký của plugin, trợ lý và bài tự kiểm quá <see cref="KeepDays"/> ngày. Chỉ đụng file do plugin đặt tên.</summary>
+        public static int CleanOld(DateTime now, string dir = null)
+        {
+            int n = 0;
+            try
+            {
+                foreach (var pattern in new[] { "claudecad-*.log", "sidecar-*.log", "selftest-*.txt", "selftest-*.png" })
+                    foreach (var f in Directory.GetFiles(dir ?? LogDirectory, pattern))
+                        try { if ((now - File.GetLastWriteTime(f)).TotalDays > KeepDays) { File.Delete(f); n++; } }
+                        catch { /* đang mở ở chỗ khác: lần sau */ }
+            }
+            catch { }
+            return n;
+        }
+
         private static void Write(string level, string msg)
         {
             try

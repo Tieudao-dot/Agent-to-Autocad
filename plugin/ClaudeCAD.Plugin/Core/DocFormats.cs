@@ -88,7 +88,9 @@ namespace ClaudeCAD.Plugin.Core
                 case ".dwf": case ".dwfx": return "Dùng file .dwg gốc hoặc bản PDF";
                 case ".mpp": return "Trong Microsoft Project, lưu thành .xlsx hoặc .xml";
                 case ".kmz": return "Trong Google Earth, lưu thành .kml";
-                case ".zip": case ".rar": case ".7z": return "Giải nén ra thư mục rồi dùng các file bên trong";
+                case ".zip": case ".rar": case ".7z": return "Giải nén ra thư mục, chọn các file cần dùng bên trong";
+                case ".heic": case ".heif": case ".webp": case ".avif": return "Mở ảnh, lưu (hoặc chụp lại màn hình) thành .jpg / .png";
+                case ".msg": case ".eml": return "Mở thư, in ra PDF hoặc lưu file đính kèm trong thư ra ngoài";
                 default: return null;
             }
         }

@@ -249,12 +249,13 @@ namespace ClaudeCAD.Plugin.Drawing
             if (!BaseRef.TrySplit(reference, out var name, out var handle)) throw ToolException.Invalid($"{where}: \"{reference}\" không phải tham chiếu nền.");
             RequireGate(where);
             var (xbtr, br) = FindBase(tr, db, name, where);
-            ObjectId id;
-            try { id = Acad.IdFromHandle(db, handle); }
-            catch (ToolException) { throw new ToolException(ErrorCodes.EntityNotFound, $"{where}: nền {name} không có đối tượng {handle} (lấy từ list_base_entities; handle đổi khi nạp lại nền)."); }
-            var e = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
-            if (e == null || e.OwnerId != xbtr.ObjectId)
-                throw new ToolException(ErrorCodes.EntityNotFound, $"{where}: {reference} không thuộc nền {name} (lấy từ list_base_entities).");
+            // FB-14: đối tượng trong nền thuộc cơ sở dữ liệu của file nền, tra handle trong bản vẽ đang mở thì không thấy (hoặc trúng đối tượng
+            // khác). Tìm đúng chỗ list_base_entities đã đọc.
+            long hv = Convert.ToInt64(handle, 16);
+            var id = xbtr.Cast<ObjectId>().FirstOrDefault(x => x.Handle.Value == hv);
+            var e = id.IsNull ? null : tr.GetObject(id, OpenMode.ForRead, false) as Entity;
+            if (e == null)
+                throw new ToolException(ErrorCodes.EntityNotFound, $"{where}: nền {name} không có đối tượng {handle} (lấy từ list_base_entities).");
             using (var copy = e.GetTransformedCopy(br.BlockTransform))
             {
                 var s = ToShape(copy);

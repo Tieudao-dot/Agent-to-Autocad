@@ -589,6 +589,8 @@ tra, log cài đặt. File **không** có lịch sử chat, bản vẽ hay ghi c
 | Dữ liệu | Nơi lưu |
 | --- | --- |
 | Lịch sử chat, bản sao phiên bản DWG, biên bản theo dõi sửa tay | `%LocalAppData%\ClaudeCAD` |
+| Nhật ký chạy của plugin và trợ lý (giữ 14 ngày) | `%LocalAppData%\ClaudeCAD\logs` |
+| Chữ trong tài liệu của thư mục dự án, để tìm kiếm (xóa khi không dự án nào còn dùng thư mục đó) | `%LocalAppData%\ClaudeCAD\index` |
 | Cài đặt, macro, mẫu lệnh riêng | `%AppData%\ClaudeCAD` |
 | Skill | `%AppData%\Autodesk\ApplicationPlugins\ClaudeCAD.bundle\Contents\skills\` |
 | Ghi chú dự án (ô Dự án) | File `ClaudeCAD-ghichu.md` cạnh file DWG |
