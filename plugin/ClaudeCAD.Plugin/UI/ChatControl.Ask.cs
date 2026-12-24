@@ -179,8 +179,8 @@ namespace ClaudeCAD.Plugin.UI
         /// <param name="done">câu vừa xong; đang hiện câu khác thì chỉ bỏ nó khỏi hàng. null = câu đang hiện.</param>
         private void NextAsk(PendingAsk done = null)
         {
-            var ended = (done ?? _ask)?.Tab;
-            if (ended != null) AskEnded?.Invoke(ended);
+            var ended = done ?? _ask;
+            if (ended?.Tab != null && !ended.Optional) AskEnded?.Invoke(ended.Tab);
             if (done != null && _ask != done) { _askQueue.Remove(done); ShowWaiting(); return; }
             _ask = null;
             _askQueue.RemoveAll(x => !x.Live);

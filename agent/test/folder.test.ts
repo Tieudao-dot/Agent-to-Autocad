@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { toFolderReadResult } from '../src/tools/folder.js';
 
 const bridge = { call: async () => ({ id: 'x', ok: true as const, result: {} }), status: () => {} };
-const FOLDER = ['folder_list', 'folder_read', 'folder_review', 'folder_search', 'folder_outline', 'propose_rule_set', 'confirm_rule_deviation', 'folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard', 'attach_base_drawing'];
+const FOLDER = ['folder_list', 'folder_read', 'folder_review', 'folder_search', 'folder_outline', 'propose_rule_set', 'confirm_rule_deviation', 'folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard', 'attach_base_drawing', 'propose_project_note'];
 
 describe('work folder tools', () => {
   it('are registered only with a folder, read-only, deferred', () => {
@@ -141,10 +141,18 @@ describe('base drawing as overlay (Bản vẽ gốc, G3)', () => {
       assert.ok(m, field);
       return [...m![1]!.matchAll(/"([a-z_]+)"/g)].map((x) => x[1]!);
     };
-    const cs = [...names('Core/FolderTools.cs', 'Names'), ...names('Drawing/BaseDrawingTools.cs', 'FolderOnlyTools')].sort();
+    const cs = [...names('Core/FolderTools.cs', 'Names'), ...names('Drawing/BaseDrawingTools.cs', 'FolderOnlyTools'), ...names('Core/SharedNotes.cs', 'ProjectTools')].sort();
     const withFolder = new Set(buildTools(bridge, true).map((t) => t.name));
     const without = new Set(buildTools(bridge).map((t) => t.name));
     const ts = [...withFolder].filter((n) => !without.has(n)).sort();
     assert.deepEqual(ts, cs);
   });
+});
+
+it('the shared project notes reach Claude with their place in the priority order', async () => {
+  const { toSdkUserMessage } = await import('../src/agent/content.js');
+  const text = (context: unknown) => JSON.stringify(toSdkUserMessage(parsePluginMessage({ type: 'user_message', text: 'x', context }) as never));
+  assert.match(text({ shared_notes: '- Lưới trục 6×4' }), /project rules > base drawing standard > these notes[\s\S]*Lưới trục 6×4/);
+  assert.doesNotMatch(text({ shared_notes: ' ' }), /ghi chú chung/);
+  assert.doesNotMatch(text({ shared_notes: 3 }), /ghi chú chung/);
 });

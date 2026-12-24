@@ -194,5 +194,13 @@ export function folderTools(b: ToolBridge): AnyTool[] {
         dim: z.boolean().optional().describe('Grey the base layers (default true).'),
       }),
 
+    // bảng ghi chú chung của dự án (docs/spec-lam-viec-song-song.md, đợt 7)
+    cadTool(b, 'propose_project_note',
+      'Propose lines for the notes shared by every drawing and chat of the project: a value the user just settled that other drawings will need ' +
+        '(grid, levels, layer convention, scale...). Only facts the user stated or approved, never your own assumptions, never things about this drawing alone. ' +
+        'Short Vietnamese, one fact per line. NOTHING is saved: the user is asked after the turn. At most once per turn, and only when there is such a value.',
+      { notes: z.array(z.string().min(1).max(300)).min(1).max(5) },
+      { readOnly: true }),
+
   ];
 }

@@ -1,7 +1,7 @@
 # Làm việc song song trong một file và giữa nhiều file dự án (FB-23)
 
 Trạng thái: bản kế hoạch chốt 24/12/2026. Nhánh `claude/lam-viec-song-song`, tách từ `claude/thu-muc-lam-viec`
-(commit `49288bc`). **Đợt 1, đợt 6 (phần trong file) đã code 24/12/2026**
+(commit `49288bc`). **Đợt 1, đợt 6 (phần trong file), đợt 7 đã code 24/12/2026**
 (chưa thử trên AutoCAD thật); đợt khác chưa làm.
 
 ## 0. Ràng buộc
@@ -126,6 +126,15 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
 - Tin chuyển không gọi được luồng khác, không cho phép in / lưu / chọn layer, không tính là "đồng ý". Luồng nhận đang chờ cậu trả lời thì tin
   chuyển đợi cậu trả lời xong.
 - Nút **"Gửi ngay"** chưa có: trong một file mỗi lúc chỉ một lượt, nên lúc tin tới thì luồng nhận không bao giờ đang chạy. Làm cùng phần sang file khác.
+
+### Đợt 7
+- `Core/SharedNotes.cs`: file `Quy tắc ClaudeCAD\Ghi chú chung.ghichu.json` ở thư mục đầu tiên của dự án (chưa có thư mục thì nằm trên máy này). Mỗi lần ghi
+  khóa file, đọc lại, chỉ đổi đúng dòng, nên hai file cùng ghi không mất dòng. Dòng đã bị nơi khác sửa thì không đè. File hỏng thì không ghi đè.
+- Máy nhớ dòng nào đã xem (`ghi-chu-da-xem.json` trong `%AppData%`): dòng máy khác thêm / sửa chưa gửi cho CAD tới khi cậu bấm đã xem lại.
+- CAD đề xuất bằng `propose_project_note` (chỉ có khi đoạn chat gắn dự án); hết lượt mới hỏi, câu không bắt buộc. Dòng dò thấy trái bộ quy tắc thì
+  không tích sẵn.
+- Cậu tự sửa ở 📁 ▸ *Bảng ghi chú chung…*. Tối đa 100 dòng, mỗi dòng 300 ký tự; mỗi tin gửi kèm tối đa khoảng 6.000 ký tự, ưu tiên dòng mới.
+- Mỗi tin đọc lại bảng nên file khác dùng ngay từ lượt sau. Thứ tự ưu tiên ở mục 6 ghi trong tin gửi trợ lý (`content.ts`).
 
 ### Chưa rà (đợt 2 trở đi)
 `ChatController.TurnHost.cs` (`ResolveDocument`, `OnDocumentActivated`), `agent/src/index.ts`, `agent/src/agent/session.ts`,

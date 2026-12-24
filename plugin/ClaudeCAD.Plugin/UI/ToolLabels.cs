@@ -12,6 +12,7 @@ namespace ClaudeCAD.Plugin.UI
             ["folder_review"] = "Rà soát từng file trong thư mục",
             ["folder_read"] = "Đọc file",
             ["attached_read"] = "Đọc file đính kèm",
+            ["propose_project_note"] = "Đề xuất ghi chú chung",
             ["send_to_tab"] = "Chuyển tin sang luồng khác",
             ["folder_search"] = "Tìm chữ trong thư mục",
             ["folder_outline"] = "Xem mục lục tài liệu",

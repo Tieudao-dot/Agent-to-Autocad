@@ -833,6 +833,9 @@ Cần bản có Thư mục làm việc bật.
 11. (Đợt 6) Ở luồng 1 gõ *"báo luồng 2: lưới trục đã đổi thành 6×4"*. Mong đợi: luồng 2 có tin *✉ TỪ LUỒNG 1*, luồng 1 có bản sao *✉ Đã chuyển…*.
 12. (Đợt 6) Ở luồng 1 nhờ vẽ bình thường. Mong đợi: không có tin nào sang luồng khác.
 13. (Đợt 6) Luồng 2 đang chờ cậu trả lời, luồng 1 chuyển tin sang. Mong đợi: câu hỏi còn nguyên; tin chỉ chạy sau khi cậu trả lời.
+14. (Đợt 7) Gắn dự án, chốt với CAD "lưới trục 6×4 cho cả dự án". Mong đợi: cuối lượt có thẻ 📌; bấm ghi thì 📁 ▸ *Bảng ghi chú chung…* có dòng đó.
+15. (Đợt 7) Mở file khác cùng dự án, hỏi "lưới trục dự án là bao nhiêu". Mong đợi: CAD trả lời 6×4. Làm lại, lần này bấm *Không ghi*: file khác không biết.
+16. (Đợt 7) Mở dự án đó ở máy khác. Mong đợi: có dòng nhắc xem lại; CAD chỉ dùng sau khi bấm đã xem lại.
 
 ## Gửi lại gì khi lỗi
 

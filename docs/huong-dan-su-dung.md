@@ -151,6 +151,8 @@ Thanh tab nằm dưới hàng công cụ, tối đa 10 đoạn chat mỗi bản 
 - Lúc đang xem luồng khác, skill, dự án, bộ quy tắc tạm khóa tới khi lượt đang chạy xong.
 - Nhờ CAD chuyển tin sang luồng khác: gọi đúng luồng, ví dụ *"báo luồng 2: lưới trục đã đổi thành 6×4"* hoặc *"gửi cho luồng Cột móng kích thước cột"*.
   Tin hiện ở luồng đó với nhãn *✉ TỪ LUỒNG 1* và chạy thành một lượt. Không gọi tên luồng thì CAD không tự nhắn được.
+- **Bảng ghi chú chung của dự án** (📁 ▸ *Bảng ghi chú chung…*): số liệu đã chốt như lưới trục, cao độ, quy ước layer; mọi file và luồng cùng dự án đọc
+  khi bắt đầu lượt. CAD có thể đề xuất dòng mới ở cuối lượt, cậu bấm ghi thì mới lưu. Dòng máy khác ghi phải xem lại rồi CAD mới dùng.
 - *Hoàn tác lượt này* chỉ dùng cho lượt vẽ gần nhất của bản vẽ; luồng khác đã vẽ sau thì nút tắt kèm lý do.
 - Đóng AutoCAD mở lại, hoặc Save As sang tên khác, cả bộ tab vẫn còn.
 

@@ -339,6 +339,7 @@ namespace ClaudeCAD.Plugin
             AddRulesToContext(ctx, m.Text); // bộ quy tắc dự án: chỉ các quy tắc liên quan (ChatController.Rules.cs)
             var baseText = ProjectStandard.ForPrompt(LoadProjectStandard());
             if (baseText != null) ctx["base_standard"] = baseText;
+            AddSharedNotesToContext(ctx);
             AddDeviationToContext(ctx, choice);
             AddRuleFixToContext(ctx);   // FB-15
             AddAutoToContext(ctx);      // FB-24
@@ -625,6 +626,7 @@ namespace ClaudeCAD.Plugin
                 if (!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled && !_turnAsked) FinishTurn(assistant, hadGroup, wrote, handles, changes, turnStartDoc); // FB-14, FB-15
                 else if (!_turnPlanned && !_turnAsked) ReportDecisions();   // lượt lỗi / bị dừng: vẫn cho biết đã tự quyết gì
                 if (reviewed != null) Ui.ShowDone(new DoneItem { Turn = true, Title = "Đã rà soát hết thư mục", Summary = $"{reviewed.Total} file: đọc được {reviewed.Read}, không đọc được {reviewed.Bad} (lý do ở bảng 📋 trong khung chat).", Markdown = assistant?.Text ?? "" });
+                AskNoteIdeas(!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled);
                 _decisionsKept = _turnPlanned || _turnAsked;
                 KeepProposedFix(_turnPlanned);
                 if (_pendingSwitch)

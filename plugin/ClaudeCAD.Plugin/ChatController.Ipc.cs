@@ -282,6 +282,7 @@ namespace ClaudeCAD.Plugin
                     // work folder tools read files: off the main thread too, and refused while the feature is off
                     : FolderTools.IsFolderTool(toolName) ? await HandleFolderToolAsync(msg).ConfigureAwait(false)
                     // files the user attached to a message: only those, independent of the work-folder gate
+                    : toolName == ProposeNoteTool ? await HandleProposeNoteAsync(msg).ConfigureAwait(false)
                     : toolName == SendToTabTool ? await HandleSendToTabAsync(msg).ConfigureAwait(false)
                     : AttachedFileTools.IsAttachedTool(toolName) ? await HandleAttachedToolAsync(msg).ConfigureAwait(false)
                     : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);

@@ -164,6 +164,7 @@ namespace ClaudeCAD.Plugin.UI
             }
             m.Items.Add(new Separator());
             m.Items.Add(Item("Từ điển viết tắt…", () => AbbreviationsRequested?.Invoke()));
+            if (cur != null) m.Items.Add(Item("Bảng ghi chú chung…", () => SharedNotesRequested?.Invoke()));
             _projectMenu = m;
             m.IsOpen = true;
         });

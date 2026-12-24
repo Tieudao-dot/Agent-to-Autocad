@@ -67,6 +67,7 @@ namespace ClaudeCAD.Plugin
             ui.AbbreviationsRequested += () => Guard("folder", EditAbbreviations);
             FolderGate.Changed += OnFolderGateChanged;
             InitRules(ui);
+            InitSharedNotes(ui);
             InitDeviation(ui);
 #if FOLDER_TRIAL_ON
             // chỉ bộ cài thử dựng với -p:FolderTrialOn=true (ClaudeCAD.Plugin.csproj); mặc định cổng do công tắc Sheet bật
@@ -85,6 +86,7 @@ namespace ClaudeCAD.Plugin
         private void DisposeFolder()
         {
             FolderGate.Changed -= OnFolderGateChanged;
+            try { _notesWindow?.Close(); } catch (Exception) { }
             try { _searchWindow?.Close(); } catch (Exception) { }
         }
 

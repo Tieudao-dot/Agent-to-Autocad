@@ -128,7 +128,7 @@ namespace ClaudeCAD.Plugin.UI
             if (!Dispatcher.CheckAccess()) { Ui(() => EndAsksOf(tab)); return; }
             _askQueue.RemoveAll(p => p.Tab == tab);
             if (_ask != null && _ask.Tab != tab) { ShowWaiting(); return; }
-            if (_ask != null) AskEnded?.Invoke(tab);
+            if (_ask != null && !_ask.Optional && tab != null) AskEnded?.Invoke(tab);
             _ask = null;
             NextAsk();
         }

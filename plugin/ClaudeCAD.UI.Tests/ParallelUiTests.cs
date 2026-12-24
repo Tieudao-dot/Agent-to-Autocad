@@ -205,5 +205,53 @@ namespace ClaudeCAD.UI.Tests
                 Assert.True(Undo().IsEnabled);
             });
         }
+
+        [Fact]
+        public void NoteProposal_SavesOnlyTickedLines_ConflictStartsUnticked_LaterKeepsTheCard()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                List<string> saved = null;
+                c.AddNoteProposal(new List<(string, string)> { ("Lưới trục 6×4", null), ("Tường 100", "Trái bộ quy tắc: tường 200") }, s => saved = s); Pump();
+                Assert.False(c.HasAsk(_a.TabId));   // không bắt buộc
+                Assert.Equal(new bool?[] { true, false }, All<CheckBox>(c.AskWindowForTest).Select(b => b.IsChecked).ToArray());
+                Click(Opt(c.AskWindowForTest, "Để sau"));
+                Assert.Null(c.AskWindowForTest);
+                Assert.Null(saved);
+                Click(All<Button>(c.ShownMessagesForTest).Single(b => b.Tag as string == "note-open"));
+                Click(Opt(c.AskWindowForTest, "Ghi các dòng"));
+                Assert.Equal(new[] { "Lưới trục 6×4" }, saved);
+                Assert.Null(c.AskWindowForTest);
+            });
+        }
+
+        [Fact]
+        public void SharedNotesWindow_SendsOnlyWhatChanged()
+        {
+            Sta(() =>
+            {
+                var notes = new List<SharedNote> { new SharedNote { Id = "1", Text = "a1" }, new SharedNote { Id = "2", Text = "b2", Review = true }, new SharedNote { Id = "3", Text = "c3" } };
+                var w = new SharedNotesWindow(null, "Nhà A", notes);
+                SharedNotesWindow.Edits got = null;
+                List<SharedNote> seen = null;
+                w.Save = e => { got = e; return (notes, null); };
+                w.Reviewed = s => { seen = s; foreach (var n in s) n.Review = false; return notes; };
+                Button Tag(string t, int i = 0) => All<Button>(w).Where(b => b.Tag as string == t).ElementAt(i);
+                Assert.Equal(Visibility.Visible, Tag("notes-review").Visibility);
+                Click(Tag("notes-review"));
+                Assert.Equal("2", seen.Single().Id);
+                Assert.Equal(Visibility.Collapsed, Tag("notes-review").Visibility);
+                Click(Tag("notes-save"));
+                Assert.Null(got);   // chưa đổi gì
+                All<TextBox>(w).First(b => b.Text == "a1").Text = "a1 mới";
+                Click(Tag("notes-remove", 2));
+                All<TextBox>(w).First(b => b.Tag as string == "notes-new").Text = "d4";
+                Click(Tag("notes-save"));
+                Assert.Equal(("1", "a1 mới"), (got.Changed.Single().note.Id, got.Changed.Single().text));
+                Assert.Equal("3", got.Removed.Single().Id);
+                Assert.Equal("d4", got.Added.Single());
+            });
+        }
     }
 }

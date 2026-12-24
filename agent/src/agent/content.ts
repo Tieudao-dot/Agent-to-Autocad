@@ -106,6 +106,13 @@ export function contextPreamble(msg: UserMessage): string[] {
         `skill, which only fills what is missing here:\n${msg.context.base_standard}\n]`,
     );
   }
+  if (msg.context?.shared_notes) {
+    lines.push(
+      '[Bảng ghi chú chung của dự án (người dùng đã duyệt; mọi file và đoạn chat cùng dự án dùng chung) — values already settled. Priority: project rules > ' +
+        'base drawing standard > these notes > this chat and its plan > the skill. If a note contradicts a rule, follow the rule and tell the user; if this ' +
+        `request itself contradicts a note, follow the request and say so:\n${msg.context.shared_notes}\n]`,
+    );
+  }
   const dev = msg.context?.deviation;
   if (dev) {
     lines.push(
@@ -249,7 +256,7 @@ export function summarizeResult(tool: string, result: unknown): { summary?: stri
     if (fixed > 0) parts.push(`tự sửa ${fixed}`);
     return { summary: parts.join(', ') };
   }
-  if ((tool.startsWith('folder_') || tool === 'attached_read') && typeof r.summary === 'string') return { summary: r.summary };
+  if ((tool.startsWith('folder_') || tool === 'attached_read' || tool === 'send_to_tab' || tool === 'propose_project_note') && typeof r.summary === 'string') return { summary: r.summary };
   if (tool === 'set_chat_standard' && typeof r.saved === 'string') return { summary: r.saved || 'dùng lại bảng của skill' };
   if (tool === 'batch_execute' && typeof r.ok_count === 'number') {
     parts.push(`${r.ok_count} lệnh OK`);

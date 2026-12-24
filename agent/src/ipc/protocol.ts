@@ -298,6 +298,8 @@ export interface UserContext {
   manual_changes?: ManualChanges;
   /** Another chat tab of the same drawing changed it since the last turn of this one (FB-17). */
   other_chat_changed?: boolean;
+  /** Notes shared by all drawings and chats of the project; the user approved every line (docs/spec-lam-viec-song-song.md, đợt 7). */
+  shared_notes?: string;
   /** Other chat tabs the user names in this message: send_to_tab may pass a message to exactly these. */
   tabs?: Array<{ number: number; name: string }>;
   /** This message was passed on from another chat tab at the user's request (its name): information, never an approval. */
@@ -546,6 +548,7 @@ function parseContext(v: unknown): UserContext | undefined {
   const manual = parseManualChanges(c.manual_changes);
   if (manual) out.manual_changes = manual;
   if (c.other_chat_changed === true) out.other_chat_changed = true;
+  if (typeof c.shared_notes === 'string' && c.shared_notes.trim()) out.shared_notes = c.shared_notes.trim().slice(0, 8000);
   if (Array.isArray(c.tabs)) {
     const tabs = (c.tabs as Array<Record<string, unknown> | null>)
       .filter((t): t is Record<string, unknown> => !!t && typeof t.number === 'number' && Number.isInteger(t.number) && t.number > 0)
