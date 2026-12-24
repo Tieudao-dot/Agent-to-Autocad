@@ -24,7 +24,8 @@ namespace ClaudeCAD.Plugin.Core
 
     public sealed class DrawingSnapshot
     {
-        public const int Version = 1;
+        /// <summary>2 (FB-10): what goes into <see cref="SnapshotEntry.Sig"/> changed.</summary>
+        public const int Version = 2;
         /// <summary>Above this many entities only layer counts + the objects Claude touched are kept.</summary>
         public const int FullLimit = 20000;
         public const int MaxTracked = 20000;
@@ -78,6 +79,12 @@ namespace ClaudeCAD.Plugin.Core
                 foreach (var row in el.OfType<List<object>>())
                     if (row.Count >= 4 && row[0] is string h)
                         s.Entries[h] = new SnapshotEntry { Type = row[1] as string ?? "", Layer = row[2] as string ?? "0", Sig = row[3] as string ?? "" };
+            // written another way: the checksums cannot be compared (every object would look edited), the layer counts still can
+            if (!(d.TryGetValue("version", out var vv) && vv is double vn && (int)vn == Version))
+            {
+                s.Entries.Clear();
+                s.Full = false;
+            }
             return s;
         }
 
@@ -115,6 +122,14 @@ namespace ClaudeCAD.Plugin.Core
         public List<(string layer, int before, int after)> LayerCountChanges = new List<(string, int, int)>();
 
         public bool IsEmpty => Items.Count == 0 && LayerCountChanges.Count == 0;
+
+        /// <summary>For the log, e.g. "modified RotatedDimension 80, added Line 3": says what a surprising number is made of.</summary>
+        public string Breakdown(DrawingSnapshot before, DrawingSnapshot now)
+        {
+            string Type(string h) => now.Entries.TryGetValue(h, out var a) ? a.Type : before.Entries.TryGetValue(h, out var b) ? b.Type : "?";
+            return string.Join(", ", Items.GroupBy(i => i.kind + " " + Type(i.handle)).OrderByDescending(g => g.Count()).Take(8)
+                .Select(g => $"{g.Key} {g.Count()}"));
+        }
 
         public static SnapshotDiff Compare(DrawingSnapshot before, DrawingSnapshot now)
         {
