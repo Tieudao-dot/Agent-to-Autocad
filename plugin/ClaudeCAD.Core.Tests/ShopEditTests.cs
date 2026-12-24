@@ -11,7 +11,7 @@ namespace ClaudeCAD.Core.Tests
     [Collection("FolderGate")]
     public class ShopEditTests : IDisposable
     {
-        private readonly string _dir = Path.Combine(Path.GetTempPath(), "shop-" + Guid.NewGuid().ToString("N"));
+        private readonly string _dir = FolderReaderTests.TestRoot("ccad-shop-");
         private readonly string _root;
         private readonly ShopStore _store;
         private readonly SheetStandard _std = new SheetStandard { TitleBlock = "KT" };

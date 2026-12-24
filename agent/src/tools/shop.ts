@@ -20,7 +20,8 @@ export function shopTools(b: ToolBridge): AnyTool[] {
         '(keeps place and column widths). No groups = count every block name. Report the notes (hidden objects, xrefs not counted, hatch + outline). ' +
         'Excel: export_excel afterwards.',
       {
-        kind: z.enum(['sheets', 'quantities']).optional(),
+        kind: z.enum(['sheets', 'quantities', 'revisions', 'submittals', 'project_quantities']).optional()
+          .describe('revisions = of the sheet on layout_source; project_quantities = last folder_quantities.'),
         to: z.enum(['answer', 'drawing']).optional(),
         refresh: z.boolean().optional(),
         title: z.string().optional(),

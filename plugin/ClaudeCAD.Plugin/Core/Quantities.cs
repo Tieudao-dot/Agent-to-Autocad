@@ -44,6 +44,9 @@ namespace ClaudeCAD.Plugin.Core
     {
         public string Name = "", Unit = "";
         public double Value;
+        /// <summary>Chưa làm tròn, và thứ tự nhóm: để cộng nhiều file.</summary>
+        internal double Raw;
+        internal int Group;
         public int Count;
         public readonly Dictionary<string, int> Types = new Dictionary<string, int>();
         public readonly List<string> Handles = new List<string>();
@@ -85,8 +88,9 @@ namespace ClaudeCAD.Plugin.Core
                 throw ToolException.Invalid("Bản vẽ không đặt đơn vị nên không đổi được ra m / m². Hỏi người dùng 1 đơn vị là bao nhiêu mm rồi truyền unit_mm.");
             var list = ents as IList<CadEntity> ?? ents.ToList();
             var res = new List<QuantityRow>();
-            foreach (var g in groups)
+            for (int gi = 0; gi < groups.Count; gi++)
             {
+                var g = groups[gi];
                 var rows = new Dictionary<string, QuantityRow>(StringComparer.OrdinalIgnoreCase);
                 if (g.Split == null) rows[""] = new QuantityRow();   // nhóm không có gì vẫn ra dòng 0
                 foreach (var e in list)
@@ -103,12 +107,24 @@ namespace ClaudeCAD.Plugin.Core
                 {
                     r.Name = r.Name.Length == 0 ? g.Name : g.Name.Length == 0 ? r.Name : g.Name + " " + r.Name;
                     r.Unit = g.Measure == "count" ? "cái" : g.Measure == "length" ? "m" : "m²";
+                    r.Raw = r.Value; r.Group = gi;
                     r.Value = Math.Round(r.Value, g.Measure == "count" ? 0 : 2);
                     res.Add(r);
                 }
             }
             return res;
         }
+
+        /// <summary>Cộng kết quả của nhiều file (cùng groups): cộng số chưa làm tròn rồi mới làm tròn.</summary>
+        public static List<QuantityRow> Sum(IEnumerable<List<QuantityRow>> parts) => parts.SelectMany(x => x)
+            .GroupBy(r => r.Group + "|" + r.Name.ToUpperInvariant() + "|" + r.Unit).Select(g =>
+            {
+                var a = g.First();
+                var s = new QuantityRow { Name = a.Name, Unit = a.Unit, Group = a.Group, Raw = g.Sum(x => x.Raw), Count = g.Sum(x => x.Count) };
+                s.Value = Math.Round(s.Raw, a.Unit == "cái" ? 0 : 2);
+                foreach (var t in g.SelectMany(x => x.Types)) s.Types[t.Key] = (s.Types.TryGetValue(t.Key, out var n) ? n : 0) + t.Value;
+                return s;
+            }).OrderBy(r => r.Group).ThenBy(r => ShopProject.NaturalKey(r.Name), StringComparer.Ordinal).ToList();
 
         /// <summary>Người dùng chưa nói nhóm nào: đếm theo từng block, không tính bản vẽ nền.</summary>
         public static List<QuantityGroup> Default() => new List<QuantityGroup> { new QuantityGroup { Name = "", Measure = "count", Types = new List<string> { "INSERT" }, Split = "block" } };
@@ -126,6 +142,14 @@ namespace ClaudeCAD.Plugin.Core
         public List<string> Headers = new List<string>();
         /// <summary>string hoặc double.</summary>
         public List<List<object>> Rows = new List<List<object>>();
+
+        public Dictionary<string, object> ToJson() => new Dictionary<string, object> { ["kind"] = Kind, ["title"] = Title, ["headers"] = Headers.Cast<object>().ToList(), ["rows"] = Rows.Select(r => (object)r).ToList() };
+
+        public static TableData FromJson(Dictionary<string, object> d) => new TableData
+        {
+            Kind = ShopRecords.S(d, "kind"), Title = ShopRecords.S(d, "title"), Headers = d.TryGetValue("headers", out var h) && h is List<object> hl ? hl.OfType<string>().ToList() : new List<string>(),
+            Rows = d.TryGetValue("rows", out var v) && v is List<object> rl ? rl.OfType<List<object>>().ToList() : new List<List<object>>(),
+        };
 
         public static string CellText(object v) => v is double d ? ProjectStandard.Num(d) : Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "";
 

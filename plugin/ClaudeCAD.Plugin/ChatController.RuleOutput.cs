@@ -41,7 +41,7 @@ namespace ClaudeCAD.Plugin
         /// <summary>Trước plot_pdf / save_drawing: còn vi phạm chưa được chọn giữ nguyên thì trả lời từ chối cho AI; null = cứ làm.</summary>
         private async Task<string> HoldOutput(string tool)
         {
-            bool print = tool == "plot_pdf";
+            bool print = tool == "plot_pdf" || tool == "folder_plot";
             if (_macroRunning || _outputOk || !_busy || (print && !PrintAsked)) return null;
             try
             {
@@ -74,7 +74,7 @@ namespace ClaudeCAD.Plugin
             _heldTool = null;
             var set = tool == null ? null : RulesToCheck();
             if (set == null) return false;
-            bool print = tool == "plot_pdf";
+            bool print = tool == "plot_pdf" || tool == "folder_plot";
             string verb = print ? "in" : "lưu";
             int seq = _turnSeq, gen = _chatGen;
             void Go()

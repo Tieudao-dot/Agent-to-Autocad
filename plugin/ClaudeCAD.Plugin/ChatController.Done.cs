@@ -12,13 +12,15 @@ namespace ClaudeCAD.Plugin
     // ChatController, part: nội dung popup làm xong và danh sách đối tượng của câu xác nhận (FB-14).
     public sealed partial class ChatController
     {
-        private static readonly HashSet<string> FileTools = OutputGate.Tools;
+        private static readonly HashSet<string> FileTools = new HashSet<string> { "plot_pdf", "save_drawing", "export_excel" };
+        /// <summary>Lượt này có lệnh ghi file chạy xong. Lệnh vừa có bước xem trước vừa có bước ghi thì tên lệnh không đủ để biết.</summary>
+        private bool _wroteFiles;
 
         /// <summary>Lượt xong: chỉ báo popup khi có vẽ / sửa hoặc xuất file; lượt chỉ hỏi đáp thì đọc trong khung chat.</summary>
         private void ShowTurnDone(ChatEntry a, bool wrote, RuleCheckReport rules = null, List<RuleFinding> kept = null, Action review = null)
         {
             var decisions = ReportDecisions();   // FB-24: ghi vào khung chat cả khi không có popup
-            bool files = a.Tools.Any(t => t.State == "done" && FileTools.Contains(t.Tool));
+            bool files = a.Tools.Any(t => t.State == "done" && FileTools.Contains(t.Tool)) || _wroteFiles;
             if (!wrote && !files && review == null) return;
             var check = a.SelfCheck;
             bool ok = check == null || check.Ok;

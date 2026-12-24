@@ -117,6 +117,7 @@ namespace ClaudeCAD.Plugin.Core
                 if (before != null) old.Remove(before);
                 if (plan != null) Sheets.Remove(plan);
                 foreach (var kv in (before ?? plan)?.Extra ?? new Dictionary<string, object>()) r.Extra[kv.Key] = kv.Value;
+                if (plan != null) ShopRecords.KeepPlannedName(r, plan.Name);
                 add.Add(r);
             }
             Sheets.InsertRange(at < 0 || at > Sheets.Count ? Sheets.Count : at, add);
@@ -150,6 +151,10 @@ namespace ClaudeCAD.Plugin.Core
             _backup = projectDir == null ? null : Path.Combine(projectDir, FileName);
             _root = folders?.FirstOrDefault(f => !string.IsNullOrWhiteSpace(f));
         }
+
+        /// <summary>Thư mục đầu của dự án / thư mục dữ liệu của dự án trên máy này; null = chưa có.</summary>
+        public string Root => _root;
+        public string ProjectDir => _backup == null ? null : Path.GetDirectoryName(_backup);
 
         /// <summary>Thư mục Excel / PDF / danh sách tờ của dự án; null = dự án chưa có thư mục.</summary>
         public string Folder => _root == null ? null : Path.Combine(_root, FolderName);
@@ -276,6 +281,12 @@ namespace ClaudeCAD.Plugin.Core
                 var sc = ParseScale(s.ScaleText);
                 if (sc.HasValue && s.Scales.Count > 0 && !s.Scales.Any(x => Math.Abs(x - sc.Value) <= sc.Value * 0.005))
                     r.Add(("SCALE_MISMATCH", $"Tờ {(s.Number.Length > 0 ? s.Number : At(s))}: khung tên ghi {s.ScaleText.Trim()}, khung nhìn là {string.Join(", ", s.Scales.Select(x => "1:" + ProjectStandard.Num(x)))}", s));
+            }
+            foreach (var s in d.Sheets.Where(s => !s.Planned))
+            {
+                string last = ShopRecords.LastRevision(s), plan = ShopRecords.PlannedName(s);
+                if (last.Length > 0 && s.Block.Length > 0 && !last.Equals(s.Revision.Trim(), StringComparison.OrdinalIgnoreCase)) r.Add(("REVISION_MISMATCH", $"Tờ {s.Number}: danh sách ghi lần sửa {last}, khung tên ghi \"{s.Revision}\"", s));
+                if (plan.Length > 0 && s.Name.Trim().Length > 0 && TextMatch.Fold(plan) != TextMatch.Fold(s.Name)) r.Add(("NAME_MISMATCH", $"Tờ {s.Number}: danh sách dự kiến tên \"{plan}\", khung tên ghi \"{s.Name}\"", s));
             }
             foreach (var p in d.Pointers)
             {

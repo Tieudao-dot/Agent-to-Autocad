@@ -137,6 +137,8 @@ export function drawTools(b: ToolBridge): AnyTool[] {
       {
         points: points(3, 'polygon vertices around the revised area'),
         arc_length: z.number().positive().optional().describe('Approximate arc chord length in mm (default 500; use ~ 1-2 % of the cloud size).'),
+        rev: z.string().optional().describe('Revision mark, drawn in a triangle at the cloud.'),
+        scale: z.number().positive().optional().describe('Print scale for the mark.'),
         ...entityProps,
       }),
   ];

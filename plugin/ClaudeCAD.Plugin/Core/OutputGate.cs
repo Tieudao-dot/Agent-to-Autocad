@@ -61,18 +61,28 @@ namespace ClaudeCAD.Plugin.Core
     public static class OutputGate
     {
         /// <summary>Mọi công cụ ghi file / in của trợ lý. Thêm công cụ loại này thì thêm vào đây (có test nhắc).</summary>
-        public static readonly HashSet<string> Tools = new HashSet<string>(StringComparer.Ordinal) { "plot_pdf", "save_drawing", "export_excel", "folder_edit", "convert_fonts" };
+        public static readonly HashSet<string> Tools = new HashSet<string>(StringComparer.Ordinal) { "plot_pdf", "save_drawing", "export_excel", "folder_edit", "convert_fonts", "folder_plot", "sheet_rules" };
 
         /// <summary>Luôn phải hỏi bằng thẻ, dù tin nhắn đã nhắc tới: sửa file đang đóng (U không gỡ được), đổi hàng loạt chữ font cũ.</summary>
-        public static readonly HashSet<string> CardOnly = new HashSet<string>(StringComparer.Ordinal) { "folder_edit", "convert_fonts" };
+        public static readonly HashSet<string> CardOnly = new HashSet<string>(StringComparer.Ordinal) { "folder_edit", "convert_fonts", "sheet_rules" };
 
         /// <summary>Lần gọi này có thật sự ghi không: folder_edit plan, convert_fonts preview chỉ đọc.</summary>
         public static bool Applies(string tool, Dictionary<string, object> p)
         {
             if (!Tools.Contains(tool)) return false;
             string action = p != null && p.TryGetValue("action", out var a) ? a as string : null;
-            return tool == "folder_edit" ? action == "run" : tool != "convert_fonts" || action == "apply";
+            switch (tool)
+            {
+                case "folder_edit": case "folder_plot": return action == "run";
+                case "convert_fonts": return action == "apply";
+                case "sheet_rules": return action == "save";
+                default: return true;
+            }
         }
+
+        /// <summary>folder_plot ghi đè PDF đã có: phải được đồng ý trên thẻ (thẻ liệt kê các file sẽ bị thay).</summary>
+        public static string OverwriteRefusal(string tool, Dictionary<string, object> p, string agreedTool) =>
+            tool == "folder_plot" && p != null && p.TryGetValue("overwrite", out var o) && o is bool b && b && agreedTool != tool ? "người dùng chưa đồng ý ghi đè các file PDF đã có" : null;
 
         /// <param name="path">đường dẫn AI đưa vào (null = chỗ mặc định: lưu đè chính bản vẽ, PDF cạnh bản vẽ).</param>
         /// <param name="current">đường dẫn bản vẽ đang mở.</param>
@@ -82,8 +92,9 @@ namespace ClaudeCAD.Plugin.Core
         {
             if (!Tools.Contains(tool)) return null;
             if (CardOnly.Contains(tool)) return agreedTool == tool ? null : "người dùng chưa đồng ý trên thẻ hỏi";
-            Func<string, bool> intent = tool == "plot_pdf" ? PrintIntent.Asked : tool == "export_excel" ? ExcelIntent.Asked : (Func<string, bool>)SaveIntent.Asked;
-            string verb = tool == "plot_pdf" ? "in / xuất PDF" : tool == "export_excel" ? "xuất Excel" : "lưu bản vẽ";
+            bool plot = tool == "plot_pdf" || tool == "folder_plot";
+            Func<string, bool> intent = plot ? PrintIntent.Asked : tool == "export_excel" ? ExcelIntent.Asked : (Func<string, bool>)SaveIntent.Asked;
+            string verb = plot ? "in / xuất PDF" : tool == "export_excel" ? "xuất Excel" : "lưu bản vẽ";
             bool asked = agreedTool == tool || intent(message) || intent(agreed);
             if (!asked) return "người dùng chưa yêu cầu " + verb;
             if (string.IsNullOrWhiteSpace(path) || Same(path, current)) return null;
@@ -108,7 +119,7 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Thẻ hỏi về một công cụ phải nói rõ việc đó: AI viết thiếu thì thêm vào, để người dùng biết đang đồng ý cái gì.</summary>
         public static string CardText(string text, string tool)
         {
-            if (tool == "plot_pdf" && !PrintIntent.Asked(text)) return text + " (CAD sẽ in / xuất PDF)";
+            if ((tool == "plot_pdf" || tool == "folder_plot") && !PrintIntent.Asked(text)) return text + " (CAD sẽ in / xuất PDF)";
             if (tool == "save_drawing" && !SaveIntent.Asked(text)) return text + " (CAD sẽ lưu bản vẽ)";
             if (tool == "export_excel" && !ExcelIntent.Asked(text)) return text + " (CAD sẽ xuất file Excel)";
             return text;

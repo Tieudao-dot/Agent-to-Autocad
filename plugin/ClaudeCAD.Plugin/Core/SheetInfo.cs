@@ -14,6 +14,8 @@ namespace ClaudeCAD.Plugin.Core
         public double Scale;
         public double Width, Height;
         public double[] Center;
+        /// <summary>Vùng mô hình nhìn thấy [x1, y1, x2, y2]; null = không tính được.</summary>
+        public double[] Window;
     }
 
     /// <summary>Một trang in (layout) đã đọc.</summary>

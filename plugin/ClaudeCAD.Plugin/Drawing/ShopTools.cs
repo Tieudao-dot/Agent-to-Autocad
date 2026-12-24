@@ -84,6 +84,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 r["layout"] = tab.Trim();
             }
             int tables = RefreshTables(ctx, "sheets", null);
+            if (StoreOf(ctx) != null) tables += RefreshTables(ctx, "revisions", null);
             var refs = RefreshPointers(ctx, null);
             if (refs.Count > 0) r["symbols_updated"] = refs;
             if (tables > 0) r["index_tables_updated"] = tables;
@@ -116,14 +117,16 @@ namespace ClaudeCAD.Plugin.Drawing
         }
 
         /// <summary>Đối tượng để cộng khối lượng: Model (hoặc một trang), có thể đi vào bản vẽ nền và vào trong block. Dài / diện tích đã nhân tỷ lệ chèn.</summary>
-        private static Collected Collect(ToolContext ctx, string layout, bool xrefs, bool nested, bool hidden)
+        private static Collected Collect(ToolContext ctx, string layout, bool xrefs, bool nested, bool hidden) => Collect(ctx.Tr, ctx.Db, ctx.SpaceFor(layout), xrefs, nested, hidden);
+
+        private static Collected Collect(Transaction tr, Database db, BlockTableRecord space, bool xrefs, bool nested, bool hidden)
         {
             var res = new Collected();
             var sw = Stopwatch.StartNew();
             var off = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (ObjectId id in (LayerTable)ctx.Tr.GetObject(ctx.Db.LayerTableId, OpenMode.ForRead))
+            foreach (ObjectId id in (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead))
             {
-                var l = (LayerTableRecord)ctx.Tr.GetObject(id, OpenMode.ForRead);
+                var l = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
                 if (l.IsOff || l.IsFrozen) off.Add(l.Name);
             }
             void Walk(BlockTableRecord btr, double k, int copies, string parentLayer, bool inXref, int depth)
@@ -133,11 +136,11 @@ namespace ClaudeCAD.Plugin.Drawing
                     if (res.Incomplete != null) return;
                     if (res.Entities.Count >= CadProfile.MaxEntities) { res.Incomplete = $"quá {CadProfile.MaxEntities} đối tượng"; return; }
                     if ((res.Entities.Count & 255) == 255 && sw.Elapsed.TotalSeconds > CollectSeconds) { res.Incomplete = $"đọc quá {CollectSeconds} giây"; return; }
-                    if (!(ctx.Tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport || e is AttributeDefinition) continue;
+                    if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport || e is AttributeDefinition) continue;
                     string layer = e.Layer == "0" && parentLayer != null ? parentLayer : e.Layer;
                     if (!hidden && (!e.Visible || off.Contains(layer))) { res.Hidden++; continue; }
                     CadEntity c;
-                    try { c = FolderCadTools.Map(e, ctx.Tr); } catch (Exception) { continue; }
+                    try { c = FolderCadTools.Map(e, tr); } catch (Exception) { continue; }
                     c.Layer = layer.Substring(layer.LastIndexOf('|') + 1);
                     if (c.Block != null) c.Block = c.Block.Substring(c.Block.LastIndexOf('|') + 1);
                     c.Length *= k; c.Radius *= k; c.Area *= k * k; c.Copies *= copies;
@@ -146,14 +149,47 @@ namespace ClaudeCAD.Plugin.Drawing
                     var sf = br.ScaleFactors;
                     double s = Math.Abs(sf.X);
                     if (Math.Abs(Math.Abs(sf.Y) - s) > s * 1e-6) res.Uneven++;
-                    var def = (BlockTableRecord)ctx.Tr.GetObject(br.BlockTableRecord, OpenMode.ForRead);
+                    var def = (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForRead);
                     if (c.Xref && !def.IsResolved) { res.Incomplete = "bản vẽ nền " + def.Name + " chưa nạp được"; return; }
                     Walk(def, k * s, c.Copies, layer, inXref || c.Xref, depth + 1);
                 }
             }
-            Walk(ctx.SpaceFor(layout), 1, 1, null, false, 0);
+            Walk(space, 1, 1, null, false, 0);
             return res;
         }
+
+        /// <summary>Phần đếm được trong Model của một file, không vào bản vẽ nền; kèm danh sách nền để cộng riêng, mỗi nền một lần.</summary>
+        internal static FileQuantity ReadQuantities(string fullPath, bool nested, bool hidden) => FolderCadTools.WithDatabase(fullPath, false, (db, live) =>
+        {
+            using (var tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                var c = Collect(tr, db, (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead), false, nested, hidden);
+                var r = new FileQuantity { Entities = c.Entities, Hidden = c.Hidden, Uneven = c.Uneven, Incomplete = c.Incomplete, Mm = CadProfile.Units((int)db.Insunits).mm };
+                foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+                {
+                    var b = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                    // chỉ nền gắn thẳng trong file này và đang được chèn; nền lồng bên trong do file nền kia khai
+                    if (!b.IsFromExternalReference || b.Name.Contains("|") || b.GetBlockReferenceIds(true, false).Count == 0) continue;
+                    r.Bases.Add((b.Name, FindXref(b.PathName, fullPath), b.IsFromOverlayReference));
+                }
+                tr.Commit();
+                return r;
+            }
+        });
+
+        private static string FindXref(string path, string host)
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(host);
+                foreach (var f in new[] { Path.IsPathRooted(path) ? path : Path.Combine(dir, path), Path.Combine(dir, Path.GetFileName(path)) })
+                    if (File.Exists(f)) return Path.GetFullPath(f);
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        internal static void SetLastTable(TableData t) => _lastTable = (Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument?.Name, t);
 
         private static TableData QuantityTable(ToolContext ctx, Dictionary<string, object> raw, List<string> notes, out List<QuantityRow> rows)
         {
@@ -179,14 +215,30 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 case "sheets": return SheetTable(ctx, p.Str("title", null), notes);
                 case "quantities": return QuantityTable(ctx, raw, notes, out rows);
-                default: throw ToolException.Invalid("shop_table: kind phải là sheets hoặc quantities.");
+                case "revisions":
+                {
+                    var data = StoreOf(ctx)?.Load() ?? throw ToolException.Invalid("shop_table: bản vẽ này không thuộc dự án của đoạn chat nên không có danh sách lần sửa.");
+                    if (!raw.TryGetValue("title_handle", out var h) || !(h is string)) raw["title_handle"] = h = FindTitle(ctx, new Params("shop_table", p.Has("layout_source") ? new Dictionary<string, object> { ["layout"] = p.Str("layout_source") } : new Dictionary<string, object>()), "shop_table").title.Handle;
+                    string file = ProjectPath(ctx.Doc.Name);
+                    var s = data.Sheets.FirstOrDefault(x => x.File.Equals(file, StringComparison.OrdinalIgnoreCase) && x.Handle.Equals((string)h, StringComparison.OrdinalIgnoreCase))
+                        ?? throw ToolException.Invalid("shop_table: tờ này chưa có trong danh sách. Gọi folder_sheets scan trước.");
+                    return ShopRecords.RevisionTable(s, p.Str("title", null));
+                }
+                case "submittals": return ShopRecords.SubmittalTable((StoreOf(ctx)?.Load() ?? throw ToolException.Invalid("shop_table: bản vẽ này không thuộc dự án của đoạn chat.")).Ordered(), p.Str("title", null));
+                case "project_quantities":
+                {
+                    if (!(StoreOf(ctx)?.Load().Extra.TryGetValue("project_quantities", out var q) == true && q is Dictionary<string, object> qd)) throw ToolException.Invalid("shop_table: chưa có khối lượng cả bộ. Gọi folder_quantities trước.");
+                    notes.Add("Số của lần chạy folder_quantities gần nhất; bản vẽ đã sửa thì chạy lại lệnh đó trước.");
+                    return TableData.FromJson(qd);
+                }
+                default: throw ToolException.Invalid("shop_table: kind phải là sheets, quantities, revisions, submittals hoặc project_quantities.");
             }
         }
 
         // ------------------------------------------------------------------ shop_table
 
         /// <summary>Tham số quyết định nội dung bảng, nhớ trong bảng để cập nhật lại.</summary>
-        private static readonly string[] ContentKeys = { "kind", "title", "groups", "xrefs", "nested", "hidden", "unit_mm", "layout_source" };
+        private static readonly string[] ContentKeys = { "kind", "title", "groups", "xrefs", "nested", "hidden", "unit_mm", "layout_source", "title_handle" };
 
         private static object ShopTable(ToolContext ctx, Params p)
         {

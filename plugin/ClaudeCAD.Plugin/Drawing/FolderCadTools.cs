@@ -43,6 +43,26 @@ namespace ClaudeCAD.Plugin.Drawing
             return MainThread.IsMainThread ? Get() : MainThread.InvokeAsync(Get).GetAwaiter().GetResult();
         }
 
+        internal static T OnMain<T>(Func<T> f) => MainThread.IsMainThread ? f() : MainThread.InvokeAsync(f).GetAwaiter().GetResult();
+
+        /// <summary>Mở chỉ đọc một file (bản vẽ đang mở thì dùng luôn phần đang có trên màn hình) rồi chạy f. Gọi trên luồng chính.</summary>
+        internal static T WithDatabase<T>(string fullPath, bool resolveXrefs, Func<Database, bool, T> f)
+        {
+            foreach (Autodesk.AutoCAD.ApplicationServices.Document doc in Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager)
+                if (string.Equals(doc.Name, fullPath, StringComparison.OrdinalIgnoreCase)) return f(doc.Database, true);
+            using (var db = new Database(false, true))
+            {
+                if (Path.GetExtension(fullPath).Equals(".dxf", StringComparison.OrdinalIgnoreCase)) db.DxfIn(fullPath, null);
+                else
+                {
+                    db.ReadDwgFile(fullPath, FileOpenMode.OpenForReadAndAllShare, true, "");
+                    db.CloseInput(true);
+                }
+                if (resolveXrefs) try { db.ResolveXrefs(false, false); } catch (Autodesk.AutoCAD.Runtime.Exception) { }
+                return f(db, false);
+            }
+        }
+
         public static CadDrawing ReadOnMain(string fullPath, bool sheetsOnly = false)
         {
             // bản vẽ đang mở: đọc đúng những gì đang có trên màn hình, gồm cả phần chưa lưu
@@ -160,7 +180,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         {
                             if (overall) { overall = false; continue; }
                             double cs = vp.CustomScale * pu;
-                            sheet.Viewports.Add(new CadViewport { Scale = cs > 1e-12 && mm > 0 ? mm / cs : 0, Width = vp.Width * pu, Height = vp.Height * pu, Center = P(vp.CenterPoint) });
+                            sheet.Viewports.Add(new CadViewport { Scale = cs > 1e-12 && mm > 0 ? mm / cs : 0, Width = vp.Width * pu, Height = vp.Height * pu, Center = P(vp.CenterPoint), Window = Window(vp) });
                             continue;
                         }
                         sheet.Total++;
@@ -172,6 +192,21 @@ namespace ClaudeCAD.Plugin.Drawing
                     catch (Exception) { /* một đối tượng hỏng không làm hỏng cả trang */ }
                 }
             }
+        }
+
+        /// <summary>Vùng mô hình một khung nhìn thấy được (khung xoay thì lấy hình bao).</summary>
+        private static double[] Window(Viewport vp)
+        {
+            try
+            {
+                if (!vp.ViewDirection.IsParallelTo(Vector3d.ZAxis)) return null;   // nhìn nghiêng / 3D
+                double h = vp.ViewHeight / 2, w = vp.Height > 0 ? h * vp.Width / vp.Height : h;
+                double c = Math.Cos(-vp.TwistAngle), s = Math.Sin(-vp.TwistAngle);
+                double x = vp.ViewCenter.X * c - vp.ViewCenter.Y * s + vp.ViewTarget.X, y = vp.ViewCenter.X * s + vp.ViewCenter.Y * c + vp.ViewTarget.Y;
+                double bw = Math.Abs(w * c) + Math.Abs(h * s), bh = Math.Abs(w * s) + Math.Abs(h * c);
+                return h > 0 ? new[] { x - bw, y - bh, x + bw, y + bh } : null;
+            }
+            catch (Exception) { return null; }
         }
 
         private static bool IsBlock(ObjectId id) => id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)));

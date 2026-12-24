@@ -51,25 +51,36 @@ Dự án đã có chuẩn (dòng `[Chuẩn từ bản vẽ gốc …]`) thì dù
 4. Dựng trang: `create_layout` (chép từ trang mẫu nếu có), chèn khung tên của chuẩn, điền ô bằng `update_sheet`, `add_viewport` đúng tỷ lệ đã chốt và khóa khung nhìn.
 5. Cỡ chữ và kích thước theo **mm trên giấy** của chuẩn, nhân với tỷ lệ của khung nhìn sẽ thấy nó.
 6. Đánh số cửa, thiết bị, cấu kiện: `number_blocks`. Đã có số thì chỉ điền ô trống, muốn đánh lại hết phải hỏi.
-7. Khối lượng, thống kê: `shop_table` kind `quantities`; không tự cộng nhẩm. Nói lại mọi mục trong `notes` (đối tượng ẩn, nền chưa tính, diện tích có thể trùng). Sửa hình xong thì cập nhật bảng bằng refresh.
+7. Kích thước theo trục, tường: `dim_chain`. Ký hiệu cắt, chi tiết: `sheet_ref`, chỉ trỏ tới tờ có trong danh sách (tờ chưa vẽ thì thêm bằng `plan` trước).
+8. Hai hệ chồng nhau trên mặt bằng: `find_crossings`. Nói rõ chỉ xét mặt bằng, cao độ là chữ ghi gần đó, không thay cho dò va chạm 3D.
+9. Khối lượng, thống kê: `shop_table` kind `quantities`; không tự cộng nhẩm. Nói lại mọi mục trong `notes` (đối tượng ẩn, nền chưa tính, diện tích có thể trùng). Sửa hình xong thì cập nhật bảng bằng refresh. Cả bộ nhiều file: `folder_quantities`; còn file chưa đọc được thì chưa có số tổng, nêu tên file.
+
+Bộ mỗi tờ một file: tạo file mới từ file khung tên và sửa khung tên file đang đóng bằng `folder_edit`. Lập kế hoạch, hỏi, người dùng đồng ý mới chạy; báo file nào chưa sửa được.
 
 ## Bước 5: Tự kiểm
 
 1. `verify_drawing` cho phần vừa vẽ; sửa hết lỗi.
 2. `capture_view` với `layout` cho **từng tờ vừa dựng**: hình có nằm trọn trong khung nhìn không, chữ có đọc được và đè nhau không, khung tên đã điền đủ chưa. Cần xem rõ khung tên thì phóng to bằng `p1` / `p2` (mm trên giấy).
 3. So ô khung tên với danh sách tờ: số tờ, tên tờ, tỷ lệ phải trùng với khung nhìn chính.
-4. Quy tắc không đo được trên bản vẽ 2D thì ghi là **cần kiểm bằng mắt**, không ghi là đạt. Dự án chưa có bộ quy tắc thì nói rõ là chưa kiểm theo quy định của dự án.
+4. Trước khi trình: `folder_check` cho cả bộ. Đọc lại nguyên câu `conclusion`, không tự nói là đạt. Nêu phần chưa có quy tắc và phần phải kiểm bằng mắt. Thiếu quy tắc về tờ thì đề nghị lấy từ tài liệu của dự án (`sheet_rules`), không tự đặt số.
+5. Quy tắc không đo được trên bản vẽ 2D thì ghi là **cần kiểm bằng mắt**, không ghi là đạt. Dự án chưa có bộ quy tắc thì nói rõ là chưa kiểm theo quy định của dự án.
 
 ## Bước 6: In
 
 1. Chỉ in khi người dùng yêu cầu. Nói trước: in tờ nào, thứ tự nào, lưu ở đâu.
-2. `plot_pdf` từng trang, đúng khổ giấy và bảng nét in của mẫu. File đã có thì hỏi trước khi ghi đè.
+2. Một trang: `plot_pdf`. Cả bộ, từng PDF hoặc gộp một PDF: `folder_plot`, xem `plan` trước. File đã có thì hỏi trước khi ghi đè; thiếu file nào thì nêu tên.
 3. Báo tên file đã in và tờ nào chưa in được.
 4. Cần file Excel (danh mục, khối lượng): `export_excel` sau khi có bảng.
 
 ## Bước 7: Sửa theo góp ý
 
-1. Góp ý nằm trên PDF: đọc bằng `folder_read` với markups. PDF scan thì xem từng trang bằng look. Lập danh sách góp ý: số thứ tự, tờ, nội dung, cách sửa. Góp ý không rõ thì hỏi, không đoán.
-2. Chỉ sửa đúng tờ có góp ý. Đánh dấu chỗ sửa bằng mây sửa đổi (`draw_revcloud`).
-3. Ô lần sửa trong khung tên: hỏi người dùng ký hiệu và ngày, rồi chỉ tăng ở tờ có sửa.
+1. Góp ý nằm trên PDF: đọc bằng `folder_read` với markups. PDF scan thì xem từng trang bằng look. Mục `sheets` cho biết trang nào là tờ nào; trang trong `pages_without_sheet` thì xem khung tên hoặc hỏi. Lập danh sách góp ý: số thứ tự, tờ, nội dung, cách sửa. Góp ý không rõ thì hỏi, không đoán.
+2. Chỉ sửa đúng tờ có góp ý. Đánh dấu chỗ sửa bằng mây sửa đổi (`draw_revcloud`, `rev` là số lần sửa).
+3. Lần sửa: hỏi ngày, ghi bằng `folder_sheets` action `revise` cho đúng tờ có sửa, rồi điền khung tên và bảng lần sửa (`shop_table` kind `revisions`).
 4. Làm lại bước 5 cho các tờ đã sửa, rồi báo từng góp ý: đã sửa, chưa sửa và vì sao.
+
+## Bước 8: Theo dõi trình duyệt
+
+1. Người dùng báo đã trình: `folder_sheets` action `submit` (tờ nào, ngày nào, gửi ai). Có trả lời: action `result`. Ngày và kết quả lấy từ người dùng, không tự đặt.
+2. Xem sổ: action `log`. Cần file thì `export_excel`.
+3. Tờ bị trả lại thì quay về bước 7.

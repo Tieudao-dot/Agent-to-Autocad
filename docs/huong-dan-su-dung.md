@@ -402,6 +402,26 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
 - **Khi in PDF / lưu:** nhờ CAD in hoặc lưu mà bản vẽ còn vi phạm thì CAD dừng lại hỏi *Vẫn in* / *Xem vi phạm* / *Hủy*. Tự lưu (Ctrl+S) hoặc tự in thì AutoCAD làm ngay như
   thường, xong mới có popup "Đã lưu, còn N vi phạm"; chỉ báo lại khi danh sách vi phạm thay đổi.
 
+### 5.7c Bộ bản vẽ shop (bản thử)
+
+Cần gắn dự án (📁). Bật skill `quy-trinh-shop` để CAD đi theo từng bước, hoặc hỏi thẳng việc cần:
+
+| Muốn | Gõ |
+| --- | --- |
+| Danh sách tờ, số trùng, số thiếu | "lập danh sách tờ của dự án" |
+| Sửa khung tên cả bộ | "đổi ngày trong khung tên cả bộ thành 24/12/2026" (CAD liệt kê file rồi hỏi; bản cũ giữ trong `Shop ClaudeCAD\Bản sao`) |
+| Kích thước theo trục | "ghi kích thước theo trục, đặt phía dưới mặt bằng" |
+| Ký hiệu cắt, chi tiết | "đặt ký hiệu mặt cắt A-A trỏ tới tờ KT-05" |
+| Chỗ hai hệ cắt nhau | "liệt kê chỗ ống gió cắt ống nước" (chỉ xét mặt bằng) |
+| Khối lượng cả bộ | "tính số cửa cả bộ, xuất Excel" |
+| Ghi lần sửa | "tờ KT-02 sửa ngày 24/12/2026: đổi vị trí cửa" |
+| Trình duyệt | "đã trình KT-01, KT-02 cho tư vấn ngày …", "KT-01 được duyệt ngày …", "xem sổ trình duyệt" |
+| Kiểm trước khi trình | "kiểm cả bộ" |
+| In | "in cả bộ, gộp một PDF" |
+| Đổi chữ font cũ | "đổi chữ TCVN3 trong bản vẽ sang Unicode" (xem trước rồi mới đổi, U gỡ được) |
+
+Sửa file đang đóng thì nút Hoàn tác và lệnh U **không** gỡ được: nhờ CAD "lấy lại bản cũ". PDF và Excel nằm trong `Shop ClaudeCAD`.
+
 ### 5.8 Macro — chạy lại không cần CAD
 
 Sau một lượt vẽ ưng ý, bấm **💾 Lưu macro** dưới câu trả lời và đặt tên. Mở ▷ **Macro**: **▶ Chạy** (vẽ lại đúng tọa độ

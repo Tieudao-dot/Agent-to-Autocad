@@ -252,7 +252,20 @@ namespace ClaudeCAD.Plugin.Drawing
             double arc = p.Positive("arc_length", 500);
             var (verts, bulges) = Geometry.RevCloud(poly, arc);
             var pl = Acad.MakePolyline(verts, true, bulges);
-            return Acad.Handles(Acad.Add(ctx, pl, p));
+            if (!p.Has("rev")) return Acad.Handles(Acad.Add(ctx, pl, p));
+            // số lần sửa trong tam giác ở góc trên phải của mây, cỡ theo mm giấy
+            string layout = p.Str("layout", null);
+            double k = p.Has("scale") ? p.Positive("scale") : !string.IsNullOrEmpty(layout) && !layout.Equals("Model", StringComparison.OrdinalIgnoreCase) ? 1 : PaperScale(ctx);
+            double r = 5 * k;
+            var c = new Point3d(poly.Max(q => q[0]) + r * 1.1, poly.Max(q => q[1]) + r * 0.6, 0);
+            var ids = new List<ObjectId> { Acad.Add(ctx, pl, p) };
+            var tri = new Polyline();
+            for (int i = 0; i < 3; i++) tri.AddVertexAt(i, new Point2d(c.X + r * Math.Cos(Math.PI / 2 + i * 2 * Math.PI / 3), c.Y + r * Math.Sin(Math.PI / 2 + i * 2 * Math.PI / 3)), 0, 0, 0);
+            tri.Closed = true;
+            ids.Add(Acad.Add(ctx, tri, p));
+            var no = new MText { Contents = p.Str("rev").Trim(), TextHeight = 2.5 * k, Location = c, Attachment = AttachmentPoint.MiddleCenter, TextStyleId = ctx.Db.Textstyle };
+            ids.Add(Acad.Add(ctx, no, p));
+            return Acad.Handles(ids);
         }
     }
 }

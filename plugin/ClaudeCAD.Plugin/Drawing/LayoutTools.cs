@@ -310,7 +310,9 @@ namespace ClaudeCAD.Plugin.Drawing
         }
 
         /// <summary>In một trang ra PDF (chạy trước mặt, không đổi thiết lập của trang). Dùng cho plot_pdf và ảnh xem trang của capture_view.</summary>
-        internal static (string media, string scale) Plot(ToolContext ctx, Params p, string layout, string output)
+        internal static (string media, string scale) Plot(ToolContext ctx, Params p, string layout, string output) => Plot(ctx.Doc, p, layout, output);
+
+        internal static (string media, string scale) Plot(Document doc, Params p, string layout, string output)
         {
             var lm = LayoutManager.Current;
             string device = p.Str("device", DefaultPdfDevice);
@@ -321,15 +323,15 @@ namespace ClaudeCAD.Plugin.Drawing
 
             string previousLayout = lm.CurrentLayout;
             object oldBackground = AcApp.GetSystemVariable("BACKGROUNDPLOT");
-            using (ctx.Doc.LockDocument())
+            using (doc.LockDocument())
             {
                 try
                 {
                     AcApp.SetSystemVariable("BACKGROUNDPLOT", (short)0);
                     if (!previousLayout.Equals(layout, StringComparison.OrdinalIgnoreCase)) lm.CurrentLayout = layout;
-                    using (var tr = ctx.Doc.TransactionManager.StartTransaction())
+                    using (var tr = doc.TransactionManager.StartTransaction())
                     {
-                        var lo = FindLayout(tr, ctx.Db, layout);
+                        var lo = FindLayout(tr, doc.Database, layout);
                         using (var ps = new PlotSettings(lo.ModelType))
                         {
                             ps.CopyFrom(lo);
@@ -383,7 +385,7 @@ namespace ClaudeCAD.Plugin.Drawing
                             using (var ppi = new PlotPageInfo())
                             {
                                 pe.BeginPlot(null, null);
-                                pe.BeginDocument(pi, ctx.Doc.Name, null, 1, true, output);
+                                pe.BeginDocument(pi, doc.Name, null, 1, true, output);
                                 pe.BeginPage(ppi, pi, true, null);
                                 pe.BeginGenerateGraphics(null);
                                 pe.EndGenerateGraphics(null);

@@ -13,7 +13,7 @@ namespace ClaudeCAD.Core.Tests
     [Collection("FolderGate")]
     public class ShopDataTests : IDisposable
     {
-        private readonly string _dir = Path.Combine(Path.GetTempPath(), "shop-" + Guid.NewGuid().ToString("N"));
+        private readonly string _dir = FolderReaderTests.TestRoot("ccad-shop-");
         public ShopDataTests() => Directory.CreateDirectory(_dir);
         public void Dispose() { try { Directory.Delete(_dir, true); } catch (IOException) { } }
 

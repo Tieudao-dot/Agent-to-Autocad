@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { toFolderReadResult } from '../src/tools/folder.js';
 
 const bridge = { call: async () => ({ id: 'x', ok: true as const, result: {} }), status: () => {} };
-const FOLDER = ['folder_list', 'folder_read', 'folder_review', 'folder_search', 'folder_outline', 'propose_rule_set', 'confirm_rule_deviation', 'folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard', 'folder_sheets', 'folder_edit', 'attach_base_drawing'];
+const FOLDER = ['folder_list', 'folder_read', 'folder_review', 'folder_search', 'folder_outline', 'propose_rule_set', 'confirm_rule_deviation', 'folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard', 'folder_sheets', 'folder_edit', 'folder_plot', 'folder_quantities', 'folder_check', 'sheet_rules', 'attach_base_drawing'];
 
 describe('work folder tools', () => {
   it('are registered only with a folder, read-only, deferred', () => {
@@ -27,7 +27,7 @@ describe('work folder tools', () => {
     for (const t of tools) {
       assert.equal(ALWAYS_LOADED.has(t.name), false, t.name);
       // attach_base_drawing changes the OPEN drawing (adds the overlay); it never writes the base file
-      assert.equal((t as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint, !['attach_base_drawing', 'folder_edit'].includes(t.name), t.name);
+      assert.equal((t as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint, !['attach_base_drawing', 'folder_edit', 'folder_plot', 'sheet_rules'].includes(t.name), t.name);
     }
     const read = tools.find((t) => t.name === 'folder_read')!;
     assert.match(read.description, /DATA/);

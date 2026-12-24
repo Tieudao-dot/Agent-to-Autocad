@@ -31,7 +31,21 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var r = new DrawingRead();
             if (doc == null || doc.IsDisposed) { r.Error = "không có bản vẽ nào đang mở"; return r; }
-            var db = doc.Database;
+            return Read(doc.Database, handles, max);
+        }
+
+        /// <summary>Một file của dự án, chỉ đọc, kể cả bản vẽ nền gắn trong đó (kiểm cả bộ).</summary>
+        public static FileShapes ReadFile(string fullPath, int max) => FolderCadTools.WithDatabase(fullPath, true, (db, live) =>
+        {
+            var r = Read(db, null, max);
+            var f = new FileShapes { Shapes = r.Shapes, MmPerUnit = r.MmPerUnit, Notes = r.Notes, Incomplete = r.Error ?? (r.Total > r.Shapes.Count ? $"đọc {r.Shapes.Count:#,0} / {r.Total:#,0} đối tượng" : null) };
+            if (r.NoUnits) f.Notes.Add("bản vẽ chưa đặt đơn vị (INSUNITS = 0), coi 1 đơn vị = 1 mm");
+            return f;
+        });
+
+        private static DrawingRead Read(Database db, List<string> handles, int max)
+        {
+            var r = new DrawingRead();
             try
             {
                 using (var tr = db.TransactionManager.StartOpenCloseTransaction())

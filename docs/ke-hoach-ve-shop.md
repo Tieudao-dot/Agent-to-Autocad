@@ -22,9 +22,10 @@ Nhánh: `claude/optimistic-brown-4npdn8`, tách từ 0.9.18 (b5eb90a). `main` kh
 | 1 | 1 Skill quy trình shop (khung) | Code xong, có test |
 | 2 | 12 PDF scan, phần đọc của 11 | Code xong, có test; chưa thử với file thật |
 | 2 | 4a Danh sách tờ, 5 đánh số + khối lượng | Code xong, có test phần tính; chưa thử trên AutoCAD thật |
-| 3 | 4b, 6, 7, 13b | Chưa làm |
-| 4 | 8, phần nhiều file của 5 | Chưa làm |
-| 5 | 9, 10, phần nối tờ của 11 | Chưa làm |
+| 3 | 4b Sửa nhiều file | Code xong, có test phần chạy lần lượt; chưa thử trên AutoCAD thật; giữ hay bỏ chờ phép đo |
+| 3 | 6 Kích thước, ký hiệu trỏ tờ; 7 giao cắt; 13b đổi font | Code xong, có test phần tính; chưa thử trên AutoCAD thật |
+| 4 | 8 Lần sửa, in cả bộ; phần nhiều file của 5 | Code xong, có test; phần in qua AutoCAD chưa thử thật |
+| 5 | 9 Kiểm cả bộ, 10 sổ trình duyệt, nối góp ý với tờ | Code xong, có test; chưa thử trên AutoCAD thật |
 
 ## Đợt 1
 
@@ -57,7 +58,7 @@ Nhánh: `claude/optimistic-brown-4npdn8`, tách từ 0.9.18 (b5eb90a). `main` kh
 
 ### 1. Skill `quy-trinh-shop`
 
-Bảy bước, không chứa số liệu (có test canh). Thêm chi tiết khi các việc của đợt sau xong.
+Tám bước, không chứa số liệu (có test canh). Thêm chi tiết khi các việc của đợt sau xong.
 
 ## Đợt 2
 
@@ -83,6 +84,48 @@ Bảy bước, không chứa số liệu (có test canh). Thêm chi tiết khi c
 - `export_excel` (`Core/XlsxWriter.cs`): chỉ chạy khi người dùng yêu cầu, ghi vào `Shop ClaudeCAD`, đã có thì hỏi.
 - `plot_pdf` của bản vẽ thuộc dự án: mặc định vào `Shop ClaudeCAD`, đã có thì hỏi. Bản vẽ ngoài dự án như cũ.
 
+## Đợt 3
+
+### 4b. Sửa file đang đóng
+
+- `folder_edit` (`Core/FolderTools.Edit.cs`, `Core/SheetBatch.cs`, `Drawing/SheetFileEditor.cs`): `plan` chỉ đọc và liệt kê; thẻ hỏi do plugin tự ghi danh
+  sách file; `run` chỉ chạy đúng kế hoạch đã hiện trên thẻ, một lần đồng ý chạy một kế hoạch.
+- Mỗi file: kiểm có ai đang mở không → chép bản cũ vào `Shop ClaudeCAD\Bản sao\<ngày giờ>` → ghi ra file tạm → đọc lại so với bản cũ (chỉ được khác đúng
+  chỗ đã duyệt) → mới thay file. Lỗi ở bước nào thì file gốc còn nguyên. `restore` lấy lại bản cũ.
+- Tạo file mới từ file khung tên, gắn mặt bằng chung làm nền. Không bao giờ ghi đè file đã có.
+
+### 6. Kích thước và ký hiệu
+
+- `dim_chain`: chuỗi kích thước theo trục / tường. Kích thước đi theo hình khi lệnh của plugin sửa hình. AutoCAD .NET không có cách gắn
+  kích thước liên kết (DIMASSOC) từ code, nên người dùng tự kéo hình bằng tay thì phải bảo "cập nhật kích thước".
+- `sheet_ref`: ký hiệu cắt / chi tiết nhớ khung tên của tờ đích, không nhớ chữ. Đổi số tờ thì ký hiệu trong bản vẽ đang mở đổi theo;
+  ở file khác thì `folder_sheets` báo lệch, `folder_edit` sửa.
+
+### 7. Giao cắt
+
+- `find_crossings`: hai nhóm layer, đi vào block và nền. Chỉ xét mặt bằng; cao độ là chữ ghi gần đó.
+
+### 13b. Đổi font cũ
+
+- `convert_fonts`: xem trước, hỏi, rồi đổi trong một lần hoàn tác. Còn một chữ không chắc bảng mã thì giữ nguyên cả kiểu chữ đó.
+
+## Đợt 4
+
+- **Lần sửa:** `folder_sheets` `revise` chỉ tăng đúng tờ được nêu; `shop_table` kind `revisions`; `draw_revcloud` có `rev`. Khung tên khác danh sách thì báo.
+- **In cả bộ:** `folder_plot` theo thứ tự danh sách, từng PDF hoặc gộp. Bản vẽ đang làm in như `plot_pdf`; file khác in bằng lệnh Publish của AutoCAD nên
+  không chuyển cửa sổ, lượt chat không bị dừng. Gộp xong đếm lại số trang. Thiếu tờ thì không gộp, nêu tên file.
+  Khung tên nằm trong Model của file đang đóng thì chưa in được, phải mở file đó.
+- **Khối lượng nhiều file:** `folder_quantities`. Nền dùng chung tính một lần. Có file chưa đọc hết thì không ra số tổng.
+
+## Đợt 5
+
+- **Kiểm cả bộ:** `folder_check` gom theo từng tờ, kèm quy tắc và nguồn. Câu kết luận do plugin viết; chưa có quy tắc thì ghi rõ không kết luận đạt.
+  Phần lỗi vẽ chung chỉ chạy cho file tới 5.000 đối tượng vẽ trực tiếp, quá thì báo tên file.
+- **Quy tắc về tờ:** `sheet_rules`, lưu ở `Quy tắc ClaudeCAD\Quy tắc về tờ.quytac-to.json`, kèm chuẩn layer / cỡ chữ. File riêng nên bản 0.9.18 không đọc và không làm hỏng.
+  Máy khác phải duyệt lại mới dùng.
+- **Sổ trình duyệt:** `folder_sheets` `submit` / `result` / `log`, xuất Excel.
+- **Góp ý trên PDF:** `markups` cho biết trang nào là tờ nào theo số tờ ở góc khung tên; không chắc thì báo, không đoán.
+
 ## Cần chủ dự án thử trên AutoCAD thật
 
 1. DWG có chữ `.VnTime` / `VNI-Times`: hỏi "đọc các ghi chú trong bản vẽ", chữ phải đúng tiếng Việt; sửa một ghi chú, chữ trên bản vẽ không vỡ.
@@ -93,3 +136,10 @@ Bảy bước, không chứa số liệu (có test canh). Thêm chi tiết khi c
 6. "Lập bảng khối lượng cửa, đặt vào bản vẽ": số khớp đếm tay. Thêm một cửa rồi "cập nhật bảng". Bấm U một lần là bảng về như trước.
 7. "Xuất bảng ra Excel": mở được bằng Excel, lần hai phải hỏi ghi đè.
 8. PDF scan và PDF có góp ý: hỏi nội dung, so với bản gốc.
+9. Trên **bản sao** một bộ nhiều file: "Đổi ngày trong khung tên cả bộ thành …". Thẻ phải ghi đủ file; đồng ý rồi mở vài file kiểm. Bấm giờ, so với làm tay.
+10. "Ghi kích thước theo trục phía dưới mặt bằng", rồi "dời trục 2 sang phải 200": kích thước phải đổi theo.
+11. "Đặt ký hiệu chi tiết 1 trỏ tới tờ …", đổi số tờ đó: ký hiệu phải đổi theo.
+12. "Liệt kê chỗ ống gió cắt ống nước": so với người soát.
+13. "In cả bộ, gộp một PDF": đủ tờ, đúng thứ tự, đúng khổ giấy và nét in; cửa sổ bản vẽ đang mở không đổi.
+14. "Tính số cửa cả bộ": so với đếm tay, nền chung không bị cộng hai lần.
+15. "Kiểm cả bộ trước khi trình": lần đầu khi chưa có quy tắc, lần sau khi đã duyệt quy tắc về tờ.

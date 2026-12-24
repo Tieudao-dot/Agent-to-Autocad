@@ -75,7 +75,50 @@ namespace ClaudeCAD.Plugin.Core
             return d.Length >= 8 && d.Take(8).All(char.IsDigit) ? d.Substring(6, 2) + "/" + d.Substring(4, 2) + "/" + d.Substring(0, 4) : "";
         }
 
-        public static Dictionary<string, object> ToResult(string path, string name)
+        /// <summary>
+        /// Trang PDF này là tờ nào trong danh sách. Tìm số tờ trong chữ của trang, ưu tiên góc dưới phải (chỗ khung tên); thân trang có thể nhắc tới
+        /// tờ khác nên chỉ tính khi có đúng một số. PDF một trang thì xét thêm tên file. Không chắc → null, không đoán.
+        /// </summary>
+        public static ShopSheet SheetOf(IList<(string text, double x, double y)> words, string fileName, int pages, ShopProject shop)
+        {
+            var known = shop.Sheets.Where(s => s.Number.Trim().Length > 1).GroupBy(s => SheetNumbering.Key(s.Number)).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First());
+            List<ShopSheet> In(IEnumerable<string> parts)
+            {
+                var hit = new List<ShopSheet>();
+                var l = parts.ToList();
+                for (int i = 0; i < l.Count; i++)
+                    for (int n = 1; n <= 3 && i + n <= l.Count; n++)   // "KT - 01" có thể tách thành ba chữ
+                        if (known.TryGetValue(SheetNumbering.Key(string.Concat(l.Skip(i).Take(n)).Trim(',', ';', '(', ')', ':')), out var s) && !hit.Contains(s)) hit.Add(s);
+                return hit;
+            }
+            var corner = In(words.Where(w => w.x >= 0.6 && w.y >= 0.6).Select(w => w.text));
+            if (corner.Count == 1) return corner[0];
+            var all = In(words.Select(w => w.text));
+            if (corner.Count == 0 && all.Count == 1) return all[0];
+            if (pages > 1) return null;
+            string stem = SheetNumbering.Key(Path.GetFileNameWithoutExtension(fileName));
+            var named = known.Where(k => k.Key == stem).Select(k => k.Value).ToList();
+            if (named.Count == 0) named = In(Path.GetFileNameWithoutExtension(fileName).Split(' ', '_', '(', ')'));
+            return named.Count == 1 ? named[0] : null;
+        }
+
+        private static void LinkSheets(string path, string name, ShopProject shop, List<PdfMarkup> all, Dictionary<string, object> r)
+        {
+            var by = new List<object>();
+            var unknown = new List<object>();
+            using (var doc = PdfDocument.Open(path))
+                foreach (var g in all.GroupBy(m => m.Page))
+                {
+                    var page = doc.GetPage(g.Key);
+                    var s = SheetOf(page.GetWords().Select(w => (w.Text, w.BoundingBox.Left / Math.Max(1, page.Width), 1 - w.BoundingBox.Bottom / Math.Max(1, page.Height))).ToList(), name, doc.NumberOfPages, shop);
+                    if (s == null) { unknown.Add(g.Key); continue; }
+                    by.Add(new Dictionary<string, object> { ["page"] = g.Key, ["sheet"] = s.Number, ["name"] = s.Name, ["file"] = s.File, ["layout"] = s.Layout, ["markups"] = g.Count() });
+                }
+            if (by.Count > 0) r["sheets"] = by;
+            if (unknown.Count > 0) { r["pages_without_sheet"] = unknown; r["sheet_note"] = "Không chắc các trang này là tờ nào: xem khung tên bằng look rồi hỏi người dùng nếu vẫn không rõ, đừng đoán."; }
+        }
+
+        public static Dictionary<string, object> ToResult(string path, string name, ShopProject shop = null)
         {
             List<PdfMarkup> all;
             try { all = Read(path); }
@@ -100,6 +143,7 @@ namespace ClaudeCAD.Plugin.Core
             int mute = all.Count(m => m.Text.Length == 0 && m.Quoted.Length == 0);
             if (all.Count == 0) r["note"] = "Không có ghi chú nào ở dạng đọc được. Góp ý có thể đã được in chìm vào trang hoặc viết tay rồi scan: xem trang bằng look: true, không kết luận là không có góp ý.";
             else if (mute > 0) r["note"] = $"{mute} ghi chú không có chữ (mây, nét vẽ, con dấu): xem bằng look: true với page và region (nới rộng vùng) trước khi kết luận.";
+            if (shop != null && shop.Sheets.Count > 0 && all.Count > 0) try { LinkSheets(path, name, shop, all, r); } catch (Exception ex) { Logger.Warn("markup sheets: " + ex.Message); }
             if (all.Count > MaxListed) r["truncated"] = $"Chỉ liệt kê {MaxListed}/{all.Count} ghi chú đầu.";
             return r;
         }
@@ -161,10 +205,10 @@ namespace ClaudeCAD.Plugin.Core
         public static bool Wanted(Params p) => p.Bool("look", false) || p.Bool("markups", false) || p.Has("save_text");
 
         /// <param name="takeImage">đếm một ảnh vào giới hạn của lượt (ném lỗi khi hết).</param>
-        public static Dictionary<string, object> Run(Params p, string full, string name, Action takeImage)
+        public static Dictionary<string, object> Run(Params p, string full, string name, Action takeImage, ShopProject shop = null)
         {
             if (!name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("look, markups và save_text chỉ dùng cho file .pdf.");
-            if (p.Bool("markups", false)) return PdfMarkups.ToResult(full, name);
+            if (p.Bool("markups", false)) return PdfMarkups.ToResult(full, name, shop);
             int page = p.Int("page", 1, 1, 100000);
             if (p.Has("save_text"))
             {

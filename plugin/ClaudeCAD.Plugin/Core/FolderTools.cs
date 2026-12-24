@@ -20,7 +20,7 @@ namespace ClaudeCAD.Plugin.Core
 
     public sealed partial class FolderTools
     {
-        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_review", "folder_outline", "propose_rule_set", "confirm_rule_deviation", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard", "folder_sheets", "folder_edit" };
+        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_review", "folder_outline", "propose_rule_set", "confirm_rule_deviation", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard", "folder_sheets", "folder_edit", "folder_plot", "folder_quantities", "folder_check", "sheet_rules" };
         public const int MaxProposalsPerTurn = 2;
         public const int MaxProposedRules = 60;
         public const int MaxCallsPerTurn = 30;
@@ -192,6 +192,10 @@ namespace ClaudeCAD.Plugin.Core
                     case "propose_rule_set": return ProposeRuleSet(root, p, Scope());
                     case "folder_sheets": return Sheets(root, p, Scope());
                     case "folder_edit": return EditSheets(root, p, Scope());
+                    case "folder_plot": return PlotSheets(root, p, Scope());
+                    case "folder_quantities": return SumQuantities(root, p, Scope());
+                    case "folder_check": return CheckSet(root, p, Scope());
+                    case "sheet_rules": return RulesOfSheets(p);
                     case "folder_cad_profile":
                     case "folder_cad_entities":
                     case "folder_cad_standard": return Cad(root, p, Scope(), tool);
@@ -388,7 +392,7 @@ namespace ClaudeCAD.Plugin.Core
             if (PdfLook.Wanted(p))
             {
                 string pdf = FolderReader.CheckFile(fr.Full, rel);
-                var look = PdfLook.Run(p, pdf, name, self.TakeImage);
+                var look = PdfLook.Run(p, pdf, name, self.TakeImage, self.Shop?.Invoke()?.Load());
                 Logger.Info("folder_read: " + name + " " + look["summary"]);
                 if (p.Has("save_text")) FolderIndex.Peek(fr.Full)?.Refresh(rel);
                 return look;

@@ -57,6 +57,8 @@ namespace ClaudeCAD.Plugin
         {
             if (!TryProposal(id, out var prop, out var project)) return;
             ProjectStandard.Save(_projects.ProjectDir(project.Id), prop.Markdown);
+            try { new SheetRuleStore(_projects.ProjectDir(project.Id), project.Folders.FirstOrDefault()).ShareStandard(prop.Markdown); }   // máy khác kiểm theo đúng chuẩn này
+            catch (Exception ex) { Logger.Warn("share standard: " + ex.Message); }
             Logger.Info($"project standard saved: {prop.Layers.Count} layer(s), {prop.Texts.Count} text size(s) from base drawing");
             Ui.ShowDone(new DoneItem { Title = $"Đã lưu chuẩn dự án \"{project.Name}\"", Summary = $"{prop.Layers.Count} layer, {prop.Texts.Count} cỡ chữ" + (prop.HasSheetPart ? $", {prop.SheetLines().Count} mục trình bày tờ" : "") + ". Áp dụng từ lượt sau." });
         }

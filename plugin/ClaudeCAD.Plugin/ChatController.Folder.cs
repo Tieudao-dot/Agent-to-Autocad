@@ -41,6 +41,12 @@ namespace ClaudeCAD.Plugin
             _folderTools.Shop = ShopOfChat;
             _folderTools.ProjectSheet = () => LoadProjectStandard()?.Sheet;
             _folderTools.SheetEditor = SheetFileEditor.Edit;
+            _folderTools.SheetPlotter = SheetPlotter.Plot;
+            _folderTools.QuantityReader = (full, nested, hidden) => FolderCadTools.OnMain(() => DrawingService.ReadQuantities(full, nested, hidden));
+            _folderTools.ShapeReader = full => FolderCadTools.OnMain(() => DrawingReader.ReadFile(full, MaxCheckEntities));
+            _folderTools.TableReady = t => FolderCadTools.OnMain(() => { DrawingService.SetLastTable(t); return true; });
+            _folderTools.RuleSetOfChat = () => FolderCadTools.OnMain(RulesToCheck);
+            _folderTools.CheckStandard = () => TurnStandardWithProject(_turnSkillOnlyStandard ?? LoadStandard(ChatSkills()));
             _folderTools.EditRefusal = () => ReadOnly ? ReadOnlyReason ?? ToolDispatcher.ReadOnlyMessage : null;
             DrawingService.Shop = ShopOfChat;
             DrawingService.ProjectSheet = _folderTools.ProjectSheet;
@@ -437,6 +443,7 @@ namespace ClaudeCAD.Plugin
         private void AddFolderToPayload(Dictionary<string, object> payload)
         {
             _folderTools?.NewTurn();
+            _wroteFiles = false;
             // file đính kèm chạy cả khi Thư mục làm việc tắt: phải đếm lại lượt TRƯỚC lệnh thoát sớm theo cổng
             _attachedTools?.NewTurn();
             if (!FolderGate.Enabled) return;
