@@ -47,7 +47,7 @@ namespace ClaudeCAD.Plugin
             : null;
 
         /// <summary>FB-16: tin của lượt yêu cầu in / xuất PDF, hoặc thẻ người dùng vừa đồng ý nói rõ là in. Macro: người dùng tự bấm chạy.</summary>
-        public bool PrintAsked => _macroRunning || PrintIntent.Asked(_turnLabel) || PrintIntent.Asked(_turnAgreed) || _turnAgreedTool == "plot_pdf";
+        public bool PrintAsked => _macroRunning || PrintIntent.Asked(_turnLabel) || PrintIntent.Asked(_turnAgreed) || _turnAgreedTool == "plot_pdf" || _turnAgreedTool == "folder_plot";
 
         private string _turnAgreed = "", _agreedNext;    // nội dung thẻ xác nhận / kế hoạch vừa được đồng ý
         private readonly Dictionary<string, string> _cardTexts = new Dictionary<string, string>();
