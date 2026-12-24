@@ -61,6 +61,11 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
   cậu chọn ở cột "Cập nhật lên bản" mới được báo. Chạy CI `promote: "<số>"` là **mở cho mọi máy**: chỉ làm khi cậu
   đồng ý rõ ràng. `release: true` đăng thẳng cho mọi máy, chỉ dùng khi cậu yêu cầu đích danh.
 - Không đăng lại bộ cài dưới số phiên bản đã dùng (kể cả bản thử). Bản thử lỗi thì bản sửa lấy số kế tiếp.
+- **Bản dùng thử: chỉ khi cậu yêu cầu (từ 24/12/2026).** Không tự ý dựng bộ cài thử. Không gợi ý, không hỏi, không đưa
+  lựa chọn "dựng bản thử" khi cậu chưa yêu cầu (kể cả trong báo cáo, câu hỏi AskUserQuestion, mục "việc chờ cậu").
+  Làm xong code thì báo nhánh + commit, kết quả test / CI, phần chưa thử trên AutoCAD thật, rồi dừng ở đó. Chỉ khi cậu
+  yêu cầu bản thử hoặc hỏi ý kiến về việc dựng bản thử mới nêu ý kiến, số phiên bản và cách dựng. CI kiểm tra nhánh
+  (build + test, không ra bộ cài để giao) vẫn chạy như cũ.
 - Không bỏ / tắt test để CI xanh. Luôn cập nhật `bo-cai/README.md` và tài liệu trong `docs/` cùng với thay đổi.
 - Không đưa tên hay ID model vào commit, PR, code (trừ quy tắc chọn model cho thread ở mục Token và thời gian).
 - **Thành viên `truongbk` (từ 13/12/2026):** tài khoản GitHub `truongbk` được chủ dự án thêm vào repo và cho phép làm
