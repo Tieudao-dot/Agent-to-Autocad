@@ -272,6 +272,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 var result = def.Handler(ctx, p);
                 if (writable)
                 {
+                    DrawingService.UpdateDimChains(ctx, def.Name);   // chuỗi kích thước của dim_chain đi theo hình vừa sửa
                     tm.QueueForGraphicsFlush();
                     tr.Commit();
                 }

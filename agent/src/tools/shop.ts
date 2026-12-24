@@ -60,6 +60,71 @@ export function shopTools(b: ToolBridge): AnyTool[] {
         layout: z.string().optional(),
       }),
 
+    cadTool(b, 'dim_chain',
+      'Dimension string along grid axes and walls: finds the measuring points itself from handles, or layers + window. Without through: objects perpendicular to the direction ' +
+        '(axes, wall faces). With through: every place the objects cross a line through that point. Adds an overall dimension. The dimensions follow the objects when tools move them; ' +
+        'refresh: true after manual edits. Text size follows the print scale.',
+      {
+        refresh: z.boolean().optional(),
+        handles: z.array(z.string()).optional().describe('Handles, or "BASE|handle".'),
+        layers: z.array(z.string()).optional().describe('* allowed.'),
+        window: z.array(z.number()).optional().describe('[x1, y1, x2, y2]'),
+        direction: z.enum(['horizontal', 'vertical']).optional(),
+        line_point: point.optional().describe('Where the dimension line runs. Needed unless refresh.'),
+        through: point.optional(),
+        range: z.array(z.number()).optional().describe('[from, to] along the direction.'),
+        overall: z.boolean().optional(),
+        spacing: z.number().positive().optional(),
+        scale: z.number().positive().optional().describe('Denominator of the viewport that shows it.'),
+        dim_style: z.string().optional(),
+        layer: entityProps.layer,
+        layout: z.string().optional(),
+      }),
+
+    cadTool(b, 'sheet_ref',
+      'Section and detail marks that point to a sheet. insert: mark with label + number of an existing sheet (section: p1, p2, look = viewing side seen from p1 to p2). ' +
+        'link: make an existing block follow a sheet. The number then follows the sheet when it is renumbered. check / refresh: marks whose number no longer matches.',
+      {
+        action: z.enum(['insert', 'link', 'refresh', 'check']).optional(),
+        kind: z.enum(['detail', 'section']).optional(),
+        label: z.string().optional().describe('e.g. "A" or "3".'),
+        sheet: z.string().optional().describe('Sheet number from folder_sheets.'),
+        position: point.optional(),
+        p1: point.optional(),
+        p2: point.optional(),
+        look: z.enum(['left', 'right']).optional(),
+        block: z.string().optional().describe('Symbol block of the project; default a plain circle. Needs label_tag and sheet_tag.'),
+        label_tag: z.string().optional(),
+        sheet_tag: z.string().optional(),
+        handle: handle.optional().describe('link: the block.'),
+        scale: z.number().positive().optional(),
+        layer: entityProps.layer,
+        layout: z.string().optional(),
+      }),
+
+    cadTool(b, 'find_crossings',
+      'List where lines of layer group a cross lines of layer group b in plan, also inside blocks and xrefs, with position and the elevation notes written nearby. ' +
+        'Not a 3D clash check. merge = join crossings closer than this (ducts drawn with two lines).',
+      {
+        a: z.object({ layers: z.array(z.string()).min(1), xref: z.string().optional() }).describe('* allowed; xref = only inside this base.'),
+        b: z.object({ layers: z.array(z.string()).min(1), xref: z.string().optional() }),
+        window: z.array(z.number()).optional().describe('[x1, y1, x2, y2]'),
+        merge: z.number().positive().optional(),
+        level_radius: z.number().positive().optional().describe('Search radius for elevation notes, drawing units. Default 1500 mm.'),
+        layout: z.string().optional(),
+        limit: z.number().int().min(1).max(500).optional(),
+      },
+      { readOnly: true }),
+
+    cadTool(b, 'convert_fonts',
+      'Convert legacy Vietnamese fonts (TCVN3 .Vn*, VNI) in the drawing to Unicode text and fonts. preview counts and shows samples; apply only after the user agreed ' +
+        '(request_confirmation, tool = "convert_fonts"). One U reverts it. Only when the user asks; reading never needs it.',
+      {
+        action: z.enum(['preview', 'apply']).optional(),
+        font: z.string().optional().describe('Default Times New Roman / Arial by the old font.'),
+        skip_blocked: z.boolean().optional(),
+      }),
+
     cadTool(b, 'export_excel',
       'Write the last shop_table, or tables of the drawing (handles), to an .xlsx in the project folder "Shop ClaudeCAD" (no project: next to the drawing). Only when the user ' +
         'asks for Excel (refused otherwise: request_confirmation, tool = "export_excel"); an existing file needs their yes to overwrite. Tell the user the full path.',

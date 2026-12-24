@@ -125,6 +125,7 @@ namespace ClaudeCAD.Plugin
                         _turnAsked = true;
                         string forTool = msg.TryGetValue("tool", out var ct) ? ct as string : null;
                         if (forTool != null) text = OutputGate.CardText(text, forTool);
+                        if (forTool == "folder_edit") text += _folderTools?.ShowEditPlan();   // thẻ luôn ghi đúng các file sẽ sửa, không theo lời AI
                         lock (_gate) { _cardTexts[id] = text; if (forTool != null) _cardTools[id] = forTool; }
                         Ui.AddConfirmCard(id, text, count, hs);
                         if (hs != null && hs.Count > 0) MainThread.Post(() => Guard("confirm details", () => Ui.SetConfirmDetails(id, DescribeObjects(hs))));
@@ -274,7 +275,7 @@ namespace ClaudeCAD.Plugin
             {
                 // check_updates waits for the network: off the AutoCAD main thread, outside the dispatcher (v0.9.14)
                 string toolName = msg.TryGetValue("tool", out var tn) ? tn as string : null;
-                var response = FileTools.Contains(toolName) && (NotRequested(toolName, msg) ?? await HoldOutput(toolName).ConfigureAwait(false)) is string held
+                var response = OutputGate.Applies(toolName, msg.TryGetValue("params", out var gp) ? gp as Dictionary<string, object> : null) && (NotRequested(toolName, msg) ?? (OutputGate.CardOnly.Contains(toolName) ? null : await HoldOutput(toolName).ConfigureAwait(false))) is string held
                     ? ToolDispatcher.Error(msg.TryGetValue("id", out var hid) ? hid as string : null, ErrorCodes.InvalidParams, held)   // FB-15 đợt 3: còn vi phạm, hỏi trước khi in / lưu
                     : toolName == "check_updates"
                     ? ToolDispatcher.Ok(msg.TryGetValue("id", out var idv) ? idv as string : null, await CheckUpdatesNowAsync().ConfigureAwait(false))

@@ -281,6 +281,38 @@ namespace ClaudeCAD.Plugin.Core
             return r;
         }
 
+        /// <summary>Font Unicode thay cho một font cũ: nhóm có chân (Time) → Times New Roman, còn lại → Arial.</summary>
+        public static string UnicodeFont(string old)
+        {
+            string f = (old ?? "").ToLowerInvariant();
+            return f.Contains("time") || f.Contains("bodoni") || f.Contains("centur") || f.Contains("vni-book") ? "Times New Roman" : "Arial";
+        }
+
+        /// <summary>
+        /// Đổi hẳn Contents của MTEXT sang Unicode: chữ đổi mã, font cũ ghi trong đoạn thay bằng font Unicode (giữ đậm, nghiêng).
+        /// unsure = có phần không chắc bảng mã: không đổi đối tượng này.
+        /// </summary>
+        public static string ToUnicodeMText(string contents, VnEncoding style, string font, out bool unsure)
+        {
+            unsure = false;
+            var sb = new StringBuilder();
+            foreach (var p in Split(contents, style))
+            {
+                if (p.Kind == "font" && p.Enc != VnEncoding.None)
+                {
+                    if (p.Enc == VnEncoding.Unsure) { unsure = true; return contents; }
+                    var parts = p.Raw.Substring(2).TrimEnd(';').Split('|');
+                    sb.Append("\\f").Append(font ?? UnicodeFont(parts[0])).Append(string.Concat(parts.Skip(1).Where(x => x.StartsWith("b", StringComparison.OrdinalIgnoreCase) || x.StartsWith("i", StringComparison.OrdinalIgnoreCase)).Select(x => "|" + x))).Append("|c0;");
+                    continue;
+                }
+                if (p.Kind != "text" && p.Kind != "stack") { sb.Append(p.Raw); continue; }
+                var t = Decode(p.Kind == "text" ? p.Raw : p.Raw.Substring(2), p.Enc);
+                if (t.Unsure) { unsure = true; return contents; }
+                sb.Append(p.Kind == "text" ? "" : p.Raw.Substring(0, 2)).Append(t.Text);
+            }
+            return sb.ToString();
+        }
+
         /// <summary>Đổi phần chữ của Contents (giữ nguyên mã định dạng): decode = đọc ra Unicode; ngược lại = ghi về font cũ. null = không ghi được.</summary>
         public static string MTextMap(string contents, VnEncoding style, bool decode)
         {

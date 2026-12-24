@@ -46,6 +46,8 @@ namespace ClaudeCAD.Plugin.Core
         public List<string> Prompts;
         /// <summary>Số bản của đối tượng này (block chèn kiểu mảng: hàng × cột).</summary>
         public int Copies = 1;
+        /// <summary>Ký hiệu cắt / chi tiết do sheet_ref gắn: đang trỏ tới tờ nào (tag, file, handle, number); null = không phải.</summary>
+        public Dictionary<string, object> SheetRef;
         /// <summary>Kích thước: tên dimstyle.</summary>
         public string Style;
     }

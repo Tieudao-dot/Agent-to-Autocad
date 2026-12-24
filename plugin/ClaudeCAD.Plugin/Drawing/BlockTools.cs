@@ -279,12 +279,15 @@ namespace ClaudeCAD.Plugin.Drawing
         }
 
         /// <summary>Ghi các ô thuộc tính (tag → chữ), giữ mã font cũ của từng ô. Trả các ô đã ghi.</summary>
-        internal static List<object> WriteAttributes(ToolContext ctx, BlockReference br, Dictionary<string, object> values, string tool)
+        internal static List<object> WriteAttributes(ToolContext ctx, BlockReference br, Dictionary<string, object> values, string tool) => WriteAttributes(ctx.Tr, br, values, tool, false);
+
+        /// <param name="force">ghi cả khi layer đang khóa (file đang đóng, người dùng đã duyệt từng thay đổi).</param>
+        internal static List<object> WriteAttributes(Transaction tr, BlockReference br, Dictionary<string, object> values, string tool, bool force)
         {
             var done = new List<object>();
             foreach (ObjectId aid in br.AttributeCollection)
             {
-                if (!(ctx.Tr.GetObject(aid, OpenMode.ForWrite) is AttributeReference ar)) continue;
+                if (!(tr.GetObject(aid, OpenMode.ForWrite, false, force) is AttributeReference ar)) continue;
                 var key = values.Keys.FirstOrDefault(k => k.Equals(ar.Tag, StringComparison.OrdinalIgnoreCase));
                 if (key == null) continue;
                 var text = Convert.ToString(values[key], CultureInfo.InvariantCulture);

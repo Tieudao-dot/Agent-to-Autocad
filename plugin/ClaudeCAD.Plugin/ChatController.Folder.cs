@@ -40,6 +40,8 @@ namespace ClaudeCAD.Plugin
             _folderTools.OpenFiles = FolderCadTools.OpenFiles;
             _folderTools.Shop = ShopOfChat;
             _folderTools.ProjectSheet = () => LoadProjectStandard()?.Sheet;
+            _folderTools.SheetEditor = SheetFileEditor.Edit;
+            _folderTools.EditRefusal = () => ReadOnly ? ReadOnlyReason ?? ToolDispatcher.ReadOnlyMessage : null;
             DrawingService.Shop = ShopOfChat;
             DrawingService.ProjectSheet = _folderTools.ProjectSheet;
             DrawingService.ProjectPath = VirtualPath;

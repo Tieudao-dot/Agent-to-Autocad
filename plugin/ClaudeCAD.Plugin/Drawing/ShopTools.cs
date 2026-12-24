@@ -84,6 +84,8 @@ namespace ClaudeCAD.Plugin.Drawing
                 r["layout"] = tab.Trim();
             }
             int tables = RefreshTables(ctx, "sheets", null);
+            var refs = RefreshPointers(ctx, null);
+            if (refs.Count > 0) r["symbols_updated"] = refs;
             if (tables > 0) r["index_tables_updated"] = tables;
             if (StoreOf(ctx) != null) r["next"] = "Danh sách tờ chung của dự án: gọi folder_sheets action scan để cập nhật.";
             r["summary"] = $"{title.Number} · {string.Join(", ", changed.Keys)}";
@@ -259,23 +261,37 @@ namespace ClaudeCAD.Plugin.Drawing
 
         private static void Remember(ToolContext ctx, Table tb, Dictionary<string, object> raw, double th)
         {
-            if (tb.ExtensionDictionary.IsNull) tb.CreateExtensionDictionary();
-            var dict = (DBDictionary)ctx.Tr.GetObject(tb.ExtensionDictionary, OpenMode.ForWrite);
-            string json = JsonCodec.Serialize(new Dictionary<string, object>(raw) { ["_th"] = th });
-            var values = new List<TypedValue>();
-            for (int i = 0; i < json.Length; i += 250) values.Add(new TypedValue((int)DxfCode.Text, json.Substring(i, Math.Min(250, json.Length - i))));
-            var rec = new Xrecord { Data = new ResultBuffer(values.ToArray()) };
-            dict.SetAt(TableKey, rec);
-            ctx.Tr.AddNewlyCreatedDBObject(rec, true);
+            WriteData(ctx.Tr, tb, TableKey, new Dictionary<string, object>(raw) { ["_th"] = th });
         }
 
-        private static Dictionary<string, object> Recall(ToolContext ctx, Table tb)
+        /// <summary>Dữ liệu của plugin gắn vào một đối tượng (đi theo khi chép, lưu, mở lại).</summary>
+        internal static void WriteData(Transaction tr, DBObject o, string key, Dictionary<string, object> data)
         {
-            if (tb.ExtensionDictionary.IsNull) return null;
-            var dict = (DBDictionary)ctx.Tr.GetObject(tb.ExtensionDictionary, OpenMode.ForRead);
-            if (!dict.Contains(TableKey) || !(ctx.Tr.GetObject(dict.GetAt(TableKey), OpenMode.ForRead) is Xrecord rec) || rec.Data == null) return null;
+            if (o.ExtensionDictionary.IsNull) o.CreateExtensionDictionary();
+            var dict = (DBDictionary)tr.GetObject(o.ExtensionDictionary, OpenMode.ForWrite);
+            var rec = Record(data);
+            dict.SetAt(key, rec);
+            tr.AddNewlyCreatedDBObject(rec, true);
+        }
+
+        private static Xrecord Record(Dictionary<string, object> data)
+        {
+            string json = JsonCodec.Serialize(data);
+            var values = new List<TypedValue>();
+            for (int i = 0; i < json.Length; i += 250) values.Add(new TypedValue((int)DxfCode.Text, json.Substring(i, Math.Min(250, json.Length - i))));
+            return new Xrecord { Data = new ResultBuffer(values.ToArray()) };
+        }
+
+        internal static Dictionary<string, object> ReadData(Transaction tr, DBObject o, string key) =>
+            o.ExtensionDictionary.IsNull ? null : ReadData(tr, (DBDictionary)tr.GetObject(o.ExtensionDictionary, OpenMode.ForRead), key);
+
+        private static Dictionary<string, object> ReadData(Transaction tr, DBDictionary dict, string key)
+        {
+            if (!dict.Contains(key) || !(tr.GetObject(dict.GetAt(key), OpenMode.ForRead) is Xrecord rec) || rec.Data == null) return null;
             try { return JsonCodec.ParseObject(string.Concat(rec.Data.AsArray().Select(v => v.Value as string))); } catch (Exception) { return null; }
         }
+
+        private static Dictionary<string, object> Recall(ToolContext ctx, Table tb) => ReadData(ctx.Tr, tb, TableKey);
 
         /// <summary>Cập nhật mọi bảng shop_table đã chèn (kind = null: mọi loại). Vị trí, bề rộng cột người dùng đã chỉnh được giữ.</summary>
         private static int RefreshTables(ToolContext ctx, string kind, List<string> notes)

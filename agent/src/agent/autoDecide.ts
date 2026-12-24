@@ -96,7 +96,7 @@ function doneCalls(tool: string, params: Record<string, unknown>, result: unknow
 }
 
 /** Tools that put something outside the drawing; the plugin refuses them in "Tự động làm" unless the user asked (Core/OutputGate.cs). */
-export const OUTPUT_TOOLS = ['plot_pdf', 'save_drawing', 'export_excel'] as const;
+export const OUTPUT_TOOLS = ['plot_pdf', 'save_drawing', 'export_excel', 'folder_edit', 'convert_fonts'] as const;
 export type OutputTool = (typeof OUTPUT_TOOLS)[number];
 
 /**

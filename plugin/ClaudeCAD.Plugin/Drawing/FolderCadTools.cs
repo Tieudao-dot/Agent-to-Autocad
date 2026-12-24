@@ -283,6 +283,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     }
                     catch (Exception) { r.Block = br.Name; }
                     if (!r.Xref) Attributes(br, r, tr, d);
+                    if (!r.Xref && !br.ExtensionDictionary.IsNull) r.SheetRef = DrawingService.ReadData(tr, br, DrawingService.PointerKey);
                     break;
                 case Hatch h:
                     r.Type = "HATCH";

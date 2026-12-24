@@ -10,6 +10,7 @@ using Xunit;
 namespace ClaudeCAD.Core.Tests
 {
     /// <summary>Danh sách tờ, khối lượng, đánh số, Excel (docs/ke-hoach-ve-shop.md, việc 4a và 5).</summary>
+    [Collection("FolderGate")]
     public class ShopDataTests : IDisposable
     {
         private readonly string _dir = Path.Combine(Path.GetTempPath(), "shop-" + Guid.NewGuid().ToString("N"));

@@ -220,6 +220,25 @@ export function folderTools(b: ToolBridge): AnyTool[] {
       },
       { readOnly: true }),
 
+    cadTool(b, 'folder_edit',
+      'Edit title blocks of CLOSED project drawings, or create new files from a title block file. plan: collects the changes and writes nothing; then request_confirmation with ' +
+        'tool = "folder_edit"; after the yes, run (state "more" = call again). Marks pointing to renumbered sheets are changed too. Old copies are kept: restore = backup id. ' +
+        'Needs folder_sheets scan first. The open drawing: update_sheet.',
+      {
+        action: z.enum(['plan', 'run']).optional(),
+        set_all: z.record(z.string(), z.string()).optional().describe('Same fields on every sheet, e.g. {"date": "..."}.'),
+        changes: z.array(z.object({
+          number: z.string().optional(), file: z.string().optional(), layout: z.string().optional(),
+          set: z.record(z.string(), z.string()).optional(), rename_tab: z.string().optional(),
+        })).max(300).optional().describe('One per sheet, found by its current number (or file + layout).'),
+        fix_refs: z.boolean().optional().describe('Also correct marks that point to a wrong number.'),
+        new_files: z.array(z.object({
+          file: z.string(), template: z.string(), set: z.record(z.string(), z.string()).optional(), tab: z.string().optional(), base: z.string().optional().describe('Drawing to attach as base.'),
+        })).max(50).optional(),
+        restore: z.string().optional(),
+      },
+      { destructive: true }),
+
     // G3: the base drawing as an overlay xref in the open drawing, read and snapped to through "BASE|handle"
     cadTool(b, 'attach_base_drawing',
       'Attach a project drawing (.dwg only; read a .dxf with folder_cad_profile) as the BASE of the open drawing: overlay xref at 0,0 with the unit scale ' +

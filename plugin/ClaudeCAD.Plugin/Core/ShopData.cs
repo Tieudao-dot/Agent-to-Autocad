@@ -23,7 +23,7 @@ namespace ClaudeCAD.Plugin.Core
         public Dictionary<string, object> Extra = new Dictionary<string, object>();
 
         /// <summary>Chỗ của tờ (không đổi khi đổi số tờ).</summary>
-        public string Place => Planned ? "" : (File + "|" + Layout + "|" + Handle).ToLowerInvariant();
+        public string Place => Planned ? "" : (File + "|" + (Handle.Length > 0 ? Handle : Layout)).ToLowerInvariant();   // đổi tên tab không làm mất tờ
 
         private static readonly HashSet<string> Known = new HashSet<string> { "number", "name", "file", "layout", "block", "handle", "scale_text", "paper", "scales", "revision", "date" };
 
@@ -46,18 +46,46 @@ namespace ClaudeCAD.Plugin.Core
         }
     }
 
+    /// <summary>Một ký hiệu cắt / chi tiết trong bản vẽ đang trỏ tới một tờ.</summary>
+    public sealed class SheetPointer
+    {
+        /// <summary>Ký hiệu nằm ở đâu, ô nào ghi số tờ, đang ghi gì.</summary>
+        public string File = "", Handle = "", Tag = "", Value = "";
+        /// <summary>Tờ đích: file ("" = cùng file với ký hiệu) + handle khung tên; tờ chưa vẽ thì chỉ có số.</summary>
+        public string TargetFile = "", TargetHandle = "", Number = "";
+
+        public Dictionary<string, object> ToJson() => new Dictionary<string, object> { ["file"] = File, ["handle"] = Handle, ["tag"] = Tag, ["value"] = Value, ["target_file"] = TargetFile, ["target_handle"] = TargetHandle, ["number"] = Number };
+
+        public static SheetPointer FromJson(Dictionary<string, object> d)
+        {
+            string S(string k) => d.TryGetValue(k, out var v) && v is string s ? s : "";
+            return new SheetPointer { File = S("file"), Handle = S("handle"), Tag = S("tag"), Value = S("value"), TargetFile = S("target_file"), TargetHandle = S("target_handle"), Number = S("number") };
+        }
+
+        /// <summary>Tờ đích trong danh sách; null = không còn / chưa vẽ.</summary>
+        public ShopSheet Find(IList<ShopSheet> sheets)
+        {
+            string f = TargetFile.Length > 0 ? TargetFile : File;
+            if (TargetHandle.Length > 0) return sheets.FirstOrDefault(s => !s.Planned && s.Handle.Equals(TargetHandle, StringComparison.OrdinalIgnoreCase) && s.File.Equals(f, StringComparison.OrdinalIgnoreCase));
+            var same = sheets.Where(s => SheetNumbering.Key(s.Number) == SheetNumbering.Key(Number)).ToList();
+            return same.Count == 1 ? same[0] : null;
+        }
+    }
+
     /// <summary>Dữ liệu shop của một dự án.</summary>
     public sealed class ShopProject
     {
         /// <summary>one_file | many_files | "" (chưa chọn).</summary>
         public string Mode = "";
         public List<ShopSheet> Sheets = new List<ShopSheet>();
+        /// <summary>Ký hiệu trỏ tờ của các file đã quét.</summary>
+        public List<SheetPointer> Pointers = new List<SheetPointer>();
         public DateTime Updated;
         public Dictionary<string, object> Extra = new Dictionary<string, object>();
 
         public Dictionary<string, object> ToJson()
         {
-            var d = new Dictionary<string, object>(Extra) { ["version"] = 1.0, ["mode"] = Mode, ["updated"] = Updated.ToString("o"), ["sheets"] = Sheets.Select(s => (object)s.ToJson()).ToList() };
+            var d = new Dictionary<string, object>(Extra) { ["version"] = 1.0, ["mode"] = Mode, ["updated"] = Updated.ToString("o"), ["sheets"] = Sheets.Select(s => (object)s.ToJson()).ToList(), ["pointers"] = Pointers.Select(s => (object)s.ToJson()).ToList() };
             return d;
         }
 
@@ -66,7 +94,8 @@ namespace ClaudeCAD.Plugin.Core
             var r = new ShopProject { Mode = d.TryGetValue("mode", out var m) && m is string ms ? ms : "" };
             if (d.TryGetValue("updated", out var u) && u is string us && DateTime.TryParse(us, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t)) r.Updated = t.ToUniversalTime();
             if (d.TryGetValue("sheets", out var v) && v is List<object> l) r.Sheets = l.OfType<Dictionary<string, object>>().Select(ShopSheet.FromJson).ToList();
-            foreach (var kv in d) if (kv.Key != "version" && kv.Key != "mode" && kv.Key != "updated" && kv.Key != "sheets") r.Extra[kv.Key] = kv.Value;
+            if (d.TryGetValue("pointers", out var pv) && pv is List<object> pl) r.Pointers = pl.OfType<Dictionary<string, object>>().Select(SheetPointer.FromJson).ToList();
+            foreach (var kv in d) if (kv.Key != "pointers" && kv.Key != "version" && kv.Key != "mode" && kv.Key != "updated" && kv.Key != "sheets") r.Extra[kv.Key] = kv.Value;
             return r;
         }
 
@@ -91,6 +120,12 @@ namespace ClaudeCAD.Plugin.Core
                 add.Add(r);
             }
             Sheets.InsertRange(at < 0 || at > Sheets.Count ? Sheets.Count : at, add);
+        }
+
+        public void ReplacePointers(string file, IEnumerable<SheetPointer> rows)
+        {
+            Pointers.RemoveAll(p => p.File.Equals(file, StringComparison.OrdinalIgnoreCase));
+            Pointers.AddRange(rows);
         }
 
         /// <summary>Theo số tờ: KT-2 trước KT-10; tờ không số ở cuối.</summary>
@@ -186,6 +221,20 @@ namespace ClaudeCAD.Plugin.Core
             return res;
         }
 
+        /// <summary>Ký hiệu trỏ tờ trong một bản vẽ.</summary>
+        public static List<SheetPointer> Pointers(CadDrawing d, string file)
+        {
+            var res = new List<SheetPointer>();
+            foreach (var e in d.Entities.Concat(d.Sheets.SelectMany(s => s.Entities)).Where(e => e.SheetRef != null))
+            {
+                string S(string k) => e.SheetRef.TryGetValue(k, out var v) && v is string s ? s : "";
+                var a = e.Attributes?.Where(x => x.Key.Equals(S("tag"), StringComparison.OrdinalIgnoreCase)).Select(x => x.Value).FirstOrDefault();
+                if (a == null) continue;
+                res.Add(new SheetPointer { File = file, Handle = e.Handle, Tag = S("tag"), Value = a, TargetFile = S("file"), TargetHandle = S("handle"), Number = S("number") });
+            }
+            return res;
+        }
+
         private static ShopSheet Row(TitleBlock t, string file, string layout, string paper, List<double> scales) => new ShopSheet
         {
             Number = t.Number, Name = Regex.Replace(t.Name, @"\s+", " "), File = file, Layout = layout, Block = t.Block, Handle = t.Handle,
@@ -227,6 +276,12 @@ namespace ClaudeCAD.Plugin.Core
                 var sc = ParseScale(s.ScaleText);
                 if (sc.HasValue && s.Scales.Count > 0 && !s.Scales.Any(x => Math.Abs(x - sc.Value) <= sc.Value * 0.005))
                     r.Add(("SCALE_MISMATCH", $"Tờ {(s.Number.Length > 0 ? s.Number : At(s))}: khung tên ghi {s.ScaleText.Trim()}, khung nhìn là {string.Join(", ", s.Scales.Select(x => "1:" + ProjectStandard.Num(x)))}", s));
+            }
+            foreach (var p in d.Pointers)
+            {
+                var t = p.Find(d.Sheets);
+                if (t == null) r.Add(("REF_LOST", $"{p.File} · ký hiệu {p.Handle} ghi tờ {p.Value}: không tìm thấy tờ đích", null));
+                else if (SheetNumbering.Key(t.Number) != SheetNumbering.Key(p.Value)) r.Add(("REF_MISMATCH", $"{p.File} · ký hiệu {p.Handle} ghi tờ {p.Value}, tờ đích nay là {t.Number}", t));
             }
             foreach (var s in d.Sheets.Where(s => s.Planned)) r.Add(("PLANNED", $"Tờ {s.Number} {s.Name}: dự kiến, chưa vẽ", s));
             return r;

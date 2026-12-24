@@ -75,6 +75,7 @@ namespace ClaudeCAD.Plugin.Drawing
             RegisterBaseDrawing(d);
             // bản vẽ shop (docs/ke-hoach-ve-shop.md): khung tên, bảng danh mục, khối lượng, xuất Excel
             RegisterShop(d);
+            RegisterShopDetail(d);
         }
 
         private static void RegisterSystem(ToolDispatcher d, ITurnHost host)

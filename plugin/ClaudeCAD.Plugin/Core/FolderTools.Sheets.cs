@@ -23,7 +23,7 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Đọc nhanh chỉ trang in + khung tên; null = dùng CadReader.</summary>
         public Func<string, CadDrawing> SheetReader { get; set; }
 
-        private sealed class Scanned { public List<ShopSheet> Rows; public List<string> Notes; public int Texts; }
+        private sealed class Scanned { public List<ShopSheet> Rows; public List<SheetPointer> Pointers; public List<string> Notes; public int Texts; }
         // đường dẫn | cỡ | giờ sửa | chuẩn khung tên → kết quả đọc
         private readonly Dictionary<string, Scanned> _scanned = new Dictionary<string, Scanned>(StringComparer.OrdinalIgnoreCase);
 
@@ -52,7 +52,7 @@ namespace ClaudeCAD.Plugin.Core
             var open = OpenFiles?.Invoke() ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var notes = new List<string>();
             var unread = new List<string>();
-            var done = new List<(string file, List<ShopSheet> rows)>();
+            var done = new List<(string file, Scanned read)>();
             var noSheet = new List<string>();
             int waiting = 0;
             var sw = Stopwatch.StartNew();
@@ -73,23 +73,25 @@ namespace ClaudeCAD.Plugin.Core
                         var d = (SheetReader ?? CadReader)(full);
                         s = new Scanned { Notes = new List<string>() };
                         s.Rows = SheetScan.Rows(d, f.Path, std, s.Notes);
+                        s.Pointers = SheetScan.Pointers(d, f.Path);
                         if (!d.Live) lock (_lock) _scanned[key] = s;
                     }
                     catch (Exception ex) { unread.Add(f.Path + ": không mở được (" + ErrorText.Reason(ex) + ")"); continue; }
                 }
                 notes.AddRange(s.Notes);
                 if (s.Rows.Count == 0) noSheet.Add(f.Path);
-                done.Add((f.Path, s.Rows));
+                done.Add((f.Path, s));
             }
             var gone = new List<string>();
             bool whole = sub == null && scope.Count == 0 && !listing.Truncated;
             string warn = store.Update(d =>
             {
-                foreach (var (file, rows) in done) d.ReplaceFile(file, rows.Select(r => ShopSheet.FromJson(r.ToJson())));
+                foreach (var (file, read) in done) { d.ReplaceFile(file, read.Rows.Select(r => ShopSheet.FromJson(r.ToJson()))); d.ReplacePointers(file, read.Pointers); }
                 if (!whole) return;
                 var have = new HashSet<string>(files.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);
                 gone.AddRange(d.Sheets.Where(s => !s.Planned && !have.Contains(s.File)).Select(s => s.File).Distinct(StringComparer.OrdinalIgnoreCase));
                 d.Sheets.RemoveAll(s => !s.Planned && !have.Contains(s.File));
+                d.Pointers.RemoveAll(s => !have.Contains(s.File));
             });
             Logger.Info($"folder_sheets: {done.Count} file, chờ {waiting}, lỗi {unread.Count}");
             var res = SheetResult(store.Load(), waiting > 0 ? $"Còn {waiting} file chưa đọc: gọi lại folder_sheets action scan để đọc tiếp trước khi kết luận thiếu tờ." : null);
