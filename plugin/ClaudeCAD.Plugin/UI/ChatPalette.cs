@@ -23,7 +23,8 @@ namespace ClaudeCAD.Plugin.UI
             Control.CompactChanged += OnCompactChanged;
         }
 
-        public void Show()
+        /// <summary>focus: put the caret in the input box; false when the palette opens by itself (AutoCAD keeps the keyboard).</summary>
+        public void Show(bool focus = true)
         {
             if (_ps == null)
             {
@@ -46,9 +47,52 @@ namespace ClaudeCAD.Plugin.UI
                 }
                 _ps.KeepFocus = true;
                 _ps.Size = new Size(380, 640);
+                _ps.StateChanged += OnStateChanged;
             }
             _ps.Visible = true;
-            Control.FocusInput();
+            Core.PaletteMemory.Set(true);
+            if (focus) Control.FocusInput();
+        }
+
+        private System.Windows.Forms.Timer _closed;
+
+        /// <summary>
+        /// Remembers that the user closed the palette, so it stays closed at the next start (FB-4). AutoCAD also hides palettes
+        /// when the last drawing closes and while it exits: only a palette still hidden a moment later, with a drawing open, was
+        /// closed by the user.
+        /// </summary>
+        private void OnStateChanged(object sender, PaletteSetStateEventArgs e)
+        {
+            try
+            {
+                if (e.NewState == StateEventIndex.Show) { _closed?.Stop(); Core.PaletteMemory.Set(true); return; }
+                if (e.NewState != StateEventIndex.Hide) return;
+                if (_closed == null)
+                {
+                    _closed = new System.Windows.Forms.Timer { Interval = 3000 };
+                    _closed.Tick += (s, a) =>
+                    {
+                        _closed.Stop();
+                        try { if (!Visible && Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument != null) Core.PaletteMemory.Set(false); }
+                        catch (Exception ex) { Core.Logger.Warn("palette state unreadable: " + ex.Message); }
+                    };
+                }
+                _closed.Stop();
+                _closed.Start();
+            }
+            catch (Exception ex) { Core.Logger.Warn("palette state change: " + ex.Message); }
+        }
+
+        /// <summary>AutoCAD is closing: hiding the palette now says nothing about the user.</summary>
+        public void StopWatching()
+        {
+            try
+            {
+                if (_ps != null) _ps.StateChanged -= OnStateChanged;
+                _closed?.Dispose();
+                _closed = null;
+            }
+            catch (Exception ex) { Core.Logger.Warn("palette watch not stopped: " + ex.Message); }
         }
 
         public bool Visible => _ps != null && _ps.Visible;

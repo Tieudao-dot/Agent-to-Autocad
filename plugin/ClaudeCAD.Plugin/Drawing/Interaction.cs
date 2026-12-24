@@ -201,6 +201,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 foreach (var p in places.Where(p => !p.ReadOnly).Take(50))
                     try { ids.Add(Acad.IdFromHandle(doc.Database, NestedShapes.Top(p.Handle))); } catch (ToolException) { }
             }
+            string onLayout = null;
             using (var tr = doc.TransactionManager.StartOpenCloseTransaction())
             {
                 foreach (var h in handles.Distinct(StringComparer.OrdinalIgnoreCase).Take(5000))
@@ -209,6 +210,13 @@ namespace ClaudeCAD.Plugin.Drawing
                     try { id = Acad.IdFromHandle(doc.Database, h); } catch (ToolException) { continue; }
                     if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e)) continue;
                     ids.Add(id);
+                    if (places.Count == 0)
+                    {
+                        // a link to objects of the model clicked on a sheet, or the other way round: go to their tab first
+                        string on = LayoutOf(tr, e);
+                        if (onLayout == null) onLayout = on;
+                        else if (on != onLayout) continue;
+                    }
                     var x = EntityInfo.Extents(e);
                     if (x.HasValue) { if (ext.HasValue) { var a = ext.Value; a.AddExtents(x.Value); ext = a; } else ext = x; }
                 }
@@ -216,6 +224,7 @@ namespace ClaudeCAD.Plugin.Drawing
             }
             ids = ids.Distinct().ToList();
             if (ids.Count == 0 && !ext.HasValue) return 0;
+            if (onLayout != null) ShowLayout(doc, onLayout);
             if (ext.HasValue)
             {
                 var mn = ext.Value.MinPoint;
@@ -241,6 +250,12 @@ namespace ClaudeCAD.Plugin.Drawing
             _unhighlightTimer.Start();
             try { doc.Editor.UpdateScreen(); } catch { }
             return Math.Max(ids.Count, places.Count);
+        }
+
+        private static string LayoutOf(Transaction tr, Entity e)
+        {
+            var btr = (BlockTableRecord)tr.GetObject(e.BlockId, OpenMode.ForRead);
+            return btr.IsLayout ? ((Layout)tr.GetObject(btr.LayoutId, OpenMode.ForRead)).LayoutName : "Model";
         }
 
         private static void ShowLayout(Document doc, string name)

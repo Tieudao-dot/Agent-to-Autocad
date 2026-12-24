@@ -235,6 +235,7 @@ namespace ClaudeCAD.Plugin.UI
             _notify = CheckRow(look, "Báo khi lượt xong", "Bong bóng ở icon ClaudeCAD trên thanh trạng thái khi khung chat đang đóng / tự ẩn; và thông báo Windows khi AutoCAD không phải cửa sổ trước mặt");
             _donePopup = CheckRow(look, "Popup khi làm xong", "Vẽ xong, kiểm tra xong, lưu / xuất xong thì hiện popup tóm tắt, đứng yên tới khi cậu bấm Đóng. Popup câu hỏi luôn hiện, không tắt được");
             _hotkey = CheckRow(look, "Phím tắt Ctrl+Shift+Space", "Mở palette và đặt con trỏ vào ô nhập (lệnh tắt: CC)");
+            _reopen = CheckRow(look, "Tự mở khi mở AutoCAD", "Lần trước khung chat đang mở thì lần sau AutoCAD khởi động khung chat tự mở lại. Cậu đóng khung chat thì lần sau không tự mở");
             p.Children.Add(new Category("CHUNG — GIAO DIỆN", look).Root);
 
             // ---- Cách Claude làm việc

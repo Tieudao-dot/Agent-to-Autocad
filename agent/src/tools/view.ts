@@ -4,7 +4,7 @@ import { cadTool, point, type AnyTool, type ToolBridge } from './common.js';
 /** Spec §7.7 — view and document. */
 export function viewTools(b: ToolBridge): AnyTool[] {
   return [
-    cadTool(b, 'zoom_extents', 'Zoom the current view to show the whole drawing. Good after drawing something new.', {}),
+    cadTool(b, 'zoom_extents', 'Zoom the current view to show the whole drawing (on a sheet: the sheet). Good after drawing something new; not needed on sheets you made.', {}),
 
     cadTool(b, 'zoom_window', 'Zoom the current view to the rectangle p1–p2 (WCS, mm).', { p1: point, p2: point }),
 

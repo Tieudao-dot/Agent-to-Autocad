@@ -817,6 +817,46 @@ Không tick *Tự động*, ⚙ ▸ *Hỏi kỹ* tắt, trừ khi bước ghi kh
 | AV7 | Đoạn chat mới, gắn skill kiến trúc, nhờ vẽ một phòng | Một popup chỉ hỏi tường và cột; tỉ lệ, layer, cỡ chữ không hỏi, có trong báo cáo cuối | |
 | AV6 | Bộ quy tắc có "cửa", bản vẽ có block CUA-… | Không hỏi khớp đối tượng, báo cáo ghi đã khớp vào đâu; đối tượng tên lạ thì vẫn hỏi | |
 
+## AW. Trang giấy không còn trắng, CAD nhìn được trang giấy (0.9.18: FB-1, FB-2) (~20 phút)
+
+Chạy `CLAUDECHATSELFTEST` trước: dòng *"Tờ mới có khung nhìn hiện hình (FB-1), chụp trang giấy (FB-2)"* phải ✓, ảnh `sheet.png`
+trong thư mục thử có khung nhìn thấy hình. Dòng này ✗ thì gửi báo cáo, khỏi làm các bước dưới.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AW1 | Đang ở tab Model, có mặt bằng: "tạo trang A3 tên T1, đặt khung nhìn 1:100 vào mặt bằng" | Vẫn đứng ở tab Model (màn hình có thể nháy một lần). Mở tab T1: thấy mặt bằng trong khung nhìn, không trắng | |
+| AW2 | "tạo thêm 5 trang chép từ T1, mỗi trang một khu vực" | Cả 5 trang mở ra đều có hình | |
+| AW3 | Trong AW1, AW2: xem Claude báo cáo gì | Claude tự nhìn từng trang (dòng *Nhìn bản vẽ*) mà không mở từng tab trên màn hình | |
+| AW4 | "chụp trang T1 cho tớ xem có gì" (T1 có khung tên) | Claude tả đúng khung tên, khung nhìn, tỷ lệ so với tab thật | |
+| AW5 | Lưu, đóng, mở lại file từ thư mục, mở từng tab | Trang nào cũng còn hình | |
+| AW6 | Mở file cũ có trang trắng do 0.9.18 tạo: "sửa các trang bị trắng" | Trang chưa mở lần nào: có hình trở lại. Trang đã mở từ trước (khung nhìn đã mất): Claude nói cần đặt lại khung nhìn, không báo là đã sửa | |
+| AW9 | Đang mở tab T1, nhờ "zoom toàn bản vẽ" | Zoom vừa tờ giấy T1, không trắng; tỷ lệ khung nhìn không đổi | |
+| AW10 | Đang mở tab T1, bấm link đối tượng (của Model) trong câu trả lời | Tự về tab Model rồi phóng tới đối tượng; tab T1 mở lại vẫn thấy tờ giấy | |
+| AW11 | Ở AW1, AW2: mở tab ngay sau khi tạo và sau khi lưu, mở lại | Khung nhìn nào cũng bật (Properties ▸ On = Yes) | |
+| AW7 | Tự tắt một khung nhìn (Properties ▸ On = No), nhờ CAD lưu | CAD lưu và nói trang đó có khung nhìn đang tắt, không tự bật | |
+| AW8 | Khung nhìn xoay (view twist) hoặc có layer đóng băng riêng (VP Freeze), chụp trang đó | Ảnh xoay đúng, layer đóng băng không hiện | |
+
+## AX. AutoCAD bớt đứng khi plugin làm việc (0.9.18: FB-5) (~20 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AX1 | Bản vẽ có gắn bản vẽ nền nặng, nhờ vẽ một việc nhỏ rồi "chụp lại chỗ vừa vẽ" | Xong trong khoảng 5 giây (0.9.18: 9–13 giây). Nền trong ảnh đủ nét, đúng chỗ, đúng màu so với màn hình | |
+| AX2 | "chụp cả bản vẽ" với cùng file | Có ảnh; nếu nền quá nặng thì CAD nói ảnh chưa đủ, không báo là thiếu đối tượng | |
+| AX3 | Nền có XCLIP hoặc layer nền đang tắt | Ảnh giống màn hình | |
+| AX4 | Rà soát thư mục có vài file .dwg lớn, trong lúc đó rê chuột, bấm tab khác | Chuột còn đi được giữa chừng; chỉ khựng lúc mở từng file | |
+| AX5 | "đóng băng 5 layer …" | Màn hình cập nhật đúng sau khoảng nửa giây, chỉ regen một lần | |
+| AX6 | Hỏi một câu cần trả lời rất dài (bảng 50 dòng), vừa đọc vừa pan bản vẽ | Chữ hiện thành từng đợt thưa hơn, pan không giật; cuối câu trả lời đủ chữ | |
+| AX7 | `CLAUDECHATLOG` | Mỗi lệnh có `(wait …, held …)`; có dòng `capture:`, `read drawing:`, `regen in` | |
+
+## AY. Khung chat tự mở lại (0.9.18: FB-4) (~10 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| AY1 | Khung chat đang mở, đóng AutoCAD, bấm đúp một file .dwg trong thư mục | AutoCAD mở file, khoảng 1 giây sau khung chat tự hiện kèm đoạn chat cũ; con trỏ vẫn ở dòng lệnh | |
+| AY2 | Bấm ✕ đóng khung chat, đợi 5 giây, đóng rồi mở lại AutoCAD | Khung chat không tự mở | |
+| AY3 | ⚙ ▸ tắt *Tự mở khi mở AutoCAD*, để khung chat mở, đóng rồi mở lại AutoCAD | Không tự mở; gõ `CC` vẫn mở được | |
+| AY4 | Khung chat đang mở, đóng hết bản vẽ (về trang Start), đợi 5 giây, đóng AutoCAD, mở lại một file | Khung chat tự mở | |
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".

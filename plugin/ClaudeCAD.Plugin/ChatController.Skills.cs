@@ -36,6 +36,7 @@ namespace ClaudeCAD.Plugin
             _settings.Suggestions = s.Suggestions;
             _settings.Hotkey = s.Hotkey;
             PluginApp.HotkeyEnabled = s.Hotkey;
+            _settings.ReopenPalette = s.ReopenPalette;
             _settings.Versions = s.Versions;
             _settings.SnapshotNextToDrawing = s.SnapshotNextToDrawing;
             History.NextToDrawing = s.SnapshotNextToDrawing;

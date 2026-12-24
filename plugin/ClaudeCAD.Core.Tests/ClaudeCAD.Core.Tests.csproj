@@ -88,6 +88,10 @@
     <Compile Include="..\ClaudeCAD.Plugin\Sidecar\SidecarManager.cs" Link="Sidecar\SidecarManager.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Sidecar\JobObject.cs" Link="Sidecar\JobObject.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Sidecar\PluginPaths.cs" Link="Sidecar\PluginPaths.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\SheetRules.cs" Link="Core\SheetRules.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\CaptureRules.cs" Link="Core\CaptureRules.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RenderPace.cs" Link="Core\RenderPace.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\PaletteMemory.cs" Link="Core\PaletteMemory.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
