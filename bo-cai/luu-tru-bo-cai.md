@@ -56,7 +56,7 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 | --- | --- | --- | --- | --- |
 | **Bản thử v0.9.18 — 24/12/2026** | 0.9.18 | 🧪 **bản thử** (Pre-release trên kho chính, chưa mở cho mọi máy) | `main` @ `3a56282`, tag `v0.9.18`; dựng ở kho CI `rc/0.9.18` @ `e7effc7`, run 51341768077 | không hết hạn |
 | Bản ứng viên rc-0.9.18 — 23/12/2026 | 0.9.18 | 🔁 đã thành bản thử v0.9.18 trên kho chính (cùng tệp, cùng SHA-256) | tag `rc-0.9.18` (repo CI riêng) | không tự hết hạn |
-| Bản ứng viên rc-0.9.17 — 23/12/2026 | 0.9.17 | ⛔ **không giao đi** (địa chỉ cập nhật trỏ kho CI) | tag `rc-0.9.17` (repo CI riêng) | — |
+| Bản ứng viên rc-0.9.17 — 23/12/2026 | 0.9.17 | ⛔ **không giao đi** (địa chỉ cập nhật trỏ kho CI) | `rc/0.9.17` @ `b53474f` (repo CI riêng), run 51337230655 | — |
 | Bộ cài thử 0.9.16.9 — 23/12/2026 | 0.9.16.9 | 🧪 **bản thử riêng** (trang Releases của repo CI riêng tư, không báo máy khách) | `claude/thu-muc-lam-viec` @ `08204ca`, `trial/0.9.16.9` @ `9bd3e7a` (repo CI riêng), run 51310850198 | không tự hết hạn |
 | Bộ cài thử 0.9.16.8 — 23/12/2026 | 0.9.16.8 | 🔁 thay thế bởi bộ cài thử 0.9.16.9 (vẫn còn link) | `claude/thu-muc-lam-viec` @ `171fc0e`, tag `trial-0.9.16.8` (repo CI riêng), run 51283925414 | không tự hết hạn |
 | Bộ cài thử 0.9.16.7 — 23/12/2026 | 0.9.16.7 | 🔁 thay thế bởi bộ cài thử 0.9.16.8 (artifact vẫn còn) | `trial/0.9.16.7` @ `6860ca3` (repo CI riêng), run 51239809320 | 23/03/2027 |
@@ -170,9 +170,11 @@ máy ở trang Sheet "Thư mục làm việc", cần `Code.gs` mới; nhiều ta
 | Mục | Giá trị |
 | --- | --- |
 | Trạng thái | ⛔ **Không giao đi:** địa chỉ cập nhật trong bản này trỏ về kho CI. Thay bằng rc-0.9.18 |
+| Ngày build | 23/12/2026 (khoảng 12:55 UTC) |
 | Phiên bản | 0.9.17 |
-| Nguồn | Tag `rc-0.9.17` trên repo CI riêng tư `truongbk/agent-to-autocad-ci` (pre-release) |
-| Kiểm tra tệp | Chưa có kích thước / SHA-256 |
+| Nguồn | Nhánh `rc/0.9.17` @ `b53474f` (chỉ ở repo CI riêng tư `truongbk/agent-to-autocad-ci`) = `claude/release` @ `bdce31c` + 1 commit chỉ sửa `build.yml`; cấu hình chính thức, không bật cờ thử. CI run **51337230655**, tag `rc-0.9.17` (pre-release) |
+| Link tải | **Không giao đi.** Trang: `https://github.com/truongbk/agent-to-autocad-ci/releases/tag/rc-0.9.17` (kho riêng tư, phải đăng nhập tài khoản có quyền) |
+| Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 143 379 182 byte · SHA-256 `544FDADB7BA11BC9E75492D7C199C1870D4931890196C5BF58D3DC32FA195D63` (luồng chính kiểm từ log CI và mã GitHub ghi cho tệp; thread lưu trữ chưa tự tải kiểm) |
 
 ---
 
