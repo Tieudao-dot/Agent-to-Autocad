@@ -257,8 +257,8 @@ Chủ dự án yêu cầu: "viết thêm selftest test chi tiết tính năng th
   `plugin/ClaudeCAD.Core.Tests/FolderSelfTestTests.cs`.
 - **Cách làm:** dựng dự án mẫu 2 thư mục trong thư mục người dùng (`ClaudeCAD-tu-kiem`, ngoài %TEMP% vì vùng đó bị chặn), chạy 59 mục, xóa
   khi mọi mục đạt. Không đụng dự án thật, không bật / tắt công tắc tính năng của máy. Máy đang tắt tính năng thì các mục cần lệnh thư mục ghi "–".
-- **59 mục, 12 nhóm:** dự án (5) · bật / tắt (2) · liệt kê (3) · đọc file: Word, Excel, PDF, PDF scan, 3 bảng mã, file dài, csv, ảnh, file hỏng,
-  file đang bị khóa, file quá 20 MB, file ẩn của Windows, bản vẽ (13) · chặn đọc ra ngoài (3) · phạm vi (2) · chỉ mục và tìm kiếm: không dấu, viết tắt,
+- **59 mục:** dựng dự án mẫu (1) và 12 nhóm: dự án (5) · bật / tắt (2) · liệt kê (3) · đọc file: Word, Excel, PDF, PDF scan, 3 bảng mã, file dài,
+  csv và ảnh, file hỏng, file đang bị khóa, file quá 20 MB, file ẩn của Windows, bản vẽ (12) · chặn đọc ra ngoài (3) · phạm vi (2) · chỉ mục và tìm kiếm: không dấu, viết tắt,
   đủ các từ, số trang PDF, thêm / sửa / xóa file, lệnh `folder_search`, tìm theo từ khóa, mục lục (11) · bộ quy tắc: đề xuất, trùng số, lưu, đổi tên,
   máy khác, nhập Excel, hai bộ trái nhau, câu nhờ vẽ trái quy tắc, gửi kèm tin (10) · kiểm hình theo quy tắc (5) · rà soát cả thư mục (2) · luồng trọn
   vẹn hỏi → tìm → đọc → lập quy tắc → lưu → nhờ vẽ → kiểm → sửa (1) · an toàn dữ liệu (2).

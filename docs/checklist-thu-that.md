@@ -818,7 +818,7 @@ Không tick *Tự động*, ⚙ ▸ *Hỏi kỹ* tắt, trừ khi bước ghi kh
 
 | Bước | Làm gì | Kết quả đúng | ✅/❌ |
 | --- | --- | --- | --- |
-| BA1 | Máy đã bật Thư mục làm việc: gõ `CLAUDECHATSELFTEST` | Báo cáo có 59 dòng bắt đầu bằng *"Thư mục làm việc ·"*, đủ 12 nhóm (1. Dự án … 12. An toàn dữ liệu), tất cả ✓ | |
+| BA1 | Máy đã bật Thư mục làm việc: gõ `CLAUDECHATSELFTEST` | Báo cáo có 59 dòng bắt đầu bằng *"Thư mục làm việc ·"*: 1 dòng *Chuẩn bị* và 12 nhóm (1. Dự án … 12. An toàn dữ liệu), tất cả ✓ | |
 | BA2 | Đọc dòng *"Dọn dẹp sau khi kiểm"* rồi mở `C:\Users\<tên>` | Ghi *"đã xóa thư mục mẫu và chỉ mục của nó"*; không còn thư mục `ClaudeCAD-tu-kiem` | |
 | BA3 | Máy đang tắt Thư mục làm việc: gõ `CLAUDECHATSELFTEST` | Dòng *"Tính năng tắt thì mọi lệnh thư mục bị từ chối"* ✓; các mục cần lệnh thư mục ghi **–** *"không chạy: tính năng … đang tắt"*; cuối báo cáo ghi số mục không chạy; không có ✗ | |
 | BA4 | Có dòng ✗ | Dòng *"Dọn dẹp"* ghi đường dẫn thư mục mẫu được giữ lại; gửi báo cáo kèm thư mục đó | |
