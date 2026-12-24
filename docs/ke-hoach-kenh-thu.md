@@ -49,14 +49,18 @@ tiên sẽ xác nhận.
 - Thêm chế độ **mở rộng** cho `workflow_dispatch`: nhập số phiên bản → kiểm Release đó tồn tại, đang là bản thử, và số
   lớn hơn bản "latest" hiện tại → bỏ cờ *Pre-release*, đặt làm "latest", bỏ dòng "BẢN THỬ". Không build, chạy khoảng
   1 phút.
-- Chế độ `release: true` hiện có giữ nguyên (đường dự phòng).
-- **Bổ sung 24/12/2026: số đã có Release thì không bao giờ đăng lại, kể cả từ tag.** Tạo Release bằng tay trên GitHub
-  cũng đẩy tag `v<số>`, và tag này tự sinh một run CI. Trước đây run đó đăng thẳng cho mọi máy, đè lên bản thử vừa tạo.
-  Nay run từ `main` và run từ tag đều hỏi GitHub trước (`release-channel.mjs publish-mode`): đã có Release thì chỉ
-  build và test; tag của số chưa có Release thì đăng chính thức như cũ; GitHub không trả lời rõ thì run đỏ, không đăng.
-  - Run chạy theo `build.yml` **của đúng commit được gắn tag**, nên bản sửa chỉ có tác dụng với tag nằm trên commit đã
-    có nó. Tag `v0.9.18` nằm trên `3a56282`, chưa có bản sửa: **đừng xóa rồi tạo lại tag / Release này** (sẽ sinh run
-    mới theo bản cũ). Run cũ của tag, `51491563253`, đã bị xóa khỏi trang Actions (kiểm 24/12).
+- Chế độ `release: true` hiện có giữ nguyên (đường dự phòng), trừ khi số đó đã có Release (xem ngay dưới).
+- **Bổ sung 24/12/2026: số đã có Release thì CI không bao giờ đăng lại.** Tạo Release bằng tay trên GitHub cũng đẩy tag
+  `v<số>`, và tag này tự sinh một run CI. Trước đây run đó đăng thẳng cho mọi máy, đè lên bản thử vừa tạo. Nay mọi run
+  có thể đăng đều phải qua một bước hỏi GitHub trước (`release-channel.mjs publish-mode`):
+
+  | Run sinh ra từ | Số chưa có Release | Số đã có Release (bản thử hay chính thức) |
+  | --- | --- | --- |
+  | Push `main` | Đăng bản thử | Không đăng, run xanh |
+  | Push tag `v*` | Đăng chính thức | Không đăng, run xanh, log ghi lý do |
+  | Chạy tay `release: true` | Đăng chính thức | Từ chối, run đỏ |
+
+  GitHub không trả lời rõ thì run đỏ, không đăng. Chỉ còn `promote` mở được một bản thử cho mọi máy.
 - Test: tách phần quyết định "đăng kiểu gì / có được mở rộng không" ra script nhỏ có test, như đã làm với
   `release-highlights.mjs`.
 
@@ -155,6 +159,26 @@ release…* gõ `X.Y.Z` → **Run workflow**). Lượt chạy chỉ khoảng 1 p
 thử, thiếu bộ cài, hoặc không mới hơn bản chính thức hiện tại. Đúng: link
 <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json> ghi `X.Y.Z`; lượt CI tự kiểm điều
 này ở bước **Verify**.
+
+### 8.1. Đăng bản thử bằng tay (khi CI kho chính không chạy được)
+
+Dùng khi bộ cài được dựng ở kho CI riêng, như v0.9.18. Thread phát hành đưa trước: số `X.Y.Z`, commit, 4 file, SHA-256
+và phần mô tả có dòng **BẢN THỬ**.
+
+1. Thread phát hành kiểm commit sẽ gắn tag **đã có bước hỏi GitHub trước** ở mục 3.1 (tìm `publish-mode` trong
+   `.github/workflows/build.yml` của commit đó). Run của tag chạy theo `build.yml` của chính commit được gắn tag; commit
+   chưa có bước này thì run của tag có thể mở bản thử cho mọi máy.
+2. Mở <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/new>. **Choose a tag**: gõ `vX.Y.Z` → **Create new tag**.
+   **Target**: chọn nhánh hoặc commit được giao. Điền tên "ClaudeCAD vX.Y.Z (bản thử)", dán mô tả, kéo thả đủ 4 file:
+   `ClaudeCAD-Setup.exe`, `ClaudeCAD-X.Y.Z.zip`, `latest.json`, `install.ps1`.
+3. Tích **Set as a pre-release** (không chọn *Set as the latest release*), chờ 4 file tải lên xong rồi bấm
+   **Publish release**. Đúng: <https://github.com/Tieudao-dot/Agent-to-Autocad/releases> hiện bản mới với nhãn
+   *Pre-release*, còn <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest> vẫn là bản chính thức cũ.
+4. Tag vừa tạo tự sinh một run ở <https://github.com/Tieudao-dot/Agent-to-Autocad/actions>: bình thường, run chỉ build và
+   test. Không cần chạy lại nếu nó đỏ.
+
+**Riêng v0.9.18:** tag nằm trên `3a56282`, commit chưa có bước hỏi trước. **Đừng xóa rồi tạo lại tag / Release này**, vì
+sẽ sinh run mới theo CI cũ. Run cũ của tag (`51491563253`) đã xóa ngày 24/12.
 
 ## 9. Bản thử đầu tiên (chủ dự án chọn 02/12)
 

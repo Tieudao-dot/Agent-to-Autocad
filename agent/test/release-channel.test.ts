@@ -125,37 +125,46 @@ describe('release channel: opening a test release to everyone', () => {
 });
 
 /** publish-mode the way the workflow calls it: exit code and output of `gh release view`. */
-function mode(ref: string, exit: number, output: string | null) {
+function mode(ref: string, exit: number, output: string | null, manual = false) {
   return inTemp((dir) => {
     const file = path.join(dir, 'release-view.txt');
     if (output !== null) fs.writeFileSync(file, output, 'utf8');
-    const r = run('publish-mode', ref, String(exit), file);
+    const r = run('publish-mode', ref, String(manual), String(exit), file);
     return { code: r.code, out: r.out.trim().split(/\r?\n/) };
   });
 }
 
-describe('release channel: what a push may publish', () => {
+describe('release channel: what a run may publish', () => {
   const MAIN = 'refs/heads/main';
   const TAG = 'refs/tags/v1.2.3';
-  const NOTHING = ['new=false', 'tag=false'];
+  const NOTHING = ['new=false', 'official=false'];
 
   it('a tag whose version already has a release publishes nothing (a release made by hand pushes its tag)', () => {
     assert.deepEqual(mode(TAG, 0, 'title: ClaudeCAD v1.2.3 (bản thử)\nprerelease: true'), { code: 0, out: NOTHING });
+    assert.deepEqual(mode(TAG, 0, 'title: ClaudeCAD v1.2.3'), { code: 0, out: NOTHING });
   });
 
   it('main with an already released version publishes nothing', () => {
     assert.deepEqual(mode(MAIN, 0, 'title: ClaudeCAD v1.2.3'), { code: 0, out: NOTHING });
   });
 
-  it('an unused version: test release from main, release for everyone from a tag', () => {
-    assert.deepEqual(mode(MAIN, 1, 'release not found\n'), { code: 0, out: ['new=true', 'tag=false'] });
-    assert.deepEqual(mode(TAG, 1, 'release not found\n'), { code: 0, out: ['new=false', 'tag=true'] });
+  it('a manual "release" of a version that already has a release is refused, from any ref', () => {
+    for (const ref of [MAIN, TAG, 'refs/heads/claude/release'])
+      assert.deepEqual(mode(ref, 0, 'title: ClaudeCAD v1.2.3 (bản thử)', true), { code: 1, out: NOTHING }, ref);
+  });
+
+  it('an unused version: test release from main, release for everyone from a tag or a manual "release"', () => {
+    assert.deepEqual(mode(MAIN, 1, 'release not found\n'), { code: 0, out: ['new=true', 'official=false'] });
+    assert.deepEqual(mode(TAG, 1, 'release not found\n'), { code: 0, out: ['new=false', 'official=true'] });
+    for (const ref of [MAIN, 'refs/heads/claude/release'])
+      assert.deepEqual(mode(ref, 1, 'release not found\n', true), { code: 0, out: ['new=false', 'official=true'] }, ref);
   });
 
   it('no clear answer from GitHub: refused, nothing published', () => {
-    for (const ref of [MAIN, TAG])
-      for (const output of ['HTTP 503: Service Unavailable', 'error connecting to api.github.com', '', null])
-        assert.deepEqual(mode(ref, 1, output), { code: 1, out: NOTHING }, `${ref}: ${output}`);
+    for (const manual of [false, true])
+      for (const ref of [MAIN, TAG])
+        for (const output of ['HTTP 503: Service Unavailable', 'error connecting to api.github.com', '', null])
+          assert.deepEqual(mode(ref, 1, output, manual), { code: 1, out: NOTHING }, `${ref} ${manual}: ${output}`);
   });
 
   it('any other ref publishes nothing', () => {
@@ -173,18 +182,21 @@ describe('release channel: the workflow', () => {
     assert.match(yml, /release-channel\.mjs banner release-notes\.md/);
   });
 
-  it('a tag publishes only through the "not published yet" check', () => {
+  it('publishes only through the "not published yet" check, whatever started the run', () => {
     const step = (name: string) => {
       const at = yml.indexOf(`- name: ${name}`);
       assert.ok(at > 0, `step "${name}"`);
-      return yml.slice(at, yml.indexOf('\n      - name:', at + 1) > 0 ? yml.indexOf('\n      - name:', at + 1) : undefined);
+      const next = yml.indexOf('\n      - name:', at + 1);
+      return yml.slice(at, next > 0 ? next : undefined);
     };
     const check = step('Version not published yet?');
-    assert.match(check, /if: github\.event_name == 'push' && \(github\.ref == 'refs\/heads\/main' \|\| startsWith\(github\.ref, 'refs\/tags\/v'\)\)/);
+    assert.ok(
+      check.includes("if: inputs.release || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))"),
+    );
     assert.match(check, /release-channel\.mjs publish-mode/);
     for (const name of ['Activation service configured?', 'Release (a tag without a release'])
-      assert.match(step(name), /if: steps\.rel\.outputs\.tag == 'true' \|\| inputs\.release \|\| steps\.rel\.outputs\.new == 'true'\n/);
-    assert.equal(yml.split("startsWith(github.ref, 'refs/tags/v')").length - 1, 1, 'the bare tag condition is only on the check');
+      assert.match(step(name), /\n +if: steps\.rel\.outputs\.official == 'true' \|\| steps\.rel\.outputs\.new == 'true'\n/, name);
+    assert.equal(yml.split('softprops/action-gh-release').length - 1, 1, 'one publishing step');
   });
 
   it('has a promote run that checks before it changes the release, and does not build', () => {

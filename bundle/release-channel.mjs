@@ -12,10 +12,12 @@
 //       exit 0 when release v<version> may be opened to everyone, else exit 1 with the reason.
 //       release.json / latest.json: GitHub API answers for releases/tags/v<version> and releases/latest
 //       (a missing or unreadable file counts as "no such release").
-//   node bundle/release-channel.mjs publish-mode <git ref> <exit code of gh release view> <its output file>
-//       what a push may publish, as step outputs: new=true (main, unused version: test release) or tag=true (tag v*,
-//       unused version: release for everyone). A version that already has a release is never published again.
-//       Exit 1 when GitHub gave no clear answer: publishing on a guess could replace a release already handed out.
+//   node bundle/release-channel.mjs publish-mode <git ref> <manual: true|false> <exit code of gh release view> <its output file>
+//       what this run may publish, as step outputs: new=true (main, unused version: test release) or official=true
+//       (tag v* or a manual run with "release", unused version: release for everyone). A version that already has a
+//       release is never published again; only the "promote" run opens a test release to everyone.
+//       Exit 1 when GitHub gave no clear answer (a guess could replace a release already handed out), or when a
+//       manual run asks to publish a version that already has a release.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,21 +83,25 @@ export function checkPromote(version, release, latest) {
 }
 
 /**
- * What may a push publish? viewExit / viewOutput: exit code and text of `gh release view v<version>`.
+ * What may this run publish? manual: started by hand with "release". viewExit / viewOutput: exit code and text of `gh release view v<version>`.
  * Creating a release by hand on github.com also pushes its tag, so a tag alone does not mean "publish":
  * without this check that run rebuilt the installer over the hand-made test release and opened it to everyone.
  */
-export function publishMode(ref, viewExit, viewOutput) {
-  const none = { ok: true, new: false, tag: false };
+export function publishMode(ref, manual, viewExit, viewOutput) {
+  const none = { ok: true, new: false, official: false };
   const onMain = ref === 'refs/heads/main';
   const onTag = String(ref ?? '').startsWith('refs/tags/v');
-  if (!onMain && !onTag) return { ...none, reason: `${ref || 'no ref'} never publishes` };
-  if (String(viewExit) === '0') return { ...none, reason: 'this version already has a release: nothing is published' };
+  if (!manual && !onMain && !onTag) return { ...none, reason: `${ref || 'no ref'} never publishes` };
+  if (String(viewExit) === '0')
+    return manual
+      ? { ...none, ok: false, reason: 'this version already has a release: use "promote" to open a test release, or a new version number' }
+      : { ...none, reason: 'this version already has a release: nothing is published' };
   if (!/release not found/i.test(String(viewOutput ?? '')))
     return { ...none, ok: false, reason: 'GitHub did not say whether this version has a release: nothing is published' };
+  if (manual) return { ...none, official: true, reason: 'manual release of an unused version: release for everyone' };
   return onMain
     ? { ...none, new: true, reason: 'new version on main: test release' }
-    : { ...none, tag: true, reason: 'tag without a release: release for everyone' };
+    : { ...none, official: true, reason: 'tag without a release: release for everyone' };
 }
 
 function readJson(file) {
@@ -108,7 +114,7 @@ function readJson(file) {
 }
 
 function main(argv) {
-  const [command, a, b, c] = argv;
+  const [command, a, b, c, d] = argv;
   if (command === 'banner' && a) {
     fs.writeFileSync(a, addBanner(fs.readFileSync(a, 'utf8')), 'utf8');
     console.log('release channel: test banner added');
@@ -124,20 +130,20 @@ function main(argv) {
     console.log(`release channel: ${result.ok ? (result.already ? 'ALREADY' : 'OK') : 'REFUSED'}: ${result.reason}`);
     return result.ok ? 0 : 1;
   }
-  if (command === 'publish-mode' && a && b && c) {
+  if (command === 'publish-mode' && a && (b === 'true' || b === 'false') && c && d) {
     let output = '';
     try {
-      output = fs.readFileSync(c, 'utf8');
+      output = fs.readFileSync(d, 'utf8');
     } catch {
       // no file = no answer from GitHub
     }
-    const result = publishMode(a, b, output);
-    console.log(`new=${result.new}\ntag=${result.tag}`);
+    const result = publishMode(a, b === 'true', c, output);
+    console.log(`new=${result.new}\nofficial=${result.official}`);
     console.error(`release channel: ${result.ok ? 'OK' : 'REFUSED'}: ${result.reason}`);
     return result.ok ? 0 : 1;
   }
   console.log(
-    'release channel: usage: banner <file> | strip-banner <in> <out> | check-promote <version> <release.json> <latest.json> | publish-mode <ref> <exit code> <output file>',
+    'release channel: usage: banner <file> | strip-banner <in> <out> | check-promote <version> <release.json> <latest.json> | publish-mode <ref> <true|false> <exit code> <output file>',
   );
   return 2;
 }
