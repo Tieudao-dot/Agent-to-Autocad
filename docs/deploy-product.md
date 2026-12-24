@@ -4,13 +4,13 @@ Nhánh `claude/deploy-product` gom code các bản cập nhật / tính năng m�
 phiên bản mới**. Khi chủ dự án quyết xuất bản, thread Gộp nhánh & phát hành lấy nhánh này để nâng số phiên bản và
 phát hành.
 
-- Nền: `main` @3a56282 (**0.9.18, bản thử / Pre-release do chủ dự án đăng 24/12/2026: chưa `promote`, chưa mở cho mọi máy, chưa thử AutoCAD thật**; bản chính thức cho mọi máy vẫn là **0.9.16**). Trước đó `main` @bcad2ce (bản chính thức **0.9.16**, 16/12/2026 — promote run 49710076853; trước đó **0.9.15**, 08/12/2026 — sửa lỗi chọn model trùng model dự phòng; trước đó 0.9.14 mở cho mọi máy 08/12, bản thử run 47994255114, `promote` run 47995515273).
-- Nhánh kho hiện **không còn phần chờ nào**: cả 3 phần (bộ cài, Thư mục làm việc, gửi file) cùng Tìm kiếm & Bộ quy tắc và Bản vẽ gốc đã lên `main` trong 0.9.18 (bản thử). Kho = `main` + sổ này.
+- Nền: `main` @b5eb90a (bản chính thức **0.9.18**, mở cho mọi máy 24/12/2026: chủ dự án yêu cầu và tự sửa Release bằng tay, `releases/latest` = v0.9.18, tag `v0.9.18` @3a56282; 3 commit sau tag chỉ sửa CI / tài liệu kênh thử). **Chưa thử trên AutoCAD thật; "Dự án" (Thư mục làm việc) mặc định tắt; kho riêng tư nên bộ cài giao tệp tay.** Trước đó `main` @bcad2ce (bản chính thức **0.9.16**, 16/12/2026 — promote run 49710076853; trước đó **0.9.15**, 08/12/2026 — sửa lỗi chọn model trùng model dự phòng; trước đó 0.9.14 mở cho mọi máy 08/12, bản thử run 47994255114, `promote` run 47995515273).
+- Nhánh kho hiện **không còn phần chờ nào**: cả 3 phần (bộ cài, Thư mục làm việc, gửi file) cùng Tìm kiếm & Bộ quy tắc và Bản vẽ gốc đã phát hành trong 0.9.18 (mở cho mọi máy 24/12). Kho = `main` + sổ này.
 - Sau 08/12 kho đã gộp `main` @9a5e6b7 (0.9.14) và **revert lại cái revert bộ cài** (@9277e3e), nên kho = `main` +
   phần 5. Lần sau gộp kho vào nhánh phát hành thì phần bộ cài không bị mất im lặng nữa — đây là bẫy: nhánh build
   mang commit revert phần 5 lên `main`, nên nếu không revert lại thì mọi lần gộp `main` sẽ gỡ phần 5 đi.
 - Số phiên bản trên nhánh: không đổi so với `main`.
-- Cập nhật sổ lần cuối: 24/12/2026 (sau khi 0.9.18 lên `main`).
+- Cập nhật sổ lần cuối: 24/12/2026 (sau khi 0.9.18 mở cho mọi máy).
 
 ## Đang chờ phát hành
 
@@ -45,7 +45,7 @@ này kiểm lại ở log CI). Khi ghi kết quả test, lấy số từ dòng `
 
 ## LƯU ĐỂ NGHIÊN CỨU, chưa quyết xuất bản: Tìm theo từ khóa & Bộ quy tắc (nhánh thử)
 
-**Cập nhật 24/12/2026: mục này đã có kết quả.** Chủ dự án quyết đẩy (19/12 duyệt kế hoạch tổng, 23/12 "Lưu và đẩy main"); tính năng nằm trong `main` 0.9.18 (bản thử), cờ `FolderTrialOn` mặc định `false`. Phần dưới giữ lại làm hồ sơ. Các nhánh bản chụp `claude/deploy-product-tim-kiem`, `claude/deploy-product-build1`, `claude/deploy-product-build2` **chưa xóa**: chủ dự án chưa đồng ý.
+**Cập nhật 24/12/2026: mục này đã có kết quả.** Chủ dự án quyết đẩy (19/12 duyệt kế hoạch tổng, 23/12 "Lưu và đẩy main"); tính năng nằm trong 0.9.18 (mở cho mọi máy 24/12), cờ `FolderTrialOn` mặc định `false`. Phần dưới giữ lại làm hồ sơ. Các nhánh bản chụp `claude/deploy-product-tim-kiem`, `claude/deploy-product-build1`, `claude/deploy-product-build2` **chưa xóa**: chủ dự án chưa đồng ý.
 
 **Không nằm trong 3 phần đang chờ ở trên** và **không gộp vào dòng chính của kho**. Chủ dự án (18/12/2026): "lưu lại … cho tớ để nghiên cứu xem có nên đẩy không".
 Theo lời dặn 17/12, thread này không hỏi cậu ấy về mục này; chỉ lưu và ghi sổ. Quyết định xuất bản (hay không) là của cậu ấy.
@@ -114,9 +114,9 @@ thread phát hành (chủ dự án chưa nói bàn giao).
 
 | Ngày phát hành | Phiên bản | Tính năng | Nhánh @ commit gốc |
 | --- | --- | --- | --- |
-| 24/12/2026 | **0.9.18** — ĐÃ LÊN `main`, ĐANG LÀ BẢN THỬ (Pre-release), chưa mở cho mọi máy | Bản sửa bộ cài (không chặn nhầm khi AutoCAD vừa đóng, nút Đóng AutoCAD giúp tôi) | `claude/release` @c22a70a, qua `claude/thu-muc-lam-viec` @49288bc |
-| 24/12/2026 | **0.9.18** — ĐÃ LÊN `main`, ĐANG LÀ BẢN THỬ (Pre-release), chưa mở cho mọi máy | Thư mục làm việc / "Dự án" (đọc file, ảnh, PDF, chọn phạm vi) + Tìm theo từ khóa & Bộ quy tắc + Bản vẽ gốc (một tính năng theo kế hoạch tổng 19/12) | `claude/thu-muc-lam-viec` @49288bc |
-| 24/12/2026 | **0.9.18** — ĐÃ LÊN `main`, ĐANG LÀ BẢN THỬ (Pre-release), chưa mở cho mọi máy | Gửi file vào khung chat (Word / Excel / PDF / csv / txt / md) | `claude/gui-file-khung-chat` @fac9da9, qua `claude/thu-muc-lam-viec` @49288bc |
+| 24/12/2026 | **0.9.18** (mở cho mọi máy 24/12/2026) | Bản sửa bộ cài (không chặn nhầm khi AutoCAD vừa đóng, nút Đóng AutoCAD giúp tôi) | `claude/release` @c22a70a, qua `claude/thu-muc-lam-viec` @49288bc |
+| 24/12/2026 | **0.9.18** (mở cho mọi máy 24/12/2026) | Thư mục làm việc / "Dự án" (đọc file, ảnh, PDF, chọn phạm vi) + Tìm theo từ khóa & Bộ quy tắc + Bản vẽ gốc (một tính năng theo kế hoạch tổng 19/12) | `claude/thu-muc-lam-viec` @49288bc |
+| 24/12/2026 | **0.9.18** (mở cho mọi máy 24/12/2026) | Gửi file vào khung chat (Word / Excel / PDF / csv / txt / md) | `claude/gui-file-khung-chat` @fac9da9, qua `claude/thu-muc-lam-viec` @49288bc |
 | 16/12/2026 | **0.9.16** | Giới hạn ảnh khung chat: 10 ảnh/tin, 7 MB/ảnh (quá thì tự giảm chất lượng JPEG), cảnh báo 60 / chặn 90 ảnh mỗi đoạn chat | `claude/gioi-han-anh` @61b5fa5 (3 commit riêng, cherry-pick vào build2) |
 | 16/12/2026 | **0.9.16** | 3 skill mẫu "test lại" (Default): `test-ve-kien-truc`, `test-ve-mep`, `test-ve-ha-tang` | `claude/nghien-cuu-skill` @89749af |
 | 16/12/2026 | **0.9.16** | Bản sửa CI Windows (bước Sidecar bắt lỗi thật khi `npm test` fail) + 3 test CRLF | `claude/gui-file-khung-chat` @2010e7e (2 commit `da5b625`, `2010e7e`) |
@@ -137,6 +137,7 @@ thread phát hành (chủ dự án chưa nói bàn giao).
 | --- | --- | --- |
 | 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
 | 16/12/2026 | Merge `claude/gui-file-khung-chat` @fac9da9 (Gửi file vào khung chat; tách từ kho @d46eb24), merge commit | Gộp sạch, không xung đột; 26 file, không đụng `installer/`, `activation/`; phiên bản 0.9.15; phần bộ cài còn nguyên. **Số test ghi theo hai nơi để khỏi nhầm:** Linux tại chỗ (thread này chạy) 363 test = **351 đạt / 0 fail / 12 bỏ qua**; CI Windows (đọc từ log): run 49695342138, trợ lý 348 đạt / 3 fail / 12 bỏ qua, lõi 487/487, UI 43/43. Hai con số lệch nhau đúng 3 test CRLF đã biết. |
+| 24/12/2026 | Gộp `main` @b5eb90a về kho; 0.9.18 thành bản chính thức | Gộp sạch, không xung đột (3 commit chỉ sửa `build.yml`, `bundle/release-channel.mjs`, test, tài liệu kênh thử). Đã kiểm ở nguồn: `releases/latest` = v0.9.18, `prerelease=false`, tag `v0.9.18` @3a56282, `package.json` = 0.9.18. Sổ đổi 3 dòng từ "bản thử" sang "mở cho mọi máy 24/12". Không chạy CI (repo chính còn bị chặn). Các nhánh bản chụp giữ nguyên. |
 | 24/12/2026 | Gộp `main` @3a56282 (0.9.18) về kho | Gộp sạch, không xung đột. Đã kiểm ở nguồn: `package.json` trên `main` = 0.9.18; release v0.9.18 có `prerelease=true`, đăng 24/12; `releases/latest` vẫn v0.9.16. Sau gộp, kho chỉ khác `main` ở file sổ này. Không chạy CI (repo chính còn bị chặn thanh toán). Trạng thái ghi trong sổ: đã lên `main`, đang là bản thử, chưa mở cho mọi máy. |
 | 24/12/2026 | Nhắc hằng tuần (chỉ ghi sổ, không hỏi chủ dự án theo dặn 17/12) | `main` vẫn @bcad2ce, bản chính thức vẫn v0.9.16; kho khớp `main`, không có phần mới được chuyển vào kho. **Ghi nhận ngoài kho:** nhánh `claude/release` @3a56282 đang ở số **0.9.18** (0.9.17 chỉ là bản ứng viên `rc-0.9.17` ở repo CI riêng), dựng thẳng từ `claude/thu-muc-lam-viec` @49288bc nên đã chứa cả 3 phần đang chờ của kho (bộ cài, Thư mục làm việc, gửi file) + Tìm kiếm & Bộ quy tắc + Bản vẽ gốc + các cổng lưu / in / ghi đè PDF; **chưa lên `main`, chưa có tag v0.9.17 / v0.9.18**. Kho không nằm trên đường phát hành này (release chỉ thiếu 2 commit sổ của kho). CI repo chính vẫn failure (22–23/12). Khi 0.9.18 lên `main`, thread này gộp `main` về kho và chuyển 3 phần sang "Đã xuất bản". |
 | 19/12/2026 | Nhận báo cáo G0 của thread Thư mục làm việc (nhánh @306a0eb đã gộp kho + nhánh thử) | Chỉ ghi sổ, **không gộp**. Đã kiểm: kho là tổ tiên, chứa @968b9c2, cờ thử tắt, phiên bản 0.9.16, `installer/` + `activation/` không khác kho. CI repo chính đang lỗi (thanh toán), bản này chạy CI ở repo riêng. |
