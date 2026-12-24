@@ -89,13 +89,23 @@ namespace ClaudeCAD.Plugin.UI
                 };
                 Theme.Ref(Root, Border.BackgroundProperty, Theme.AssistantBg);
                 Theme.Ref(Root, Border.BorderBrushProperty, Theme.Border);
-                _renderTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-                _renderTimer.Tick += (s, e) => { _renderTimer.Stop(); if (_dirty) { _dirty = false; Show(); } };
+                _renderTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(RenderPace.FastMs) };
+                _renderTimer.Tick += (s, e) => { _renderTimer.Stop(); if (_dirty) { _dirty = false; ShowTimed(); } };
             }
 
             private readonly Button _expand;
             private MarkdownView _big;   // cửa sổ lớn đang mở của câu trả lời này
             private bool _table;
+
+            private double _showMs;   // what the last redraw cost, layout included
+
+            private void ShowTimed()
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                Show();
+                // WPF lays the new text out afterwards, before anything of Loaded priority runs
+                Root.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => _showMs = sw.Elapsed.TotalMilliseconds));
+            }
 
             private void Show()
             {
@@ -121,7 +131,9 @@ namespace ClaudeCAD.Plugin.UI
             {
                 _text.Append(delta);
                 _dirty = true;
-                if (!_renderTimer.IsEnabled) _renderTimer.Start(); // throttled re-render while streaming
+                if (_renderTimer.IsEnabled) return; // throttled re-render while streaming, slower for a long answer (FB-5)
+                _renderTimer.Interval = TimeSpan.FromMilliseconds(RenderPace.NextMs(_text.Length, _showMs));
+                _renderTimer.Start();
             }
 
             public void Flush()

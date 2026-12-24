@@ -26,6 +26,7 @@ namespace ClaudeCAD.Plugin.Core
         public bool AskCareful;             // "Hỏi kỹ" (FB-26): việc mức vừa cũng hỏi, CAD chỉ tự quyết việc nhỏ
         public bool Suggestions = true;     // next-step buttons after each reply
         public bool Hotkey = true;          // Ctrl+Shift+Space opens the palette
+        public bool ReopenPalette = true;   // FB-4: open at AutoCAD start when it was open last time (PaletteMemory)
         public bool Versions = true;        // copy of the DWG before chat changes it (every 30 min max, 10 kept)
         /// <summary>Skills of the most recent chat: a new chat (or a drawing without one) starts with them. null = never set.</summary>
         public List<string> LastSkills;
@@ -82,7 +83,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             ["standard"] = Standard, ["scale"] = Scale, ["model"] = Model, ["effort"] = Effort,
             ["font_size"] = FontSize, ["font_auto"] = FontAuto, ["theme"] = Theme, ["notify"] = Notify, ["done_popup"] = DonePopup,
-            ["visual_check"] = VisualCheck, ["plan_first"] = PlanFirst, ["ask_careful"] = AskCareful, ["suggestions"] = Suggestions, ["hotkey"] = Hotkey,
+            ["visual_check"] = VisualCheck, ["plan_first"] = PlanFirst, ["ask_careful"] = AskCareful, ["suggestions"] = Suggestions, ["hotkey"] = Hotkey, ["reopen_palette"] = ReopenPalette,
             ["versions"] = Versions, ["snapshot_next_to_drawing"] = SnapshotNextToDrawing, ["folder_notice_shown"] = FolderNoticeShown,
             ["history"] = History.Cast<object>().ToList(),
             ["last_skills"] = LastSkills?.Cast<object>().ToList(),
@@ -113,6 +114,7 @@ namespace ClaudeCAD.Plugin.Core
             s.AskCareful = Bool("ask_careful", false);
             s.Suggestions = Bool("suggestions", true);
             s.Hotkey = Bool("hotkey", true);
+            s.ReopenPalette = Bool("reopen_palette", true);
             s.Versions = Bool("versions", true);
             s.SnapshotNextToDrawing = Bool("snapshot_next_to_drawing", false);
             s.FolderNoticeShown = Bool("folder_notice_shown", false);

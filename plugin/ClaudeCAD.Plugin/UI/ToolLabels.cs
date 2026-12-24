@@ -114,6 +114,7 @@ namespace ClaudeCAD.Plugin.UI
             ["delete_layout"] = "Xóa layout",
             ["add_viewport"] = "Tạo viewport",
             ["set_viewport"] = "Sửa viewport",
+            ["repair_layouts"] = "Sửa trang hiện trắng",
             ["plot_pdf"] = "In PDF",
             ["list_plot_media"] = "Đọc khổ giấy",
             ["attach_xref"] = "Gắn xref",

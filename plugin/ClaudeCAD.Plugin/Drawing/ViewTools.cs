@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
@@ -36,7 +37,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             d.Register(new ToolDef("zoom_extents", true, ZoomExtents, noTransaction: true));
             d.Register(new ToolDef("zoom_window", true, ZoomWindowTool, noTransaction: true));
-            d.Register(new ToolDef("regen", false, (ctx, p) => { ctx.Ed.Regen(); return new Dictionary<string, object> { ["ok"] = true }; }, noTransaction: true));
+            d.Register(new ToolDef("regen", false, (ctx, p) => { RegenQueue.Request(ctx.Doc); return new Dictionary<string, object> { ["ok"] = true }; }, noTransaction: true));
             d.Register(new ToolDef("save_drawing", false, SaveDrawing, noTransaction: true));
             d.Register(new ToolDef("purge_unused", true, PurgeUnused, batchForbidden: true));
             d.Register(new ToolDef("undo_last_turn", false, (ctx, p) => UndoLastTurn(ctx, p, host), noTransaction: true));
@@ -111,12 +112,30 @@ namespace ClaudeCAD.Plugin.Drawing
                 if (!path.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase))
                     throw ToolException.Invalid("save_drawing: 'path' phải kết thúc bằng .dwg.");
                 acadDoc.SaveAs(path);
-                return new Dictionary<string, object> { ["saved"] = true, ["path"] = path };
+                return Saved(ctx, path);
             }
             if (!named)
                 throw ToolException.Invalid("save_drawing: bản vẽ này chưa được lưu lần nào. Hỏi người dùng đường dẫn đầy đủ (…\\name.dwg) rồi đưa vào 'path'.");
             acadDoc.Save();
-            return new Dictionary<string, object> { ["saved"] = true, ["path"] = ctx.Doc.Name };
+            return Saved(ctx, ctx.Doc.Name);
+        }
+
+        /// <summary>
+        /// The answer of save_drawing, with the sheets that would open blank (FB-1): Claude must not report them as done. The file is
+        /// saved as the user asked, nothing is repaired behind their back.
+        /// </summary>
+        private static object Saved(ToolContext ctx, string path)
+        {
+            var r = new Dictionary<string, object> { ["saved"] = true, ["path"] = path };
+            try
+            {
+                var bad = SheetProblems(ctx.Db);
+                if (bad.Count == 0) return r;
+                r["sheet_problems"] = bad.Select(b => (object)new Dictionary<string, object> { ["name"] = b.Key, ["problem"] = SheetRules.Explain(b.Value) }).ToList();
+                r["note"] = "Saved, but these sheets will show blank or with an empty frame. Say so. Repair the ones this chat made, check them with capture_view, then ask the user before saving again.";
+            }
+            catch (Exception ex) { Logger.Warn("sheets not checked after saving: " + ex.Message); }
+            return r;
         }
 
         private static object PurgeUnused(ToolContext ctx, Params p)

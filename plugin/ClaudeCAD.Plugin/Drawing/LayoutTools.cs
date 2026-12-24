@@ -26,13 +26,14 @@ namespace ClaudeCAD.Plugin.Drawing
             d.Register(new ToolDef("delete_layout", true, DeleteLayout, noTransaction: true));
             d.Register("add_viewport", true, AddViewport);
             d.Register("set_viewport", true, SetViewport);
+            d.Register("repair_layouts", true, RepairLayouts);
             d.Register(new ToolDef("plot_pdf", false, (ctx, p) => PlotPdf(ctx, p, host), noTransaction: true));
             d.Register(new ToolDef("list_plot_media", false, ListPlotMedia, noTransaction: true));
         }
 
         // ------------------------------------------------------------------ layouts
 
-        private static Layout FindLayout(Transaction tr, Database db, string name, OpenMode mode = OpenMode.ForRead)
+        internal static Layout FindLayout(Transaction tr, Database db, string name, OpenMode mode = OpenMode.ForRead)
         {
             var dict = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
             foreach (DBDictionaryEntry e in dict)
@@ -50,13 +51,9 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 var lo = (Layout)ctx.Tr.GetObject(e.Value, OpenMode.ForRead);
                 var btr = (BlockTableRecord)ctx.Tr.GetObject(lo.BlockTableRecordId, OpenMode.ForRead);
-                int viewports = 0, entities = 0;
-                foreach (ObjectId id in btr)
-                {
-                    entities++;
-                    if (id.ObjectClass.DxfName == "VIEWPORT") viewports++;
-                }
-                list.Add(new Dictionary<string, object>
+                int entities = btr.Cast<ObjectId>().Count();
+                var viewports = lo.ModelType ? new List<SheetViewport>() : ReadViewports(ctx.Tr, lo);
+                var row = new Dictionary<string, object>
                 {
                     ["name"] = lo.LayoutName,
                     ["tab_order"] = lo.TabOrder,
@@ -65,9 +62,12 @@ namespace ClaudeCAD.Plugin.Drawing
                     ["device"] = lo.PlotConfigurationName,
                     ["media"] = lo.CanonicalMediaName,
                     ["paper_size_mm"] = new List<object> { Acad.R(lo.PlotPaperSize.X), Acad.R(lo.PlotPaperSize.Y) },
-                    ["viewports"] = Math.Max(0, viewports - (lo.ModelType ? 0 : 1)), // minus the overall paper-space viewport
+                    ["viewports"] = SheetRules.ModelViewports(viewports),
                     ["entities"] = entities,
-                });
+                };
+                string problem = lo.ModelType ? null : SheetRules.Explain(SheetRules.Judge(viewports));
+                if (problem != null) row["problem"] = problem;
+                list.Add(row);
             }
             return new Dictionary<string, object> { ["current"] = current, ["layouts"] = list.OrderBy(o => (int)((Dictionary<string, object>)o)["tab_order"]).ToList() };
         }
@@ -99,6 +99,8 @@ namespace ClaudeCAD.Plugin.Drawing
             var lm = LayoutManager.Current;
             string device = host.PrintAsked ? p.Str("device", null) : null, paperNote = null;
             bool copied = false;
+            string problem;
+            int viewports;
             using (ctx.Doc.LockDocument())
             {
                 if (lm.LayoutExists(name)) throw ToolException.Invalid($"Đã có layout '{name}'.");
@@ -120,9 +122,21 @@ namespace ClaudeCAD.Plugin.Drawing
                         tr.Commit();
                     }
                 }
-                if (p.Bool("activate", false)) lm.CurrentLayout = name;
+                // before anything is put on it, and before it is opened: the sheet's own paper view (FB-1, blank sheets)
+                using (var tr = ctx.Doc.TransactionManager.StartTransaction())
+                {
+                    var lo = FindLayout(tr, ctx.Db, name, OpenMode.ForWrite);
+                    EnsurePaperView(tr, ctx.Db, lo);
+                    var all = ReadViewports(tr, lo);
+                    viewports = SheetRules.ModelViewports(all);
+                    problem = SheetRules.Explain(SheetRules.Judge(all));   // a copy brings the problems of its original along
+                    tr.Commit();
+                }
+                if (p.Bool("activate", false))
+                    using (new NoAutoViewport()) lm.CurrentLayout = name;
             }
-            var r = new Dictionary<string, object> { ["name"] = name, ["created"] = true };
+            var r = new Dictionary<string, object> { ["name"] = name, ["created"] = true, ["viewports"] = viewports };
+            if (problem != null) r["problem"] = problem;
             if (device == null && !(copied && !p.Has("media"))) r["note"] = LayoutNote;
             if (paperNote != null) r["paper_note"] = paperNote;
             return r;
@@ -192,6 +206,8 @@ namespace ClaudeCAD.Plugin.Drawing
                 w = p.Positive("width");
                 h = p.Positive("height");
             }
+            var lo = (Layout)ctx.Tr.GetObject(space.LayoutId, OpenMode.ForRead);
+            EnsurePaperView(ctx.Tr, ctx.Db, lo);   // without it AutoCAD takes this viewport for the paper and shows a blank sheet
             var vp = new Viewport();
             vp.SetDatabaseDefaults(ctx.Db);
             vp.CenterPoint = Acad.P3(center);
@@ -205,6 +221,9 @@ namespace ClaudeCAD.Plugin.Drawing
             var r = Acad.Handles(id);
             r["scale"] = $"1:{Acad.R(1 / vp.CustomScale)}";
             r["model_area_mm"] = new List<object> { Acad.R(w / vp.CustomScale), Acad.R(h / vp.CustomScale) };
+            string problem = SheetRules.Judge(ReadViewports(ctx.Tr, lo)) == SheetRules.NoPaperView ? SheetRules.Explain(SheetRules.NoPaperView) : null;
+            if (problem != null) r["sheet_problem"] = problem;
+            ctx.NewViewports.Add((lo.LayoutName, id, r));   // checked to be on after the commit
             return r;
         }
 

@@ -36,6 +36,7 @@ namespace ClaudeCAD.Plugin.UI
                 _askCareful.IsChecked = s.AskCareful;
                 _suggestCheck.IsChecked = s.Suggestions;
                 _hotkey.IsChecked = s.Hotkey;
+                _reopen.IsChecked = s.ReopenPalette;
                 _versionsCheck.IsChecked = s.Versions;
                 _sideSnapshot.IsChecked = s.SnapshotNextToDrawing;
                 FontSize = s.FontSize;
@@ -61,6 +62,7 @@ namespace ClaudeCAD.Plugin.UI
             _settings.AskCareful = _askCareful.IsChecked == true;
             _settings.Suggestions = _suggestCheck.IsChecked == true;
             _settings.Hotkey = _hotkey.IsChecked == true;
+            _settings.ReopenPalette = _reopen.IsChecked == true;
             _settings.Versions = _versionsCheck.IsChecked == true;
             _settings.SnapshotNextToDrawing = _sideSnapshot.IsChecked == true;
             if (!_settings.Suggestions) ClearSuggestionsCore();

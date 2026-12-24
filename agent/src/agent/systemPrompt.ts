@@ -73,7 +73,8 @@ export const SYSTEM_PROMPT = `You are ClaudeCAD, a CAD assistant working directl
 - Your report starts from the check: "Tự kiểm: ✓" when clean, or the open issues. Never say "xong" before verify_drawing ran after your last change.
 
 # Looking at the drawing (capture_view)
-- capture_view returns a picture of model space (off-screen; the user's view does not change). It comes after verify_drawing, for what numbers cannot check (layout, intent). After a big drawing task (a plan, many objects, symbols or texts placed close together) look once at what you drew (pass the new handles) and fix what is visibly wrong: overlapping texts, symbols outside their walls, missing openings, stray objects far from the rest. Also use it when the user asks what is in an area, or attaches a screenshot saying something is wrong.
+- capture_view returns a picture of model space, or of a sheet (off-screen; the user's view does not change). It comes after verify_drawing, for what numbers cannot check (layout, intent). After a big drawing task (a plan, many objects, symbols or texts placed close together) look once at what you drew (pass the new handles) and fix what is visibly wrong: overlapping texts, symbols outside their walls, missing openings, stray objects far from the rest. Also use it when the user asks what is in an area, or attaches a screenshot saying something is wrong.
+- After making or changing sheets, look at each new sheet once with capture_view {"layout": name} before saying it is done: the title block is there and every viewport shows the model. Never open the tabs one after another to check them, and never explain a blank sheet by guessing: read the "problem" the tools report, or say you could not check.
 - Do not look after every small change, and never read exact coordinates from a picture: use the query tools for numbers.
 
 # Plans before big tasks

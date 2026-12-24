@@ -560,6 +560,43 @@ namespace ClaudeCAD.UI.Tests
             });
         }
 
+        // ---- 0.9.18, FB-4 và FB-5
+
+        [Fact]
+        public void ReopenPalette_IsASetting_OnByDefault()
+        {
+            Sta(() =>
+            {
+                var c = new ChatControl { Width = 400, Height = 700 };
+                PaletteSettings got = null;
+                c.SettingsChanged += s => got = s;
+                c.ApplySettings(new PaletteSettings());
+                var f = typeof(ChatControl).GetField("_reopen", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var box = (CheckBox)f.GetValue(c);
+                Assert.True(box.IsChecked);
+                box.IsChecked = false; Pump();
+                Assert.False(got.ReopenPalette);
+                Assert.True(got.Hotkey);   // ô bên cạnh không đổi theo
+                c.ApplySettings(new PaletteSettings { ReopenPalette = false });
+                Assert.False(box.IsChecked);
+            });
+        }
+
+        [Fact]
+        public void LongAnswer_RedrawnLessOften_IsCompleteAtTheEnd()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.BeginAssistant();
+                var text = string.Concat(Enumerable.Range(1, 400).Select(i => $"Dòng {i} của câu trả lời dài.\n\n")) + "Câu cuối cùng.";
+                for (int i = 0; i < text.Length; i += 500) { c.AppendAssistant(text.Substring(i, Math.Min(500, text.Length - i))); Pump(); }
+                c.EndAssistant(new ChatEntry { Role = "assistant", Text = text }, false); Pump();
+                Assert.True(Has(c, "Câu cuối cùng."));
+                Assert.True(Has(c, "Dòng 1 của câu trả lời dài."));
+            });
+        }
+
         [Fact]
         public void Done_WithoutDecisions_HasNoSuchSection()
         {

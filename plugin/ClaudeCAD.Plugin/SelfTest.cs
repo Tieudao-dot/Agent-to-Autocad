@@ -295,6 +295,15 @@ namespace ClaudeCAD.Plugin
                 return $"{r.Width}×{r.Height}, {r.Png.Length / 1024.0:0.0} KB (ảnh: dòng «Ảnh chụp thử» bên dưới, hoặc capture.png trong thư mục thử)";
             });
 
+            Check("Tờ mới có khung nhìn hiện hình (FB-1), chụp trang giấy (FB-2)", () =>
+            {
+                string before = LayoutManager.Current.CurrentLayout;
+                var (ok, detail, png) = DrawingService.SheetSelfTest(doc, "CC-SELFTEST-TO");
+                if (png != null) File.WriteAllBytes(Path.Combine(dir, "sheet.png"), png);
+                bool back = LayoutManager.Current.CurrentLayout == before;
+                return new SelfTestRules.Verdict(ok && back, detail + (back ? "" : $"; tab đang mở bị đổi thành '{LayoutManager.Current.CurrentLayout}'") + " (ảnh: sheet.png trong thư mục thử)");
+            });
+
             Do("Danh sách layer / tên cho @", () =>
             {
                 var rows = Interaction.LayerRows(doc);

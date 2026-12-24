@@ -9,7 +9,8 @@ const scale = z
 export function layoutTools(b: ToolBridge): AnyTool[] {
   return [
     cadTool(b, 'list_layouts',
-      'List layouts (tabs): name, tab order, current, plot device, paper (canonical media name, size in mm), number of viewports and entities. ' +
+      'List layouts (tabs): name, tab order, current, plot device, paper (canonical media name, size in mm), number of viewports of the model and entities, ' +
+        '"problem" when the sheet would show blank. ' +
         'Paper-space coordinates are mm on the sheet (1 unit = 1 mm printed).',
       {},
       { readOnly: true }),
@@ -23,10 +24,10 @@ export function layoutTools(b: ToolBridge): AnyTool[] {
         copy_from: z.string().optional(),
         device: z.string().optional(),
         media: z.string().optional().describe('Canonical media name, e.g. "ISO_full_bleed_A3_(420.00_x_297.00_MM)", "ISO_full_bleed_A1_(841.00_x_594.00_MM)". See list_plot_media.'),
-        activate: z.boolean().optional().describe('Switch to the new layout. Default false.'),
+        activate: z.boolean().optional().describe('Switch to the new layout. Default false: only when the user wants to see it, it is not needed for drawing or viewports.'),
       }),
 
-    cadTool(b, 'set_current_layout', 'Switch the active tab: a layout name, or "Model" for model space.', { name: z.string().min(1) }),
+    cadTool(b, 'set_current_layout', 'Switch the active tab: a layout name, or "Model" for model space. AutoCAD does not react while it redraws: not for checking sheets (capture_view with "layout").', { name: z.string().min(1) }),
 
     cadTool(b, 'delete_layout', 'Delete a layout (and everything on it). Destructive: ask the user to confirm first.', { name: z.string().min(1) }, { destructive: true }),
 
@@ -59,6 +60,11 @@ export function layoutTools(b: ToolBridge): AnyTool[] {
       freeze_layers: z.array(z.string()).optional(),
       thaw_layers: z.array(z.string()).optional(),
     }),
+
+    cadTool(b, 'repair_layouts',
+      'Repair sheets that show blank although viewports were put on them (list_layouts / create_layout / save_drawing / capture_view report a "problem"): gives the sheet its paper view ' +
+        'back, keeps the viewport of the model, switches on viewports that are off. names: only these sheets (default: all with a problem). Then look at each with capture_view.',
+      { names: z.array(z.string().min(1)).optional() }),
 
     cadTool(b, 'plot_pdf',
       'Plot a layout (or "Model") to a PDF file with DWG To PDF.pc3 (foreground plot). Only when the user asks for a PDF / print in this message (refused otherwise): creating a ' +

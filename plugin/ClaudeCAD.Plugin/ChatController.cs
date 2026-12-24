@@ -224,9 +224,12 @@ namespace ClaudeCAD.Plugin
         // ================================================================= palette lifecycle
 
         /// <summary>CLAUDECHAT: show the palette, start IPC + sidecar the first time.</summary>
-        public void ShowPalette()
+        public void ShowPalette() => ShowPalette(true);
+
+        /// <summary>focus: false when AutoCAD start opens it by itself (FB-4).</summary>
+        public void ShowPalette(bool focus)
         {
-            _palette.Show();
+            _palette.Show(focus);
             if (!_started)
             {
                 _started = true;
@@ -369,6 +372,7 @@ namespace ClaudeCAD.Plugin
 
         public void Dispose()
         {
+            _palette.StopWatching();
             try
             {
                 SaveTranscript();
