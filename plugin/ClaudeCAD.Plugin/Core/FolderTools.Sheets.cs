@@ -39,7 +39,9 @@ namespace ClaudeCAD.Plugin.Core
                 case "plan": return PlanSheets(p, store);
                 case "revise": case "unrevise": case "submit": case "result": return Record(p, store, action);
                 case "log": return SubmittalLog(store);
-                default: throw ToolException.Invalid("folder_sheets: action phải là scan, show, plan, revise, unrevise, submit, result hoặc log.");
+                case "comments": return Comments(set, p, scope, store, false);
+                case "comment": return Comments(set, p, scope, store, true);
+                default: throw ToolException.Invalid("folder_sheets: action phải là scan, show, plan, revise, unrevise, submit, result, log, comments hoặc comment.");
             }
         }
 

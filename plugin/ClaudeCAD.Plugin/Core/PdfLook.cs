@@ -102,18 +102,35 @@ namespace ClaudeCAD.Plugin.Core
             return named.Count == 1 ? named[0] : null;
         }
 
+        /// <summary>Trang có ghi chú → tờ; trang không chắc là tờ nào thì không có trong kết quả.</summary>
+        private static Dictionary<int, ShopSheet> Pages(string path, string name, ShopProject shop, IEnumerable<int> pages)
+        {
+            var res = new Dictionary<int, ShopSheet>();
+            using (var doc = PdfDocument.Open(path))
+                foreach (int n in pages.Distinct())
+                {
+                    var page = doc.GetPage(n);
+                    var s = SheetOf(page.GetWords().Select(w => (w.Text, w.BoundingBox.Left / Math.Max(1, page.Width), 1 - w.BoundingBox.Bottom / Math.Max(1, page.Height))).ToList(), name, doc.NumberOfPages, shop);
+                    if (s != null) res[n] = s;
+                }
+            return res;
+        }
+
+        /// <summary>Mọi ghi chú của file, kèm tờ (null = không chắc).</summary>
+        public static List<(PdfMarkup markup, ShopSheet sheet)> WithSheets(string path, string name, ShopProject shop)
+        {
+            List<PdfMarkup> all;
+            try { all = Read(path); }
+            catch (Exception ex) when (!(ex is OutOfMemoryException)) { throw new FolderException("Không đọc được ghi chú trong file PDF này (có mật khẩu, file hỏng hoặc dạng chưa hỗ trợ)."); }
+            var at = Pages(path, name, shop, all.Select(m => m.Page));
+            return all.Select(m => (m, at.TryGetValue(m.Page, out var s) ? s : null)).ToList();
+        }
+
         private static void LinkSheets(string path, string name, ShopProject shop, List<PdfMarkup> all, Dictionary<string, object> r)
         {
-            var by = new List<object>();
-            var unknown = new List<object>();
-            using (var doc = PdfDocument.Open(path))
-                foreach (var g in all.GroupBy(m => m.Page))
-                {
-                    var page = doc.GetPage(g.Key);
-                    var s = SheetOf(page.GetWords().Select(w => (w.Text, w.BoundingBox.Left / Math.Max(1, page.Width), 1 - w.BoundingBox.Bottom / Math.Max(1, page.Height))).ToList(), name, doc.NumberOfPages, shop);
-                    if (s == null) { unknown.Add(g.Key); continue; }
-                    by.Add(new Dictionary<string, object> { ["page"] = g.Key, ["sheet"] = s.Number, ["name"] = s.Name, ["file"] = s.File, ["layout"] = s.Layout, ["markups"] = g.Count() });
-                }
+            var at = Pages(path, name, shop, all.Select(m => m.Page));
+            var by = at.OrderBy(k => k.Key).Select(k => (object)new Dictionary<string, object> { ["page"] = k.Key, ["sheet"] = k.Value.Number, ["name"] = k.Value.Name, ["file"] = k.Value.File, ["layout"] = k.Value.Layout, ["markups"] = all.Count(m => m.Page == k.Key) }).ToList();
+            var unknown = all.Select(m => m.Page).Distinct().Where(n => !at.ContainsKey(n)).Select(n => (object)n).ToList();
             if (by.Count > 0) r["sheets"] = by;
             if (unknown.Count > 0) { r["pages_without_sheet"] = unknown; r["sheet_note"] = "Không chắc các trang này là tờ nào: xem khung tên bằng look rồi hỏi người dùng nếu vẫn không rõ, đừng đoán."; }
         }

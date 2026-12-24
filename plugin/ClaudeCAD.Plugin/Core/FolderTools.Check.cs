@@ -11,8 +11,10 @@ namespace ClaudeCAD.Plugin.Core
     {
         /// <summary>Chuẩn layer / cỡ chữ để kiểm (dự án + skill); null = không có.</summary>
         public Func<DrawingStandard> CheckStandard { get; set; }
-        /// <summary>Quá chừng này đối tượng vẽ trực tiếp thì không chạy các mã lỗi hình học chung (so từng cặp, quá lâu).</summary>
-        public const int MaxCommonCheck = 5000;
+        /// <summary>Quá chừng này đối tượng thì chia ô mà kiểm các mã lỗi hình học chung (so từng cặp, để cả bản vẽ thì quá lâu).</summary>
+        public const int MaxCommonCheck = 300;
+        /// <summary>Tối đa chừng này giây cho phần lỗi vẽ chung của một file.</summary>
+        public const int CommonSeconds = 40;
         private const int MaxPerSheet = 25;
 
         private sealed class CheckJob
@@ -145,17 +147,56 @@ namespace ClaudeCAD.Plugin.Core
 
             // mã lỗi hình học chung: chỉ phần vẽ trực tiếp trong file, không xét bản vẽ nền
             var direct = sh.Shapes.Where(s => s.Parent == null && !s.XrefInsert).ToList();
-            if (direct.Count > MaxCommonCheck) { job.Unread.Add($"{file}: {direct.Count} đối tượng, quá {MaxCommonCheck} nên chưa chạy phần lỗi vẽ chung (nét trùng, hở, chữ đè). Mở file đó ra rồi kiểm từng vùng"); return; }
+            foreach (var (layout, at, text) in sh.Stale) Report(layout, at, text);
+            var clock = Stopwatch.StartNew();
             var standard = CheckStandard?.Invoke();
             foreach (var g in direct.GroupBy(s => s.Layout))
             {
                 double mm = g.Key == null && sh.MmPerUnit > 0 ? sh.MmPerUnit : 1;
-                foreach (var s in g) s.OfTurn = true;
                 var o = new VOptions { Gap = (standard?.GapMm ?? VerifyRules.DefaultGap) / mm, Tol = VerifyRules.DefaultTol / mm, Standard = standard != null && !standard.IsEmpty ? standard : null, Scale = g.Key != null ? 1 : scale / mm, MaxIssues = 200 };
-                var rep = VerifyRules.Check(g.ToList(), o);
+                var rep = CheckTiles(g.ToList(), o, clock, out bool all);
+                if (!all) job.Unread.Add($"{file}: quá nhiều đối tượng, phần lỗi vẽ chung (nét trùng, hở, chữ đè) mới kiểm được một phần. Mở file đó ra rồi kiểm từng vùng");
                 foreach (var i in rep.Issues) Report(g.Key, i.At ?? Middle(g.FirstOrDefault(s => i.Handles.Contains(s.Handle))), i.Code + ": " + i.Message + (i.Handles.Count > 0 ? " [" + string.Join(", ", i.Handles.Take(3)) + "]" : ""));
                 if (rep.Omitted.Count > 0) job.Notes.Add($"{file}: còn {rep.Omitted.Values.Sum()} lỗi vẽ chung không liệt kê hết");
             }
+        }
+
+        /// <summary>
+        /// VerifyRules cho bản vẽ lớn: chia tư vùng vẽ tới khi mỗi ô đủ nhỏ. Mỗi ô xét mọi đối tượng chạm vào nó nhưng chỉ nhận lỗi nằm trong ô, nên không báo
+        /// trùng và không báo nhầm đầu nét hở ở mép ô. all = false: hết giờ, còn ô chưa kiểm.
+        /// </summary>
+        internal static VReport CheckTiles(List<VShape> shapes, VOptions o, Stopwatch clock, out bool all)
+        {
+            var res = new VReport();
+            bool done = true;
+            void Run(List<VShape> part, double[] tile, int depth)
+            {
+                if (part.Count == 0) return;
+                if (clock.Elapsed.TotalSeconds > CommonSeconds) { done = false; return; }
+                if (tile != null && part.Count > MaxCommonCheck && depth < 12)
+                {
+                    double mx = (tile[0] + tile[2]) / 2, my = (tile[1] + tile[3]) / 2;
+                    foreach (var t in new[] { new[] { tile[0], tile[1], mx, my }, new[] { mx, tile[1], tile[2], my }, new[] { tile[0], my, mx, tile[3] }, new[] { mx, my, tile[2], tile[3] } })
+                    {
+                        double m = Math.Max(o.Gap, o.Tol) * 2;
+                        Run(part.Where(s => s.Min == null || s.Max == null || s.Max[0] >= t[0] - m && s.Min[0] <= t[2] + m && s.Max[1] >= t[1] - m && s.Min[1] <= t[3] + m).ToList(), t, depth + 1);
+                    }
+                    return;
+                }
+                foreach (var s in part) s.OfTurn = true;
+                var rep = VerifyRules.Check(part, o);
+                foreach (var i in rep.Issues)
+                {
+                    var at = i.At ?? Middle(part.FirstOrDefault(s => i.Handles.Contains(s.Handle)));
+                    if (depth == 0 || at == null || at[0] >= tile[0] && at[0] < tile[2] && at[1] >= tile[1] && at[1] < tile[3]) res.Issues.Add(i);
+                }
+                foreach (var k in rep.Omitted) res.Omitted[k.Key] = (res.Omitted.TryGetValue(k.Key, out var n) ? n : 0) + k.Value;
+            }
+            var box = shapes.Where(s => s.Min != null && s.Max != null).ToList();
+            double[] whole = box.Count == 0 ? null : new[] { box.Min(s => s.Min[0]) - 1, box.Min(s => s.Min[1]) - 1, box.Max(s => s.Max[0]) + 1, box.Max(s => s.Max[1]) + 1 };
+            Run(shapes, whole, 0);
+            all = done;
+            return res;
         }
 
         private static double[] Middle(VShape s) => s?.Min == null || s.Max == null ? null : new[] { (s.Min[0] + s.Max[0]) / 2, (s.Min[1] + s.Max[1]) / 2 };
@@ -164,6 +205,12 @@ namespace ClaudeCAD.Plugin.Core
         {
             var set2 = SheetScan.Check(job.Fresh);
             var general = new List<string>();
+            foreach (var c in ShopComments.All(job.Fresh).Where(c => c.Open))
+            {
+                var on = c.Sheet(job.Fresh);
+                string say = $"Góp ý số {c.No} chưa xử lý: {c.Short} ({c.File}, trang {c.Page})";
+                if (on != null) Add(job, on, say); else general.Add(say);
+            }
             foreach (var (code, message, sheet) in set2)
                 if (code == "PLANNED") continue;
                 else if (sheet != null && !sheet.Planned && code != "DUPLICATE_NUMBER") Add(job, sheet, message);

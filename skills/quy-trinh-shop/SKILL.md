@@ -74,10 +74,10 @@ Bộ mỗi tờ một file: tạo file mới từ file khung tên và sửa khun
 
 ## Bước 7: Sửa theo góp ý
 
-1. Góp ý nằm trên PDF: đọc bằng `folder_read` với markups. PDF scan thì xem từng trang bằng look. Mục `sheets` cho biết trang nào là tờ nào; trang trong `pages_without_sheet` thì xem khung tên hoặc hỏi. Lập danh sách góp ý: số thứ tự, tờ, nội dung, cách sửa. Góp ý không rõ thì hỏi, không đoán.
+1. Góp ý nằm trên PDF: đưa vào sổ bằng `folder_sheets` action `comments` với pdf; plugin nối từng góp ý với tờ và nhớ tới khi xử lý xong. Xem kỹ một góp ý bằng `folder_read`. PDF scan thì xem từng trang bằng look. Góp ý có `sheet` là "?" thì xem khung tên của trang đó hoặc hỏi. Nêu cách sửa từng góp ý trước khi làm. Góp ý không rõ thì hỏi, không đoán.
 2. Chỉ sửa đúng tờ có góp ý. Đánh dấu chỗ sửa bằng mây sửa đổi (`draw_revcloud`, `rev` là số lần sửa).
 3. Lần sửa: hỏi ngày, ghi bằng `folder_sheets` action `revise` cho đúng tờ có sửa, rồi điền khung tên và bảng lần sửa (`shop_table` kind `revisions`).
-4. Làm lại bước 5 cho các tờ đã sửa, rồi báo từng góp ý: đã sửa, chưa sửa và vì sao.
+4. Làm lại bước 5 cho các tờ đã sửa, rồi ghi từng góp ý vào sổ bằng action `comment` (đã sửa gì, hoặc vì sao không sửa) và báo lại. Góp ý còn mở sẽ hiện trong `folder_check`.
 
 ## Bước 8: Theo dõi trình duyệt
 

@@ -331,5 +331,151 @@ namespace ClaudeCAD.Core.Tests
         [InlineData(42050, 29700, 1, 1, 100.0, 420, 297)]       // khung vẽ to sẵn, tỷ lệ ghi trong khung tên
         [InlineData(5000, 9000, 1, 1, null, 297, 420)]          // không ra khổ nào: A3 theo chiều khung
         public void ModelSheet_PaperAndDirection(double dx, double dy, double mm, double block, double? text, double w, double h) => Assert.Equal((w, h), SheetScan.ModelPaper(dx, dy, mm, block, text));
+
+        [Fact]
+        public void StaleDims_AreFound_WhenTheDrawingWasMovedByHand()
+        {
+            VShape Axis(double x) => new VShape { Handle = "A" + x, Type = "LINE", Pts = { new[] { x, 0.0 }, new[] { x, 5000.0 } }, Min = new[] { x, 0.0 }, Max = new[] { x, 5000.0 } };
+            var c = DimChainData.Read(new Dictionary<string, object> { ["sources"] = new List<object> { "A0", "A3000" }, ["dims"] = new List<object> { "D1", "D2" }, ["horizontal"] = true });
+            var lines = new List<double[]> { new[] { 0.0, 0, 3000, 0 }, new[] { 3000.0, 0, 7000, 0 } };
+            var at = new[] { 0.0, -500 };
+            Assert.Null(c.Compare(new[] { Axis(0), Axis(3000), Axis(7000) }, lines, at));
+            Assert.Contains("2 kích thước lệch", c.Compare(new[] { Axis(0), Axis(3200), Axis(7000) }, lines, at));
+            Assert.Contains("2 chỗ đo", c.Compare(new[] { Axis(0), Axis(7000) }, lines, at));
+            Assert.Null(c.Compare(new[] { Axis(0), Axis(3000), Axis(7000) }, new List<double[]> { null, lines[1] }, at));   // xóa bớt một kích thước là ý người vẽ
+        }
+
+        [Fact]
+        public void BigDrawing_IsCheckedInTiles_SameResultAsWhole_AndInTime()
+        {
+            VShape Line(string h, double x1, double y1, double x2, double y2) => new VShape { Handle = h, Type = "LINE", Layer = "T", Pts = { new[] { x1, y1 }, new[] { x2, y2 } }, Min = new[] { Math.Min(x1, x2), Math.Min(y1, y2) }, Max = new[] { Math.Max(x1, x2), Math.Max(y1, y2) } };
+            List<VShape> Make(int n)
+            {
+                var l = new List<VShape>();
+                for (int i = 0; i < n; i++) { double x = i % 200 * 1000, y = i / 200 * 1000; l.Add(Line("L" + i, x, y, x + 600, y)); if (i % 1000 == 7) l.Add(Line("X" + i, x, y, x + 600, y)); }
+                return l;
+            }
+            string Key(VIssue i) => i.Code + ":" + string.Join(",", i.Handles.OrderBy(h => h));
+            var o = new VOptions { MaxIssues = 100000 };
+            var whole = Make(2000); foreach (var s in whole) s.OfTurn = true;
+            var tiled = FolderTools.CheckTiles(Make(2000), o, System.Diagnostics.Stopwatch.StartNew(), out bool all);
+            Assert.True(all);
+            Assert.Equal(VerifyRules.Check(whole, o).Issues.Select(Key).OrderBy(x => x), tiled.Issues.Select(Key).OrderBy(x => x));
+            Assert.Equal(2, tiled.Issues.Count(i => i.Code == "DUPLICATE"));
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            Assert.Equal(20, FolderTools.CheckTiles(Make(20000), o, System.Diagnostics.Stopwatch.StartNew(), out all).Issues.Count(i => i.Code == "DUPLICATE"));
+            Assert.True(all, "hết giờ sau " + sw.Elapsed);
+        }
+
+        [Fact]
+        public void Comments_AreFollowedUntilDone()
+        {
+            Sheet("a.dwg", "KT-01", "Mặt bằng"); Sheet("b.dwg", "KT-02", "Mặt cắt");
+            Run("folder_sheets", "{}");
+            PdfMarkup M(int page, string text, bool reply = false) => new PdfMarkup { Page = page, Type = "Text", Text = text, Author = "TV", Reply = reply, Region = new[] { .1, .2, .1, .1 } };
+            string said = null;
+            _store.Update(d => said = ShopComments.Import(d, "gop y.pdf", new[] { (M(1, "thiếu cao độ"), d.Sheets.Single(s => s.Number == "KT-01")), (M(2, "?"), (ShopSheet)null), (M(1, "đồng ý", true), null) }));
+            Assert.Contains("thêm 2 góp ý", said); Assert.Contains("1 góp ý chưa rõ", said);
+            var r = Run("folder_check", "{}");
+            Assert.Contains(((List<object>)r["by_sheet"]).Cast<Dictionary<string, object>>().Where(x => (string)x["number"] == "KT-01").SelectMany(x => (List<object>)x["issues"]).Cast<string>(), i => i.Contains("thiếu cao độ"));
+            Assert.Contains(L(r, "whole_set"), i => i.Contains("Góp ý số 2"));
+            Assert.Throws<ToolException>(() => Run("folder_sheets", "{\"action\":\"comment\",\"items\":[1],\"status\":\"done\"}"));   // phải nói đã sửa gì
+            Run("folder_sheets", "{\"action\":\"comment\",\"items\":[1],\"status\":\"done\",\"text\":\"đã ghi cao độ\",\"date\":\"25/12/2026\"}");
+            // đưa lại PDF đó (thêm một góp ý): việc đã xong vẫn xong
+            _store.Update(d => said = ShopComments.Import(d, "gop y.pdf", new[] { (M(1, "thiếu cao độ"), d.Sheets.Single(s => s.Number == "KT-01")), (M(1, "thiếu cao độ"), d.Sheets.Single(s => s.Number == "KT-01")) }));
+            Assert.Contains("thêm 1 góp ý", said);
+            r = Run("folder_sheets", "{\"action\":\"comments\"}");
+            Assert.Equal(2, r["open"]); Assert.Equal(3, r["total"]);
+            Assert.Equal(new object[] { "Đã sửa", "đã ghi cao độ", "25/12/2026" }, _table.Rows[0].Skip(7));
+        }
+
+        [Fact]
+        public void Comments_FromAPdfInTheProject_GoToTheirSheet_AndTheFileIsNotTouched()
+        {
+            Sheet("a.dwg", "KT-01", "A"); Sheet("b.dwg", "KT-02", "B");
+            Run("folder_sheets", "{}");
+            string pdf = PdfLookTests.Write(Path.Combine(_root, "gop y.pdf"), "KT-02", "8 0 R 9 0 R",
+                "<</Type/Annot/Subtype/FreeText/Rect[200 150 300 200]/Contents(Thieu cao do)/T(TV)>>", "<</Type/Annot/Subtype/Polygon/Rect[0 0 40 40]/Vertices[0 0 40 0 40 40]>>");
+            var before = File.ReadAllBytes(pdf);
+            var r = Run("folder_sheets", "{\"action\":\"comments\",\"pdf\":\"gop y.pdf\"}");
+            Assert.Equal(2, r["open"]);
+            var c = ((List<object>)r["comments"]).Cast<Dictionary<string, object>>().ToList();
+            Assert.All(c, x => Assert.Equal("KT-02", x["sheet"]));
+            Assert.Equal("Thieu cao do", c[0]["text"]);
+            Assert.Contains("xem hình", (string)c[1]["text"]);
+            Assert.Equal(2, Run("folder_sheets", "{\"action\":\"comments\",\"pdf\":\"gop y.pdf\"}")["total"]);
+            Assert.Equal(before, File.ReadAllBytes(pdf));
+            Assert.Throws<ToolException>(() => Run("folder_sheets", "{\"action\":\"comments\",\"pdf\":\"a.dwg\"}"));
+        }
+
+        // ---------------------------------------------------------------- đi hết quy trình
+
+        /// <summary>
+        /// Bộ 5 tờ, cả hai kiểu file, với hai bộ chuẩn khác nhau (tên block, tên ô, cách đánh số, tỷ lệ): quét, lập quy tắc, kiểm, in gộp, trình, nhận góp ý,
+        /// sửa một tờ, kiểm lại, in lại, trình lại. Không có dòng nào của plugin đổi theo bộ chuẩn.
+        /// </summary>
+        [Theory]
+        [InlineData(false, "KT", "SO", "TEN", "LS", "KT-0", "KT-##", 100)]
+        [InlineData(true, "KT", "SO", "TEN", "LS", "KT-0", "KT-##", 100)]
+        [InlineData(false, "TITLE_A1", "DWG_NO", "DWG_TITLE", "REV", "M.2.0", "M.#.##", 50)]
+        [InlineData(true, "TITLE_A1", "DWG_NO", "DWG_TITLE", "REV", "M.2.0", "M.#.##", 50)]
+        public void WholeWorkflow_FiveSheets(bool oneFile, string block, string number, string name, string rev, string prefix, string pattern, int scale)
+        {
+            _std.TitleBlock = block; _std.TitleTags.Clear();
+            _std.TitleTags["number"] = number; _std.TitleTags["name"] = name; _std.TitleTags["revision"] = rev;
+            var revs = Enumerable.Range(1, 5).ToDictionary(i => i, i => "0");
+            string FileOf(int i) => oneFile ? "bo.dwg" : "to" + i + ".dwg";
+            void Draw()
+            {
+                foreach (var g in Enumerable.Range(1, 5).GroupBy(FileOf))
+                {
+                    var d = new CadDrawing { File = g.Key };
+                    var sh = new FileShapes();
+                    foreach (int i in g)
+                    {
+                        double x = i * 10000;
+                        var s = new CadSheet { Name = "Tờ " + i, Order = i, PaperW = 841, PaperH = 594, Total = 1 };
+                        s.Viewports.Add(new CadViewport { Scale = scale, Width = 700, Height = 500, Window = new[] { x, 0, x + 5000, 5000 } });
+                        s.Entities.Add(new CadEntity { Handle = "F" + i, Type = "INSERT", Block = block, Attributes = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>(number, prefix + i), new KeyValuePair<string, string>(name, "Tờ số " + i), new KeyValuePair<string, string>(rev, revs[i]) } });
+                        d.Sheets.Add(s);
+                        sh.Shapes.Add(new VShape { Handle = "L" + i, Type = "LINE", Layer = "TUONG", Pts = { new[] { x + 100, 100 }, new[] { x + 900, 100 } }, Min = new[] { x + 100, 100 }, Max = new[] { x + 900, 100 } });
+                    }
+                    _cad[g.Key] = d; _shapes[g.Key] = sh;
+                    File.WriteAllText(Path.Combine(_root, g.Key), string.Join(",", revs.Values));
+                    File.SetLastWriteTimeUtc(Path.Combine(_root, g.Key), DateTime.UtcNow.AddSeconds(revs.Values.Count(v => v != "0")));
+                }
+            }
+            Draw();
+            var r = Run("folder_sheets", "{}");
+            Assert.Equal(5, r["count"]); Assert.Empty(L(r, "issues"));
+
+            Run("sheet_rules", $"{{\"action\":\"propose\",\"rules\":{{\"numbering\":[\"{pattern}\"],\"required\":[\"number\",\"name\",\"revision\"],\"scales\":[{scale}],\"papers\":[\"A1\"]}}}}");
+            _t.ShowSheetRules(); Run("sheet_rules", "{\"action\":\"save\"}");
+            r = Run("folder_check", "{}");
+            Assert.Equal(0, r["issues_total"]); Assert.Equal(5, r["sheets_checked"]);
+
+            r = Run("folder_plot", "{\"action\":\"run\",\"merge\":true,\"name\":\"lan 1\"}");
+            Assert.Equal(5, r["pages"]);
+            Assert.Equal(Enumerable.Range(1, 5).Select(i => prefix + i), _printed);
+            string all = string.Join(",", Enumerable.Range(1, 5).Select(i => $"\"{prefix}{i}\""));
+            Run("folder_sheets", $"{{\"action\":\"submit\",\"sheets\":[{all}],\"date\":\"24/12/2026\",\"to\":\"Tư vấn\"}}");
+
+            // góp ý trên tờ 3
+            _store.Update(d => ShopComments.Import(d, "gop y.pdf", new[] { (new PdfMarkup { Page = 3, Type = "Text", Text = "thiếu kích thước" }, d.Sheets.Single(s => s.Number == prefix + "3")) }));
+            Run("folder_sheets", $"{{\"action\":\"result\",\"sheets\":[\"{prefix}3\"],\"date\":\"26/12/2026\",\"status\":\"revise\"}}");
+            Run("folder_sheets", $"{{\"action\":\"revise\",\"sheets\":[\"{prefix}3\"],\"date\":\"27/12/2026\",\"text\":\"thêm kích thước\"}}");
+            r = Run("folder_check", "{}");
+            Assert.Equal(2, r["issues_total"]);   // góp ý còn mở + khung tên chưa ghi lần sửa
+            Assert.Equal(prefix + "3", ((List<object>)r["by_sheet"]).Cast<Dictionary<string, object>>().Single()["number"]);
+
+            revs[3] = "1"; Draw();
+            Run("folder_sheets", "{\"action\":\"comment\",\"items\":[1],\"status\":\"done\",\"text\":\"đã thêm kích thước\"}");
+            Run("folder_sheets", "{}");
+            Assert.Equal(0, Run("folder_check", "{}")["issues_total"]);
+            Assert.Equal(new[] { "", "", "1", "", "" }, _store.Load().Ordered().Select(ShopRecords.LastRevision));
+            Assert.Equal(1, Run("folder_plot", $"{{\"action\":\"run\",\"sheets\":[\"{prefix}3\"]}}")["printed"]);
+            Run("folder_sheets", $"{{\"action\":\"submit\",\"sheets\":[\"{prefix}3\"],\"date\":\"28/12/2026\"}}");
+            Assert.Equal(6, Run("folder_sheets", "{\"action\":\"log\"}")["row_count"]);
+        }
     }
 }

@@ -606,3 +606,6 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
     https://github.com/deptraibietdesign-coder/claudecad-ci/releases/tag/trial-0.9.18.3
   - Cùng lượt, bản sao sạch trên Linux: lõi 1004 đạt / 3 chỉ chạy trên Windows, dựng net48, net8, net10 không lỗi.
   - Kho CI hết dung lượng artifact nên bước tải artifact báo lỗi nhưng không chặn; bộ cài lấy ở pre-release.
+- **Hoàn thiện vẽ shop sau 0.9.18.3 (24/12, chỉ test trên Linux, chưa chạy CI Windows, chưa dựng bộ cài):** sửa in sai chiều tờ có khung tên trong Model, mất lịch sử tờ khi đổi tên file,
+  đổi đời DWG 2000 / 2004 khi sửa khung tên, một bảng lỗi chặn lệnh sửa khung tên. Thêm: in tờ trong Model của file đang đóng, báo kích thước lệch hình, sổ góp ý, kiểm file lớn theo ô.
+  Test mới: bộ 5 tờ đi hết quy trình, một file và nhiều file, hai bộ chuẩn khác nhau.

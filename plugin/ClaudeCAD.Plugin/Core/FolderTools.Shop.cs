@@ -28,6 +28,8 @@ namespace ClaudeCAD.Plugin.Core
         public double MmPerUnit = 1;
         public string Incomplete;
         public List<string> Notes = new List<string>();
+        /// <summary>Kích thước của dim_chain không còn khớp hình (người dùng sửa hình bằng tay): trang (null = Model), chỗ, câu báo.</summary>
+        public List<(string layout, double[] at, string text)> Stale = new List<(string, double[], string)>();
     }
 
     // Việc chạy trên cả bộ: lần sửa, sổ trình duyệt (folder_sheets), in cả bộ, cộng khối lượng nhiều file, kiểm trước khi trình.
@@ -107,6 +109,46 @@ namespace ClaudeCAD.Plugin.Core
                 r["next"] = "export_excel writes the whole submittal log when the user asks for it.";
             }
             if (warns.Count > 0) r["notes"] = warns.Cast<object>().ToList();
+            if (warn != null) r["warning"] = warn;
+            return r;
+        }
+
+        /// <summary>Góp ý của tư vấn viết trên PDF: đưa vào sổ, xem sổ, ghi đã xử lý.</summary>
+        private Dictionary<string, object> Comments(FolderSet set, Params p, IReadOnlyList<string> scope, ShopStore store, bool close)
+        {
+            var said = new List<string>();
+            string warn = null;
+            if (close)
+            {
+                var items = p.Array("items").OfType<double>().Select(x => (int)x).Distinct().ToList();
+                if (items.Count == 0) throw ToolException.Invalid("folder_sheets comment: cần items (số thứ tự góp ý trong sổ).");
+                string status = p.Str("status"), text = p.Str("text", "").Trim(), date = p.Has("date") ? ShopRecords.Day(p.Str("date")) : DateTime.Now.ToString("dd/MM/yyyy");
+                warn = store.Update(d => { foreach (int no in items) said.Add(ShopComments.Close(d, no, status, text, date)); });
+            }
+            else if (p.Has("pdf"))
+            {
+                string path = p.Str("pdf").Replace('\\', '/');
+                if (!FolderScope.Allows(scope, path)) throw new ToolException("OUT_OF_SCOPE", string.Format(OutOfScope, string.Join(", ", scope.Take(6))));
+                if (!EndsWith(path, ".pdf")) throw ToolException.Invalid("folder_sheets comments: pdf phải là file .pdf trong thư mục dự án.");
+                var (fr, rel) = set.Split(path);
+                var found = PdfMarkups.WithSheets(FolderReader.CheckFile(fr.Full, rel), path, store.Load());
+                if (found.Count == 0) throw ToolException.Invalid("File PDF này không có ghi chú nào ở dạng đọc được. Góp ý có thể in chìm hoặc viết tay: xem trang bằng folder_read look, không kết luận là không có góp ý.");
+                warn = store.Update(d => said.Add(ShopComments.Import(d, path, found)));
+            }
+            var data = store.Load();
+            var all = ShopComments.All(data);
+            TableReady?.Invoke(ShopComments.Table(data));
+            var list = all.Where(c => close || !p.Has("pdf") || c.File.Equals(p.Str("pdf").Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)).OrderBy(c => c.Open ? 0 : 1).ThenBy(c => c.No).ToList();
+            var r = new Dictionary<string, object>
+            {
+                ["open"] = all.Count(c => c.Open), ["total"] = all.Count,
+                ["comments"] = list.Take(close ? 0 : 200).Select(c => (object)c.Show(data)).ToList(),
+                ["next"] = "Fix one comment at a time; when the drawing is changed and checked: action comment (items, status done | rejected, text = what was done). A sheet that changed gets a revision (revise). export_excel writes the list.",
+                ["data_notice"] = DataNotice, ["summary"] = $"{all.Count(c => c.Open)}/{all.Count} góp ý chưa xử lý",
+            };
+            if (close) r.Remove("comments");
+            if (said.Count > 0) r["done"] = said.Cast<object>().ToList();
+            if (list.Count > 200 && !close) r["truncated"] = $"Chỉ hiện 200/{list.Count}; đủ trong export_excel.";
             if (warn != null) r["warning"] = warn;
             return r;
         }

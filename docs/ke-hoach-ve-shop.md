@@ -26,6 +26,7 @@ Nhánh: `claude/optimistic-brown-4npdn8`, tách từ 0.9.18 (b5eb90a). `main` kh
 | 3 | 6 Kích thước, ký hiệu trỏ tờ; 7 giao cắt; 13b đổi font | Code xong, có test phần tính; chưa thử trên AutoCAD thật |
 | 4 | 8 Lần sửa, in cả bộ; phần nhiều file của 5 | Code xong, có test; phần in qua AutoCAD chưa thử thật |
 | 5 | 9 Kiểm cả bộ, 10 sổ trình duyệt, nối góp ý với tờ | Code xong, có test; chưa thử trên AutoCAD thật |
+| Hoàn thiện | Soát lại 14 việc so với kế hoạch (24/12, sau bộ cài 0.9.18.3) | Code xong, có test; **chưa có trong bộ cài nào** |
 
 ## Đợt 1
 
@@ -114,17 +115,20 @@ Tám bước, không chứa số liệu (có test canh). Thêm chi tiết khi c�
 - **Lần sửa:** `folder_sheets` `revise` chỉ tăng đúng tờ được nêu; `shop_table` kind `revisions`; `draw_revcloud` có `rev`. Khung tên khác danh sách thì báo.
 - **In cả bộ:** `folder_plot` theo thứ tự danh sách, từng PDF hoặc gộp. Bản vẽ đang làm in như `plot_pdf`; file khác in bằng lệnh Publish của AutoCAD nên
   không chuyển cửa sổ, lượt chat không bị dừng. Gộp xong đếm lại số trang. Thiếu tờ thì không gộp, nêu tên file.
-  Khung tên nằm trong Model của file đang đóng thì chưa in được, phải mở file đó.
+  Trang chưa đặt sẵn để in ra PDF, hoặc khung tên nằm trong Model: plugin chép file ra thư mục tạm của máy, đặt khổ giấy và bảng nét in trên bản chép rồi in bản đó;
+  file gốc không bị ghi. Mỗi tờ dùng bảng nét in của chính nó, đổi chung bằng `plot_style`.
 - **Khối lượng nhiều file:** `folder_quantities`. Nền dùng chung tính một lần. Có file chưa đọc hết thì không ra số tổng.
 
 ## Đợt 5
 
 - **Kiểm cả bộ:** `folder_check` gom theo từng tờ, kèm quy tắc và nguồn. Câu kết luận do plugin viết; chưa có quy tắc thì ghi rõ không kết luận đạt.
-  Phần lỗi vẽ chung chỉ chạy cho file tới 5.000 đối tượng vẽ trực tiếp, quá thì báo tên file.
+  Phần lỗi vẽ chung của file lớn được chia ô mà kiểm, tối đa 40 giây mỗi file; không kịp thì báo tên file. Báo cả chuỗi kích thước không còn khớp hình.
 - **Quy tắc về tờ:** `sheet_rules`, lưu ở `Quy tắc ClaudeCAD\Quy tắc về tờ.quytac-to.json`, kèm chuẩn layer / cỡ chữ. File riêng nên bản 0.9.18 không đọc và không làm hỏng.
   Máy khác phải duyệt lại mới dùng.
 - **Sổ trình duyệt:** `folder_sheets` `submit` / `result` / `log`, xuất Excel.
 - **Góp ý trên PDF:** `markups` cho biết trang nào là tờ nào theo số tờ ở góc khung tên; không chắc thì báo, không đoán.
+  `folder_sheets` `comments` đưa góp ý vào sổ, `comment` ghi đã sửa / không sửa (`Core/ShopComments.cs`). Góp ý còn mở hiện trong `folder_check`.
+- **Giữ lịch sử tờ:** đổi tên, dời hay tạm mất file DWG thì lần sửa và lần trình không mất; thấy lại tờ cùng số thì trả về (`ShopProject.ReturnHistory`).
 
 ## Cần chủ dự án thử trên AutoCAD thật
 
@@ -144,4 +148,5 @@ Hướng dẫn từng bước kèm link: `docs/huong-dan-thu-shop.md`.
 12. "Liệt kê chỗ ống gió cắt ống nước": so với người soát.
 13. "In cả bộ, gộp một PDF": đủ tờ, đúng thứ tự, đúng khổ giấy và nét in; cửa sổ bản vẽ đang mở không đổi.
 14. "Tính số cửa cả bộ": so với đếm tay, nền chung không bị cộng hai lần.
+    (Trước đó: đóng một file có khung tên nằm trong Model rồi in cả bộ, xem khổ giấy và chiều giấy.)
 15. "Kiểm cả bộ trước khi trình": lần đầu khi chưa có quy tắc, lần sau khi đã duyệt quy tắc về tờ.

@@ -416,6 +416,7 @@ Cần gắn dự án (📁). Bật skill `quy-trinh-shop` để CAD đi theo t�
 | Khối lượng cả bộ | "tính số cửa cả bộ, xuất Excel" |
 | Ghi lần sửa | "tờ KT-02 sửa ngày 24/12/2026: đổi vị trí cửa" |
 | Trình duyệt | "đã trình KT-01, KT-02 cho tư vấn ngày …", "KT-01 được duyệt ngày …", "xem sổ trình duyệt" |
+| Theo dõi góp ý | "đưa góp ý trong file … vào sổ", "còn góp ý nào chưa sửa", "góp ý 3 đã sửa: thêm cao độ" |
 | Kiểm trước khi trình | "kiểm cả bộ" |
 | In | "in cả bộ, gộp một PDF" |
 | Đổi chữ font cũ | "đổi chữ TCVN3 trong bản vẽ sang Unicode" (xem trước rồi mới đổi, U gỡ được) |

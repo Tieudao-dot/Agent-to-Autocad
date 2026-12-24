@@ -200,6 +200,36 @@ namespace ClaudeCAD.Plugin.Core
         public string Handle;
     }
 
+    /// <summary>Phần dim_chain nhớ trong bản vẽ về một chuỗi kích thước.</summary>
+    public sealed class DimChainData
+    {
+        public List<string> Sources = new List<string>(), Dims = new List<string>();
+        public bool Horizontal;
+        public double? Through;
+        public double[] Range;
+
+        public static DimChainData Read(Dictionary<string, object> c)
+        {
+            List<string> L(string k) => c.TryGetValue(k, out var v) && v is List<object> l ? l.OfType<string>().ToList() : new List<string>();
+            return new DimChainData
+            {
+                Sources = L("sources"), Dims = L("dims"), Horizontal = c.TryGetValue("horizontal", out var h) && h is bool b && b,
+                Through = c.TryGetValue("through", out var t) && t is double d ? d : (double?)null, Range = c.TryGetValue("range", out var r) && r is List<object> rl ? rl.OfType<double>().ToArray() : null,
+            };
+        }
+
+        /// <summary>So chuỗi đang vẽ với hình. lines = hai gốc đường gióng của từng kích thước (x1, y1, x2, y2), null = đã bị xóa. null = còn khớp.</summary>
+        public string Compare(IList<VShape> shapes, IList<double[]> lines, double[] at)
+        {
+            var st = DimStations.Find(shapes, Horizontal, Through, Horizontal ? at[1] : at[0], Range);
+            if (st.Count != Dims.Count + 1) return $"có {Dims.Count} kích thước nhưng hình nay có {st.Count} chỗ đo";
+            double tol = Math.Max(1e-6, (st[st.Count - 1].At - st[0].At) * 1e-7);
+            int o = Horizontal ? 0 : 1, off = 0;
+            for (int i = 0; i < lines.Count; i++) if (lines[i] != null && (Math.Abs(lines[i][o] - st[i].At) > tol || Math.Abs(lines[i][o + 2] - st[i + 1].At) > tol)) off++;
+            return off > 0 ? $"có {off} kích thước lệch với hình đang vẽ" : null;
+        }
+    }
+
     /// <summary>Các điểm đo của chuỗi kích thước theo trục, tường (docs/ke-hoach-ve-shop.md, việc 6).</summary>
     public static class DimStations
     {

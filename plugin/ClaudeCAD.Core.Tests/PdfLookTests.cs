@@ -18,14 +18,16 @@ namespace ClaudeCAD.Core.Tests
         public PdfLookTests() { Directory.CreateDirectory(_dir); ScanReadings.StoreDirectory = Path.Combine(_dir, "store"); }
         public void Dispose() { ScanReadings.StoreDirectory = _old; try { Directory.Delete(_dir, true); } catch (Exception) { } }
 
-        private string Pdf(string name, string annots = "", params string[] extra)
+        private string Pdf(string name, string annots = "", params string[] extra) => Write(Path.Combine(_dir, name), "Day thep D10", annots, extra);
+
+        internal static string Write(string p, string words, string annots, params string[] extra)
         {
             // trang 1 có chữ, trang 2 trống (ảnh scan)
             var o = new List<string>
             {
                 "<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[4 0 R 6 0 R]/Count 2>>", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
                 "<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 5 0 R/Resources<</Font<</F1 3 0 R>>>>/Annots[" + annots + "]>>",
-                Stream("BT /F1 10 Tf 20 100 Td (Day thep D10) Tj ET"),
+                Stream("BT /F1 10 Tf 20 100 Td (" + words + ") Tj ET"),
                 "<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 7 0 R/Resources<<>>>>", Stream("0 0 10 10 re f"),
             };
             o.AddRange(extra);
@@ -36,7 +38,6 @@ namespace ClaudeCAD.Core.Tests
             sb.Append("xref\n0 ").Append(o.Count + 1).Append("\n0000000000 65535 f \n");
             foreach (var f in off) sb.Append(f.ToString("D10")).Append(" 00000 n \n");
             sb.Append("trailer<</Size ").Append(o.Count + 1).Append("/Root 1 0 R>>\nstartxref\n").Append(x).Append("\n%%EOF");
-            string p = Path.Combine(_dir, name);
             File.WriteAllBytes(p, Encoding.ASCII.GetBytes(sb.ToString()));
             return p;
         }

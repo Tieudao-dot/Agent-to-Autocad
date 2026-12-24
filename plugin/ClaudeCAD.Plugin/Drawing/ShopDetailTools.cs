@@ -27,6 +27,46 @@ namespace ClaudeCAD.Plugin.Drawing
         private static VShape ShapeByRef(ToolContext ctx, string h) =>
             BaseRef.TrySplit(h, out _, out _) ? BaseShape(ctx.Tr, ctx.Db, h, "dim_chain") : ToShape(Acad.GetEntity(ctx, h, false));
 
+        /// <summary>
+        /// Các chuỗi dim_chain không còn khớp hình, chỉ đọc: người dùng kéo hình bằng tay rồi chưa cập nhật. Dùng khi kiểm cả bộ và trước khi in.
+        /// </summary>
+        internal static List<(string layout, double[] at, string text)> StaleDims(Transaction tr, Database db)
+        {
+            var res = new List<(string, double[], string)>();
+            var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
+            if (!nod.Contains(ChainKey)) return res;
+            var dict = (DBDictionary)tr.GetObject(nod.GetAt(ChainKey), OpenMode.ForRead);
+            foreach (DBDictionaryEntry entry in dict)
+            {
+                try
+                {
+                    var c = ReadData(tr, dict, entry.Key);
+                    if (c == null) continue;
+                    T Get<T>(string h) where T : class { try { var id = Acad.IdFromHandle(db, h); return id.IsErased ? null : tr.GetObject(id, OpenMode.ForRead) as T; } catch (Exception) { return null; } }
+                    var chain = DimChainData.Read(c);
+                    var dims = chain.Dims.Select(Get<RotatedDimension>).ToList();
+                    var first = dims.FirstOrDefault(d => d != null);
+                    if (first == null) continue;
+                    var shapes = new List<VShape>();
+                    bool noBase = false;
+                    foreach (var h in chain.Sources)
+                    {
+                        if (BaseRef.TrySplit(h, out _, out _)) { try { shapes.Add(BaseShape(tr, db, h, "dim_chain")); } catch (Exception) { noBase = true; } }
+                        else if (Get<Entity>(h) is Entity e) shapes.Add(ToShape(e));
+                    }
+                    if (noBase) continue;   // nền chưa nạp: không biết, không báo lệch
+                    var owner = (BlockTableRecord)tr.GetObject(first.OwnerId, OpenMode.ForRead);
+                    string layout = owner.IsLayout ? ((Layout)tr.GetObject(owner.LayoutId, OpenMode.ForRead)).LayoutName : null;
+                    if (layout == "Model") layout = null;
+                    var at = new[] { first.DimLinePoint.X, first.DimLinePoint.Y };
+                    string bad = chain.Compare(shapes, dims.Select(d => d == null ? null : new[] { d.XLine1Point.X, d.XLine1Point.Y, d.XLine2Point.X, d.XLine2Point.Y }).ToList(), at);
+                    if (bad != null) res.Add((layout, at, $"Chuỗi kích thước [{chain.Dims.FirstOrDefault()}] {bad}: cập nhật bằng dim_chain refresh"));
+                }
+                catch (Exception ex) { Logger.Warn("stale dims: " + ex.Message); }
+            }
+            return res;
+        }
+
         private static object DimChain(ToolContext ctx, Params p)
         {
             if (p.Bool("refresh", false))

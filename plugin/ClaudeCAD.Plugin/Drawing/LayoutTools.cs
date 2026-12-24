@@ -299,7 +299,7 @@ namespace ClaudeCAD.Plugin.Drawing
             if (!Directory.Exists(outDir)) throw ToolException.Invalid($"plot_pdf: không có thư mục '{outDir}'.");
 
             var (media, scaleText) = Plot(ctx, p, layout, output);
-            return new Dictionary<string, object>
+            var res = new Dictionary<string, object>
             {
                 ["output"] = output,
                 ["exists"] = File.Exists(output),
@@ -307,6 +307,13 @@ namespace ClaudeCAD.Plugin.Drawing
                 ["media"] = media,
                 ["scale"] = scaleText,
             };
+            using (var tr = ctx.Db.TransactionManager.StartOpenCloseTransaction())
+            {
+                var stale = StaleDims(tr, ctx.Db);
+                tr.Commit();
+                if (stale.Count > 0) res["dimensions_out_of_date"] = stale.Take(20).Select(x => (object)x.text).ToList();
+            }
+            return res;
         }
 
         /// <summary>In một trang ra PDF (chạy trước mặt, không đổi thiết lập của trang). Dùng cho plot_pdf và ảnh xem trang của capture_view.</summary>
