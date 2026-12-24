@@ -189,6 +189,7 @@ namespace ClaudeCAD.Plugin.Drawing
             int size = p.Has("size") ? (int)p.Num("size") : Capture.DefaultSize;
             Point3d? min = null, max = null;
             string region = null;
+            if (p.Has("layout") && !p.Str("layout").Trim().Equals("Model", StringComparison.OrdinalIgnoreCase)) return CaptureSheet(ctx, p, size);
             if (p.Has("handles"))
             {
                 Extents3d? ext = null;
@@ -234,6 +235,66 @@ namespace ClaudeCAD.Plugin.Drawing
             }
             var r = Capture.Render(ctx.Doc, min, max, size, region);
             return Capture.ToJson(r);
+        }
+
+        /// <summary>
+        /// Ảnh một trang in: in trang ra PDF tạm (đúng như plot_pdf: khung tên, khung nhìn, bảng nét in) rồi dựng thành ảnh, nên giống tờ in ra.
+        /// p1 / p2 (mm trên giấy) = phóng to một vùng của trang. File tạm bị xóa ngay; không tạo file nào cho người dùng.
+        /// </summary>
+        private static object CaptureSheet(ToolContext ctx, Params p, int size)
+        {
+            var name = p.Str("layout").Trim();
+            if (p.Has("handles") || p.Bool("extents", false)) throw ToolException.Invalid("capture_view: với layout chỉ dùng p1 / p2 (mm trên giấy) để phóng to một vùng, hoặc bỏ trống để xem cả trang.");
+            if (!LayoutManager.Current.LayoutExists(name)) throw ToolException.Invalid($"Không có layout '{name}'. Gọi list_layouts.");
+            if (!PdfRaster.Supported) throw ToolException.Invalid("capture_view: máy này chưa xem được trang in (cần Windows 10 trở lên). Kiểm bằng số liệu: list_layouts, get_block_attributes, verify_drawing.");
+            if (Autodesk.AutoCAD.PlottingServices.PlotFactory.ProcessPlotState != Autodesk.AutoCAD.PlottingServices.ProcessPlotState.NotPlotting)
+                throw new ToolException(ErrorCodes.AcadError, "AutoCAD đang in. Chờ in xong rồi thử lại.");
+            var plot = new Dictionary<string, object>();
+            if (p.Has("plot_style")) plot["plot_style"] = p.Str("plot_style");
+            double[] window = null;
+            if (p.Has("p1") || p.Has("p2"))
+            {
+                var a = p.Point("p1");
+                var b = p.Point("p2");
+                window = new[] { Math.Min(a[0], b[0]), Math.Min(a[1], b[1]), Math.Max(a[0], b[0]), Math.Max(a[1], b[1]) };
+                if (window[2] - window[0] < 1 || window[3] - window[1] < 1) throw ToolException.Invalid("capture_view: p1 và p2 phải tạo thành một cửa sổ (khác nhau cả x lẫn y).");
+                plot["area"] = "window";
+                plot["window_p1"] = new List<object> { window[0], window[1] };
+                plot["window_p2"] = new List<object> { window[2], window[3] };
+            }
+            string dir = Path.Combine(Path.GetTempPath(), "ClaudeCAD-xem");
+            Directory.CreateDirectory(dir);
+            string pdf = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".pdf");
+            try
+            {
+                string media = Plot(ctx, new Params("capture_view", plot), name, pdf).media;
+                if (!File.Exists(pdf)) throw new ToolException(ErrorCodes.AcadError, "capture_view: AutoCAD không dựng được trang này để xem.");
+                var shot = new PdfShot { LongSide = Math.Max(Capture.MinSize, Math.Min(Capture.MaxSize, size)) };
+                if (window != null && PaperMedia.SizeOf(media) is ValueTuple<double, double> paper)
+                {
+                    var f = PdfRaster.FitCentered(window[2] - window[0], window[3] - window[1], paper.Item1, paper.Item2);
+                    shot.X = f[0]; shot.Y = f[1]; shot.W = f[2]; shot.H = f[3];
+                }
+                PdfRaster.Result r;
+                try { r = PdfRaster.Render(pdf, new[] { shot }); }
+                catch (InvalidOperationException ex) { throw ToolException.Invalid("capture_view: " + ex.Message + " Kiểm trang bằng số liệu thay cho ảnh."); }
+                int w, h;
+                using (var ms = new MemoryStream(r.Images[0]))
+                using (var bmp = System.Drawing.Image.FromStream(ms)) { w = bmp.Width; h = bmp.Height; }
+                var d = new Dictionary<string, object>
+                {
+                    ["image_png_base64"] = Convert.ToBase64String(r.Images[0]),
+                    ["width"] = w,
+                    ["height"] = h,
+                    ["region"] = window == null ? "sheet" : "sheet window",
+                    ["layout"] = name,
+                    ["note"] = "The sheet as it prints (white paper, print style applied): title block and viewports included. Nothing was printed or saved for the user.",
+                };
+                if (window != null) { d["min"] = new List<object> { window[0], window[1] }; d["max"] = new List<object> { window[2], window[3] }; }
+                if (PaperMedia.SizeOf(media) is ValueTuple<double, double> ps) d["paper_mm"] = new List<object> { ps.Item1, ps.Item2 };
+                return d;
+            }
+            finally { try { File.Delete(pdf); } catch (Exception) { } }
         }
     }
 }

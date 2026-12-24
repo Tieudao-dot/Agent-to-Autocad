@@ -291,6 +291,21 @@ namespace ClaudeCAD.Plugin.Drawing
             var outDir = Path.GetDirectoryName(Path.GetFullPath(output));
             if (!Directory.Exists(outDir)) throw ToolException.Invalid($"plot_pdf: không có thư mục '{outDir}'.");
 
+            var (media, scaleText) = Plot(ctx, p, layout, output);
+            return new Dictionary<string, object>
+            {
+                ["output"] = output,
+                ["exists"] = File.Exists(output),
+                ["layout"] = layout,
+                ["media"] = media,
+                ["scale"] = scaleText,
+            };
+        }
+
+        /// <summary>In một trang ra PDF (chạy trước mặt, không đổi thiết lập của trang). Dùng cho plot_pdf và ảnh xem trang của capture_view.</summary>
+        internal static (string media, string scale) Plot(ToolContext ctx, Params p, string layout, string output)
+        {
+            var lm = LayoutManager.Current;
             string device = p.Str("device", DefaultPdfDevice);
             string media = p.Str("media", null);
             string styleSheet = p.Str("plot_style", "monochrome.ctb");
@@ -379,14 +394,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     try { if (!lm.CurrentLayout.Equals(previousLayout, StringComparison.OrdinalIgnoreCase)) lm.CurrentLayout = previousLayout; } catch { }
                 }
             }
-            return new Dictionary<string, object>
-            {
-                ["output"] = output,
-                ["exists"] = File.Exists(output),
-                ["layout"] = layout,
-                ["media"] = media,
-                ["scale"] = scaleText,
-            };
+            return (media, scaleText);
         }
     }
 }

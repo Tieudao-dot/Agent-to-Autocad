@@ -35,6 +35,7 @@ export function captureTools(b: ToolBridge): AnyTool[] {
       'capture_view',
       'Look at the drawing: returns a PNG picture of model space (plan view, dark background) plus the WCS window it shows and mm_per_pixel. ' +
         "It renders off-screen: the user's view is not zoomed and nothing is changed. " +
+        'layout: a sheet exactly as it prints, title block and viewports included (p1 / p2 then = sheet mm, to zoom on a part such as the title block); look at every new sheet once. ' +
         'Default: the current view. handles: frame those objects (e.g. what you just drew); p1/p2: a WCS window; extents: true for the whole drawing. ' +
         'Use it after a big drawing task to check your work visually (overlaps, texts on top of each other, doors in the wrong wall, gaps), ' +
         'or when the user asks what is in an area. Each picture costs about 1-1.6k input tokens: use one or two per task, not after every small change. ' +
@@ -44,6 +45,7 @@ export function captureTools(b: ToolBridge): AnyTool[] {
         p1: point.optional(),
         p2: point.optional(),
         extents: z.boolean().optional(),
+        layout: z.string().optional(),
         size: z.number().int().min(384).max(1568).optional().describe('Long side of the picture in pixels (default 1024).'),
       },
       async (args) => {
