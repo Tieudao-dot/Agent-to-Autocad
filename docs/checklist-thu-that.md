@@ -814,6 +814,23 @@ Không tick *Tự động*, ⚙ ▸ *Hỏi kỹ* tắt, trừ khi bước ghi kh
 | AV7 | Đoạn chat mới, gắn skill kiến trúc, nhờ vẽ một phòng | Một popup chỉ hỏi tường và cột; tỉ lệ, layer, cỡ chữ không hỏi, có trong báo cáo cuối | |
 | AV6 | Bộ quy tắc có "cửa", bản vẽ có block CUA-… | Không hỏi khớp đối tượng, báo cáo ghi đã khớp vào đâu; đối tượng tên lạ thì vẫn hỏi | |
 
+## AW. Hàng chờ giữa các luồng chat (song song đợt 1) (~20 phút)
+
+Cần bản có Thư mục làm việc bật.
+
+1. Luồng 1: giao một việc vẽ dài. Bấm ＋, gõ ở luồng 2 một việc khác. Mong đợi: thấy được luồng 2; dòng *"⏳ Đang chờ · sau luồng 1"*, tab 2 có ◷; luồng 1
+   vẫn chạy (⏳). Luồng 1 xong thì luồng 2 tự chạy.
+2. Làm lại bước 1, bấm **Bỏ** ở luồng 2. Mong đợi: tin về ô nhập, không chạy.
+3. Luồng 1 dừng để hỏi (vd. xóa trên 20 đối tượng) khi luồng 2 có tin chờ. Mong đợi: luồng 2 chạy luôn, popup của luồng 1 còn mở, tên popup có "luồng 1".
+4. Luồng 2 vẽ xong khi popup luồng 1 còn mở. Mong đợi: popup có dòng nhắc bản vẽ đã bị luồng khác sửa.
+5. Bấm Đồng ý ở popup luồng 1 lúc luồng 2 đang chạy. Mong đợi: luồng 1 làm tiếp sau khi luồng 2 xong lượt.
+6. Luồng 1 vẽ, rồi luồng 2 vẽ. Mở lại luồng 1. Mong đợi: nút *Hoàn tác lượt này* tắt, rê chuột thấy lý do. Ở luồng 2 nút còn dùng được, hoàn tác đúng
+   phần của luồng 2.
+7. Ba luồng cùng có tin chờ. Mong đợi: chạy theo thứ tự gửi.
+8. Đóng tab có tin chờ, rồi đóng tab đang chạy. Mong đợi: có hỏi lại; tin chờ bị bỏ / lượt dừng rồi mới xóa.
+9. Có tin chờ thì chuyển sang bản vẽ khác. Mong đợi: tin không chạy ở bản vẽ kia; quay lại thấy ghi chú có nguyên văn tin.
+10. Đang xem luồng 2 khi luồng 1 chạy: gõ dở một câu. Mong đợi: câu đang gõ không mất khi lượt xong.
+
 ## Gửi lại gì khi lỗi
 
 1. **Mã bước** bị lỗi (ví dụ `D2`) + một dòng: đã làm gì, thấy gì khác với "kết quả mong đợi".
@@ -836,20 +853,3 @@ Ghi chú lỗi (mỗi lỗi một dòng: mã bước — thấy gì):
 -
 
 Sau khi thử xong, các mục tương ứng trong `docs/test-log.md` được đổi từ "⬜ chưa chạy" sang ✅ / ❌ theo cột "Mã gốc".
-
-## AW. Hàng chờ giữa các luồng chat (song song đợt 1) (~20 phút)
-
-Cần bản có Thư mục làm việc bật.
-
-1. Luồng 1: giao một việc vẽ dài. Bấm ＋, gõ ở luồng 2 một việc khác. Mong đợi: thấy được luồng 2; dòng *"⏳ Đang chờ · sau luồng 1"*, tab 2 có ◷; luồng 1
-   vẫn chạy (⏳). Luồng 1 xong thì luồng 2 tự chạy.
-2. Làm lại bước 1, bấm **Bỏ** ở luồng 2. Mong đợi: tin về ô nhập, không chạy.
-3. Luồng 1 dừng để hỏi (vd. xóa trên 20 đối tượng) khi luồng 2 có tin chờ. Mong đợi: luồng 2 chạy luôn, popup của luồng 1 còn mở, tên popup có "luồng 1".
-4. Luồng 2 vẽ xong khi popup luồng 1 còn mở. Mong đợi: popup có dòng nhắc bản vẽ đã bị luồng khác sửa.
-5. Bấm Đồng ý ở popup luồng 1 lúc luồng 2 đang chạy. Mong đợi: luồng 1 làm tiếp sau khi luồng 2 xong lượt.
-6. Luồng 1 vẽ, rồi luồng 2 vẽ. Mở lại luồng 1. Mong đợi: nút *Hoàn tác lượt này* tắt, rê chuột thấy lý do. Ở luồng 2 nút còn dùng được, hoàn tác đúng
-   phần của luồng 2.
-7. Ba luồng cùng có tin chờ. Mong đợi: chạy theo thứ tự gửi.
-8. Đóng tab có tin chờ, rồi đóng tab đang chạy. Mong đợi: có hỏi lại; tin chờ bị bỏ / lượt dừng rồi mới xóa.
-9. Có tin chờ thì chuyển sang bản vẽ khác. Mong đợi: tin không chạy ở bản vẽ kia; quay lại thấy ghi chú có nguyên văn tin.
-10. Đang xem luồng 2 khi luồng 1 chạy: gõ dở một câu. Mong đợi: câu đang gõ không mất khi lượt xong.
