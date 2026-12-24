@@ -44,6 +44,7 @@ namespace ClaudeCAD.Plugin
             _folderTools.SheetPlotter = SheetPlotter.Plot;
             _folderTools.QuantityReader = (full, nested, hidden) => FolderCadTools.OnMain(() => DrawingService.ReadQuantities(full, nested, hidden));
             _folderTools.ShapeReader = full => FolderCadTools.OnMain(() => DrawingReader.ReadFile(full, MaxCheckEntities));
+            _folderTools.StaleReader = full => FolderCadTools.OnMain(() => DrawingReader.ReadStale(full));
             _folderTools.TableReady = t => FolderCadTools.OnMain(() => { DrawingService.SetLastTable(t); return true; });
             _folderTools.RuleSetOfChat = () => FolderCadTools.OnMain(RulesToCheck);
             _folderTools.CheckStandard = () => TurnStandardWithProject(_turnSkillOnlyStandard ?? LoadStandard(ChatSkills()));

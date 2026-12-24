@@ -40,6 +40,8 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>(đường dẫn, đếm trong block, tính cả đối tượng ẩn).</summary>
         public Func<string, bool, bool, FileQuantity> QuantityReader { get; set; }
         public Func<string, FileShapes> ShapeReader { get; set; }
+        /// <summary>Chỉ đọc các chuỗi kích thước lệch hình của một file (nhanh hơn ShapeReader), để nhắc trước khi in.</summary>
+        public Func<string, List<(string layout, double[] at, string text)>> StaleReader { get; set; }
         /// <summary>Bảng vừa lập, để export_excel dùng luôn.</summary>
         public Action<TableData> TableReady { get; set; }
         public Func<RuleSet> RuleSetOfChat { get; set; }
@@ -171,7 +173,63 @@ namespace ClaudeCAD.Plugin.Core
         private List<string> _plotExisting = new List<string>();
 
         /// <summary>Phần plugin ghi thêm vào thẻ hỏi in cả bộ: các file sẽ bị ghi đè.</summary>
-        public string ShowPlotPlan() => _plotExisting.Count == 0 ? "" : $"\n\nGhi đè {_plotExisting.Count} file đã có:\n" + string.Join("\n", _plotExisting.Take(40).Select(f => "• " + f)) + (_plotExisting.Count > 40 ? $"\n… và {_plotExisting.Count - 40} file nữa" : "");
+        public string ShowPlotPlan() => RemindText() + (_plotExisting.Count == 0 ? "" : $"\n\nGhi đè {_plotExisting.Count} file đã có:\n" + string.Join("\n", _plotExisting.Take(40).Select(f => "• " + f)) + (_plotExisting.Count > 40 ? $"\n… và {_plotExisting.Count - 40} file nữa" : ""));
+
+        // nhắc trước khi in: những chỗ biết là chưa xong của đúng các tờ sẽ in
+        private List<string> _plotReminders = new List<string>();
+        private readonly Dictionary<string, List<(string layout, double[] at, string text)>> _staleKnown = new Dictionary<string, List<(string, double[], string)>>(StringComparer.OrdinalIgnoreCase);
+
+        private string RemindText() => _plotReminders.Count == 0 ? "" : $"\n\n{_plotReminders.Count} chỗ chưa xong trong các tờ sẽ in:\n" + string.Join("\n", _plotReminders.Take(20).Select(x => "• " + x)) + (_plotReminders.Count > 20 ? $"\n… và {_plotReminders.Count - 20} chỗ nữa" : "");
+
+        /// <param name="left">số file chưa kịp xem kích thước.</param>
+        private List<string> BeforePrint(FolderSet set, ShopProject data, List<ShopSheet> sheets, IReadOnlyList<string> scope, out int left)
+        {
+            var res = new List<string>();
+            var on = new HashSet<string>(sheets.Select(s => s.Place));
+            foreach (var c in ShopComments.All(data).Where(c => c.Open))
+            {
+                var s = c.Sheet(data);
+                if (s != null && on.Contains(s.Place)) res.Add($"Tờ {s.Number}: góp ý số {c.No} chưa xử lý ({c.Short})");
+            }
+            foreach (var i in SheetScan.Check(data).Where(i => i.code == "REVISION_MISMATCH" && i.sheet != null && on.Contains(i.sheet.Place))) res.Add(i.message);
+            foreach (var s in sheets)
+            {
+                var last = ShopRecords.Submittals(s).LastOrDefault();
+                string status = last == null ? "" : ShopRecords.S(last, "status"), rev = ShopRecords.LastRevision(s);
+                if ((status == "revise" || status == "rejected") && ShopRecords.S(last, "rev") == (rev.Length > 0 ? rev : s.Revision)) res.Add($"Tờ {s.Number}: tư vấn trả lại (\"{ShopRecords.Statuses[status]}\") nhưng chưa ghi lần sửa mới");
+            }
+            foreach (var c in ShopMerge.Show(data).Cast<Dictionary<string, object>>()) res.Add($"Danh sách tờ có chỗ hai máy ghi khác nhau: {c["what"]}");
+            left = 0;
+            if (StaleReader == null) return res;
+            var open = OpenFiles?.Invoke() ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var sw = Stopwatch.StartNew();
+            foreach (var g in sheets.GroupBy(s => s.File, StringComparer.OrdinalIgnoreCase))
+            {
+                List<(string layout, double[] at, string text)> found = null;
+                try
+                {
+                    string full = CheckCad(set, g.Key, scope);
+                    var info = new FileInfo(full);
+                    string key = full + "|" + info.Length + "|" + info.LastWriteTimeUtc.Ticks;
+                    bool live = open.Contains(full);
+                    if (live || !_staleKnown.TryGetValue(key, out found))
+                    {
+                        if (sw.Elapsed.TotalSeconds > ScanSeconds) { left++; continue; }
+                        found = StaleReader(full);
+                        if (!live) _staleKnown[key] = found;
+                    }
+                }
+                catch (Exception ex) when (!(ex is OutOfMemoryException)) { res.Add($"{g.Key}: chưa kiểm được kích thước ({ErrorText.Reason(ex)})"); continue; }
+                foreach (var x in found)
+                {
+                    // kích thước trong Model: chỉ nhắc khi có tờ sắp in nhìn thấy nó; không biết vùng nhìn thì nhắc theo file
+                    var at = x.layout == null ? null : g.FirstOrDefault(s => s.Layout.Equals(x.layout, StringComparison.OrdinalIgnoreCase));
+                    if (x.layout != null && at == null) continue;
+                    res.Add((at != null ? "Tờ " + at.Number : g.Key) + ": " + x.text);
+                }
+            }
+            return res;
+        }
 
         private Dictionary<string, object> PlotSheets(FolderSet set, Params p, IReadOnlyList<string> scope)
         {
@@ -201,19 +259,25 @@ namespace ClaudeCAD.Plugin.Core
             string merged = merge ? Path.Combine(dir, SafeName(p.Str("name", "Ca bo")) + ".pdf") : null;
             _plotExisting = (merge ? new List<string> { merged } : files).Where(File.Exists).Select(Path.GetFileName).ToList();
             var missing = planned.Concat(sheets.Select(s => s.File).Distinct(StringComparer.OrdinalIgnoreCase).Select(f => Missing(set, f, scope)).Where(x => x != null)).ToList();
+            string key = string.Join("|", sheets.Select(s => s.Place)) + "|" + merged + "|" + style;
+            var job = action == "run" && _plot != null && _plot.Key == key && _plot.Next < _plot.Sheets.Count ? _plot : null;
+            int unseen = 0;
+            if (job == null) _plotReminders = BeforePrint(set, data, sheets, scope, out unseen);
+            if (unseen > 0)
+                return new Dictionary<string, object> { ["state"] = "more", ["printed"] = 0, ["next"] = $"Nothing printed yet: {unseen} files still to check for out-of-date dimensions. Call folder_plot again with the same arguments.", ["summary"] = $"đang kiểm trước khi in, còn {unseen} file" };
             if (action == "plan")
                 return new Dictionary<string, object>
                 {
+                    ["before_print"] = _plotReminders.Take(60).Cast<object>().ToList(),
                     ["order"] = sheets.Take(300).Select(s => (object)($"{s.Number} · {s.File} · {s.Layout}")).ToList(), ["count"] = sheets.Count, ["folder"] = dir,
                     ["missing"] = missing.Cast<object>().ToList(), ["overwrites"] = _plotExisting.Cast<object>().ToList(),
                     ["next"] = _plotExisting.Count > 0 ? "Files exist: request_confirmation with tool = \"folder_plot\", then run with overwrite: true." : "Run it when the user asked to print; otherwise request_confirmation with tool = \"folder_plot\" first.",
                     ["summary"] = $"{sheets.Count} tờ sẽ in",
                 };
             if (SheetPlotter == null) throw ToolException.Invalid("Máy này chưa in được cả bộ.");
-            string key = string.Join("|", sheets.Select(s => s.Place)) + "|" + merged + "|" + style;
-            var job = _plot != null && _plot.Key == key && _plot.Next < _plot.Sheets.Count ? _plot : null;
             if (job == null)
             {
+                if (_plotReminders.Count > 0 && !p.Bool("print_anyway", false)) throw ToolException.Invalid($"folder_plot: chưa in, các tờ này còn {_plotReminders.Count} chỗ chưa xong: " + string.Join("; ", _plotReminders.Take(20)) + ". Báo người dùng và hỏi sửa trước hay cứ in; họ chọn cứ in thì truyền print_anyway: true.");
                 if (merge && missing.Count > 0 && !p.Bool("allow_missing", false)) throw ToolException.Invalid("folder_plot: chưa gộp vì thiếu: " + string.Join("; ", missing.Take(20)) + ". Báo người dùng; họ đồng ý in thiếu thì truyền allow_missing: true.");
                 if (_plotExisting.Count > 0 && !p.Bool("overwrite", false)) throw ToolException.Invalid($"folder_plot: đã có {string.Join(", ", _plotExisting.Take(10))}. Hỏi bằng request_confirmation (tool = \"folder_plot\"), người dùng đồng ý thì truyền overwrite: true.");
                 job = _plot = new PlotJob { Key = key, Sheets = sheets, Files = files, Merge = merged };

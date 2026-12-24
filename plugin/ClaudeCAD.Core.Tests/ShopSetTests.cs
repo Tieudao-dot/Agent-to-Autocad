@@ -408,6 +408,29 @@ namespace ClaudeCAD.Core.Tests
             Assert.Throws<ToolException>(() => Run("folder_sheets", "{\"action\":\"comments\",\"pdf\":\"a.dwg\"}"));
         }
 
+        [Fact]
+        public void Print_RemindsWhatIsUnfinished_OnTheSheetsBeingPrinted_Once()
+        {
+            Sheet("a.dwg", "KT-01", "A"); Sheet("b.dwg", "KT-02", "B"); Sheet("c.dwg", "KT-03", "C");
+            Run("folder_sheets", "{}");
+            int reads = 0;
+            _t.StaleReader = f => { reads++; return f.EndsWith("a.dwg") ? new List<(string, double[], string)> { ("T1", new[] { 0.0, 0 }, "kích thước lệch"), ("Khác", new[] { 0.0, 0 }, "trang không in") } : new List<(string, double[], string)>(); };
+            _store.Update(d => ShopComments.Import(d, "g.pdf", new[] { (new PdfMarkup { Page = 1, Type = "Text", Text = "sai cao độ" }, d.Sheets.Single(s => s.Number == "KT-02")) }));
+            Run("folder_sheets", "{\"action\":\"submit\",\"sheets\":[\"KT-02\"],\"date\":\"24/12/2026\"}");
+            Run("folder_sheets", "{\"action\":\"result\",\"sheets\":[\"KT-02\"],\"date\":\"25/12/2026\",\"status\":\"revise\"}");
+
+            var plan = L(Run("folder_plot", "{}"), "before_print");
+            Assert.Equal(3, plan.Count);
+            Assert.Contains(plan, x => x == "Tờ KT-01: kích thước lệch"); Assert.Contains(plan, x => x.Contains("góp ý số 1")); Assert.Contains(plan, x => x.Contains("chưa ghi lần sửa mới"));
+            Assert.Contains("3 chỗ chưa xong", _t.ShowPlotPlan());
+            var ex = Assert.Throws<ToolException>(() => Run("folder_plot", "{\"action\":\"run\"}"));
+            Assert.Contains("sai cao độ", ex.Message);
+            Assert.Empty(_printed);
+            Assert.Equal(3, reads);   // file không đổi thì không đọc lại
+            Assert.Equal(1, Run("folder_plot", "{\"action\":\"run\",\"sheets\":[\"KT-03\"]}")["printed"]);   // tờ không vướng gì thì in luôn
+            Assert.Equal(3, Run("folder_plot", "{\"action\":\"run\",\"overwrite\":true,\"print_anyway\":true}")["printed"]);
+        }
+
         // ---------------------------------------------------------------- đi hết quy trình
 
         /// <summary>

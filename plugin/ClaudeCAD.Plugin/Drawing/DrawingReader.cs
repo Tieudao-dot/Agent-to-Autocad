@@ -44,6 +44,12 @@ namespace ClaudeCAD.Plugin.Drawing
             return f;
         });
 
+        /// <summary>Chỉ các chuỗi kích thước lệch hình của một file (nhắc trước khi in cả bộ).</summary>
+        public static List<(string layout, double[] at, string text)> ReadStale(string fullPath) => FolderCadTools.WithDatabase(fullPath, true, (db, live) =>
+        {
+            using (var tr = db.TransactionManager.StartOpenCloseTransaction()) { var r = DrawingService.StaleDims(tr, db); tr.Commit(); return r; }
+        });
+
         private static DrawingRead Read(Database db, List<string> handles, int max)
         {
             var r = new DrawingRead();

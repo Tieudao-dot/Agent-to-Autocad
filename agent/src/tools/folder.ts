@@ -261,6 +261,7 @@ export function folderTools(b: ToolBridge): AnyTool[] {
         name: z.string().optional().describe('File name of the merged PDF.'),
         overwrite: z.boolean().optional().describe('Only after request_confirmation with tool "folder_plot".'),
         plot_style: z.string().optional().describe('ctb / stb; default the one set on each sheet.'),
+        print_anyway: z.boolean().optional().describe('Only after the user saw what is unfinished and still wants to print.'),
         allow_missing: z.boolean().optional().describe('Merge although sheets are missing; only when the user agreed.'),
       },
       { destructive: true }),
