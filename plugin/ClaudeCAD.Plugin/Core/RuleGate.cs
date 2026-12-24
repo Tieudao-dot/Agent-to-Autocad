@@ -50,9 +50,9 @@ namespace ClaudeCAD.Plugin.Core
         {
             var open = rep.Violations.Where(v => kept == null || !kept.Contains(Key(v))).ToList();
             var must = fixing ? StillOpen(open, targets, turnHandles) : new List<RuleFinding>();
-            var d = new Dictionary<string, object> { ["set"] = RuleLogic.Clean(setName), ["measured"] = rep.Checked, ["violations_left"] = open.Count, ["must_fix"] = must.Count, ["not_checkable"] = rep.Unchecked.Count };
+            var d = new Dictionary<string, object> { ["set"] = RuleLogic.Clean(setName), ["measured"] = rep.Checked, ["violations_left"] = open.Count(v => !v.ReadOnly), ["in_attached_drawings"] = open.Count(v => v.ReadOnly), ["must_fix"] = must.Count, ["not_checkable"] = rep.Unchecked.Count };
             if (open.Count == 0) return d;
-            d["violations"] = (must.Count > 0 ? must : open).Take(MaxToClaude).Select(v => (object)new Dictionary<string, object>
+            d["violations"] = (must.Count > 0 ? must : open.OrderBy(v => v.ReadOnly ? 1 : 0).ToList()).Take(MaxToClaude).Select(v => (object)new Dictionary<string, object>
             {
                 ["rule"] = RuleLogic.Clean(RuleLogic.Describe(v.Rule)), ["message"] = RuleLogic.Clean(v.Message), ["handles"] = v.Handles.Select(NestedShapes.Top).Distinct().Take(20).Cast<object>().ToList(),
                 ["this_turn"] = OfTurn(v, turnHandles), ["read_only"] = v.ReadOnly ? (object)true : null,
@@ -60,8 +60,8 @@ namespace ClaudeCAD.Plugin.Core
             d["note"] = must.Count > 0
                 ? "The user agreed to fix these: correct them now, then call verify_drawing again."
                 : auto
-                ? "\"Tự động làm\" is on: fix the ones with this_turn = true yourself now (at most two rounds), then call verify_drawing again. Leave the others: the palette lists what is left for the user, nobody is asked. In your reply say how many are left and why. read_only ones are inside an attached drawing (xref) and cannot be fixed here."
-                : "Do NOT fix these yourself and do NOT say the task is finished: say what you drew and that this many rule violations are left. After your reply the palette asks the user to fix or keep them. read_only ones are inside an attached drawing (xref): they can only be reported.";
+                ? "\"Tự động làm\" is on: fix the ones with this_turn = true yourself now (at most two rounds), then call verify_drawing again. Leave the others: the palette lists what is left for the user, nobody is asked. In your reply say how many are left and why (violations_left = this drawing's own; give in_attached_drawings separately). read_only ones are inside an attached drawing (xref) and cannot be fixed here."
+                : "Do NOT fix these yourself and do NOT say the task is finished: say what you drew and that this many rule violations are left (violations_left = this drawing's own; in_attached_drawings = inside xrefs, give that number separately). After your reply the palette asks the user to fix or keep them. read_only ones are inside an attached drawing (xref): they can only be reported.";
             return d;
         }
 

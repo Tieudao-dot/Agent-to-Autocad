@@ -52,16 +52,17 @@ namespace ClaudeCAD.Plugin
                 }).ConfigureAwait(false);
                 if (set == null || read.Error != null) return null;
                 var rep = await Task.Run(() => Measure(read, set, scale, absent)).ConfigureAwait(false);
-                int n = NotKept(rep).Count;
-                if (n == 0) return null;
+                var left = NotKept(rep);
+                if (left.Count == 0) return null;
+                string n = RuleCheck.Title(left);
                 if (_turnAuto)
                 {
-                    _outputDecision = new AutoDecision { Key = "output:" + tool, Problem = $"Bản vẽ còn {n} vi phạm bộ quy tắc lúc {(print ? "in" : "lưu")}", Choice = $"Vẫn {(print ? "in" : "lưu")} như cậu yêu cầu", Basis = "auto" };
+                    _outputDecision = new AutoDecision { Key = "output:" + tool, Problem = $"Bản vẽ còn {n} lúc {(print ? "in" : "lưu")}", Choice = $"Vẫn {(print ? "in" : "lưu")} như cậu yêu cầu", Basis = "auto" };
                     return null;
                 }
                 _heldTool = tool;
-                Logger.Info($"{tool} held: {n} rule violation(s)");
-                return $"{tool}: chưa {(print ? "in" : "lưu")}, bản vẽ còn {n} vi phạm bộ quy tắc của dự án. Sau câu trả lời của bạn, khung chat hỏi người dùng có {(print ? "in" : "lưu")} không. " +
+                Logger.Info($"{tool} held: {left.Count} rule violation(s)");
+                return $"{tool}: chưa {(print ? "in" : "lưu")}, bản vẽ còn {n}. Sau câu trả lời của bạn, khung chat hỏi người dùng có {(print ? "in" : "lưu")} không. " +
                     "End your turn now with one short sentence saying so: do not retry, do not fix the violations, do not call ask_user. If the user agrees you get a new message; then call the same tool again with the same parameters.";
             }
             catch (Exception ex) { Logger.Warn("rules before output: " + ex.Message); return null; }   // không kiểm được thì không cản việc in / lưu
@@ -94,9 +95,9 @@ namespace ClaudeCAD.Plugin
                 var rows = open.Take(30).Select(f => new AskRow("• " + f.Message, warn: true, handles: f.Handles.ToList())).ToList();
                 if (open.Count > 30) rows.Add(new AskRow($"… và {open.Count - 30} chỗ khác", muted: true));
                 _trayAttention = "còn vi phạm quy tắc, chờ cậu chọn";
-                Ui.AddChoice("⚠", $"Còn {open.Count} vi phạm quy tắc", $"Vẫn {verb}?", rows,
+                Ui.AddChoice("⚠", $"Còn {RuleCheck.Title(open)}", $"Vẫn {verb}?", rows,
                     ($"Vẫn {verb}", "Giữ nguyên các vi phạm này", () => Guard("output", Go)),
-                    ("Xem vi phạm", $"Xem, sửa hoặc giữ nguyên; chưa {verb}", () => Guard("output", () => AskViolations(doc, set, rep, read, "cả bản vẽ", $"Còn {open.Count} vi phạm quy tắc", Groups(("Vi phạm", open)),
+                    ("Xem vi phạm", $"Xem, sửa hoặc giữ nguyên; chưa {verb}", () => Guard("output", () => AskViolations(doc, set, rep, read, "cả bản vẽ", $"Còn {RuleCheck.Title(open)}", Groups(("Vi phạm", open)),
                         _ => Ui.AddChoice("❓", $"Đã giữ nguyên {open.Count} vi phạm", $"{(print ? "In PDF" : "Lưu bản vẽ")} luôn?", null, ($"{(print ? "In" : "Lưu")} luôn", "", () => Guard("output", Go)), ("Chưa", "", () => Guard("output", Cancelled)))))),
                     ("Hủy", $"Chưa {verb}", () => Guard("output", Cancelled)));
             });
@@ -133,13 +134,13 @@ namespace ClaudeCAD.Plugin
                     _shownViolations = keys;
                     Ui.ShowDone(new DoneItem
                     {
-                        Glyph = "⚠", Title = $"{(save ? "Đã lưu" : "Lệnh in đã chạy")}, còn {open.Count} vi phạm quy tắc", Summary = "Bộ \"" + set.Name + "\"",
+                        Glyph = "⚠", Title = $"{(save ? "Đã lưu" : "Lệnh in đã chạy")}, còn {RuleCheck.Title(open)}", Summary = "Bộ \"" + set.Name + "\"",
                         Rows = open.Take(30).Select(f => new AskRow("• " + f.Message, warn: true, handles: f.Handles.ToList())).ToList(),
                         MoreLabel = "Xem vi phạm",
                         More = () => Guard("rules after save", () =>
                         {
                             if (!Current() || doc.IsDisposed) { Ui.ShowToast("Bản vẽ hoặc đoạn chat đã đổi: bấm 📏 ▸ Kiểm tra bản vẽ để xem lại.", ChatControl.ToastKind.Info); return; }
-                            AskViolations(doc, set, rep, read, "cả bản vẽ", $"Còn {open.Count} vi phạm quy tắc", Groups(("Vi phạm", open)), _ => { });
+                            AskViolations(doc, set, rep, read, "cả bản vẽ", $"Còn {RuleCheck.Title(open)}", Groups(("Vi phạm", open)), _ => { });
                         }),
                     });
                 }, mark: false);

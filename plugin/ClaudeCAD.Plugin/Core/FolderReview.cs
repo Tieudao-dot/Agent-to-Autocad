@@ -295,18 +295,22 @@ namespace ClaudeCAD.Plugin.Core
 
         // ------------------------------------------------------------------ kết quả + báo cáo
 
+        /// <summary>Thứ plugin cố ý không đọc: nêu tên ở mục riêng, không tính vào số file của khách.</summary>
+        private List<FolderSkip> ByRule => _skipped.Where(x => x.ByRule).ToList();
+        private int Total => _entries.Count + _skipped.Count(x => !x.ByRule);
+
         private int Count(ReviewState s) => _entries.Count(e => e.State == s);
 
         private Dictionary<string, object> Result(List<object> items)
         {
-            int pending = Count(ReviewState.Pending), total = _entries.Count + _skipped.Count, done = Count(ReviewState.Done);
-            int bad = total - pending - done;
+            int pending = Count(ReviewState.Pending), total = Total, done = Count(ReviewState.Done);
+            int bad = total - pending - done, byRule = ByRule.Count;
             // ảnh cuối của mức đã phát: bước sau mới biết là hết mức
             string state = pending == 0 ? "done" : _budget ? "paused" : "more";
             var r = new Dictionary<string, object>
             {
                 ["state"] = state,
-                ["progress"] = new Dictionary<string, object> { ["files"] = total, ["read"] = done, ["not_viewable"] = bad, ["remaining"] = pending },
+                ["progress"] = new Dictionary<string, object> { ["files"] = total, ["read"] = done, ["not_viewable"] = bad, ["remaining"] = pending, ["skipped_by_rule"] = byRule },
                 ["summary"] = $"rà soát: đã đọc {done}/{total} file" + (bad > 0 ? $", {bad} không xem được" : ""),
                 ["data_notice"] = FolderTools.DataNotice,
             };
@@ -333,7 +337,7 @@ namespace ClaudeCAD.Plugin.Core
                 var left = _entries.Where(e => e.State == ReviewState.Pending).ToList();
                 return new ReviewStatus
                 {
-                    Total = _entries.Count + _skipped.Count, Read = Count(ReviewState.Done), Pending = left.Count, Bad = _entries.Count + _skipped.Count - left.Count - Count(ReviewState.Done),
+                    Total = Total, Read = Count(ReviewState.Done), Pending = left.Count, Bad = Total - left.Count - Count(ReviewState.Done),
                     PendingImages = left.Count(e => e.Kind == "image"), PendingBytes = left.Where(e => e.Kind != "image").Sum(e => e.Bytes),
                     ReadBytes = _entries.Where(e => e.State == ReviewState.Done && e.Kind != "image").Sum(e => e.Bytes), Chars = _sent, Progressed = Mark() != _turnMark,
                 };
@@ -349,9 +353,10 @@ namespace ClaudeCAD.Plugin.Core
                 var sb = new StringBuilder();
                 var done = _entries.Where(e => e.State == ReviewState.Done && e.Gaps.Count == 0).ToList();
                 var part = _entries.Where(e => e.State == ReviewState.Done && e.Gaps.Count > 0).ToList();
-                var bad = _entries.Where(e => e.State == ReviewState.Failed || e.State == ReviewState.Excluded).Select(e => new FolderSkip { Path = e.Path, Reason = e.Reason }).Concat(_skipped).ToList();
+                var bad = _entries.Where(e => e.State == ReviewState.Failed || e.State == ReviewState.Excluded).Select(e => new FolderSkip { Path = e.Path, Reason = e.Reason }).Concat(_skipped.Where(x => !x.ByRule)).ToList();
+                var byRule = ByRule;
                 var left = _entries.Where(e => e.State == ReviewState.Pending).ToList();
-                sb.Append($"📋 Rà soát {(_sub == null ? "thư mục dự án" : "thư mục con \"" + _sub + "\"")}: {_entries.Count + _skipped.Count} file. ")
+                sb.Append($"📋 Rà soát {(_sub == null ? "thư mục dự án" : "thư mục con \"" + _sub + "\"")}: {Total} file. ")
                   .Append($"Đọc trọn {done.Count} · đọc thiếu một phần {part.Count} · không xem được {bad.Count} · chưa đọc tới {left.Count}.");
                 if (_outsideSub > 0) sb.Append($"\n⚠ Ngoài thư mục con này còn {_outsideSub} file chưa xem.");
                 if (left.Count > 0)
@@ -360,6 +365,7 @@ namespace ClaudeCAD.Plugin.Core
                     foreach (var e in left) sb.Append("\n• ").Append(e.Path).Append(e.Unit > 0 ? $" (mới đọc {e.Unit}/{e.Units} phần)" : "");
                 }
                 if (bad.Count > 0) sb.Append("\n\nKHÔNG XEM ĐƯỢC:").Append(Group(bad));
+                if (byRule.Count > 0) sb.Append("\n\nBỎ QUA THEO QUY ĐỊNH (không tính vào số file):").Append(Group(byRule));
                 if (part.Count > 0) sb.Append("\n\nĐỌC THIẾU MỘT PHẦN:").Append(Group(part.Select(e => new FolderSkip { Path = e.Path, Reason = string.Join("; ", e.Gaps) })));
                 if (done.Count > 0) sb.Append("\n\nĐÃ ĐỌC TRỌN:\n").Append(string.Join(", ", done.Select(e => e.Path)));
                 return sb.ToString();

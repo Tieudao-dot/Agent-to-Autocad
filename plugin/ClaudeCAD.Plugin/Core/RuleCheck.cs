@@ -25,6 +25,10 @@ namespace ClaudeCAD.Plugin.Core
         public int Checked;          // số phép đo đã làm
         public int Passed;
         public int Omitted;          // vi phạm quá giới hạn mỗi quy tắc, không liệt kê
+        public int OmittedInXref;    // phần của Omitted nằm trong bản vẽ nền
+        /// <summary>Số vi phạm của chính bản vẽ này / trong bản vẽ nền (không sửa được ở đây), gồm cả phần không liệt kê.</summary>
+        public int Own => Violations.Count(v => !v.ReadOnly) + Omitted - OmittedInXref;
+        public int InXref => Violations.Count(v => v.ReadOnly) + OmittedInXref;
         public readonly List<RuleFinding> Violations = new List<RuleFinding>();
         public readonly List<KeyValuePair<Rule, string>> Unchecked = new List<KeyValuePair<Rule, string>>();
         public readonly List<string> Notes = new List<string>();
@@ -171,10 +175,13 @@ namespace ClaudeCAD.Plugin.Core
             double? req2 = r.Value2.HasValue ? RuleLogic.ToBase(r.Value2.Value, r.Unit) : (double?)null;
             if (Ok(r.Op, measured, req, req2, step)) { rep.Passed++; return; }
             measured = Rounded(measured, req, req2, step);
-            if (rep.Violations.Count(v => v.Rule == r) >= MaxFindingsPerRule) { rep.Omitted++; return; }
+            // hai mức riêng: nền nhiều lỗi không được đẩy lỗi của bản vẽ ra khỏi danh sách
+            var on = shapes.ToList();
+            bool xref = on.Count > 0 && on.All(s => s.ReadOnly);
+            if (rep.Violations.Count(v => v.Rule == r && v.ReadOnly == xref) >= MaxFindingsPerRule) { rep.Omitted++; if (xref) rep.OmittedInXref++; return; }
             var f = new RuleFinding { Rule = r, Measured = measured, At = at, Gap = gap };
             f.Message = $"{what} {Show(measured, r.Unit)}, yêu cầu {RuleLogic.Condition(r)}" + ", " + Delta(r, measured, req, req2);
-            Locate(f, shapes.ToList());
+            Locate(f, on);
             rep.Violations.Add(f);
         }
 
@@ -614,11 +621,21 @@ namespace ClaudeCAD.Plugin.Core
         // ------------------------------------------------------------------ chữ kết quả
 
         /// <summary>Tin nhắn kết quả (spec: số đạt / vi phạm / không kiểm được, rồi vi phạm theo quy tắc).</summary>
+        /// <summary>"12 vi phạm của bản vẽ, 222 trong bản vẽ nền"; không có nền thì "12 vi phạm".</summary>
+        public static string Tally(int own, int xref) => xref == 0 ? own + " vi phạm" : $"{own} vi phạm của bản vẽ, {xref} trong bản vẽ nền";
+
+        /// <summary>Cho tiêu đề: "12 vi phạm quy tắc (thêm 222 trong bản vẽ nền)".</summary>
+        public static string Title(ICollection<RuleFinding> items)
+        {
+            int xref = items.Count(f => f.ReadOnly), own = items.Count - xref;
+            return xref == 0 ? own + " vi phạm quy tắc" : own == 0 ? xref + " vi phạm quy tắc trong bản vẽ nền" : $"{own} vi phạm quy tắc (thêm {xref} trong bản vẽ nền)";
+        }
+
         public static string Summary(RuleCheckReport rep, string setName, string where)
         {
             var sb = new StringBuilder();
-            sb.Append($"📏 Kiểm tra {where} theo \"{setName}\": {rep.Passed} chỗ đạt, {rep.Violations.Count} vi phạm, {rep.Unchecked.Count} quy tắc không kiểm được.");
-            if (rep.Omitted > 0) sb.Append($" Còn {rep.Omitted} vi phạm nữa không liệt kê (tối đa {MaxFindingsPerRule} mỗi quy tắc).");
+            sb.Append($"📏 Kiểm tra {where} theo \"{setName}\": {rep.Passed} chỗ đạt, {Tally(rep.Own, rep.InXref)}, {rep.Unchecked.Count} quy tắc không kiểm được.");
+            if (rep.Omitted > 0) sb.Append($" Trong đó {rep.Omitted} vi phạm không liệt kê (tối đa {MaxFindingsPerRule} mỗi quy tắc cho bản vẽ, {MaxFindingsPerRule} cho nền).");
             if (!rep.HasRules) return "📏 Bộ quy tắc \"" + setName + "\" chưa có quy tắc nào đang bật.";
             foreach (var g in rep.Violations.GroupBy(v => v.Rule))
             {

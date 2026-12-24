@@ -134,18 +134,18 @@ namespace ClaudeCAD.Plugin
                 if (auto)
                 {
                     // FB-24: không hỏi, chỉ liệt kê; muốn sửa / giữ thì bấm Xem vi phạm
-                    string text = $"⚠ Đã xong, còn {open.Count} vi phạm quy tắc\n" + RuleCheck.Summary(rep, set.Name, "cả bản vẽ");
+                    string text = $"⚠ Đã xong, còn {RuleCheck.Title(open)}\n" + RuleCheck.Summary(rep, set.Name, "cả bản vẽ");
                     Ui.AddNote(text);
                     _transcript.Entries.Add(new ChatEntry { Role = "note", Text = text });
                     ShowTurnDone(a, wrote, rep, open, () => Guard("rule check", () =>
                     {
                         if (_busy || seq != _turnSeq || gen != _chatGen || doc.IsDisposed) { Ui.ShowToast("Bản vẽ hoặc đoạn chat đã đổi: bấm 📏 ▸ Kiểm tra bản vẽ để xem lại.", ChatControl.ToastKind.Info); return; }
-                        AskViolations(doc, set, rep, read, "cả bản vẽ", $"Còn {open.Count} vi phạm quy tắc", Groups(("Do lượt này", mine), ("Đã có từ trước", open.Except(mine).ToList())), _ => { });
+                        AskViolations(doc, set, rep, read, "cả bản vẽ", $"Còn {RuleCheck.Title(open)}", Groups(("Do lượt này", mine), ("Đã có từ trước", open.Except(mine).ToList())), _ => { });
                     }));
                     return;
                 }
                 AskViolations(doc, set, rep, read, "cả bản vẽ",
-                    fix?.Apply == true && RuleGate.StillOpen(open, fix.Targets, handles).Count > 0 ? $"Đã thử sửa, còn {open.Count} vi phạm quy tắc" : mine.Count > 0 ? $"Chưa xong: còn {open.Count} vi phạm quy tắc" : $"Bản vẽ có sẵn {open.Count} vi phạm quy tắc",
+                    fix?.Apply == true && RuleGate.StillOpen(open, fix.Targets, handles).Count > 0 ? $"Đã thử sửa, còn {RuleCheck.Title(open)}" : mine.Count > 0 ? $"Chưa xong: còn {RuleCheck.Title(open)}" : $"Bản vẽ có sẵn {RuleCheck.Title(open)}",
                     Groups(("Do lượt này", mine), ("Đã có từ trước", open.Except(mine).ToList())),
                     left => ShowTurnDone(a, wrote, rep, left));
             }, afterTurn: true);
@@ -187,7 +187,7 @@ namespace ClaudeCAD.Plugin
                     if (!current()) { Logger.Info("rule check dropped: the chat went on"); return; }
                     if (rep != null)
                     {
-                        Logger.Info($"rule check: {read.Shapes.Count} object(s), {rep.Checked} measured, {rep.Violations.Count} violation(s), {rep.Unchecked.Count} unchecked");
+                        Logger.Info($"rule check: {read.Shapes.Count} object(s), {rep.Checked} measured, {rep.Own} violation(s) + {rep.InXref} in xrefs, {rep.Unchecked.Count} unchecked");
                         RememberPlaces(read, rep.Violations.SelectMany(v => v.Handles));
                         if (mark && _transcript?.ReadOnly != true && RuleMarker.Replace(doc, RuleGate.Marks(rep.Violations, read.Shapes, read.MmPerUnit, scale))) _undos.AddMark();
                     }
@@ -203,7 +203,7 @@ namespace ClaudeCAD.Plugin
             var q = new ViolationAsk
             {
                 Title = title, SetName = set.Name,
-                Summary = $"Bộ \"{set.Name}\": {rep.Violations.Count + rep.Omitted} chỗ vi phạm ở {failed} quy tắc, {rep.Passed} chỗ đạt, {rep.Unchecked.Count} quy tắc không kiểm được · đã đọc {read.Shapes.Count} đối tượng.",
+                Summary = $"Bộ \"{set.Name}\": {RuleCheck.Tally(rep.Own, rep.InXref)}, thuộc {failed} quy tắc, {rep.Passed} chỗ đạt, {rep.Unchecked.Count} quy tắc không kiểm được · đã đọc {read.Shapes.Count} đối tượng.",
                 ClearMarks = ClearRuleMarks,
             };
             q.Groups.AddRange(groups);
@@ -269,7 +269,7 @@ namespace ClaudeCAD.Plugin
                         return;
                     }
                     var kept = rep.Violations.Where(v => _transcript.KeptViolations.Contains(RuleGate.Key(v))).ToList();
-                    AskViolations(doc, set, rep, read, where, $"Kiểm tra bản vẽ: {rep.Violations.Count + rep.Omitted} vi phạm",
+                    AskViolations(doc, set, rep, read, where, "Kiểm tra bản vẽ: " + RuleCheck.Tally(rep.Own, rep.InXref),
                         Groups(("Vi phạm", rep.Violations.Except(kept).ToList()), ("Cậu đã chọn giữ nguyên trước đây", kept)), _ => { });
                 });
             }));
