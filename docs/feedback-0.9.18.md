@@ -20,6 +20,12 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 | FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | 4–6 giờ (bỏ đợt 2 sau khi đọc log) | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
+| FB-6 | 24/12 | Sau mỗi lượt vẽ, plugin quét tới 60.000 đối tượng để kiểm quy tắc | Gộp nhánh & phát hành | 3–4 giờ | CHƯA GỬI |
+| FB-7 | 24/12 | Số "vi phạm quy tắc" gồm cả lỗi nằm trong bản vẽ nền | Thư mục làm việc | 1–2 giờ | CHƯA GỬI |
+| FB-8 | 24/12 | Mở file đã lưu mà chưa có chat thì hiện popup hỏi dùng chat của các bản vẽ chưa lưu | Thư mục làm việc | 1 giờ | CHƯA GỬI |
+| FB-9 | 24/12 | Lệnh tự kiểm báo lỗi sai | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
+| FB-10 | 24/12 | Mở lại file, plugin báo 137 đối tượng "sửa tay" | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
+| FB-11 | 24/12 | Bản vẽ tạm Drawing2 / Drawing3 bị ghi chat như file đã lưu | Thư mục làm việc | 1 giờ | CHƯA GỬI |
 
 ## Chi tiết
 
@@ -191,6 +197,32 @@ Mẫu một mục:
   - Log này không đo: chép phiên bản đầu lượt, snapshot cuối lượt, dựng chữ khung chat.
 - **Thứ tự sửa mới (tớ tự đặt):** 1. `capture_view` chỉ dựng đối tượng trong vùng chụp, có giới hạn thời gian; 2. đọc DWG khi
   rà soát thư mục thì nghỉ giữa các file / các phần; 3. các việc còn lại của đợt 1.
+
+### FB-6 đến FB-11 — Thử plugin trên máy chủ dự án (24/12/2026)
+
+- **Lời chủ dự án:** "việc cấp quyền này để cậu test lại tính năng đã thực hiện rồi kiểm tra vấn đề và list ra báo cáo về thread này để check
+  lại plugin và fix lỗi. thực hiện nghiên cứu lại với cả plugin"
+- **Môi trường:** AutoCAD 2024 (R24.3), plugin 0.9.18.0, Windows. Nguồn: log 21–24/12, `CLAUDECHATSELFTEST` trong một AutoCAD riêng (1 lần chạy
+  đủ), code `main`. Các bản sửa FB-1 đến FB-5 chưa có trên máy này nên chưa thử được.
+- **FB-6.** `DrawingReader.Read` mở tới `MaxCheckEntities` = 60000 đối tượng trên luồng chính, gồm cả bản vẽ nền, sau mỗi lượt có vẽ, và thêm
+  một lần trong `verify_drawing` (`ChatController.RuleGate.cs`). Log 0.9.18: lần nào cũng chạm 60000; từ lúc đóng nhóm hoàn tác tới lúc
+  kiểm xong mất 2,0 giây (16:52) rồi tăng dần tới 3,8 giây (17:22) dù số đối tượng không đổi. Khoảng này gồm cả phần tính ở nền, chưa tách.
+  Chạm trần nghĩa là phần nền chưa được đọc hết. Đề xuất: nhớ kết quả đọc nền, chỉ đọc lại phần đã đổi.
+- **FB-7.** `FinishTurn` đếm mọi vi phạm chưa bỏ qua, không trừ loại `ReadOnly` (trong nền, không sửa được ở bản vẽ này). Con số 234 / 278 / 300 vì vậy
+  không cho biết bao nhiêu là của bản vẽ. Tỷ lệ thật chưa đếm. Đề xuất: ghi tách "của bản vẽ" và "trong nền".
+- **FB-8.** `OfferOldChats` hỏi về mọi đoạn chat `unsaved:` khi mở file đã lưu mà chưa có lịch sử. Thấy thật: mở bản sao mới thì hiện popup 6 đoạn chat
+  Drawing1 không liên quan. Đề xuất: chỉ hỏi khi bản vẽ vừa lưu lần đầu, hoặc dùng mã nhận dạng của FB-3.
+- **FB-9.** Tự kiểm: 6 mục không đạt. Chắc chắn báo sai: "Biên bản (snapshot)", vì `SelfTest` gọi `Reset` xóa file rồi mới đọc dung lượng. Chưa rõ: gắn nền
+  (có vẻ chưa thấy tham chiếu trong transaction chưa ghi), theme palette, icon thanh trạng thái, phiên Claude, "Drawing1 bị đụng tới"; bài
+  chạy lúc AutoCAD vừa mở 12 giây nên cần chạy lại khi đã rảnh.
+- **FB-10.** Log 17:37:57 sau khi mở lại file: "137 changed objects". Từ lần lưu 17:25 log chỉ thấy một lần gỡ nền. Có thể là báo sai, và trợ lý đã dựa vào danh sách
+  này để giải thích sai ở FB-1. Chưa rõ nguyên nhân.
+- **FB-11.** Log "chat follows the drawing: first save → Drawing2.dwg", file chat khóa `drawing2.dwg`: bản vẽ chưa lưu có lúc bị coi là đã có tên
+  (`IsNamedDrawing`). Mới thấy khi mở file bằng lệnh tự động. Rủi ro lẫn chat giữa các phiên.
+- **Sửa lại chẩn đoán FB-4:** ở cả 4 lần mở AutoCAD trên 0.9.18 có trong log, khung chat tự lên trong khoảng 2 giây (AutoCAD tự gọi lại `CLAUDECHAT`).
+- **Sửa lại chẩn đoán FB-3:** lần 17:32 AutoCAD mở ra Drawing1 trống nên khung chat cũng trống; 17:37 mở đúng file thì 36 tin cũ còn đủ.
+- **Không phải lỗi plugin:** in PDF bản vẽ này khoảng 35 giây mỗi tờ kể cả khi in ngoài plugin. Báo "không thấy bản mới" (404) là do kho riêng tư, đã biết.
+- **Thấy một lần:** `save_drawing` lỗi "Error saving the document" ngày 21/12 (0.9.16.x), chưa lặp lại.
 
 ## Kết quả đợt 1 (24/12/2026)
 
