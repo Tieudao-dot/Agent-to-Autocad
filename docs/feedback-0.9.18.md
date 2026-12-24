@@ -49,6 +49,11 @@ chủ dự án nêu số FB.
 | FB-28 | 24/12 | Trang in: `create_layout` nhận máy in / khổ giấy nhưng không dùng; `list_layouts` không cho biết hướng giấy, lề | Fix bug feedback 0.9.18 | 2 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
 | FB-29 | 24/12 | Bản vẽ mới từ mẫu inch: plugin chỉ cảnh báo cho Claude, không đề nghị đổi sang mm | Cần nghiên cứu | 2–3 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
 
+**24/12, 21:27: thread "Fix bug feedback 0.9.18" báo đã sửa xong trên nhánh `claude/fix-bug-0.9.18` @ fb8566f**, trừ FB-19 (chưa sửa), FB-24
+(không đổi code, ghi vào tài liệu) và FB-25 (chỉ ghi tài liệu). Nguyên nhân, cách sửa và test của từng mục: `docs/sua-loi-0.9.18.md` trên nhánh
+đó. CI Windows (kho CI riêng) @8e649cd: lõi 950/950, giao diện 105/105, trợ lý 433 đạt / 12 bỏ qua, dựng 3 bản 0 lỗi. **Chưa mục nào được thử
+trên AutoCAD thật.** Cột "Trạng thái" ở bảng trên là tình trạng lúc gửi.
+
 **24/12, 21:15: đã gửi FB-13 đến FB-29 cho thread "Fix bug feedback 0.9.18"** theo lời chủ dự án "Chuyển FB-13 đến FB-29"; thread đó báo
 kết quả theo số FB về thread này.
 
