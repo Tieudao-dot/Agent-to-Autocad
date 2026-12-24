@@ -704,7 +704,7 @@ namespace ClaudeCAD.Plugin.Core
                         var l = Call("folder_list");
                         var files = Rows(l, "files").Select(delegate(Dictionary<string, object> f) { return S(f, "path"); }).ToList();
                         Need(files.Count == 2 && files.All(delegate(string f) { return f.StartsWith("TaiLieu/QuyChuan/", StringComparison.Ordinal); }), "ngoài phạm vi vẫn liệt kê: " + string.Join(", ", files));
-                        Need(S(l, "scope_note").Length > 0, "không báo cho Claude biết đang bị giới hạn phạm vi");
+                        Need(S(l, "scope_note").Length > 0, "không báo cho CAD biết đang bị giới hạn phạm vi");
                         string read = Refusal(delegate { return Call("folder_read", "path", "TaiLieu/TienDo.xlsx"); });
                         Need(read != null && read.StartsWith("OUT_OF_SCOPE", StringComparison.Ordinal), "đọc file ngoài phạm vi: " + (read ?? "đọc được"));
                         int cad = _cadReads;
@@ -887,7 +887,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 const string g = "8. Bộ quy tắc";
                 ProjectRules rules = null;
-                Do(g, "Claude đề xuất bảng quy tắc: dòng sai bị loại, câu không có trong tài liệu bị đánh dấu", delegate
+                Do(g, "CAD đề xuất bảng quy tắc: dòng sai bị loại, câu không có trong tài liệu bị đánh dấu", delegate
                 {
                     NeedTools();
                     _tools.NewTurn();
@@ -912,7 +912,7 @@ namespace ClaudeCAD.Plugin.Core
                     Need(door.Op == ">=" && door.Value == 0.8 && door.Unit == "m", "quy tắc cửa không chuẩn hóa được: " + door.Op + " " + door.Value + " " + door.Unit);
                     Need(!string.IsNullOrEmpty(_proposed[2].Conflict), "câu không có trong tài liệu mà không bị đánh dấu ⚠");
                     Need(_proposed[3].Kind == "note", "dòng không có số vẫn được coi là quy tắc đo được");
-                    Need(Rows(r, "nothing").Count == 0 && r.ContainsKey("dropped") && r.ContainsKey("unverified"), "không báo lại cho Claude dòng bị bỏ / chưa kiểm được");
+                    Need(Rows(r, "nothing").Count == 0 && r.ContainsKey("dropped") && r.ContainsKey("unverified"), "không báo lại cho CAD dòng bị bỏ / chưa kiểm được");
                     Need(S(r, "status").Contains("CHƯA lưu"), "không nói rõ là chưa lưu");
                     string again = Refusal(delegate { Call("propose_rule_set", "rules", rows); return Call("propose_rule_set", "rules", rows); });
                     Need(again != null, "mở bảng duyệt quá " + FolderTools.MaxProposalsPerTurn + " lần trong một lượt vẫn được");
@@ -968,7 +968,7 @@ namespace ClaudeCAD.Plugin.Core
                     var hits = Find("hành lang thoát nạn");
                     Need(!hits.Any(delegate(SearchHit h) { return h.VPath.Contains(RuleExport.FolderName); }), "tìm kiếm trả về chính file quy tắc plugin vừa ghi");
                     string rel = "TaiLieu/" + RuleExport.FolderName + "/" + _saved.ExportName + ".md";
-                    Need(Refusal(delegate { return Call("folder_read", "path", rel); }) != null, "Claude đọc lại được bản xem quy tắc như tài liệu");
+                    Need(Refusal(delegate { return Call("folder_read", "path", rel); }) != null, "CAD đọc lại được bản xem quy tắc như tài liệu");
                     _tools.NewTurn();
                     return "không liệt kê, không tìm, không đọc";
                 });
@@ -1061,7 +1061,7 @@ namespace ClaudeCAD.Plugin.Core
                     var general = RuleLogic.ForMessage(_saved, "vẽ mặt bằng tầng 1", out others);
                     Need(general.Count == 2, "câu nhờ vẽ chung chung phải kèm các quy tắc đo được, đang kèm " + general.Count);
                     string text = RuleLogic.FormatForClaude(rel);
-                    Need(text.Contains("1,4 m") && text.Contains("Điều 4 khoản 1"), "chữ gửi Claude thiếu số hoặc nguồn: " + text);
+                    Need(text.Contains("1,4 m") && text.Contains("Điều 4 khoản 1"), "chữ gửi CAD thiếu số hoặc nguồn: " + text);
                     return text;
                 });
             }
@@ -1127,12 +1127,12 @@ namespace ClaudeCAD.Plugin.Core
                     Need(RuleCheck.Run(narrow, new[] { note }).Unchecked.Count == 1, "ghi chú cần phán đoán không được báo là không kiểm được");
                     return "lý do: " + rep.Unchecked[0].Value;
                 });
-                Do(g, "Kết quả kiểm gửi Claude và chỗ đánh dấu trên bản vẽ", delegate
+                Do(g, "Kết quả kiểm gửi CAD và chỗ đánh dấu trên bản vẽ", delegate
                 {
                     var narrow = new List<VShape> { Line("1", "A-WALL", 0), Line("2", "A-WALL", 200), Line("3", "A-WALL", 1400), Line("4", "A-WALL", 1600) };
                     var rep = RuleCheck.Run(narrow, new[] { corridor });
                     var toClaude = RuleGate.ForClaude(rep, "PCCC", new List<string>(), null, new List<string> { "1", "2", "3", "4" }, false);
-                    Need(toClaude != null && JsonCodec.Serialize(toClaude).Contains("1,2"), "phần gửi Claude không nêu số đo vi phạm: " + JsonCodec.Serialize(toClaude));
+                    Need(toClaude != null && JsonCodec.Serialize(toClaude).Contains("1,2"), "phần gửi CAD không nêu số đo vi phạm: " + JsonCodec.Serialize(toClaude));
                     var marks = RuleGate.Marks(rep.Violations, narrow, 1, 100);
                     Need(marks.Count == 1 && marks[0].Cloud.Count >= 4, "không tạo được mây đánh dấu chỗ vi phạm");
                     string summary = RuleCheck.Summary(rep, "PCCC", "cả bản vẽ");
@@ -1182,7 +1182,7 @@ namespace ClaudeCAD.Plugin.Core
                     Need(report.Contains("BanScan.pdf"), "báo cáo không nêu PDF scan không đọc được");
                     Need(report.Contains("hong.docx"), "báo cáo không nêu file Word hỏng");
                     Need(listed.Count == Visible, "rà soát bắt đầu với " + listed.Count + " file, dự án mẫu có " + Visible);
-                    Need(!got.Keys.Any(delegate(string k) { return k.Contains(RuleExport.FolderName); }), "file quy tắc do plugin tự ghi bị đưa cho Claude đọc như tài liệu");
+                    Need(!got.Keys.Any(delegate(string k) { return k.Contains(RuleExport.FolderName); }), "file quy tắc do plugin tự ghi bị đưa cho CAD đọc như tài liệu");
                     var progress = (Dictionary<string, object>)last["progress"];
                     Need(S(progress, "remaining") == "0", "báo xong mà còn " + S(progress, "remaining") + " file");
                     var status = tools.ReviewStatusNow();
