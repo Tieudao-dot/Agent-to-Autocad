@@ -32,6 +32,9 @@ const DRAWING_SKILLS = ['ve-kien-truc', 've-mep', 've-ha-tang'];
 const RETEST_SKILLS: Record<string, string> = { 'test-ve-kien-truc': 've-kien-truc', 'test-ve-mep': 've-mep', 'test-ve-ha-tang': 've-ha-tang' };
 const READ_ONLY_SKILLS = ['kiem-tra-cau-truc-ban-ve', ...Object.keys(RETEST_SKILLS)];
 
+/** Order-of-work skill (docs/ke-hoach-ve-shop.md): holds no figures of its own, so it has no layer table or gap threshold. */
+const WORKFLOW_SKILLS = ['quy-trinh-shop'];
+
 const skills = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 
 describe('sample skills', () => {
@@ -61,6 +64,17 @@ describe('sample skills', () => {
     }
   });
 
+  it('the shop workflow skill has every step and no figures of its own', () => {
+    for (const name of WORKFLOW_SKILLS) {
+      const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n'); // checked out with CRLF on Windows
+      for (const step of ['Đọc bản mẫu', 'Chốt chuẩn', 'Lập danh sách tờ', 'Vẽ và dựng tờ', 'Tự kiểm', 'In', 'Sửa theo góp ý']) assert.match(md, new RegExp('^## Bước \\d: ' + step + '$', 'm'), step);
+      for (const tool of ['folder_cad_profile', 'folder_cad_standard', 'verify_drawing', 'capture_view', 'plot_pdf']) assert.ok(md.includes('`' + tool + '`'), tool);
+      assert.doesNotMatch(md, /\b\d+([.,]\d+)?\s*mm\b/, 'no hard-coded sizes');
+      assert.doesNotMatch(md, /\b1:(?!1\b)\d+/, 'no hard-coded scale');
+      assert.doesNotMatch(md, /^\|/m, 'no table that the plugin would read as a standard');
+    }
+  });
+
   for (const name of skills) {
     describe(name, () => {
       const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n'); // checked out with CRLF on Windows
@@ -73,7 +87,7 @@ describe('sample skills', () => {
       });
 
       it('has the mandatory "Quy trình chuẩn bị" section calling get_drawing_info + list_layers (drawing skills)', (t) => {
-        if (READ_ONLY_SKILLS.includes(name)) return t.skip('read-only skill: starts with its own overview step');
+        if ([...READ_ONLY_SKILLS, ...WORKFLOW_SKILLS].includes(name)) return t.skip('read-only skill: starts with its own overview step');
         const idx = md.indexOf('Quy trình chuẩn bị');
         assert.ok(idx > 0);
         const section = md.slice(idx, idx + 1500);
@@ -98,7 +112,7 @@ describe('sample skills', () => {
       });
 
       it('the self-check section runs verify_drawing and states the gap threshold', (t) => {
-        if (READ_ONLY_SKILLS.includes(name)) return t.skip('read-only skill: draws nothing, no self-check / layer table');
+        if ([...READ_ONLY_SKILLS, ...WORKFLOW_SKILLS].includes(name)) return t.skip('read-only skill: draws nothing, no self-check / layer table');
         const idx = md.indexOf('Kiểm tra trước khi báo xong');
         assert.ok(idx > 0, 'missing "Kiểm tra trước khi báo xong"');
         const section = md.slice(idx, md.indexOf('\n## ', idx + 10));
@@ -108,7 +122,7 @@ describe('sample skills', () => {
       });
 
       it('the layer table keeps the machine-readable format', (t) => {
-        if (READ_ONLY_SKILLS.includes(name)) return t.skip('read-only skill: draws nothing, no self-check / layer table');
+        if ([...READ_ONLY_SKILLS, ...WORKFLOW_SKILLS].includes(name)) return t.skip('read-only skill: draws nothing, no self-check / layer table');
         const idx = md.indexOf('Bảng layer chuẩn');
         assert.ok(idx > 0, 'missing "Bảng layer chuẩn"');
         const lines = md.slice(idx).split('\n');

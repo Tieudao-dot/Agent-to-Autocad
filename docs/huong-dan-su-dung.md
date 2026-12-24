@@ -260,9 +260,10 @@ layer cần sửa → **Dùng layer đã chọn** → chip *"Layer: …"* đư�
 
 Skill là file `.md` mô tả chuẩn vẽ: bảng layer, chiều cao chữ, quy cách, quy trình. CAD vẽ theo skill đang dùng.
 
-- Có sẵn 7 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
+- Có sẵn 8 skill mẫu: `ve-kien-truc` (mặt bằng kiến trúc), `ve-mep` (điện, cấp thoát nước), `ve-ha-tang` (đường, lý trình,
   cao độ, cống, bảng tọa độ), và `kiem-tra-cau-truc-ban-ve` (rà soát / audit cấu trúc file rồi báo cáo: layout, xref,
-  layer, block, style, đối tượng lạc, layer 0, chính tả tên tờ; chỉ đọc, không sửa), cùng 3 skill **test lại**
+  layer, block, style, đối tượng lạc, layer 0, chính tả tên tờ; chỉ đọc, không sửa), `quy-trinh-shop` (thứ tự làm một bộ bản vẽ shop, không chứa số liệu),
+  cùng 3 skill **test lại**
   `test-ve-kien-truc`, `test-ve-mep`, `test-ve-ha-tang`: vẽ xong, bật skill test cùng skill vẽ tương ứng rồi gõ "test lại
   bản vẽ" — CAD đo lại theo chuẩn, chỉ báo không tự sửa, và gửi báo cáo các phần đã test về khung chat. Skill mẫu nằm
   trong thư viện nhưng

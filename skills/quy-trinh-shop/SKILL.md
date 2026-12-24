@@ -1,0 +1,71 @@
+---
+name: quy-trinh-shop
+description: "Quy trình làm một bộ bản vẽ shop (shop drawing) 2D từ đầu tới lúc trình duyệt: đọc bản mẫu, chốt chuẩn, lập danh sách tờ, dựng tờ, tự kiểm, in, sửa theo góp ý. Dùng khi người dùng nói 'vẽ shop', 'shop drawing', 'bản vẽ thi công chi tiết', 'triển khai shop', 'lập bộ bản vẽ', 'danh mục bản vẽ', 'trình duyệt', 'sửa theo góp ý tư vấn'. Dùng cho mọi bộ môn; số liệu lấy từ bản mẫu và quy tắc của dự án."
+---
+
+# Quy trình vẽ shop
+
+Skill này chỉ nói **làm gì trước, làm gì sau**. Nó không có số liệu nào: layer, cỡ chữ, khung tên, tỷ lệ, cách đánh số đều lấy từ bản mẫu, bộ quy tắc của dự án, hoặc người dùng. Thiếu thì hỏi, không tự đặt.
+
+Nguyên tắc chung:
+
+- Mỗi lần chỉ làm một bước, xong thì báo ngắn và nói bước tiếp theo. Người dùng muốn vào thẳng một bước thì làm bước đó, không bắt đi từ đầu.
+- Nói rõ đã đọc file nào, tờ nào, và chỗ nào chưa đọc được.
+- Không in, không lưu, không ghi đè file khi người dùng chưa yêu cầu.
+- Hỏi gộp bằng một lần `ask_user`, chỉ hỏi điều làm thay đổi bản vẽ.
+
+## Bước 1: Đọc bản mẫu
+
+1. `folder_list` để biết có những file nào. Chưa gắn thư mục dự án thì nhờ người dùng bấm 📁, hoặc làm với bản vẽ đang mở (`get_drawing_info`, `list_layouts`, `list_layers`, `list_styles`, `list_block_defs`).
+2. Hỏi người dùng file nào là **mẫu đã được duyệt** nếu tên file không nói rõ. Không lấy bừa một file làm mẫu.
+3. `folder_cad_profile` cho file mẫu. Xem: đơn vị, layer, cỡ chữ, kiểu kích thước đang dùng, và mục `sheets` (khổ giấy, tỷ lệ khung nhìn, khung tên, số tờ, tên tờ).
+4. Có tài liệu chỉ dẫn, yêu cầu trình duyệt, quy định đánh số thì đọc bằng `folder_review` hoặc `folder_search`, rồi đề xuất bộ quy tắc bằng `propose_rule_set`.
+
+Báo lại ngay, không tự xử lý, khi:
+
+- `title_note` cho biết khung tên là chữ rời hoặc không nhận ra ô số tờ: hỏi người dùng số tờ và tên tờ nằm ở đâu.
+- Có ghi chú chữ font cũ không rõ bảng mã: đưa vài ví dụ, hỏi người dùng nội dung đúng.
+- Bản vẽ không đặt đơn vị, hoặc đọc chưa hết.
+
+## Bước 2: Chốt chuẩn
+
+1. Gọi `folder_cad_standard` một lần với: `layers`, `texts` + `scale`, `dim_styles`, `title_block`, `symbols`. Chỉ đưa thứ có trong file mẫu; ô khung tên nào plugin đã tự nhận đúng thì không cần ghi `tags`.
+2. Kết thúc lượt, nhờ người dùng xem thẻ. **Chuẩn chỉ có hiệu lực khi người dùng bấm "Dùng làm chuẩn dự án".**
+3. Bản mẫu trái bộ quy tắc của dự án thì bộ quy tắc thắng; nói rõ chỗ lệch.
+
+Dự án đã có chuẩn (dòng `[Chuẩn từ bản vẽ gốc …]`) thì dùng luôn, không rút lại trừ khi người dùng đưa mẫu mới.
+
+## Bước 3: Lập danh sách tờ
+
+1. Hỏi một lần: bộ này là **một file nhiều tờ** hay **mỗi tờ một file**. Bộ có sẵn thì xem file mẫu mà biết, chỉ xác nhận lại.
+2. Lấy số tờ, tên tờ, tỷ lệ từ mục `sheets` của từng file. Bảng danh sách gồm: số tờ, tên tờ, file, trang in, tỷ lệ, khổ giấy.
+3. Đối chiếu với danh mục bản vẽ nếu có. Báo số trùng, số thiếu trong dãy, tên tab khác tên tờ. Không tự đổi số tờ.
+4. Tờ cần thêm: đề xuất số và tên theo cách đánh số đã chốt, chờ người dùng đồng ý.
+
+## Bước 4: Vẽ và dựng tờ
+
+1. Việc lớn thì `propose_plan` trước: tờ nào, vẽ gì, layer nào, lấy hình nền từ đâu.
+2. Hình vẽ nằm trong mô hình, tỷ lệ 1:1. Cần bám bản thiết kế thì `attach_base_drawing` rồi bắt điểm vào nền, không gõ lại tọa độ.
+3. Có skill của bộ môn (kiến trúc, cơ điện, hạ tầng…) thì theo skill đó để vẽ hình; chuẩn dự án và bộ quy tắc vẫn đứng trên.
+4. Dựng trang: `create_layout` (chép từ trang mẫu nếu có), chèn khung tên của chuẩn, điền ô bằng `set_block_attributes`, `add_viewport` đúng tỷ lệ đã chốt và khóa khung nhìn.
+5. Cỡ chữ và kích thước theo **mm trên giấy** của chuẩn, nhân với tỷ lệ của khung nhìn sẽ thấy nó.
+
+## Bước 5: Tự kiểm
+
+1. `verify_drawing` cho phần vừa vẽ; sửa hết lỗi.
+2. `capture_view` với `layout` cho **từng tờ vừa dựng**: hình có nằm trọn trong khung nhìn không, chữ có đọc được và đè nhau không, khung tên đã điền đủ chưa. Cần xem rõ khung tên thì phóng to bằng `p1` / `p2` (mm trên giấy).
+3. So ô khung tên với danh sách tờ: số tờ, tên tờ, tỷ lệ phải trùng với khung nhìn chính.
+4. Quy tắc không đo được trên bản vẽ 2D thì ghi là **cần kiểm bằng mắt**, không ghi là đạt. Dự án chưa có bộ quy tắc thì nói rõ là chưa kiểm theo quy định của dự án.
+
+## Bước 6: In
+
+1. Chỉ in khi người dùng yêu cầu. Nói trước: in tờ nào, thứ tự nào, lưu ở đâu.
+2. `plot_pdf` từng trang, đúng khổ giấy và bảng nét in của mẫu. File đã có thì hỏi trước khi ghi đè.
+3. Báo tên file đã in và tờ nào chưa in được.
+
+## Bước 7: Sửa theo góp ý
+
+1. Lập danh sách góp ý: số thứ tự, tờ, nội dung, cách sửa. Góp ý không rõ thì hỏi, không đoán.
+2. Chỉ sửa đúng tờ có góp ý. Đánh dấu chỗ sửa bằng mây sửa đổi (`draw_revcloud`).
+3. Ô lần sửa trong khung tên: hỏi người dùng ký hiệu và ngày, rồi chỉ tăng ở tờ có sửa.
+4. Làm lại bước 5 cho các tờ đã sửa, rồi báo từng góp ý: đã sửa, chưa sửa và vì sao.

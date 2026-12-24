@@ -80,7 +80,7 @@ Mỗi đoạn chat (mỗi bản vẽ) dùng **bộ skill riêng**, lấy từ **
       - Mở rồi đóng mà không sửa gì: không có gì xảy ra.
       - Bản sao nằm ở `%LocalAppData%\ClaudeCAD\skill-edit` và tự dọn sau 7 ngày.
 
-**Đoạn chat mới** (bấm Chat mới, hoặc mở bản vẽ chưa có chat) dùng **đúng các skill của đoạn chat gần nhất**. 7 skill mẫu đi kèm plugin có sẵn trong thư viện nhưng **không tự dùng**: bấm **+** khi cần.
+**Đoạn chat mới** (bấm Chat mới, hoặc mở bản vẽ chưa có chat) dùng **đúng các skill của đoạn chat gần nhất**. 8 skill mẫu đi kèm plugin có sẵn trong thư viện nhưng **không tự dùng**: bấm **+** khi cần.
 
 Muốn bỏ hẳn một skill khỏi thư viện: xóa thư mục `<tên skill>` trong thư mục skill (đường dẫn ở bảng dưới).
 
@@ -91,7 +91,7 @@ Cạnh tên mỗi skill trong danh sách có một nhãn:
 | Nhãn | Nghĩa |
 | --- | --- |
 | **Admin** | Chủ plugin gửi tới riêng máy này (qua Google Sheet, xem [`activation/README.md`](../activation/README.md#đẩy-skill-tới-từng-máy-chủ-plugin-từ-plugin-096)). Máy tự nhận ở lần kiểm tra trạng thái kế tiếp, có toast báo. Skill **không tự dùng**: bấm **+** khi cần. |
-| **Default** | 7 skill mẫu đi kèm plugin: 3 skill vẽ (`ve-kien-truc`, `ve-mep`, `ve-ha-tang`), 3 skill test lại tương ứng (`test-ve-kien-truc`, `test-ve-mep`, `test-ve-ha-tang`) và `kiem-tra-cau-truc-ban-ve`; 4 skill sau chỉ đọc. |
+| **Default** | 8 skill mẫu đi kèm plugin: 3 skill vẽ (`ve-kien-truc`, `ve-mep`, `ve-ha-tang`), 3 skill test lại tương ứng (`test-ve-kien-truc`, `test-ve-mep`, `test-ve-ha-tang`) và `kiem-tra-cau-truc-ban-ve` (4 skill này chỉ đọc), cùng `quy-trinh-shop` (thứ tự làm một bộ bản vẽ shop). |
 | **You** | Skill cậu tự thêm bằng **+ Add skill**. |
 
 - **Sửa một skill Default hoặc Admin:** bản gốc giữ nguyên. Từ 0.9.8, lưu bản sao xong thì plugin hỏi Tên + Mô tả để
@@ -136,6 +136,8 @@ Skill mẫu là **khung**: số liệu (màu, nét, chiều cao chữ…) chưa 
 | `test-ve-kien-truc` | **test lại** một việc vẽ kiến trúc đã xong theo chuẩn `ve-kien-truc`: điểm khớp tường / cửa, layer, chữ và Dim theo tỷ lệ, bề rộng lỗ cửa, bề dày tường, đủ Dim bốn phía. Chỉ đọc (từ 16/12) |
 | `test-ve-mep` | **test lại** một việc vẽ MEP đã xong theo chuẩn `ve-mep`: khoảng cách tuyến tới tường, đầu tuyến chạm thiết bị, ghi chú ống / dây, số thiết bị, không đụng nền `A-*`. Chỉ đọc (từ 16/12) |
 | `test-ve-ha-tang` | **test lại** một việc vẽ hạ tầng đã xong theo chuẩn `ve-ha-tang`: tim tuyến liền, mặt cắt, lý trình, cao độ, tọa độ mốc và bảng tọa độ. Chỉ đọc (từ 16/12) |
+
+`quy-trinh-shop` chỉ là **thứ tự công việc** của một bộ bản vẽ shop: đọc bản mẫu → chốt chuẩn → lập danh sách tờ → vẽ và dựng tờ → tự kiểm → in → sửa theo góp ý. Nó không chứa số liệu nào; layer, cỡ chữ, khung tên, tỷ lệ lấy từ bản mẫu và bộ quy tắc của dự án, thiếu thì CAD hỏi. Dùng chung được với skill vẽ của từng bộ môn.
 
 **3 skill test lại** dùng **sau khi** một việc vẽ đã báo xong (lúc đang vẽ thì bước Tự kiểm đã tự chạy): bật skill test cùng với skill vẽ tương ứng trong đoạn chat (thiếu skill vẽ thì Claude báo và dừng, vì bảng chuẩn nằm ở skill vẽ), rồi gõ "test lại bản vẽ" / "kiểm tra lại task vừa làm". Claude gom đối tượng cần test, đo bằng `verify_drawing` (chỉ báo, không tự sửa), kiểm thêm phần máy không đo hết, chụp ảnh nhìn lại, rồi **bắt buộc gửi báo cáo về khung chat**: các phần đã test (cả phần không kiểm được và lý do), phần đạt, lỗi cần sửa (kèm handle), phần cần người xem. Muốn sửa thì Claude hỏi trước.
 
