@@ -81,6 +81,9 @@ Mẫu một mục:
 - **Hai điểm phải sửa kèm hướng giấy:** 1. chưa gán máy in thì lề trang là 7,5 / 20 mm, gốc tọa độ không ở góc giấy, nên xoay ngang xong khung tên vẫn
   tràn mép trên 10 mm; 2. `plot_pdf` với `landscape: true` đặt góc 90 trên khổ 420 × 297 vốn đã ngang, và không truyền thì giữ góc 90 của tờ:
   cả hai có thể ra PDF dọc, cắt khung tên (suy từ code, chưa in thử).
+- **Thử trên AutoCAD 2024 thật 24/12 (Remote Control, trên bản sao, file gốc không đụng):** mở file lưu 18:20 từ đĩa, đặt 8 tờ thành `DWG To PDF.pc3`,
+  `ISO_full_bleed_A3_(420.00_x_297.00_MM)`, `PlotRotation` = 0, in PDF cả 8 tờ. Các tờ đã xem (SD, 01, 02, MC) có khung tên nằm gọn trong giấy, đủ
+  hình. Mọi viewport báo đang bật sau khi mở tab. **Không tờ nào trắng**, nên file không hỏng; lỗi thật là hướng giấy và lề giấy.
 - **Trạng thái:** ĐÃ SỬA MỘT PHẦN 24/12/2026, nhánh `claude/fix-fb-0.9.18` @f2c014f. **Chưa coi là xong.**
 - **Đã sửa:** tờ mới / tờ chép luôn có viewport giấy; viewport thêm vào tờ không đang mở được kiểm và bật lên; `zoom_extents` ở tờ giấy
   lấy phạm vi của tờ; tờ mới đổi sang mm; `list_layouts` và `save_drawing` báo tờ hỏng; lệnh mới `repair_layouts`.
