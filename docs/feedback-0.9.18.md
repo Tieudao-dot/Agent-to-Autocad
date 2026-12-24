@@ -15,7 +15,7 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 
 | Số | Ngày | Tóm tắt | Thread nên nhận | Ước giờ | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ SỬA MỘT PHẦN 24/12: nguyên nhân lần 11:18 chưa chứng minh |
+| FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ SỬA MỘT PHẦN 24/12: còn lỗi giấy dọc, đã gửi sửa tiếp |
 | FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
@@ -76,6 +76,11 @@ Mẫu một mục:
     một phần ba tờ nằm ngoài giấy. `SetUpSheet` (`Drawing/LayoutTools.cs`) đặt khổ giấy mà không đặt hướng giấy; nhánh sửa cũng chưa có.
   - Tờ SD có một viewport thừa nhìn cả Model, có vẻ do lần thử `MVIEW`.
   - Dữ liệu **không giải thích** được trắng cả trang: `ZOOM E` ở tờ SD đã tính đúng phạm vi khung tên. Cần ảnh màn hình; nghi phần hiển thị hoặc mở nhầm file.
+- **Ảnh màn hình 24/12:** tờ SD hiện đủ khung tên và hình, giấy dọc, khung tên tràn ra ngoài. Khớp file DXF. Tờ này không còn trắng; chưa biết
+  các tờ kia trên màn hình ra sao (theo dữ liệu thì phải hiện).
+- **Hai điểm phải sửa kèm hướng giấy:** 1. chưa gán máy in thì lề trang là 7,5 / 20 mm, gốc tọa độ không ở góc giấy, nên xoay ngang xong khung tên vẫn
+  tràn mép trên 10 mm; 2. `plot_pdf` với `landscape: true` đặt góc 90 trên khổ 420 × 297 vốn đã ngang, và không truyền thì giữ góc 90 của tờ:
+  cả hai có thể ra PDF dọc, cắt khung tên (suy từ code, chưa in thử).
 - **Trạng thái:** ĐÃ SỬA MỘT PHẦN 24/12/2026, nhánh `claude/fix-fb-0.9.18` @f2c014f. **Chưa coi là xong.**
 - **Đã sửa:** tờ mới / tờ chép luôn có viewport giấy; viewport thêm vào tờ không đang mở được kiểm và bật lên; `zoom_extents` ở tờ giấy
   lấy phạm vi của tờ; tờ mới đổi sang mm; `list_layouts` và `save_drawing` báo tờ hỏng; lệnh mới `repair_layouts`.
