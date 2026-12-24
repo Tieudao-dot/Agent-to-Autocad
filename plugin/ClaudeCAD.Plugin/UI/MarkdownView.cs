@@ -20,6 +20,8 @@ namespace ClaudeCAD.Plugin.UI
         private string _markdown = "";
 
         public event Action<List<string>> HandleLinkClicked;
+        /// <summary>Bấm liên kết góp ý "gopy:3" ở bất kỳ khung nào.</summary>
+        public static Action<int> CommentClicked;
 
         public MarkdownView()
         {
@@ -153,6 +155,11 @@ namespace ClaudeCAD.Plugin.UI
                         {
                             link.ToolTip = "Bấm để zoom tới và tô sáng " + handles.Count + " đối tượng";
                             link.Click += (s, e) => HandleLinkClicked?.Invoke(handles);
+                        }
+                        else if (CommentPlace.FromUrl(i.Url) is int comment)
+                        {
+                            link.ToolTip = "Bấm để mở tới chỗ góp ý " + comment + " trên bản vẽ";
+                            link.Click += (s, e) => CommentClicked?.Invoke(comment);
                         }
                         else if (Uri.TryCreate(i.Url, UriKind.Absolute, out var uri) && (uri.Scheme == "http" || uri.Scheme == "https"))
                         {

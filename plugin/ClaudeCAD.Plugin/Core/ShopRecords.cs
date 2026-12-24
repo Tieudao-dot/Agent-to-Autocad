@@ -56,6 +56,16 @@ namespace ClaudeCAD.Plugin.Core
             return next;
         }
 
+        /// <summary>Lần sửa chưa trình: ghi thêm nội dung vào chính lần đó.</summary>
+        public static void ExtendRevision(ShopSheet s, string no, string date, string text)
+        {
+            var rows = Revisions(s);
+            var row = rows.LastOrDefault(r => S(r, "no").Equals(no, StringComparison.OrdinalIgnoreCase)) ?? throw ToolException.Invalid($"Tờ {s.Number} không có lần sửa {no}.");
+            row["date"] = date;
+            if (!S(row, "text").Split(new[] { "; " }, StringSplitOptions.None).Contains(text)) row["text"] = S(row, "text").Length > 0 ? S(row, "text") + "; " + text : text;
+            Put(s, RevKey, rows);
+        }
+
         public static bool RemoveRevision(ShopSheet s, string no)
         {
             var rows = Revisions(s);

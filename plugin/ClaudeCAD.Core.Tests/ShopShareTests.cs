@@ -152,5 +152,75 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal(before, File.ReadAllText(Shared));
             Assert.Null(Revise(_b, "KT-01", "b"));
         }
+
+        // ---------------------------------------------------------------- xong góp ý, chỗ góp ý
+
+        private void Comments(string sheet, params string[] texts) =>
+            _a.Update(d => ShopComments.Import(d, "g.pdf", texts.Select(t => (new PdfMarkup { Page = 1, Type = "Text", Text = t }, At(d, sheet)))));
+
+        [Fact]
+        public void FinishingComments_OneRevisionUntilItIsSubmitted()
+        {
+            Comments("KT-01", "thiếu cao độ", "sai trục", "chữ nhỏ");
+            CommentFinish Plan(string text, params int[] items) => CommentFinish.Plan(_a.Load(), items, text, "25/12/2026", null, true, "kt-01.dwg");
+            var f = Plan("thêm cao độ", 1);
+            var lines = f.Lines(r => "khung tên", "mây");
+            Assert.Contains(lines, l => l.Contains("thêm lần sửa 1")); Assert.Contains(lines, l => l.Contains("góp ý 1 ghi là đã sửa"));
+            Assert.Equal("", Texts(_a.Load(), "KT-01"));   // lập kế hoạch thì chưa ghi gì
+            _a.Update(f.Apply);
+            f = Plan("sửa trục", 2);
+            Assert.True(f.Rows[0].Reuse);
+            _a.Update(f.Apply);
+            Assert.Equal("1=thêm cao độ; sửa trục", Texts(_a.Load(), "KT-01"));
+            Assert.Equal("1", At(_a.Load(), "KT-01").Revision);
+            _a.Update(d => ShopRecords.Submit(At(d, "KT-01"), "26/12/2026", "TV", ""));
+            _a.Update(Plan("chữ to hơn", 3).Apply);
+            Assert.Equal("1=thêm cao độ; sửa trục;2=chữ to hơn", Texts(_a.Load(), "KT-01"));
+            Assert.DoesNotContain(ShopComments.All(_a.Load()), c => c.Open);
+            Assert.Throws<ToolException>(() => Plan("lại", 3));   // đã xong rồi
+        }
+
+        [Fact]
+        public void FinishingComments_ClosedFile_IsSaid_AndUnknownSheetIsRefused()
+        {
+            Comments("KT-02", "x");
+            var f = CommentFinish.Plan(_a.Load(), new[] { 1 }, "sửa", "25/12/2026", null, true, "KT-01.dwg");
+            Assert.Contains(f.Lines(r => throw new Exception(), null), l => l.Contains("CHƯA đổi vì file không mở"));
+            _a.Update(d => ShopComments.Import(d, "h.pdf", new[] { (new PdfMarkup { Page = 1, Type = "Text", Text = "chung" }, (ShopSheet)null) }));
+            Assert.Throws<ToolException>(() => CommentFinish.Plan(_a.Load(), new[] { 2 }, "sửa", "25/12/2026", null, true, "KT-01.dwg"));
+        }
+
+        [Fact]
+        public void CloudAreas_JoinWhatIsClose()
+        {
+            var a = CommentFinish.Areas(new[] { new double[] { 0, 0, 10, 10 }, new double[] { 15, 0, 20, 10 }, new double[] { 500, 500, 510, 510 } }, 3);
+            Assert.Equal(2, a.Count);
+            Assert.Equal(new double[] { -3, -3, 23, 13 }, a[0]);
+        }
+
+        [Fact]
+        public void CommentPlace_GoesFromThePdfPageToPaperToModel()
+        {
+            var limits = new double[] { -5, -10, 415, 287 };   // A3, lề máy in 5 / 10 mm
+            var page = CommentPlace.Page(limits, null, 420, 297);
+            Assert.Equal(limits, page);
+            var box = CommentPlace.OnPaper(new[] { 0.5, 0, 0.1, 0.2 }, page);   // giữa, sát mép trên
+            Assert.Equal(new[] { 205, 227.6, 247, 287 }, box.Select(v => Math.Round(v, 6)));
+            // khung nhìn 1:100, tâm (200, 200), rộng 200 × 200 mm, nhìn từ (1000, 2000)
+            var vp = new CadViewport { Center = new double[] { 200, 200 }, Width = 200, Height = 200, Window = new double[] { 1000, 2000, 21000, 22000 } };
+            var m = CommentPlace.InModel(new double[] { 150, 150, 160, 170 }, new[] { vp });
+            Assert.Equal(new double[] { 6000, 7000, 7000, 9000 }, m);
+            Assert.Null(CommentPlace.InModel(new double[] { 390, 10, 400, 20 }, new[] { vp }));   // góp ý ở khung tên
+            Assert.Equal(new double[] { 0, 0, 420, 297 }, CommentPlace.Page(new double[] { 0, 0, 12, 9 }, new double[] { 10, 10, 410, 287 }, 420, 297));   // giới hạn trang sai: theo khung
+            Assert.Null(CommentPlace.Page(null, new double[] { 300, 10, 410, 60 }, 420, 297));   // ô tên ở góc không phải khung bản vẽ
+        }
+
+        [Theory]
+        [InlineData("gopy:3", 3)]
+        [InlineData("GOPY: 12", 12)]
+        [InlineData("gopy:x", null)]
+        [InlineData("handle:2F", null)]
+        [InlineData(null, null)]
+        public void CommentLink(string url, int? no) => Assert.Equal(no, CommentPlace.FromUrl(url));
     }
 }

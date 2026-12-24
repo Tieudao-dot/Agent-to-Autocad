@@ -158,7 +158,7 @@ namespace ClaudeCAD.Plugin.Drawing
             ctx.Tr.AddNewlyCreatedDBObject(rec, true);
         }
 
-        private static readonly HashSet<string> NoFollow = new HashSet<string>(StringComparer.Ordinal) { "dim_chain", "undo_last_turn", "save_drawing", "zoom_extents", "zoom_window", "regen", "update_sheet", "shop_table" };
+        private static readonly HashSet<string> NoFollow = new HashSet<string>(StringComparer.Ordinal) { "dim_chain", "undo_last_turn", "save_drawing", "zoom_extents", "zoom_window", "regen", "update_sheet", "shop_table", "finish_comments", "go_to_comment" };
 
         /// <summary>
         /// Đưa các chuỗi kích thước về đúng hình hiện tại. tool = lệnh vừa chạy (null = người dùng yêu cầu cập nhật, có lỗi thì báo). Chỗ đặt đường kích thước

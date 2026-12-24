@@ -195,7 +195,7 @@ namespace ClaudeCAD.Plugin.Drawing
         }
 
         /// <summary>Vùng mô hình một khung nhìn thấy được (khung xoay thì lấy hình bao).</summary>
-        private static double[] Window(Viewport vp)
+        internal static double[] Window(Viewport vp)
         {
             try
             {

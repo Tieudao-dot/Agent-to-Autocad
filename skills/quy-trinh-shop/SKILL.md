@@ -68,16 +68,18 @@ Bộ mỗi tờ một file: tạo file mới từ file khung tên và sửa khun
 ## Bước 6: In
 
 1. Chỉ in khi người dùng yêu cầu. Nói trước: in tờ nào, thứ tự nào, lưu ở đâu.
-2. Một trang: `plot_pdf`. Cả bộ, từng PDF hoặc gộp một PDF: `folder_plot`, xem `plan` trước. File đã có thì hỏi trước khi ghi đè; thiếu file nào thì nêu tên.
+2. Một trang: `plot_pdf`. Cả bộ, từng PDF hoặc gộp một PDF: `folder_plot`, xem `plan` trước. Mục `before_print` có gì thì báo và hỏi sửa trước hay cứ in, không tự chọn. File đã có thì hỏi trước khi ghi đè; thiếu file nào thì nêu tên.
 3. Báo tên file đã in và tờ nào chưa in được.
 4. Cần file Excel (danh mục, khối lượng): `export_excel` sau khi có bảng.
 
 ## Bước 7: Sửa theo góp ý
 
 1. Góp ý nằm trên PDF: đưa vào sổ bằng `folder_sheets` action `comments` với pdf; plugin nối từng góp ý với tờ và nhớ tới khi xử lý xong. Xem kỹ một góp ý bằng `folder_read`. PDF scan thì xem từng trang bằng look. Góp ý có `sheet` là "?" thì xem khung tên của trang đó hoặc hỏi. Nêu cách sửa từng góp ý trước khi làm. Góp ý không rõ thì hỏi, không đoán.
-2. Chỉ sửa đúng tờ có góp ý. Đánh dấu chỗ sửa bằng mây sửa đổi (`draw_revcloud`, `rev` là số lần sửa).
-3. Lần sửa: hỏi ngày, ghi bằng `folder_sheets` action `revise` cho đúng tờ có sửa, rồi điền khung tên và bảng lần sửa (`shop_table` kind `revisions`).
-4. Làm lại bước 5 cho các tờ đã sửa, rồi ghi từng góp ý vào sổ bằng action `comment` (đã sửa gì, hoặc vì sao không sửa) và báo lại. Góp ý còn mở sẽ hiện trong `folder_check`.
+2. Tìm chỗ: `go_to_comment` mở đúng tờ, đúng chỗ. Khi liệt kê góp ý cho người dùng thì viết dạng liên kết `[góp ý 3](gopy:3)` để họ bấm tới.
+3. Chỉ sửa đúng tờ có góp ý, rồi làm lại bước 5 cho phần đã sửa.
+4. Sửa và kiểm xong: `finish_comments` action `plan` (số góp ý, đã sửa gì, đối tượng đã sửa). Plugin gom lần sửa, khung tên, bảng, mây và sổ góp ý vào một thẻ; người dùng đồng ý một lần thì gọi `run`. Lần sửa chưa trình thì được dùng tiếp, không tăng số cho từng góp ý. Tờ nằm ở file đang đóng thì khung tên của nó hỏi riêng bằng `folder_edit`.
+5. Góp ý không sửa: ghi vào sổ bằng `folder_sheets` action `comment`, status `rejected`, kèm lý do người dùng đưa. Góp ý còn mở sẽ hiện trong `folder_check` và trước khi in.
+6. Kết quả có `conflicts` (hai máy ghi khác nhau): đưa cả hai bản cho người dùng chọn rồi mới gọi action `settle`.
 
 ## Bước 8: Theo dõi trình duyệt
 

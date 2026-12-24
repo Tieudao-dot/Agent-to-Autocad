@@ -609,3 +609,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - **Hoàn thiện vẽ shop sau 0.9.18.3 (24/12, chỉ test trên Linux, chưa chạy CI Windows, chưa dựng bộ cài):** sửa in sai chiều tờ có khung tên trong Model, mất lịch sử tờ khi đổi tên file,
   đổi đời DWG 2000 / 2004 khi sửa khung tên, một bảng lỗi chặn lệnh sửa khung tên. Thêm: in tờ trong Model của file đang đóng, báo kích thước lệch hình, sổ góp ý, kiểm file lớn theo ô.
   Test mới: bộ 5 tờ đi hết quy trình, một file và nhiều file, hai bộ chuẩn khác nhau.
+- **Vẽ shop, 4 luồng nối thêm (24/12, chỉ test trên Linux, chưa chạy CI Windows, chưa thử trên AutoCAD thật):** nhiều máy cùng ghi danh sách tờ (ghi cùng lúc, mất mạng, lệch giờ, file bị đè, file hỏng, hai máy
+  ghi khác nhau), nhắc trước khi in, `finish_comments`, `go_to_comment`. Phần chạy trong AutoCAD (khoanh mây, ghi khung tên, chuyển trang, phóng tới, khung đỏ) mới chỉ dựng được, chưa chạy.

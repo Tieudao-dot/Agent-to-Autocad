@@ -14,6 +14,26 @@ export function shopTools(b: ToolBridge): AnyTool[] {
         rename_tab: z.string().min(1).optional(),
       }),
 
+    cadTool(b, 'finish_comments',
+      'After consultant comments are fixed in the drawing: revision, title block, tables, revision cloud and the comment list in one go. plan writes nothing and returns the steps; ' +
+        'then request_confirmation with tool = "finish_comments"; after the yes, run (no other arguments). A revision not yet submitted is reused.',
+      {
+        action: z.enum(['plan', 'run']).optional(),
+        items: z.array(z.number().int().positive()).min(1).max(100).optional().describe('plan: comment numbers.'),
+        text: z.string().optional().describe('plan: what was fixed.'),
+        handles: handles.max(500).optional().describe('plan: objects changed, for the clouds.'),
+        date: z.string().optional().describe('dd/mm/yyyy, default today.'),
+        no: z.string().optional().describe('Revision mark; default the next one.'),
+        revise: z.boolean().optional(),
+        cloud: z.boolean().optional(),
+        layer: z.string().optional().describe('Cloud layer.'),
+      }),
+
+    cadTool(b, 'go_to_comment',
+      'Open the sheet of a consultant comment and zoom to its place. Returns the box on paper and, through the viewport, in model space (model_box): look there with find_entities or capture_view.',
+      { no: z.number().int().positive() },
+      { readOnly: true }),
+
     cadTool(b, 'shop_table',
       'Tables computed by the plugin, never by you: kind "sheets" = drawing index (project list + the open file), "quantities" = count / length (m) / area (m²) ' +
         'of what is really in the drawing. to "answer" (default) only returns it, "drawing" inserts a table at position; refresh: true recomputes every table inserted before ' +

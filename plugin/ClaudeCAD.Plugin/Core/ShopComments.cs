@@ -17,6 +17,8 @@ namespace ClaudeCAD.Plugin.Core
         public string File => S("pdf");
         public string Key => S("key");
         public string Status => S("status");
+        /// <summary>[trái, trên, rộng, cao], phần của trang PDF; null = góp ý không ghi chỗ.</summary>
+        public List<double> Region => Data.TryGetValue("region", out var v) && v is List<object> l && l.Count == 4 ? l.OfType<double>().ToList() : null;
         public bool Open => Status == "open";
         public string Text => S("text");
         public string Short => Text.Length == 0 ? "(không có chữ, xem hình trên trang)" : Text.Length > 120 ? Text.Substring(0, 120) + "…" : Text;

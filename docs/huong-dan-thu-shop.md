@@ -41,3 +41,12 @@ Muốn về bản chính thức: tải lại từ https://github.com/Tieudao-dot
 
 - Số thứ tự việc bị sai và ảnh chụp.
 - **Việc 2: thời gian CAD làm và thời gian làm tay.** Số này quyết định giữ hay bỏ phần sửa nhiều file.
+
+## Phần làm sau bản 0.9.18.3 (bản thử 0.9.18.3 chưa có)
+
+1. **Hai máy cùng dự án** (thư mục chung trên mạng): mỗi máy ghi lần sửa cho một tờ khác nhau, rồi hỏi "xem danh sách tờ" ở cả hai máy. Đúng: máy nào cũng thấy cả hai lần sửa.
+2. **Hai máy ghi khác nhau cùng một chỗ**: ngắt mạng một máy, cả hai cùng ghi lần sửa 1 cho một tờ, nối mạng lại rồi quét. Đúng: CAD đưa cả hai bản để chọn, không tự bỏ bản nào.
+3. **Nhắc trước khi in**: để một góp ý chưa xử lý rồi bảo in cả bộ. Đúng: chưa in, nêu tên tờ và góp ý, hỏi sửa trước hay cứ in.
+4. **Tới chỗ góp ý**: bấm liên kết góp ý trong khung chat. Đúng: mở đúng trang, khung đỏ quanh đúng chỗ, tự mất sau 8 giây. Ghi lại nếu lệch và lệch bao nhiêu.
+5. **Xong góp ý**: sửa hình, rồi "xong góp ý 1: …". Đúng: một thẻ liệt kê đủ việc; đồng ý thì khung tên, bảng, mây, sổ cùng đổi; bấm U một lần thì phần trên bản vẽ trở lại.
+

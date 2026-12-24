@@ -82,6 +82,7 @@ namespace ClaudeCAD.Plugin
             ui.SearchRequested += () => Guard("folder", OpenSearch);
             ui.AbbreviationsRequested += () => Guard("folder", EditAbbreviations);
             FolderGate.Changed += OnFolderGateChanged;
+            UI.MarkdownView.CommentClicked = no => Guard("comment", () => MainThread.Post(() => Guard("comment", () => OpenComment(no))));
             InitRules(ui);
             InitDeviation(ui);
 #if FOLDER_TRIAL_ON
@@ -96,6 +97,24 @@ namespace ClaudeCAD.Plugin
         {
             var a = ImageAttachment.FromFile(path);
             return new FolderImage { MediaType = a.MediaType, Base64 = a.Base64, Width = a.Width, Height = a.Height };
+        }
+
+        /// <summary>Bấm liên kết góp ý trong khung chat: file của tờ đang mở ở tab khác thì chuyển sang tab đó.</summary>
+        private void OpenComment(int no)
+        {
+            var docs = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager;
+            var doc = docs.MdiActiveDocument;
+            if (doc == null) return;
+            try
+            {
+                var data = ShopOfChat()?.Load();
+                string file = data == null ? null : ShopComments.All(data).FirstOrDefault(c => c.No == no)?.Sheet(data)?.File;
+                if (file != null && !_busy && !file.Equals(VirtualPath(doc.Name), StringComparison.OrdinalIgnoreCase))
+                    foreach (Autodesk.AutoCAD.ApplicationServices.Document d in docs)
+                        if (file.Equals(VirtualPath(d.Name), StringComparison.OrdinalIgnoreCase)) { docs.MdiActiveDocument = doc = d; break; }
+                DrawingService.GoToComment(doc, no);
+            }
+            catch (ToolException ex) { Ui.SetToolStatus(ex.Message); }
         }
 
         private void DisposeFolder()

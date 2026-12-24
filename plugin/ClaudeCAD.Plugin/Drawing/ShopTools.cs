@@ -30,6 +30,7 @@ namespace ClaudeCAD.Plugin.Drawing
             d.Register("update_sheet", true, UpdateSheet);
             d.Register(new ToolDef("shop_table", false, ShopTable) { WritesWhen = p => p.Bool("refresh", false) || p.Str("to", "answer") == "drawing" });
             d.Register("number_blocks", true, NumberBlocks);
+            RegisterComments(d);
             d.Register(new ToolDef("export_excel", false, ExportExcel, batchForbidden: true));
         }
 

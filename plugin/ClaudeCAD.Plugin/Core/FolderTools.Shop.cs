@@ -145,7 +145,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 ["open"] = all.Count(c => c.Open), ["total"] = all.Count,
                 ["comments"] = list.Take(close ? 0 : 200).Select(c => (object)c.Show(data)).ToList(),
-                ["next"] = "Fix one comment at a time; when the drawing is changed and checked: action comment (items, status done | rejected, text = what was done). A sheet that changed gets a revision (revise). export_excel writes the list.",
+                ["next"] = "Link each comment as [góp ý 3](gopy:3): a click goes to its place in the drawing. go_to_comment shows it to you. When a fix is drawn and checked: finish_comments (revision, title block, tables, cloud and this list, one confirmation). Not fixed, or not about a sheet: action comment (items, status done | rejected, text). export_excel writes the list.",
                 ["data_notice"] = DataNotice, ["summary"] = $"{all.Count(c => c.Open)}/{all.Count} góp ý chưa xử lý",
             };
             if (close) r.Remove("comments");

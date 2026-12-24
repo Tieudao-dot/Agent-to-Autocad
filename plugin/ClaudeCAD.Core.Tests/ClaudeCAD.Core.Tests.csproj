@@ -91,6 +91,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\ShopRecords.cs" Link="Core\ShopRecords.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ShopComments.cs" Link="Core\ShopComments.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ShopMerge.cs" Link="Core\ShopMerge.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\CommentFinish.cs" Link="Core\CommentFinish.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\SheetBatch.cs" Link="Core\SheetBatch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\Crossings.cs" Link="Core\Crossings.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\BlockNumbering.cs" Link="Core\BlockNumbering.cs" />

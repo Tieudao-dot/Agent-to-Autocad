@@ -128,6 +128,11 @@ Tám bước, không chứa số liệu (có test canh). Thêm chi tiết khi c�
 - **Sổ trình duyệt:** `folder_sheets` `submit` / `result` / `log`, xuất Excel.
 - **Góp ý trên PDF:** `markups` cho biết trang nào là tờ nào theo số tờ ở góc khung tên; không chắc thì báo, không đoán.
   `folder_sheets` `comments` đưa góp ý vào sổ, `comment` ghi đã sửa / không sửa (`Core/ShopComments.cs`). Góp ý còn mở hiện trong `folder_check`.
+- **Nhiều máy cùng làm:** `Core/ShopMerge.cs`. Khóa file `danh-sach-to.shop.json.lock` lúc ghi; máy ghi lúc mất mạng, hoặc bị dịch vụ đồng bộ đè, thì lần sau tự gộp theo từng tờ, từng lần sửa,
+  từng góp ý (so với bản chung trước đó, không so đồng hồ). Cùng một chỗ ghi khác nhau: giữ cả hai trong mục `conflicts`, người dùng chọn bằng action `settle`. Mỗi máy đều cần bản plugin có phần này.
+- **Nhắc trước khi in:** `folder_plot` nêu góp ý còn mở, lần sửa chưa ghi, kích thước lệch của đúng các tờ sẽ in; còn thì chưa in, người dùng chọn cứ in mới truyền `print_anyway`.
+- **Xong góp ý, duyệt một lần:** `finish_comments` (`Core/CommentFinish.cs`, `Drawing/CommentTools.cs`): lần sửa, khung tên, bảng, mây, sổ góp ý. Lần sửa chưa trình thì dùng tiếp. Tờ ở file đang đóng: khung tên hỏi riêng.
+- **Tới chỗ góp ý:** `go_to_comment`, hoặc bấm liên kết `gopy:<số>` trong khung chat. Vị trí tính theo tỷ lệ trang PDF, khung đỏ tạm 8 giây, không vẽ gì vào bản vẽ.
 - **Giữ lịch sử tờ:** đổi tên, dời hay tạm mất file DWG thì lần sửa và lần trình không mất; thấy lại tờ cùng số thì trả về (`ShopProject.ReturnHistory`).
 
 ## Cần chủ dự án thử trên AutoCAD thật
