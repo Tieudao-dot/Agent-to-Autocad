@@ -21,6 +21,12 @@ namespace ClaudeCAD.Plugin.Core
             public Verdict(bool ok, string detail) { Ok = ok; Detail = detail ?? ""; }
         }
 
+        /// <summary>Sau một lệnh U: còn lại bao nhiêu trong số đối tượng vừa vẽ thành một nhóm hoàn tác.</summary>
+        public static Verdict CheckOneUndo(int drawn, long left) =>
+            left == 0 ? new Verdict(true, $"một lệnh U bỏ đủ {drawn} đối tượng")
+            : left == drawn ? new Verdict(false, "CHƯA KIỂM ĐƯỢC: lệnh U chưa chạy trong lúc tự kiểm tra. Thử tay theo checklist mục AW")
+            : new Verdict(false, left < 0 ? "một lệnh U bỏ quá phần vừa vẽ" : $"một lệnh U chỉ bỏ {drawn - left}/{drawn} đối tượng: nhóm hoàn tác không gom được lượt chạy nền");
+
         // ================================================================= build ↔ AutoCAD series
 
         public const string Net48 = "net48";

@@ -43,6 +43,18 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal(expected, SelfTestRules.BuildOf(framework));
         }
 
+        [Theory]
+        [InlineData(0, true, "bỏ đủ")]
+        [InlineData(3, false, "CHƯA KIỂM ĐƯỢC")]
+        [InlineData(1, false, "2/3")]
+        [InlineData(-1, false, "quá phần")]
+        public void One_undo_must_remove_the_whole_background_turn(long left, bool ok, string says)
+        {
+            var v = SelfTestRules.CheckOneUndo(3, left);
+            Assert.Equal(ok, v.Ok);
+            Assert.Contains(says, v.Detail);
+        }
+
         [Fact]
         public void RightBuildPasses()
         {

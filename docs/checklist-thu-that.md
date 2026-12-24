@@ -855,6 +855,11 @@ Cần bản có Thư mục làm việc bật.
     đúng các đối tượng lúc gửi.
 30. Năm file cùng giao việc. Mong đợi: file thứ tư, thứ năm lần lượt chạy hết, không file nào chờ mãi.
 31. Đổi giao diện sáng / tối của AutoCAD khi mở nhiều file. Mong đợi: khung chat của mọi file đổi theo.
+32. **Làm bước này trước các bước 17–31:** gõ `CLAUDECHATSELFTEST`. Mong đợi: ba dòng "Song song" đều ✓. Dòng lệnh U ghi "CHƯA KIỂM ĐƯỢC" thì thử tay: A đang vẽ, sang B, chờ A xong,
+    về A gõ `U` một lần; mọi thứ của lượt đó phải biến mất.
+33. Lúc A đang chạy, nhìn thẻ file của AutoCAD. Mong đợi: tên A có dấu ⏳ phía trước, hết lượt thì mất dấu. Không thấy dấu thì ghi lại, dải trong khung chat vẫn phải báo đủ.
+34. A vẽ xong lúc cậu ở B, A đang mở layout có nhiều khung nhìn. Về A. Mong đợi: thấy ngay phần mới vẽ ở mọi khung nhìn, không phải gõ REGEN.
+35. Hai file đang chạy, gõ `CLOSEALL` rồi thử lại với thoát AutoCAD. Mong đợi: hỏi một lần, ghi tên cả hai file; chọn Không thì không file nào đóng, cả hai chạy tiếp.
 
 ## Gửi lại gì khi lỗi
 

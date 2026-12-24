@@ -144,7 +144,7 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
   Test trợ lý kiểm mọi lệnh đăng ký đều được xếp loại.
 - Lúc chạy nền, `WorkingDatabase` đổi sang bản vẽ của lệnh rồi trả lại ngay; không vẽ lại màn hình, khi mở ra mới regen một lần.
 - Chờ bản vẽ ra trước: tiếng + dải 🔔 ở đầu khung chat + icon thanh trạng thái; tin `tool_wait` tạm ngừng đồng hồ hết giờ của lệnh.
-- **"Icon trên file đó" nằm ở dải trong khung chat**, không nằm trên thẻ file của AutoCAD (chưa thấy API cho đổi icon thẻ file).
+- **"Icon trên file đó"**: dải trong khung chat luôn có. Thẻ file của AutoCAD thì thử thêm dấu ⏳ / 🔔 trước tên file (xem phần nghiên cứu ở cuối).
 - Tối đa 3 file (`FileSlots`): file thứ tư xếp hàng theo lúc gửi. File đang chờ cậu mở ra vẫn giữ chỗ.
 - Tỉ lệ in chung mọi file: lượt đang chạy giữ tỉ lệ lúc bắt đầu.
 - Trợ lý của file nằm sau, không việc gì trong 10 phút thì tắt cho nhẹ máy, mở lại tự chạy và vẫn nhớ hội thoại.
@@ -189,3 +189,18 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
 9. Chuyển tin sang file đang mở nhưng chưa bật khung chat lần nào thì bị từ chối. Nay tự nạp đoạn chat của file đó.
 10. Khung chat đang đóng mà mở thêm bản vẽ thì vẫn chạy trợ lý cho từng bản vẽ. Nay chỉ chạy khi khung chat mở.
 11. Đổi chuẩn bản vẽ gốc của dự án chưa báo file khác. Nay có báo.
+
+### Nghiên cứu 24/12: các điểm rủi ro trên AutoCAD thật
+Nguồn: tài liệu XML và chữ ký hàm trong gói `AutoCAD.NET` 24.1 / 25.0 / 26.0, trang trợ giúp Autodesk, đoạn trích diễn đàn từ công cụ tìm kiếm (không mở được
+trang diễn đàn từ máy này). Chưa có gì được chạy thử trên AutoCAD thật.
+
+| Điểm | Biết được gì | Đã làm |
+| --- | --- | --- |
+| Vẽ vào bản vẽ nằm sau | Khóa bản vẽ trước khi sửa là cách [Autodesk hướng dẫn](https://help.autodesk.com/cloudhelp/2015/ENU/AutoCAD-NET/files/GUID-A2CD7540-69C5-4085-BCE8-2A8ACE16BFDD.htm); đã làm từ trước. [Có người báo](https://forums.autodesk.com/t5/net-forum/entities-added-to-document-db-but-not-immediately-displayed/td-p/3792527) đối tượng có trong file nhưng không hiện khi mở ra | Mở bản vẽ ra thì đợi AutoCAD rảnh rồi mới vẽ lại, mọi khung nhìn (trước: vẽ lại ngay trong lúc đang chuyển, một khung nhìn) |
+| Nhóm hoàn tác ở nền | Hoàn tác tính [riêng từng bản vẽ](https://help.autodesk.com/cloudhelp/2021/ENU/OARX-DevGuide/files/GUID-FEA5A128-DE9D-4AFF-BAC7-BD0D2A313BF5.htm). Không có tài liệu nào nói `StartUndoMark` dùng được khi bản vẽ nằm sau. Nhóm mở mà không đóng làm [lần U sau lùi quá xa](https://forums.autodesk.com/t5/net/undo-marks/td-p/3000678) | Không mở được nhóm: không mời "Hoàn tác lượt này", báo phải gõ U nhiều lần (trước: có thể mời hoàn tác nhầm phần). Không đóng được nhóm: thử lại lúc AutoCAD rảnh |
+| Đóng một file | `BeginDocumentClose` + `Veto()` là [cách Autodesk hướng dẫn](https://help.autodesk.com/cloudhelp/2016/ENU/AutoCAD-NET/files/GUID-F432E285-8B94-4ACD-A186-89E1218DEC07.htm). Có người báo câu hỏi lưu file hiện trước | Giữ nguyên; thứ tự nào cũng đúng |
+| Thoát AutoCAD, `CLOSEALL` | `BeginQuit` và `BeginCloseAll` có `IsVetoed` ghi được ở cả ba đời | Hỏi một lần cho mọi file đang làm; chọn Không thì không thoát (trước: hỏi từng file) |
+| Dấu trên thẻ file | Không có API đổi icon. `DocumentWindow.Title` ghi được ở cả ba đời, tài liệu không nói thẻ của bản vẽ có đổi theo không | `Drawing/FileTabMark.cs`: thêm dấu trước tên, đọc lại; không ăn thì tắt cho phiên đó |
+
+`CLAUDECHATSELFTEST` ở bản thử có thêm ba dòng "Song song": vẽ chữ / kích thước / hatch vào bản vẽ tạm nằm sau, một lệnh U bỏ hết, dấu trên thẻ file. Ba dòng này trả lời
+điểm 1, 2 trong mục "Cần thử kỹ" chỉ bằng một lệnh. Dòng lệnh U có thể báo "CHƯA KIỂM ĐƯỢC" nếu AutoCAD không cho chạy U giữa một lệnh khác; khi đó thử tay.

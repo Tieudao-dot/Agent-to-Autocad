@@ -46,6 +46,9 @@ namespace ClaudeCAD.Plugin
             var dm = AcApp.DocumentManager;
             dm.DocumentToBeDestroyed += OnToBeDestroyed;
             dm.DocumentActivated += OnActivated;
+            AcApp.BeginQuit += OnBeginQuit;
+            AcApp.BeginCloseAll += OnBeginCloseAll;
+            AcApp.QuitAborted += OnQuitAborted;
             _sleep = new System.Threading.Timer(_ => MainThread.Post(() => Quiet("idle assistants", SleepIdle)), null, SleepAfter, TimeSpan.FromMinutes(2));
         }
 
@@ -149,13 +152,32 @@ namespace ClaudeCAD.Plugin
         /// <summary>Đóng file đang chạy hoặc còn tin chờ: hỏi trước.</summary>
         private void OnBeginClose(object sender, DocumentBeginCloseEventArgs e) => Quiet("begin close", () =>
         {
-            if (!(sender is Document doc) || !_byDoc.TryGetValue(doc, out var c)) return;
+            if (!(sender is Document doc) || !_byDoc.TryGetValue(doc, out var c) || DateTime.UtcNow < _closeAllOk) return;
             string why = c.CloseWarning;
             if (why == null) return;
             var r = System.Windows.Forms.MessageBox.Show($"{NameOf(doc)}: {why}\n\nDừng lại và đóng bản vẽ?", "ClaudeCAD", System.Windows.Forms.MessageBoxButtons.YesNo,
                 System.Windows.Forms.MessageBoxIcon.Warning, System.Windows.Forms.MessageBoxDefaultButton.Button2);
             if (r != System.Windows.Forms.DialogResult.Yes) e.Veto();
         });
+
+        private DateTime _closeAllOk;   // vừa đồng ý thoát / đóng hết: không hỏi lại từng file
+
+        private void OnBeginQuit(object sender, BeginQuitEventArgs e) => Quiet("begin quit", () => { if (!CloseAllOk("thoát AutoCAD")) e.IsVetoed = true; });
+        private void OnBeginCloseAll(object sender, BeginCloseAllEventArgs e) => Quiet("begin close all", () => { if (!CloseAllOk("đóng hết bản vẽ")) e.IsVetoed = true; });
+        private void OnQuitAborted(object sender, EventArgs e) => _closeAllOk = default(DateTime);
+
+        /// <summary>Thoát AutoCAD / CLOSEALL khi còn file đang làm: hỏi một lần cho mọi file.</summary>
+        private bool CloseAllOk(string what)
+        {
+            if (DateTime.UtcNow < _closeAllOk) return true;
+            var busy = All.Where(c => c.Home != null && c.CloseWarning != null).Select(c => $"• {NameOf(c.Home)}: {c.CloseWarning}").ToList();
+            if (busy.Count == 0) return true;
+            var r = System.Windows.Forms.MessageBox.Show(string.Join("\n", busy) + $"\n\nDừng lại và {what}?", "ClaudeCAD", System.Windows.Forms.MessageBoxButtons.YesNo,
+                System.Windows.Forms.MessageBoxIcon.Warning, System.Windows.Forms.MessageBoxDefaultButton.Button2);
+            if (r != System.Windows.Forms.DialogResult.Yes) return false;
+            _closeAllOk = DateTime.UtcNow.AddMinutes(2);   // đủ để trả lời các câu hỏi lưu file của AutoCAD
+            return true;
+        }
 
         public static string NameOf(Document d)
         {
@@ -222,7 +244,11 @@ namespace ClaudeCAD.Plugin
         {
             if (!PerFile || _front == null) return;
             var all = All.ToList();
-            foreach (var c in all) c.Control.PopupFile = all.Count > 1 && c.Home != null ? NameOf(c.Home) : null;
+            foreach (var c in all)
+            {
+                c.Control.PopupFile = all.Count > 1 && c.Home != null ? NameOf(c.Home) : null;
+                if (c.Home != null && !c.Home.IsDisposed) FileTabMark.Set(c.Home, c.FileState.mark);
+            }
             _front.Control.SetFiles(all.Where(c => c != _front && c.Home != null).Select(c =>
             {
                 var state = c.FileState;
@@ -280,7 +306,7 @@ namespace ClaudeCAD.Plugin
             if (PerFile)
             {
                 var dm = AcApp.DocumentManager;
-                try { dm.DocumentToBeDestroyed -= OnToBeDestroyed; dm.DocumentActivated -= OnActivated; } catch (Exception) { }
+                try { dm.DocumentToBeDestroyed -= OnToBeDestroyed; dm.DocumentActivated -= OnActivated; AcApp.BeginQuit -= OnBeginQuit; AcApp.BeginCloseAll -= OnBeginCloseAll; AcApp.QuitAborted -= OnQuitAborted; } catch (Exception) { }
             }
             _sleep?.Dispose();
             foreach (var c in All) Quiet("dispose", c.Dispose);

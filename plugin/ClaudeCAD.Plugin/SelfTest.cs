@@ -25,7 +25,7 @@ namespace ClaudeCAD.Plugin
     /// and the last step checks exactly that. Writes a ✓/✗ report to the log folder and opens it.
     /// Every step is isolated: one that fails (or throws) never stops the ones after it.
     /// </summary>
-    public static class SelfTest
+    public static partial class SelfTest
     {
         private sealed class Step
         {
@@ -41,6 +41,8 @@ namespace ClaudeCAD.Plugin
             var dm = AcApp.DocumentManager;
             var original = dm.MdiActiveDocument;
             CleanOldRuns();
+            // khung chat tạo lúc bản vẽ của người dùng còn đứng trước, không gắn nhầm vào bản vẽ tạm; cũng để FolderGate.ForcedOn đúng
+            try { _ = PluginApp.Controller; } catch (Exception ex) { Logger.Warn("selftest: chat not created: " + ex.Message); }
             var dir = Path.Combine(Path.GetTempPath(), "ClaudeCAD-selftest-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
             Directory.CreateDirectory(dir);
             var dwg = Path.Combine(dir, "selftest.dwg");
@@ -355,6 +357,7 @@ namespace ClaudeCAD.Plugin
                 return $"{read.Shapes.Count} đối tượng, hình tròn {c.Place}, chữ trên layout {t.Layout}";
             });
 
+            if (FolderGate.ForcedOn) ParallelChecks(Check, dm);
             Do("Phím tắt Ctrl+Shift+Space", () => PluginApp.HotkeyEnabled ? "đã bật (thử bấm sau khi test xong)" : "đang tắt trong ⚙");
 
             UiChecks(Check, Collect);

@@ -596,8 +596,9 @@ namespace ClaudeCAD.Plugin
             // same Dispatcher queue as the streamed text/tool rows → runs after them
             Ui.Enqueue(() => MainThread.RunInAppContext(() =>
             {
-                bool hadGroup = Undo.IsOpen;
-                bool wrote = hadGroup && !_foreignChangeDuringTurn;
+                bool loose = Undo.Ungrouped;   // đã vẽ nhưng không gom được: không mời hoàn tác một bấm
+                bool hadGroup = Undo.IsOpen || loose;
+                bool wrote = hadGroup && !loose && !_foreignChangeDuringTurn;
                 if (hadGroup) { if (wrote) _undos.AddTurn(); else _undos.Reset(); }
                 Undo.End();
                 var macroCalls = _recorder.Take();
@@ -631,6 +632,7 @@ namespace ClaudeCAD.Plugin
                     _turnInvalidReason = null;
                 }
                 _undoAvailable = wrote;
+                if (loose) Ui.AddNote("AutoCAD không gom được các thay đổi của lượt này thành một bước hoàn tác. Muốn hoàn tác thì gõ U nhiều lần.", true);
                 if (hadGroup) { MarkOtherTabsStale(); Ui.MarkAsksStale(_transcript?.TabId); }
                 if (_undoBefore != null)
                 {

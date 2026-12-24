@@ -57,11 +57,7 @@ namespace ClaudeCAD.Plugin
             var active = AcApp.DocumentManager.MdiActiveDocument;
             if (_started) OnDocumentActivatedCore(this, active);
             if (active != Home) return;
-            if (_refreshLater && Home != null)
-            {
-                _refreshLater = false;
-                Quiet("regen", () => Home.Editor.Regen());   // các thay đổi vẽ lúc nằm sau
-            }
+            if (_refreshLater && Home != null) RegenWhenIdle();
             BackInFront();
             if (_uiAllowed != Activation.IsAllowed) AdoptAccess();
             else if (Activation.IsAllowed) _sidecar.EnsureStarted();
@@ -169,6 +165,42 @@ namespace ClaudeCAD.Plugin
         }
 
         public void RefreshLater() => _refreshLater = true;
+
+        private bool _regenPosted;
+
+        /// <summary>
+        /// Các thay đổi vẽ lúc bản vẽ nằm sau có thể không tự hiện khi mở ra. Vẽ lại lúc AutoCAD rảnh (trong sự kiện kích hoạt thì cửa sổ chưa chắc đã sẵn),
+        /// mọi khung nhìn, và không chen vào lệnh cậu đang gõ. Chưa vẽ lại được thì lần mở sau làm tiếp.
+        /// </summary>
+        private void RegenWhenIdle()
+        {
+            if (_regenPosted) return;
+            _regenPosted = true;
+            EventHandler onIdle = null;
+            onIdle = (s, e) =>
+            {
+                try
+                {
+                    var doc = Home;
+                    bool here = doc != null && !doc.IsDisposed && AcApp.DocumentManager.MdiActiveDocument == doc;
+                    if (here && !string.IsNullOrEmpty(doc.CommandInProgress)) return;   // chờ lệnh đang gõ xong
+                    AcApp.Idle -= onIdle;
+                    _regenPosted = false;
+                    if (!here || !_refreshLater) return;
+                    _refreshLater = false;
+                    try { ((dynamic)doc.GetAcadDocument()).Regen(1); }   // acAllViewports
+                    catch (Exception ex) { Logger.Warn("regen all viewports: " + ex.Message); doc.Editor.Regen(); }
+                    doc.Editor.UpdateScreen();
+                }
+                catch (Exception ex)
+                {
+                    AcApp.Idle -= onIdle;
+                    _regenPosted = false;
+                    Logger.Error("regen after background work", ex);
+                }
+            };
+            AcApp.Idle += onIdle;
+        }
 
         // ------------------------------------------------------------------ trạng thái cho dải các file
 

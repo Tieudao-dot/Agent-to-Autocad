@@ -230,6 +230,7 @@ phụ thuộc thứ tự.
 | Cửa sổ ghi chú chung | `SharedNotesWindow.cs` | | Thêm 24/12 (song song đợt 7): thêm, sửa, xóa, xem lại dòng máy khác ghi |
 | Trung tâm các khung chat (mỗi bản vẽ một bộ) | `ChatHub.cs` | | Thêm 24/12 (song song đợt 2–3): file nào đứng trước, chỗ chạy, dải các file, đóng file |
 | Bộ điều khiển – gắn với một bản vẽ | `ChatController.PerFile.cs` | | Thêm 24/12 (song song đợt 2–3): chờ bản vẽ ra trước, xếp hàng khi đủ 3 file, ngủ khi rảnh |
+| Dấu trên thẻ file của AutoCAD | `Drawing/FileTabMark.cs`, `Core/TabTitle.cs` | | Thêm 24/12: ⏳ / 🔔 trước tên file, tự tắt nếu AutoCAD không cho |
 | Bộ điều khiển – nhiều file cùng dự án | `ChatController.SharedProject.cs` | | Thêm 24/12 (song song đợt 4): chốt bộ quy tắc trong lượt, báo file khác, nhắc xref |
 | Khung chat – dải các file khác | `ChatControl.Files.cs` | | Thêm 24/12 (song song đợt 2, 5): tên file, trạng thái, bấm để mở |
 | Khung chat – dùng lại đoạn chat cũ | `ChatControl.OldChats.cs` | | Thêm 22/12 (FB-12): thẻ chọn đoạn chat cũ |

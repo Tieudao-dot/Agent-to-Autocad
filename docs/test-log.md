@@ -614,3 +614,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Đọc lại code theo 12 tiêu chí, sửa 11 lỗi (danh sách ở `docs/spec-lam-viec-song-song.md` mục 10). Trên Linux: lõi 943/943, trợ lý 431 pass / 0 fail / 12 skipped; dựng được net48,
   net8, net10 và dự án UI test.
 - **UI test vẫn chưa chạy** (`ParallelUiTests.cs` nay 14 test): CI run 51547184289 không khởi động vì tài khoản GitHub lỗi thanh toán. Chưa thử trên AutoCAD thật.
+
+## 24/12/2026: nghiên cứu và hoàn thiện làm việc song song
+
+- Sửa bốn điểm theo tài liệu AutoCAD (vẽ lại khi mở ra, nhóm hoàn tác hỏng, thoát / đóng hết, dấu trên thẻ file) và thêm ba dòng "Song song" vào `CLAUDECHATSELFTEST`; chi tiết ở
+  `docs/spec-lam-viec-song-song.md` mục 10. Trên Linux: lõi 953/953, trợ lý 431 pass / 0 fail / 12 skipped; dựng được net48, net8, net10 và dự án UI test.
+- **Chưa chạy:** UI test (CI lỗi thanh toán) và mọi thứ trên AutoCAD thật, kể cả ba dòng tự kiểm tra mới.
