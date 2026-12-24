@@ -19,6 +19,7 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 | FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | CHƯA GỬI |
 | FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | CHƯA GỬI, chờ cậu thử `CLAUDECHATHISTORY` |
 | FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
+| FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | Đợt 1: 4–6 giờ; đợt 2: 4–6 giờ | CHƯA GỬI |
 
 ## Chi tiết
 
@@ -103,5 +104,34 @@ Mẫu một mục:
 - **Rủi ro:** thấp. AutoCAD khởi động thêm trợ lý nên có thể chậm hơn một chút.
 - **Cách tự kiểm:** để khung chat mở, đóng AutoCAD, mở file .dwg từ thư mục: khung chat hiện kèm đoạn chat cũ.
 - **Ước giờ:** 1–2 giờ.
+- **Thread nên nhận:** Gộp nhánh & phát hành.
+- **Trạng thái:** CHƯA GỬI
+
+### FB-5 — AutoCAD lag khi plugin đang làm
+
+- **Ngày:** 24/12/2026
+- **Lời chủ dự án:** "plugin làm việc khiến autocad khá lag. Đôi lúc đang thực hiện task tớ không di chuyển được chuột và
+  không click vào các page khác trong file được. cải thiện được vấn đề hiệu năng làm việc này không"
+- **Hiện trạng (đọc code, chưa đo trên máy thật):** AutoCAD chỉ cho sửa bản vẽ trên luồng chính, cũng là luồng nhận chuột.
+  Mọi lệnh của plugin chạy ở đó (`Drawing/MainThread.cs`, `ToolDispatcher.ExecuteOnMain`). Chỗ có thể giữ luồng lâu:
+  1. `batch_execute` tới 500 lệnh trong một transaction, không nghỉ giữa chừng (`ToolDispatcher.ExecuteBatch`); trợ lý được
+     dặn gộp mọi việc trên 3 đối tượng vào một lệnh này.
+  2. Regen cả bản vẽ sau từng lệnh đổi layer (`LayerTools.cs`, `EditTools.cs` `NeedsRegen`), lệnh `regen`, và khi trợ lý tự
+     chuyển qua từng tờ (`set_current_layout`).
+  3. Bản sao phiên bản: bản vẽ có thay đổi chưa lưu thì chép cả bản vẽ bằng `Wblock` lúc bắt đầu lượt, tối đa 30 phút một
+     lần (`DrawingHistory.PrepareVersion`). Đã lưu thì chỉ chép file, rất nhanh.
+  4. Cuối lượt: ghi snapshot, `verify_drawing` (tối đa 5000 đối tượng), `capture_view`.
+  5. Khung chat dựng lại toàn bộ câu trả lời mỗi 150 ms khi chữ đang chạy (`ChatControl.AssistantView.cs`), cùng luồng đó.
+- **Yêu cầu sửa (tớ tự đặt):**
+  - Đợt 1: ghi log riêng thời gian chờ và thời gian chạy từng lệnh; gộp regen, chỉ làm một lần; nhường khi chuột / phím vừa
+    hoạt động; khung chat dựng lại thưa hơn khi câu trả lời dài; hạn chế trợ lý tự chuyển tờ và regen từng tờ.
+  - Đợt 2: chia `batch_execute` thành phần nhỏ, nghỉ giữa các phần cho AutoCAD nhận chuột; vẫn hoàn tác được cả lượt.
+- **Giới hạn:** không hết hẳn. Một lệnh nặng đơn lẻ (regen file lớn, in PDF, chép bản vẽ) vẫn giữ AutoCAD tới khi xong.
+- **Rủi ro:** đợt 1 thấp đến vừa. Đợt 2 vừa đến cao: người dùng có thể sửa tay xen giữa một lệnh đang làm dở.
+- **Lưu ý:** nhánh `claude/lam-viec-song-song` (không thuộc 0.9.18) cũng sửa `ToolDispatcher.cs`; làm cùng lúc sẽ đụng nhau.
+  Nhánh đó cho đổi bản vẽ mà không dừng lượt, không giảm lag.
+- **Cách tự kiểm:** cùng một việc, cùng một file: so thời gian giữ luồng dài nhất trong log trước và sau; rê chuột, bấm tab khác
+  trong lúc vẽ 300 đối tượng.
+- **Cần thêm:** log của máy chủ dự án (`CLAUDECHATLOG`), cỡ file và số đối tượng.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
 - **Trạng thái:** CHƯA GỬI
