@@ -55,7 +55,8 @@ tiên sẽ xác nhận.
   Nay run từ `main` và run từ tag đều hỏi GitHub trước (`release-channel.mjs publish-mode`): đã có Release thì chỉ
   build và test; tag của số chưa có Release thì đăng chính thức như cũ; GitHub không trả lời rõ thì run đỏ, không đăng.
   - Run chạy theo `build.yml` **của đúng commit được gắn tag**, nên bản sửa chỉ có tác dụng với tag nằm trên commit đã
-    có nó. Run `51491563253` (tag `v0.9.18` @ `3a56282`) vẫn theo bản cũ: **không bấm Re-run**.
+    có nó. Tag `v0.9.18` nằm trên `3a56282`, chưa có bản sửa: **đừng xóa rồi tạo lại tag / Release này** (sẽ sinh run
+    mới theo bản cũ). Run cũ của tag, `51491563253`, đã bị xóa khỏi trang Actions (kiểm 24/12).
 - Test: tách phần quyết định "đăng kiểu gì / có được mở rộng không" ra script nhỏ có test, như đã làm với
   `release-highlights.mjs`.
 
