@@ -21,6 +21,32 @@ namespace ClaudeCAD.Plugin.Drawing
         public int Count => Handles.Count;
         /// <summary>Objects per layer, most first (empty when not analysed).</summary>
         public Dictionary<string, int> Layers => LayerSelection.CountByLayer(HandleLayers);
+
+        /// <summary>Chỉ các đối tượng này; null = không còn đối tượng nào.</summary>
+        public PickedSelection Only(List<string> keep)
+        {
+            var set = new HashSet<string>(keep, StringComparer.OrdinalIgnoreCase);
+            if (set.Count == 0) return null;
+            bool layers = HandleLayers.Count == Handles.Count;
+            var r = new PickedSelection { Summary = set.Count == Handles.Count ? Summary : set.Count + " đối tượng" };
+            for (int i = 0; i < Handles.Count; i++)
+                if (set.Contains(Handles[i])) { r.Handles.Add(Handles[i]); if (layers) r.HandleLayers.Add(HandleLayers[i]); }
+            return r;
+        }
+
+        /// <summary>Gộp vùng chọn của hai tin xếp hàng gửi chung.</summary>
+        public static PickedSelection Join(PickedSelection a, PickedSelection b)
+        {
+            if (a == null || b == null) return a ?? b;
+            bool layers = a.HandleLayers.Count == a.Handles.Count && b.HandleLayers.Count == b.Handles.Count;
+            var r = new PickedSelection();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var s in new[] { a, b })
+                for (int i = 0; i < s.Handles.Count; i++)
+                    if (seen.Add(s.Handles[i])) { r.Handles.Add(s.Handles[i]); if (layers) r.HandleLayers.Add(s.HandleLayers[i]); }
+            r.Summary = r.Count + " đối tượng";
+            return r;
+        }
     }
 
     /// <summary>

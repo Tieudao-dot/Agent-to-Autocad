@@ -37,7 +37,7 @@ namespace ClaudeCAD.Plugin.UI
             var stack = new StackPanel();
             stack.Children.Add(IconLine("❓", Theme.WarnFg, $"Bộ quy tắc có {q.Items.Count} đối tượng cần cậu xác nhận nằm ở layer / block nào: {string.Join(", ", q.Items.Select(i => i.Object))}", true));
             var open = new Button { Content = "Xác nhận", Tag = "match-open", ToolTip = "Mở popup, xác nhận từng đối tượng; lưu lại cho cả dự án", Padding = new Thickness(12, 2, 12, 2), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, FontWeight = FontWeights.SemiBold };
-            open.Click += (s, e) => ShowAsk(false);
+            open.Click += (s, e) => ShowAsk(false, true);
             stack.Children.Add(open);
             _openConfirmButtons.Add(open);
             PlaceCard(Card(stack, "ask"));

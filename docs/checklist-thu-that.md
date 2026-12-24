@@ -851,6 +851,10 @@ Cần bản có Thư mục làm việc bật.
 26. Ở A gõ *"gửi cho luồng 1 của file B.dwg …"* lúc B đang chạy. Mong đợi: B có tin chờ và nút **Gửi ngay**; bấm thì CAD ở B nhận trong lượt đó.
 27. Đóng A lúc A đang chạy. Mong đợi: có hỏi; chọn Không thì A còn nguyên và chạy tiếp; chọn Có thì đóng, AutoCAD không treo.
 28. Thoát AutoCAD lúc hai file đang chạy. Mong đợi: thoát được, Task Manager không còn node.exe của plugin.
+29. Luồng 1 đang chạy; chọn vài đối tượng rồi gửi ở luồng 2 *"đổi các đối tượng này sang layer X"*, sau đó chọn đối tượng khác. Mong đợi: tới lượt, CAD đổi
+    đúng các đối tượng lúc gửi.
+30. Năm file cùng giao việc. Mong đợi: file thứ tư, thứ năm lần lượt chạy hết, không file nào chờ mãi.
+31. Đổi giao diện sáng / tối của AutoCAD khi mở nhiều file. Mong đợi: khung chat của mọi file đổi theo.
 
 ## Gửi lại gì khi lỗi
 

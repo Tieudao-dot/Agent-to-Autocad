@@ -165,7 +165,7 @@ namespace ClaudeCAD.Plugin
                     chat.Entries.Add(new ChatEntry { Role = "note", Text = note });
                     SaveTranscript();
                     ShowRuleBar(CurrentProject());
-                    MainThread.Post(() => Guard("rule choice", () =>
+                    PostHere(() => Guard("rule choice", () =>
                     {
                         if (ActiveDoc != doc) { Ui.SetInputText(m.Text); Ui.ShowToast("Cậu đã chuyển bản vẽ. Mở lại đúng bản vẽ rồi gửi lại tin.", ChatControl.ToastKind.Info); return; }
                         Send(m, edited);

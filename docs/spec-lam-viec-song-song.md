@@ -114,9 +114,7 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
   nhớ tab của nó; bấm trả lời lúc tab đó chưa rảnh thì `AnswerLater` xếp hàng cú bấm.
 - Lượt vừa vẽ chờ kiểm quy tắc xong (tối đa 60 giây) rồi tab khác mới chạy, để không mất kết quả kiểm.
 - Hết hạn mức hoặc mất kết nối: hàng chờ tạm dừng, tin vẫn giữ. Đổi / đóng bản vẽ: tin chưa gửi ghi lại thành ghi chú trong đoạn chat.
-- Trợ lý không đổi. **Giới hạn đã biết:** luồng 1 hỏi xác nhận, luồng 2 chạy xen vào, rồi cậu *gõ* "đồng ý" ở luồng 1 (không bấm nút):
-  trợ lý đã quên câu hỏi khi đổi phiên nên có thể hỏi lại một lần nếu sửa trên 20 đối tượng. Bấm nút thì không bị. Sửa ở đợt 3
-  (trợ lý nhiều phiên).
+- Trợ lý nhớ đoạn chat nào đang hỏi dở: luồng khác chạy xen vào rồi cậu *gõ* "đồng ý" ở luồng cũ vẫn được tính là trả lời câu đó (sửa ở lần rà 24/12).
 
 ### Đợt 6, phần trong file
 - `Core/TabMention.cs` đọc tin cậu gõ: chỉ tính khi có chữ "luồng" / "tab" / "đoạn chat" rồi tới số hoặc tên việc. "số lượng 2", "ghi kích thước cột
@@ -178,3 +176,16 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
 3. Đang gõ dở một lệnh AutoCAD ở file B trong lúc CAD vẽ ở file A.
 4. Đổi khung chat trong palette khi chuyển file (neo, nổi, thu gọn).
 5. Đóng file / thoát AutoCAD lúc nhiều file đang chạy.
+
+### Lần rà toàn luồng 24/12 (đọc lại code theo 12 tiêu chí), đã sửa
+1. Tin xếp hàng kèm "đối tượng đang chọn" lấy vùng chọn lúc *chạy* chứ không phải lúc *gửi*: có thể sửa nhầm đối tượng. Nay tin mang theo vùng chọn.
+2. Đủ 3 file và nhiều file cùng chờ: file tới lượt có thể tự xếp lại xuống cuối, chờ mãi. Nay giữ chỗ tới khi lượt mở.
+3. Tin chờ vì đủ 3 file mà bấm "Bỏ" thì mất file đính kèm. Nay xếp hàng nguyên cả tin.
+4. Hàng chờ có thể chen vào giữa lúc bấm "Đồng ý" và lúc gửi. Nay chờ việc vừa bấm.
+5. Đổi giao diện sáng / tối của AutoCAD chỉ áp cho một khung chat. Nay áp cho mọi file.
+6. Đang xem phiên bản cũ thì tin chờ bị đẩy về ô nhập. Nay vẫn giữ trong hàng.
+7. Đóng bản vẽ làm mất tin gõ thêm ở luồng đang chạy. Nay ghi lại vào đoạn chat.
+8. File khác bắt đầu lượt có thể giành popup câu hỏi đang mở. Nay chỉ khi cậu bấm.
+9. Chuyển tin sang file đang mở nhưng chưa bật khung chat lần nào thì bị từ chối. Nay tự nạp đoạn chat của file đó.
+10. Khung chat đang đóng mà mở thêm bản vẽ thì vẫn chạy trợ lý cho từng bản vẽ. Nay chỉ chạy khi khung chat mở.
+11. Đổi chuẩn bản vẽ gốc của dự án chưa báo file khác. Nay có báo.

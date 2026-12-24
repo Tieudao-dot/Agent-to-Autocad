@@ -118,6 +118,23 @@ describe('Tự động làm', () => {
     assert.equal(d[1]!.handles.length, 3);
   });
 
+  it('a typed "đồng ý" answers only the question of its own chat, also after another chat ran in between', () => {
+    const { s } = session({});
+    const send = (text: string, context?: unknown) => s.sendMessage(parsePluginMessage({ type: 'user_message', text, context }) as never);
+    const erase = () => s.gate('erase_entities', { handles: many(50) });
+    s.switchTo('A');
+    send('xóa tường');
+    assert.match(erase() ?? '', /Confirmation required/); // chat A asks
+    s.switchTo('B');
+    send('đồng ý');
+    assert.match(erase() ?? '', /Confirmation required/); // not an answer in B
+    s.switchTo('A');
+    send('đồng ý', { from_tab: 'luồng 2' });
+    assert.match(erase() ?? '', /Confirmation required/); // passed on from another chat: not the user's approval
+    send('đồng ý');
+    assert.equal(erase(), undefined);
+  });
+
   it('the next message without the flag asks again', () => {
     const { s } = session({ auto_decide: true });
     assert.equal(s.gate('erase_entities', { handles: many(50) }), undefined);

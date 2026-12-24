@@ -219,11 +219,9 @@ namespace ClaudeCAD.Plugin
             }
             DrawingHistory.Instance.ObjectChanged += OnDbChanged; // one subscription to the database events for the whole plugin
             AcApp.SystemVariableChanged += OnSystemVariableChanged;
-            // AutoCAD's own theme notification; COLORTHEME above still covers the versions without it.
-            AcadTheme.Subscribe(() => Quiet("acad theme", OnAcadThemeChanged));
         }
 
-        private void OnAcadThemeChanged()
+        internal void OnAcadThemeChanged()
         {
             if (_disposed) return;
             Ui.Dispatcher.BeginInvoke((Action)(() => Quiet("acad theme", ApplyTheme)));
@@ -237,7 +235,8 @@ namespace ClaudeCAD.Plugin
         public void ShowPalette() => _hub.Show();
 
         /// <summary>Lần đầu khung chat này hiện ra: nạp đoạn chat, chạy trợ lý.</summary>
-        internal void Start()
+        /// <param name="assistant">false: chỉ nạp đoạn chat (để nhận tin từ file khác), trợ lý chạy khi có việc.</param>
+        internal void Start(bool assistant = true)
         {
             if (!_started)
             {
@@ -267,6 +266,7 @@ namespace ClaudeCAD.Plugin
                 ScheduleTermLock();
                 Ui.Enqueue(RefreshTermWarning);
             }
+            if (!assistant) { _uiAllowed = Activation.IsAllowed; return; }
             // no Node / Claude Code process on a machine without a licence (or one the owner locked): it would run for nothing
             if (!Activation.IsActivated) ShowActivationCard();
             else if (Activation.DeviceAllowed) _sidecar.EnsureStarted();

@@ -24,6 +24,8 @@ namespace ClaudeCAD.Plugin.UI
         public bool IncludeSelection;
         /// <summary>Đoạn chat (tab) nhận tin; null = tab đang xem.</summary>
         public string TabId;
+        /// <summary>Đối tượng đang chọn lúc bấm Gửi: tin xếp hàng phải mang theo, tới lượt chạy thì vùng chọn đã khác.</summary>
+        public PickedSelection Selection;
         /// <summary>Câu trả lời của popup hỏi.</summary>
         public bool Answers;
         /// <summary>Tin chuyển từ luồng khác (tên luồng gửi); null = người dùng tự gõ.</summary>

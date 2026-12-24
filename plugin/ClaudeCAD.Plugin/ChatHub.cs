@@ -39,6 +39,8 @@ namespace ClaudeCAD.Plugin
             FolderGate.ForceOn();
 #endif
             PerFile = FolderGate.ForcedOn;
+            // AcadTheme chỉ giữ một nơi nghe: báo cho mọi khung chat. COLORTHEME vẫn lo các bản AutoCAD không có thông báo này.
+            AcadTheme.Subscribe(() => Quiet("acad theme", () => { foreach (var c in All) c.OnAcadThemeChanged(); }));
             if (!PerFile) return;
             Logger.Info("one chat per drawing: on");
             var dm = AcApp.DocumentManager;
@@ -112,6 +114,7 @@ namespace ClaudeCAD.Plugin
             if (!_shown || Suspended || e.Document == null) return;
             var c = For(e.Document);
             SetFront(c);
+            if (!Palette.Visible && !c.Started) return;   // khung chat đang đóng: chưa chạy trợ lý cho từng bản vẽ mở ra
             c.Start();
             c.OnFront();
             RefreshFiles();
@@ -170,6 +173,19 @@ namespace ClaudeCAD.Plugin
 
         /// <summary>Mọi luồng của mọi bản vẽ đang có khung chat.</summary>
         public List<(ChatController owner, ChatTranscript tab)> AllTabs() => All.SelectMany(c => c.OpenTabs.Select(t => (c, t))).ToList();
+
+        /// <summary>Tin nhắc tên một bản vẽ đang mở mà chưa có khung chat: nạp đoạn chat của nó để nhận được tin.</summary>
+        public void LoadNamed(string text)
+        {
+            if (!PerFile || string.IsNullOrEmpty(text)) return;
+            string t = TextMatch.Fold(text);
+            foreach (Document d in AcApp.DocumentManager)
+            {
+                string name = TextMatch.Fold(Path.GetFileNameWithoutExtension(NameOf(d)));
+                if (name.Length < 2 || !t.Contains(name) || _byDoc.ContainsKey(d) || All.Any(c => c.ShowsVersion(d))) continue;
+                Quiet("load named drawing", () => For(d).Start(assistant: false));
+            }
+        }
 
         public (ChatController owner, ChatTranscript tab) FindTab(string id) => AllTabs().FirstOrDefault(x => x.tab.TabId == id);
 

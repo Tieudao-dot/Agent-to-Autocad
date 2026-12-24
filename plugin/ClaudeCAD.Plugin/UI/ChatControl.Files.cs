@@ -47,6 +47,7 @@ namespace ClaudeCAD.Plugin.UI
         /// <summary>Bản vẽ đã đóng: đóng các cửa sổ của khung chat này.</summary>
         public void Shut() => Ui(() =>
         {
+            _busyTimer.Stop();
             EndAllAsks();
             _askNext.Remove(this);
             CloseDone();

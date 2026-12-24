@@ -139,6 +139,7 @@ namespace ClaudeCAD.Plugin
                 return;
             }
             m.TabId = _transcript?.TabId;
+            KeepSelection(m);
             if (_queued == null) { _queued = m; _queuedAt = _waiting.Stamp(); }
             else MergeQueued(_queued, m);
             WaitingChanged();
@@ -149,6 +150,8 @@ namespace ClaudeCAD.Plugin
         {
             // more ideas while waiting: one message, in the order they were typed
             into.Text = into.Text + "\n" + m.Text;
+            into.Selection = PickedSelection.Join(into.Selection, m.Selection);
+            into.IncludeSelection = into.Selection != null;
             // the queued message obeys the per-message limits too (10 images, 45 MB); extra pictures stay out
             int kept = 0;
             long chars = into.Images.Sum(i => (long)i.Base64.Length);
@@ -250,7 +253,31 @@ namespace ClaudeCAD.Plugin
                     return;
                 }
             }
+            if (!SlotFree)
+            {
+                // đủ 3 file đang chạy: xếp hàng nguyên cả tin (ảnh, file, vùng chọn)
+                KeepSelection(m);
+                m.TabId = _transcript.TabId;
+                var last = _waiting.Of(m.TabId).LastOrDefault();
+                if (last?.Message != null && last.Message.From == null && m.From == null) MergeQueued(last.Message, m);
+                else _waiting.Add(m.TabId, new WaitingItem { Message = m });
+                WaitingChanged();
+                Ui.ShowToast($"Đang có {FileSlots.Max} file chạy. Tin này tự chạy khi một file xong lượt.", ChatControl.ToastKind.Info, 6);
+                return;
+            }
             Send(m, false);
+        }
+
+        /// <summary>Tin phải chờ: giữ lại vùng chọn lúc bấm Gửi, bỏ chip để tin sau không gửi lại.</summary>
+        private void KeepSelection(ComposedMessage m)
+        {
+            if (!m.IncludeSelection || m.Selection != null || _selection == null) { m.IncludeSelection = m.Selection != null; return; }
+            var kept = LayerSelection.Filter(_selection.Handles, _selection.HandleLayers, m.ExcludedLayers);
+            m.Selection = _selection.Only(kept);
+            m.ExcludedLayers = new List<string>();
+            m.IncludeSelection = m.Selection != null;
+            _selection = null;
+            Ui.SetSelectionChip(null, false);
         }
 
         /// <summary>Builds and sends the user_message (main thread).</summary>
@@ -298,20 +325,21 @@ namespace ClaudeCAD.Plugin
             AddFolderToPayload(payload); // "Thư mục làm việc": only while the feature is on and the chat has a folder
             var attachments = new Dictionary<string, object>();
             int selCount = 0;
-            if (m.IncludeSelection && _selection != null && _selection.Count > 0)
+            var picked = m.Selection ?? _selection;
+            if (m.IncludeSelection && picked != null && picked.Count > 0)
             {
                 // layers unticked under the selection chip are left out
-                var kept = LayerSelection.Filter(_selection.Handles, _selection.HandleLayers, m.ExcludedLayers);
+                var kept = LayerSelection.Filter(picked.Handles, picked.HandleLayers, m.ExcludedLayers);
                 var keptSet = new HashSet<string>(kept, StringComparer.OrdinalIgnoreCase);
-                var keptLayers = _selection.HandleLayers.Count == _selection.Handles.Count
-                    ? LayerSelection.CountByLayer(_selection.Handles.Select((h, i) => keptSet.Contains(h) ? _selection.HandleLayers[i] : null).Where(l => l != null))
+                var keptLayers = picked.HandleLayers.Count == picked.Handles.Count
+                    ? LayerSelection.CountByLayer(picked.Handles.Select((h, i) => keptSet.Contains(h) ? picked.HandleLayers[i] : null).Where(l => l != null))
                     : new Dictionary<string, int>();
                 selCount = kept.Count;
                 var selDict = new Dictionary<string, object>
                 {
                     ["handles"] = kept.Cast<object>().ToList(),
                     ["count"] = kept.Count,
-                    ["summary"] = kept.Count == _selection.Count ? _selection.Summary : $"{kept.Count} đối tượng",
+                    ["summary"] = kept.Count == picked.Count ? picked.Summary : $"{kept.Count} đối tượng",
                 };
                 if (keptLayers.Count > 0) selDict["layers"] = keptLayers.ToDictionary(kv => kv.Key, kv => (object)kv.Value);
                 if (kept.Count > 0) attachments["selection"] = selDict;
@@ -368,7 +396,7 @@ namespace ClaudeCAD.Plugin
             _lastPayload = payload;
             _lastUserEntry = entry;
             if (!m.Auto) { ForgetReview(); if (m.From == null) { _settings.AddHistory(m.Text); _settings.Save(); } }
-            if (selCount > 0) { _selection = null; Ui.SetSelectionChip(null, false); }
+            if (selCount > 0 && m.Selection == null) { _selection = null; Ui.SetSelectionChip(null, false); }
             if (manualShort != null)
             {
                 var since = (manual.TryGetValue("since", out var sv) ? sv as string : "") == "previous" ? "từ lần chat trước" : "từ lượt chat trước";
@@ -403,6 +431,7 @@ namespace ClaudeCAD.Plugin
                 _turnSeq++;
                 _turnScale = _settings.Scale;
                 _sendNow = false;
+                _slotGranted = false;
                 if (payload != null) payload["turn_id"] = "t-" + _turnSeq.ToString(CultureInfo.InvariantCulture);
                 _turnDoc = doc;
                 _turnInvalidReason = null;

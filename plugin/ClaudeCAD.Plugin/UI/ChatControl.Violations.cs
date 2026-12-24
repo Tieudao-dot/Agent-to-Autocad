@@ -34,7 +34,7 @@ namespace ClaudeCAD.Plugin.UI
             var all = q.All;
             var fixable = all.Where(f => !f.ReadOnly).ToList();   // trong bản vẽ nền: chỉ báo
             var answer = new Button { Content = "Chọn cách xử lý", Tag = "violations-open", ToolTip = "Mở popup: sửa tất cả, chọn từng cái hoặc giữ nguyên", Padding = new Thickness(12, 2, 12, 2), FontWeight = FontWeights.SemiBold };
-            answer.Click += (s, e) => ShowAsk(false);
+            answer.Click += (s, e) => ShowAsk(false, true);
             AddRuleCheckResult(chatText, all.SelectMany(f => f.Handles).Distinct().Take(200).ToList(), all.Select(f => (f.Message, f.Handles.ToList())).ToList(), answer);
             _openConfirmButtons.Add(answer);
 

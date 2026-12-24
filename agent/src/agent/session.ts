@@ -106,6 +106,8 @@ export class AgentSession {
   // confirmation gate (see confirmation.ts): Claude asked something in the turn being answered,
   // and how many existing objects this turn changed / removed so far
   private turnAsked = false;
+  /** Conversations left while their last turn asked something: a typed "đồng ý" after coming back still answers it. */
+  private readonly askedIn = new Set<string>();
   private answersQuestion = false;
   /** Existing objects this turn changed / removed, and objects it created (distinct handles). */
   private touchedThisTurn = new Set<string>();
@@ -485,8 +487,13 @@ export class AgentSession {
     }
     this.closeQuery();
     this.turnActive = false;
-    this.turnAsked = false;
-    this.answersQuestion = false; // another conversation: nothing asked there carries over
+    if (this.sessionId) {
+      if (this.turnAsked) this.askedIn.add(this.sessionId);
+      else this.askedIn.delete(this.sessionId);
+    }
+    // nothing asked in the other conversation carries over; what this one asked itself before still stands
+    this.turnAsked = !!sessionId && !fork && this.askedIn.has(sessionId);
+    this.answersQuestion = false;
     this.review.forget();
     this.turnHadText = true;
     // the list that conversation was last sent (its "−" / "+" note stays right); unknown → no note

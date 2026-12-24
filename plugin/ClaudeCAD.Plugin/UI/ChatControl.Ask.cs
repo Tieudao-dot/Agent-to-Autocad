@@ -116,7 +116,7 @@ namespace ClaudeCAD.Plugin.UI
                 stack.Children.Add(t);
             }
             var reply = new Button { Content = "Trả lời", Tag = "ask-open", ToolTip = "Mở popup để trả lời từng câu; hoặc gõ thẳng câu trả lời vào ô nhập", Padding = new Thickness(12, 2, 12, 2), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, FontWeight = FontWeights.SemiBold };
-            reply.Click += (s, e) => ShowAsk(false);
+            reply.Click += (s, e) => ShowAsk(false, true);
             stack.Children.Add(reply);
             _openConfirmButtons.Add(reply);   // gõ trả lời ở ô nhập: thẻ tự khóa như các thẻ khác
             PlaceCard(Card(stack, "ask"));
@@ -204,19 +204,19 @@ namespace ClaudeCAD.Plugin.UI
             AskShown?.Invoke(view.Title, view.Notice.Length > 0 ? view.Notice : view.Text);
         }
 
-        private void ShowAsk(bool announce)
+        private void ShowAsk(bool announce, bool byUser = false)
         {
             if (_ask == null || Held(_ask)) return;
             if (!_ask.Live) { NextAsk(); return; }
             var view = ViewOf(_ask);
             if (_askWindow == null && _asking != null && _asking != this && _asking._askWindow != null)
             {
-                if (announce)
+                if (!byUser)
                 {
                     // popup đang là câu của file khác: xếp sau, trả lời xong câu đó thì tới câu này
                     if (!_askNext.Contains(this)) _askNext.Add(this);
                     ShowWaiting();
-                    AskShown?.Invoke(view.Title, view.Notice.Length > 0 ? view.Notice : view.Text);
+                    if (announce) AskShown?.Invoke(view.Title, view.Notice.Length > 0 ? view.Notice : view.Text);
                     return;
                 }
                 var other = _asking;   // người dùng bấm mở câu này: câu kia lùi lại sau
@@ -295,7 +295,7 @@ namespace ClaudeCAD.Plugin.UI
                 if (!waiting) return;
                 _askBar = new Button { Content = "", Tag = "ask-bar", Padding = new Thickness(10, 4, 10, 5), Margin = new Thickness(8, 0, 8, 8), VerticalAlignment = VerticalAlignment.Bottom, BorderThickness = new Thickness(2), FontWeight = FontWeights.SemiBold };
                 Theme.Ref(_askBar, BorderBrushProperty, Theme.WarnFg);
-                _askBar.Click += (s, e) => ShowAsk(false);
+                _askBar.Click += (s, e) => ShowAsk(false, true);
                 Grid.SetRow(_askBar, 1);
                 _middle.Children.Add(_askBar);
             }

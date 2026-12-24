@@ -50,7 +50,7 @@ namespace ClaudeCAD.Plugin
         private static bool Parallel => FolderGate.Enabled;
         private ChatTranscript View => _peek ?? _transcript;
         private bool Finishing => _finishTurn == _turnSeq;
-        private bool EngineHeld => _busy || _macroRunning || _compacting || _afterUndo != null || _review != null || Finishing;
+        private bool EngineHeld => _busy || _macroRunning || _compacting || _afterUndo != null || _review != null || _posted > 0 || Finishing;
         private string UndoLost(ChatTranscript t) => _undoLost.Contains(t) ? UndoLostText : null;
 
         private void InitParallel(ChatControl ui)
@@ -112,6 +112,7 @@ namespace ClaudeCAD.Plugin
             }
             m.TabId = x.TabId;
             if (x == _transcript) return false;
+            KeepSelection(m);
             var last = _waiting.Of(x.TabId).LastOrDefault();
             if (last?.Message != null && last.Message.From == null && m.From == null) MergeQueued(last.Message, m);
             else _waiting.Add(x.TabId, new WaitingItem { Message = m });
@@ -127,6 +128,7 @@ namespace ClaudeCAD.Plugin
         private void DrainNow(bool byUser)
         {
             if (_transcript == null || EngineHeld) return;
+            if (_slotGranted) { _slotGranted = false; _hub.TurnEnded(this); }   // việc vừa rồi không mở lượt: nhả chỗ cho file khác
             if (!_waiting.Any) { _queuePauseTold = false; Settle(); return; }
             if (!_hub.PerFile && (_transcriptDoc == null || AcApp.DocumentManager.MdiActiveDocument != _transcriptDoc)) return;   // đang xem phiên bản cũ
             string pause = !_ipc.IsConnected || DateTime.UtcNow < _restartingUntil ? "chưa kết nối được với trợ lý"
@@ -139,8 +141,9 @@ namespace ClaudeCAD.Plugin
                 _queuePauseTold = true;
                 return;
             }
+            if (ViewingVersion) return;   // đang xem phiên bản cũ của bản vẽ này: về bản hiện tại thì chạy tiếp
             _queuePauseTold = false;
-            if (!_hub.CanStart(this)) { WaitingChanged(); return; }   // đủ 3 file đang chạy: có chỗ thì ChatHub gọi lại
+            if (!SlotFree) { WaitingChanged(); return; }   // đủ 3 file đang chạy: có chỗ thì ChatHub gọi lại
             if (_queued != null)
             {
                 _waiting.Add(_transcript.TabId, new WaitingItem { Message = _queued }, _queuedAt);
@@ -150,6 +153,7 @@ namespace ClaudeCAD.Plugin
             if (!_waiting.TryNext(out var tab, out var item, HeldItem)) { Settle(); return; }
             var x = TabOf(tab);
             if (x == null) { Drain(byUser); return; }
+            _slotGranted = true;
             if (x != _transcript) OpenTab(x, true);
             if (item.Message != null) SendComposed(item.Message);
             else { x.Waiting = null; item.Run(); }
@@ -170,7 +174,7 @@ namespace ClaudeCAD.Plugin
             var v = View;
             if (v == null) return;
             var lines = _waiting.Of(v.TabId).Select(i => i.Message == null ? i.Text ?? "câu trả lời của cậu" : (i.Message.From != null ? "✉ từ " + i.Message.From + ": " : "") + i.Message.Text).ToList();
-            string full = _hub.PerFile && !EngineHeld && !_hub.CanStart(this) ? $"Đang chờ · đủ {FileSlots.Max} file đang chạy" : null;
+            string full = _hub.PerFile && !EngineHeld && !SlotFree ? $"Đang chờ · đủ {FileSlots.Max} file đang chạy" : null;
             if (v == _transcript)
             {
                 if (_queued != null) lines.Add(_queued.Text);
@@ -215,7 +219,7 @@ namespace ClaudeCAD.Plugin
         {
             _peek = null;
             _finishTurn = -1;
-            var texts = _waiting.Clear().Where(x => x.item.Message != null).Select(x => (chat: TabOf(x.tab), x.item.Message.Text))
+            var texts = _waiting.Clear().Select(x => (chat: TabOf(x.tab), Text: x.item.Message?.Text ?? x.item.Text))
                 .Concat(_returned.Select(r => (chat: r.Key, r.Value.Text))).Where(x => x.chat != null && !string.IsNullOrWhiteSpace(x.Text)).ToList();
             foreach (var (chat, text) in texts) chat.Entries.Add(new ChatEntry { Role = "note", Text = "Tin chưa gửi (cậu rời bản vẽ khi tin còn chờ):\n" + text });
             if (texts.Count > 0) Ui.ShowToast($"{texts.Count} tin đang chờ chưa gửi vì cậu rời bản vẽ. Nội dung ghi lại trong đoạn chat của từng tin.", ChatControl.ToastKind.Warning, 8);

@@ -21,6 +21,8 @@ namespace ClaudeCAD.Plugin
         public int Slot { get; }
         public ChatControl Control => _ui;
 
+        public bool Started => _started;
+
         private DateTime _lastActive = DateTime.UtcNow;
         private bool _restartWhenIdle;
         private bool _refreshLater;
@@ -69,6 +71,11 @@ namespace ClaudeCAD.Plugin
 
         internal void OnClosing(Document doc)
         {
+            if (doc == Home && _queued != null && _transcript != null)
+            {
+                _transcript.Entries.Add(new ChatEntry { Role = "note", Text = "Tin chưa gửi (bản vẽ đóng khi tin còn chờ):\n" + _queued.Text });
+                _queued = null;
+            }
             if (doc == Home && _busy)
             {
                 // phần CAD đã viết được trước khi bản vẽ đóng
@@ -89,6 +96,8 @@ namespace ClaudeCAD.Plugin
 
         /// <summary>Vì sao nên hỏi trước khi đóng bản vẽ này; null = cứ đóng.</summary>
         internal string CloseWarning => _busy ? "CAD đang làm dở trên bản vẽ này." : _compacting ? null : _waiting.Any || _queued != null ? "Còn tin đang chờ, chưa gửi cho CAD." : null;
+
+        private bool ViewingVersion => _hub.PerFile && IsVersionDoc(AcApp.DocumentManager.MdiActiveDocument);
 
         // ------------------------------------------------------------------ chờ bản vẽ ra trước
 
@@ -176,17 +185,24 @@ namespace ClaudeCAD.Plugin
         internal DateTime? WaitingSince => _waiting.Any ? _waitingSince ?? (_waitingSince = DateTime.UtcNow) : (_waitingSince = null);
 
         /// <summary>Có việc và chạy được ngay nếu còn chỗ (không tính file đang kẹt vì lý do riêng, để không chặn file khác).</summary>
-        internal bool WantsTurn => !EngineHeld && WaitingSince.HasValue && _ipc.IsConnected && _limitHitTurn != _turnSeq && Activation.IsAllowed && !_waiting.AllHeld(HeldItem);
+        internal bool WantsTurn => !EngineHeld && !ViewingVersion && WaitingSince.HasValue && _ipc.IsConnected && _limitHitTurn != _turnSeq && Activation.IsAllowed && !_waiting.AllHeld(HeldItem);
 
         /// <summary>Đang chiếm một chỗ chạy (giữa hai lượt của một đợt rà soát cũng tính).</summary>
-        internal bool HoldsSlot => _busy || _review != null;
+        internal bool HoldsSlot => _busy || _review != null || _slotGranted;
+
+        /// <summary>
+        /// DrainNow vừa giành được chỗ cho việc đang lấy ra: giữ tới khi lượt mở. Không có nó thì việc đã rời hàng bị tính là "vừa tới", phải nhường
+        /// các file đang chờ và tự xếp lại xuống cuối, có thể chờ mãi.
+        /// </summary>
+        private bool _slotGranted;
+        private bool SlotFree => _slotGranted || _hub.CanStart(this);
 
         internal void WakeQueue() => Drain();
 
         /// <summary>Hết chỗ chạy: giữ việc này trong hàng của file. true = đã giữ.</summary>
         private bool HoldForSlot(string text, Action send)
         {
-            if (_transcript == null || _hub.CanStart(this)) return false;
+            if (_transcript == null || SlotFree) return false;
             var chat = _transcript;
             _waiting.Add(chat.TabId, new WaitingItem { Run = send, Text = text, Drop = () => Ui.SetInputText(text) });
             WaitingChanged();

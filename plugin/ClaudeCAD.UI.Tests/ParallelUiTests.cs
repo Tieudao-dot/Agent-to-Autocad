@@ -334,5 +334,43 @@ namespace ClaudeCAD.UI.Tests
                 Assert.Equal(Visibility.Collapsed, Now().Visibility);
             });
         }
+
+        [Fact]
+        public void QueuedSelections_AreJoined_WithoutDuplicates()
+        {
+            var a = new ClaudeCAD.Plugin.Drawing.PickedSelection { Handles = { "1A", "2B" }, HandleLayers = { "TUONG", "COT" }, Summary = "2 line" };
+            var b = new ClaudeCAD.Plugin.Drawing.PickedSelection { Handles = { "2b", "3C" }, HandleLayers = { "COT", "DIM" } };
+            var j = ClaudeCAD.Plugin.Drawing.PickedSelection.Join(a, b);
+            Assert.Equal(new[] { "1A", "2B", "3C" }, j.Handles);
+            Assert.Equal(new[] { "TUONG", "COT", "DIM" }, j.HandleLayers);
+            Assert.Same(a, ClaudeCAD.Plugin.Drawing.PickedSelection.Join(a, null));
+            var only = a.Only(new List<string> { "2B" });
+            Assert.Equal(("2B", "COT"), (only.Handles.Single(), only.HandleLayers.Single()));
+            Assert.Null(a.Only(new List<string>()));
+        }
+
+        [Fact]
+        public void AnotherFileStartingATurn_DoesNotTakeThePopup_ButTheUserCan()
+        {
+            Sta(() =>
+            {
+                var a = Palette();
+                var b = new ChatControl { Width = 360, Height = 700 };
+                b.ApplySettings(new PaletteSettings());
+                b.LoadTranscript(new ChatTranscript { DrawingName = "b.dwg" }, false);
+                a.AddConfirmCard("a", "Xóa ở file A?", 1, new List<string>()); Pump();
+                b.AddConfirmCard("b", "Xóa ở file B?", 1, new List<string>()); Pump();
+                b.SetBusy(true); b.SetBusy(false); Pump();
+                Assert.NotNull(a.AskWindowForTest);
+                Assert.Null(b.AskWindowForTest);
+                Click(All<Button>(b).Single(x => x.Tag as string == "ask-bar"));
+                Assert.Null(a.AskWindowForTest);
+                Assert.True(a.AskBarVisibleForTest);
+                Assert.NotNull(b.AskWindowForTest);
+                Click(Opt(b.AskWindowForTest, "Không"));
+                Assert.NotNull(a.AskWindowForTest);   // quay lại câu của file A
+                a.EndAsk();
+            });
+        }
     }
 }

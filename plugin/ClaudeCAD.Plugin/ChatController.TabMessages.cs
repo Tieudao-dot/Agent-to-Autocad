@@ -31,7 +31,10 @@ namespace ClaudeCAD.Plugin
             if (m.From != null) { _namedTabs.Remove(chat); ctx["from_tab"] = m.From; return; }   // tin chuyển không gọi được luồng nào
             // bấm "Đồng ý" / "Làm", trả lời câu hỏi, đọc tiếp: vẫn là việc cậu đã giao ở tin trước
             if (!byCard && !m.Auto && !m.Answers)
+            {
+                _hub.LoadNamed(m.Text);
                 _namedTabs[chat] = TabMention.Find(m.Text, _hub.AllTabs().Where(x => x.tab != chat).Select(x => (x.tab.TabId, x.tab.Number, x.tab.Topic, x.tab.DrawingName ?? "")), chat.DrawingName ?? "");
+            }
             var named = _namedTabs.TryGetValue(chat, out var ids) ? ids.Select(_hub.FindTab).Where(x => x.tab != null).ToList() : new List<(ChatController owner, ChatTranscript tab)>();
             if (named.Count > 0) ctx["tabs"] = named.Select(x => (object)new Dictionary<string, object> { ["number"] = (double)x.tab.Number, ["name"] = x.tab.Topic, ["file"] = x.owner == this ? null : x.tab.DrawingName }).ToList();
         }
@@ -122,12 +125,16 @@ namespace ClaudeCAD.Plugin
                     + string.Join("\n", taken.Select(i => $"[{i.Message.From}] {i.Message.Text}"));
         }
 
+        private int _posted;   // việc vừa bấm, chưa chạy
+
         /// <summary>Việc bấm trên thẻ, làm sau khi AutoCAD rảnh: luồng khác vừa chen vào thì chờ tới lượt đúng luồng của thẻ.</summary>
         private void PostHere(Action act)
         {
             var chat = _transcript;
+            _posted++;   // hàng chờ không chen vào giữa lúc bấm và lúc gửi
             MainThread.Post(() =>
             {
+                _posted--;
                 if (chat == _transcript) { act(); return; }
                 if (chat == null || _transcript == null || !_transcript.Tabs.Contains(chat)) return;
                 _waiting.Add(chat.TabId, new WaitingItem { Run = act });

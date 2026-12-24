@@ -42,7 +42,7 @@ namespace ClaudeCAD.Plugin.UI
             void ShowNote()
             {
                 if (_ask != p && !_askQueue.Contains(p)) { StartAsk(p); return; }   // đã bấm "Để sau"
-                ShowAsk(false);
+                ShowAsk(false, true);
             }
             void End() { open.IsEnabled = false; NextAsk(p); }
             p = new PendingAsk
