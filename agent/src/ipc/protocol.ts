@@ -304,6 +304,8 @@ export interface UserContext {
   tabs?: Array<{ number: number; name: string; file?: string }>;
   /** This message was passed on from another chat tab at the user's request (its name): information, never an approval. */
   from_tab?: string;
+  /** The user is looking at another drawing: these tools wait until this one is back in front. */
+  drawing_behind?: string[];
   /** "Tự động làm" (FB-24): true = decide without asking; false = it was on earlier in this chat and is off again. */
   auto_decide?: boolean;
   /** "Hỏi kỹ" in ⚙ (FB-26): only small points are decided without asking. */
@@ -564,6 +566,10 @@ function parseContext(v: unknown): UserContext | undefined {
     if (tabs.length) out.tabs = tabs;
   }
   if (typeof c.from_tab === 'string' && c.from_tab.trim()) out.from_tab = c.from_tab.trim().slice(0, 100);
+  if (Array.isArray(c.drawing_behind)) {
+    const tools = c.drawing_behind.filter((t): t is string => typeof t === 'string' && /^[a-z_]{1,60}$/.test(t)).slice(0, 60);
+    if (tools.length) out.drawing_behind = tools;
+  }
   if (c.ask_level === 'careful') out.ask_level = 'careful';
   if (typeof c.auto_decide === 'boolean') out.auto_decide = c.auto_decide;
   const r = c.rules as Record<string, unknown> | undefined;

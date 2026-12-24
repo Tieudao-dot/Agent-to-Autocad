@@ -20,6 +20,7 @@ Triển khai mục 6 của spec. Nguồn: `agent/src/ipc/protocol.ts` (TypeScrip
 | `turn_end` | `error?`, `cancelled?` | Kết thúc lượt. Plugin đóng undo group, mở khóa ô nhập. |
 | `ready` | `info`, `version` | *(mở rộng)* sidecar đã nối pipe / phiên đã khởi tạo (model, kiểu đăng nhập). |
 | `tool_call` `send_to_tab` | `tab`, `text` | *(24/12)* chuyển tin sang luồng khác; plugin từ chối nếu người dùng không gọi tên luồng (`context.tabs`). Tin tới nơi mang `context.from_tab`. |
+| `context.drawing_behind`, `result.drawing_behind` | danh sách lệnh / câu nhắc | *(24/12)* bản vẽ của lượt đang nằm sau bản vẽ khác: làm trước các bước không cần màn hình. Gửi đầu lượt, hoặc kèm một lần vào kết quả lệnh khi người dùng vừa chuyển đi. |
 | `tool_wait` (plugin → trợ lý) | `id`, `waiting` | *(24/12)* lệnh chờ người dùng mở bản vẽ ra trước: ngừng đếm giờ; `false` thì đếm lại từ đầu. |
 | `agent_error` | `message` | *(mở rộng)* lỗi không chặn lượt (đăng nhập, rate limit...) để hiện trên palette. |
 | `session_reset` | — | *(mở rộng)* xác nhận `new_session`. |

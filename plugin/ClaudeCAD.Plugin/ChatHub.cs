@@ -253,8 +253,19 @@ namespace ClaudeCAD.Plugin
             {
                 var state = c.FileState;
                 return state.mark == null ? null : new FileChip { Name = NameOf(c.Home), Mark = state.mark, Text = state.text, Urgent = state.urgent, Open = () => BringToFront(c) };
-            }).Where(x => x != null).ToList());
+            }).Where(x => x != null).ToList(), Board);
         }
+
+        /// <summary>Bảng mọi file và luồng đang có việc, file đứng trước ở trên cùng.</summary>
+        private List<FileBoard> Board() => All.Where(c => c.Home != null).OrderBy(c => c == _front ? 0 : 1).Select(c => new FileBoard
+        {
+            Name = NameOf(c.Home) + (c == _front ? " (đang mở)" : ""),
+            Usage = c.UsageText,
+            Rows = c.Work().Select(w => (w.text, w.urgent, (Action)(() => BringToFront(c, () => c.OpenTabFromBoard(w.tab))))).ToList(),
+        }).Where(f => f.Rows.Count > 0).ToList();
+
+        /// <summary>File này đứng thứ mấy trong các file đang chờ chỗ chạy.</summary>
+        public int Place(ChatController c) => 1 + All.Count(x => x != c && x.WantsTurn && x.WaitingSince < c.WaitingSince);
 
         private readonly Dictionary<ChatController, (StatusTray.State state, string detail)> _tray = new Dictionary<ChatController, (StatusTray.State, string)>();
         private readonly object _trayGate = new object();

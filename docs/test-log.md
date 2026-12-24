@@ -620,3 +620,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Sửa bốn điểm theo tài liệu AutoCAD (vẽ lại khi mở ra, nhóm hoàn tác hỏng, thoát / đóng hết, dấu trên thẻ file) và thêm ba dòng "Song song" vào `CLAUDECHATSELFTEST`; chi tiết ở
   `docs/spec-lam-viec-song-song.md` mục 10. Trên Linux: lõi 953/953, trợ lý 431 pass / 0 fail / 12 skipped; dựng được net48, net8, net10 và dự án UI test.
 - **Chưa chạy:** UI test (CI lỗi thanh toán) và mọi thứ trên AutoCAD thật, kể cả ba dòng tự kiểm tra mới.
+
+## 24/12/2026: làm nốt hai phần còn thiếu so với spec làm việc song song
+
+- Bảng ☰ các file / luồng đang chạy (đợt 5) và báo trợ lý khi bản vẽ nằm sau để làm trước các bước không cần màn hình (mục 4). Trên Linux: lõi 954/954, trợ lý 432 pass / 0 fail /
+  12 skipped; dựng được net48, net8, net10 và dự án UI test.
+- **Chưa chạy:** UI test (`ParallelUiTests.cs` nay 15 test; CI lỗi thanh toán) và AutoCAD thật (checklist AW bước 1–37).

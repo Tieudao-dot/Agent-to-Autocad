@@ -63,6 +63,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\FrontTools.cs" Link="Core\FrontTools.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\SharedNotes.cs" Link="Core\SharedNotes.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\TabTitle.cs" Link="Core\TabTitle.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\TabWork.cs" Link="Core\TabWork.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\TabMention.cs" Link="Core\TabMention.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\KeywordSearch.cs" Link="Core\KeywordSearch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\NestedShapes.cs" Link="Core\NestedShapes.cs" />

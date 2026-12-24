@@ -143,6 +143,7 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
   Phải đứng trước: chụp, zoom, regen, lưu, hoàn tác, in, trang in, khung nhìn, xref, nhập file, tạo kiểu kích thước (đổi biến DIMBLK), hatch dò điểm trong.
   Test trợ lý kiểm mọi lệnh đăng ký đều được xếp loại.
 - Lúc chạy nền, `WorkingDatabase` đổi sang bản vẽ của lệnh rồi trả lại ngay; không vẽ lại màn hình, khi mở ra mới regen một lần.
+- **Bước không cần màn hình làm trước:** trợ lý được báo khi bản vẽ nằm sau (`drawing_behind`), để dồn chụp hình, in, lưu… về cuối thay vì kẹt ở đó sớm.
 - Chờ bản vẽ ra trước: tiếng + dải 🔔 ở đầu khung chat + icon thanh trạng thái; tin `tool_wait` tạm ngừng đồng hồ hết giờ của lệnh.
 - **"Icon trên file đó"**: dải trong khung chat luôn có. Thẻ file của AutoCAD thì thử thêm dấu ⏳ / 🔔 trước tên file (xem phần nghiên cứu ở cuối).
 - Tối đa 3 file (`FileSlots`): file thứ tư xếp hàng theo lúc gửi. File đang chờ cậu mở ra vẫn giữ chỗ.
@@ -160,6 +161,8 @@ Nguyên tắc: tài liệu đọc chung; mỗi file chỉ ghi vào chính nó; t
 
 ### Đợt 5
 - Dải các file khác đang có việc (đang chạy luồng mấy, chờ trả lời, cần mở ra, có tin chờ); bấm để mở file.
+- **Bảng các file / luồng đang chạy** (nút ☰ đầu dải, `Core/TabWork.cs`): mỗi file một nhóm, mỗi luồng có việc một dòng (chạy bao lâu, chờ trả lời, mấy tin chờ và chờ
+  sau luồng nào, đứng thứ mấy khi đủ 3 file), kèm số token lượt vừa rồi của file. Bấm dòng nào mở đúng file và luồng đó. Lập lúc bấm nên luôn mới.
 - Mỗi lúc một popup câu hỏi cho mọi file, ghi tên file và luồng; trả lời xong mới tới câu của file kế. Bấm "Xem trên bản vẽ" / "Hoàn tác" ở popup của file
   nằm sau thì plugin mở file đó trước.
 - Thông báo Windows ghi tên file. Số token của lượt hiện riêng ở khung chat từng file; nhắc khi file thứ hai, thứ ba bắt đầu chạy. Thanh % hạn mức là của cả

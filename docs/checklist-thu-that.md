@@ -860,6 +860,8 @@ Cần bản có Thư mục làm việc bật.
 33. Lúc A đang chạy, nhìn thẻ file của AutoCAD. Mong đợi: tên A có dấu ⏳ phía trước, hết lượt thì mất dấu. Không thấy dấu thì ghi lại, dải trong khung chat vẫn phải báo đủ.
 34. A vẽ xong lúc cậu ở B, A đang mở layout có nhiều khung nhìn. Về A. Mong đợi: thấy ngay phần mới vẽ ở mọi khung nhìn, không phải gõ REGEN.
 35. Hai file đang chạy, gõ `CLOSEALL` rồi thử lại với thoát AutoCAD. Mong đợi: hỏi một lần, ghi tên cả hai file; chọn Không thì không file nào đóng, cả hai chạy tiếp.
+36. A đang chạy ở luồng 1 và có tin chờ ở luồng 2, sang B, bấm ☰ ở đầu khung chat. Mong đợi: thấy A với đủ hai luồng, đúng trạng thái; bấm dòng luồng 2 thì mở A đúng luồng 2.
+37. Giao ở A *"vẽ 5 phòng, chụp lại từng phòng để kiểm"* rồi sang B ngay. Mong đợi: A vẽ xong các phòng rồi mới 🔔 chờ cậu quay lại để chụp, không kẹt từ phòng đầu.
 
 ## Gửi lại gì khi lỗi
 

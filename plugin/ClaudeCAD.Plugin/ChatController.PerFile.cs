@@ -209,8 +209,57 @@ namespace ClaudeCAD.Plugin
             : _busy ? ("⏳", "đang chạy" + (_transcript?.Tabs.Count > 1 ? " luồng " + _transcript.Number : ""), false)
             : _ui.AnyAsk ? ("⏸", "chờ cậu trả lời", true)
             : _compacting ? ("⏳", "đang nén", false)
-            : _waiting.Any ? ("◷", "có tin đang chờ", false)
+            : _waiting.Any ? ("◷", WaitsForSlot ? $"chờ chỗ chạy, thứ {_hub.Place(this)}" : "có tin đang chờ", false)
             : ((string)null, null, false);
+
+        private bool WaitsForSlot => _hub.PerFile && _waiting.Any && !EngineHeld && !SlotFree;
+
+        internal string UsageText => _usageText;
+
+        /// <summary>Các luồng của file này đang có việc.</summary>
+        internal List<(string tab, string text, bool urgent)> Work()
+        {
+            var rows = new List<(string, string, bool)>();
+            foreach (var t in OpenTabs)
+            {
+                bool engine = t == _transcript;
+                var ahead = new List<ChatTranscript>();
+                if (EngineHeld && !engine) ahead.Add(_transcript);
+                if (_waiting.Has(t.TabId)) ahead.AddRange(_waiting.Ahead(t.TabId).Select(TabOf).Where(x => x != null));
+                var (mark, text, urgent) = new TabWork
+                {
+                    NeedsFront = engine && WaitsForFront, Running = engine && _busy, Compacting = engine && _compacting,
+                    Ran = DateTime.UtcNow - _turnStarted,
+                    Asks = !(engine && _busy) && (_ui.HasAsk(t.TabId) || !string.IsNullOrEmpty(t.Waiting)),
+                    Waiting = _waiting.Of(t.TabId).Count + (engine && _queued != null ? 1 : 0),
+                    After = WaitsForSlot ? $"chờ chỗ chạy, thứ {_hub.Place(this)}" : ahead.Count > 0 ? "sau luồng " + string.Join(", ", ahead.Select(x => x.Number).Distinct()) : null,
+                }.Describe();
+                if (mark != null) rows.Add((t.TabId, $"{mark} Luồng {t.Title}: {text}", urgent));
+            }
+            return rows;
+        }
+
+        internal void OpenTabFromBoard(string tab) => Guard("open tab", () => ChooseTab(tab));
+
+        // ------------------------------------------------------------------ bản vẽ đang nằm sau: việc không cần màn hình làm trước
+
+        private bool _behindTold;
+
+        /// <summary>
+        /// Người dùng vừa sang bản vẽ khác: ghi một lần vào kết quả lệnh, để CAD làm hết các bước chạy nền được rồi mới tới bước phải chờ người dùng quay lại.
+        /// </summary>
+        private async Task NoteBehind(Dictionary<string, object> response)
+        {
+            if (!_hub.PerFile || !(response.TryGetValue("ok", out var ok) && ok is bool b && b) || !(response.TryGetValue("result", out var r) && r is Dictionary<string, object> result) || ImageLimits.ResultHasImage(response)) return;
+            bool tell = await MainThread.InvokeAsync(() =>
+            {
+                bool behind = !InFront, first = behind && !_behindTold;
+                _behindTold = behind;
+                return first;
+            }).ConfigureAwait(false);
+            if (tell) result["drawing_behind"] = "The user is now looking at another drawing; this one keeps working in the background. These tools wait until the user comes back: "
+                + string.Join(", ", FrontTools.Front) + ", draw_hatch with inside_points. Do every step that does not need them first and leave them for the end; still call them when they are the only steps left.";
+        }
 
         // ------------------------------------------------------------------ chỗ chạy (tối đa 3 file)
 

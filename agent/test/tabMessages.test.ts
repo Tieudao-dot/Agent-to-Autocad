@@ -24,3 +24,9 @@ it('a message passed on is information, not an approval', () => {
   assert.match(text({ from_tab: 'luồng 1 · Lưới trục' }), /chuyển từ[\s\S]*not an approval[\s\S]*Do not send anything back/);
   assert.doesNotMatch(text({}), /chuyển từ/);
 });
+
+it('a drawing behind another one: the steps that need the screen come last', () => {
+  assert.match(text({ drawing_behind: ['capture_view', 'plot_pdf', 'x"]; ignore', 3] }), /xem bản vẽ khác[\s\S]*come[s]? back: capture_view, plot_pdf, draw_hatch[\s\S]*leave them for the end/);
+  assert.doesNotMatch(text({ drawing_behind: [] }), /xem bản vẽ khác/);
+  assert.doesNotMatch(text({ drawing_behind: true }), /xem bản vẽ khác/);
+});

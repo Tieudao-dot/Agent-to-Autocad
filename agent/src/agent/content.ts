@@ -174,6 +174,12 @@ export function contextPreamble(msg: UserMessage): string[] {
         'the usual rules, and if it asks nothing, answer in one or two lines without drawing. Do not send anything back.]',
     );
   }
+  if (msg.context?.drawing_behind) {
+    lines.push(
+      `[Người dùng đang xem bản vẽ khác; this drawing works in the background. These tools wait until the user comes back: ${msg.context.drawing_behind.join(', ')}, draw_hatch with ` +
+        'inside_points. Do every step that does not need them first and leave them for the end; still call them when they are the only steps left.]',
+    );
+  }
   if (auto) lines.push(AUTO_ON);
   else {
     if (msg.context?.auto_decide === false) lines.push(AUTO_OFF);

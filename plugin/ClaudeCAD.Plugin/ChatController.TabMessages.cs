@@ -28,6 +28,8 @@ namespace ClaudeCAD.Plugin
         {
             var chat = _transcript;
             if (chat == null || !Parallel) return;
+            _behindTold = !InFront;
+            if (_behindTold) ctx["drawing_behind"] = FrontTools.Front.Cast<object>().ToList();
             if (m.From != null) { _namedTabs.Remove(chat); ctx["from_tab"] = m.From; return; }   // tin chuyển không gọi được luồng nào
             // bấm "Đồng ý" / "Làm", trả lời câu hỏi, đọc tiếp: vẫn là việc cậu đã giao ở tin trước
             if (!byCard && !m.Auto && !m.Answers)

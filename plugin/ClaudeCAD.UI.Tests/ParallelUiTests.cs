@@ -277,6 +277,31 @@ namespace ClaudeCAD.UI.Tests
         }
 
         [Fact]
+        public void Board_ListsEveryFileAndTab_BuiltWhenOpened_AndOpensTheTab()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                int built = 0;
+                string opened = null;
+                Func<List<FileBoard>> board = () => { built++; return new List<FileBoard>
+                {
+                    new FileBoard { Name = "A.dwg (đang mở)", Usage = "Lượt vừa rồi: ↑1k", Rows = { ("⏳ Luồng 1: đang chạy", false, null), ("◷ Luồng 2: 1 tin đang chờ", false, () => opened = "A2") } },
+                    new FileBoard { Name = "B.dwg", Rows = { ("⏸ Luồng 1: chờ cậu trả lời", true, () => opened = "B1") } },
+                }; };
+                c.SetFiles(new List<FileChip>(), board); Pump();
+                Assert.Empty(All<Button>(c).Where(b => b.Tag as string == "file-board"));   // không file nào khác có việc
+                c.SetFiles(new List<FileChip> { new FileChip { Name = "B.dwg", Mark = "⏸", Text = "chờ cậu trả lời" } }, board); Pump();
+                Assert.Single(All<Button>(c).Where(b => b.Tag as string == "file-board"));
+                Assert.Equal(0, built);
+                var rows = ChatControl.BoardMenu(board()).Items.OfType<MenuItem>().Where(i => i.Tag as string == "board-row").ToList();
+                Assert.Equal(3, rows.Count);
+                rows[2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.Equal("B1", opened);
+            });
+        }
+
+        [Fact]
         public void PopupSaysWhichFileAsks()
         {
             Sta(() =>
