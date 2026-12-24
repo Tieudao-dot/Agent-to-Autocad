@@ -31,23 +31,26 @@ chủ dự án nêu số FB.
 | FB-10 | 24/12 | Mở lại file, plugin báo 137 đối tượng "sửa tay" | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
 | FB-11 | 24/12 | Bản vẽ tạm Drawing2 / Drawing3 bị ghi chat như file đã lưu | Thư mục làm việc | 1 giờ | ĐÃ GỬI 24/12 |
 | FB-12 | 24/12 | Báo cáo rà soát đếm cả thư mục quy tắc của plugin và thư mục ẩn vào số "file không xem được" | Thư mục làm việc | 1 giờ | ĐÃ GỬI 24/12 |
-| FB-13 | 24/12 | `plot_pdf` lỗi 6/11 lần và mỗi lần mất khoảng 29 giây | Fix bug feedback 0.9.18 | 2–4 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-14 | 24/12 | Bắt điểm trong bản vẽ nền (`get_snap_points`) lỗi 9/10 lần | Fix bug feedback 0.9.18 | 2–3 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-15 | 24/12 | Trợ lý nạp 19 skill không liên quan CAD của Claude Code | Fix bug feedback 0.9.18 | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-16 | 24/12 | File chat rác: chat rỗng, chat của bài tự kiểm, chat "Drawing1" mồ côi | Fix bug feedback 0.9.18 | 2–3 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-17 | 24/12 | Log không bao giờ được dọn (khoảng 1–1,5 MB mỗi ngày) | Fix bug feedback 0.9.18 | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-18 | 24/12 | Bộ cài kèm cả script đo đạc nội bộ (`agent/dist/dev`) | Gộp nhánh & phát hành | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-19 | 24/12 | Token mỗi tin tăng gấp 3 trong 3 ngày khi đoạn chat dài ra | Cần nghiên cứu | chưa ước | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-20 | 24/12 | Claude gọi lệnh sai lặp lại theo cùng một kiểu (5 kiểu) | Cần nghiên cứu | 3–5 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-21 | 24/12 | Lời từ chối khi đính kèm .dwg / .heic / .webp / file không đuôi chưa chỉ đường | Fix bug feedback 0.9.18 | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-22 | 24/12 | `save_drawing` lỗi thì báo "internal plugin error", không nói vì sao | Fix bug feedback 0.9.18 | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-23 | 24/12 | Kiểm hành lang: quá 8.000 đoạn thì không kiểm, thời gian tăng theo bình phương | Cần nghiên cứu | 3–5 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-24 | 24/12 | So phiên bản bỏ qua số thứ tư và coi "-beta" như bản chính | Gộp nhánh & phát hành | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-25 | 24/12 | Chỉ mục tài liệu: file chữ thường nặng gấp 2,7 lần tài liệu, cần kiểm việc dọn | Cần nghiên cứu | 1–2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-26 | 24/12 | `draw_hatch` lỗi 8/8 cách gọi trên bản vẽ mới (mẫu inch) | Fix bug feedback 0.9.18 | 2–3 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-27 | 24/12 | `find_text` phân biệt dấu: gõ "phong khach" không ra "Phòng khách" | Fix bug feedback 0.9.18 | 1 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-28 | 24/12 | Trang in: `create_layout` nhận máy in / khổ giấy nhưng không dùng; `list_layouts` không cho biết hướng giấy, lề | Fix bug feedback 0.9.18 | 2 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
-| FB-29 | 24/12 | Bản vẽ mới từ mẫu inch: plugin chỉ cảnh báo cho Claude, không đề nghị đổi sang mm | Cần nghiên cứu | 2–3 giờ | LƯU TẠI THREAD NÀY 24/12, chưa gửi |
+| FB-13 | 24/12 | `plot_pdf` lỗi 6/11 lần và mỗi lần mất khoảng 29 giây | Fix bug feedback 0.9.18 | 2–4 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-14 | 24/12 | Bắt điểm trong bản vẽ nền (`get_snap_points`) lỗi 9/10 lần | Fix bug feedback 0.9.18 | 2–3 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-15 | 24/12 | Trợ lý nạp 19 skill không liên quan CAD của Claude Code | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-16 | 24/12 | File chat rác: chat rỗng, chat của bài tự kiểm, chat "Drawing1" mồ côi | Fix bug feedback 0.9.18 | 2–3 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-17 | 24/12 | Log không bao giờ được dọn (khoảng 1–1,5 MB mỗi ngày) | Fix bug feedback 0.9.18 | 1 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-18 | 24/12 | Bộ cài kèm cả script đo đạc nội bộ (`agent/dist/dev`) | Gộp nhánh & phát hành | 1 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-19 | 24/12 | Token mỗi tin tăng gấp 3 trong 3 ngày khi đoạn chat dài ra | Cần nghiên cứu | chưa ước | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-20 | 24/12 | Claude gọi lệnh sai lặp lại theo cùng một kiểu (5 kiểu) | Cần nghiên cứu | 3–5 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-21 | 24/12 | Lời từ chối khi đính kèm .dwg / .heic / .webp / file không đuôi chưa chỉ đường | Fix bug feedback 0.9.18 | 1 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-22 | 24/12 | `save_drawing` lỗi thì báo "internal plugin error", không nói vì sao | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-23 | 24/12 | Kiểm hành lang: quá 8.000 đoạn thì không kiểm, thời gian tăng theo bình phương | Cần nghiên cứu | 3–5 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-24 | 24/12 | So phiên bản bỏ qua số thứ tư và coi "-beta" như bản chính | Gộp nhánh & phát hành | 1 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-25 | 24/12 | Chỉ mục tài liệu: file chữ thường nặng gấp 2,7 lần tài liệu, cần kiểm việc dọn | Cần nghiên cứu | 1–2 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-26 | 24/12 | `draw_hatch` lỗi 8/8 cách gọi trên bản vẽ mới (mẫu inch) | Fix bug feedback 0.9.18 | 2–3 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-27 | 24/12 | `find_text` phân biệt dấu: gõ "phong khach" không ra "Phòng khách" | Fix bug feedback 0.9.18 | 1 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-28 | 24/12 | Trang in: `create_layout` nhận máy in / khổ giấy nhưng không dùng; `list_layouts` không cho biết hướng giấy, lề | Fix bug feedback 0.9.18 | 2 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-29 | 24/12 | Bản vẽ mới từ mẫu inch: plugin chỉ cảnh báo cho Claude, không đề nghị đổi sang mm | Cần nghiên cứu | 2–3 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+
+**24/12, 21:15: đã gửi FB-13 đến FB-29 cho thread "Fix bug feedback 0.9.18"** theo lời chủ dự án "Chuyển FB-13 đến FB-29"; thread đó báo
+kết quả theo số FB về thread này.
 
 **Từ 24/12 (tối): toàn bộ FB-1 đến FB-12 do thread "Fix bug feedback 0.9.18" sửa** (`session_01D56HmJtZN8z8Uk3rcnAjuK`, nhánh
 `claude/fix-bug-0.9.18`, tách từ `main` 0.9.18). Chủ dự án: "mở sub-thread từ nhánh chính để Fix bug feedback version 0.9.18 đi. Gửi toàn bộ
