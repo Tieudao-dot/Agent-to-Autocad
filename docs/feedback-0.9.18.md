@@ -15,11 +15,11 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 
 | Số | Ngày | Tóm tắt | Thread nên nhận | Ước giờ | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
-| FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | ĐÃ GỬI 24/12 |
+| FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ SỬA MỘT PHẦN 24/12: nguyên nhân lần 11:18 chưa chứng minh |
+| FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
-| FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
-| FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | 4–6 giờ (bỏ đợt 2 sau khi đọc log) | ĐÃ GỬI 24/12 |
+| FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
+| FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | 4–6 giờ (bỏ đợt 2 sau khi đọc log) | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 
 ## Chi tiết
 
@@ -35,7 +35,11 @@ Mẫu một mục:
 - **Cách tự kiểm:**
 - **Ước giờ:**
 - **Thread nên nhận:**
-- **Trạng thái:** CHƯA GỬI
+- **Trạng thái:** ĐÃ SỬA MỘT PHẦN 24/12/2026, nhánh `claude/fix-fb-0.9.18` @f2c014f. **Chưa coi là xong.**
+- **Đã sửa:** tờ mới / tờ chép luôn có viewport giấy; viewport thêm vào tờ không đang mở được kiểm và bật lên; `zoom_extents` ở tờ giấy
+  lấy phạm vi của tờ; tờ mới đổi sang mm; `list_layouts` và `save_drawing` báo tờ hỏng; lệnh mới `repair_layouts`.
+- **Giả thuyết khớp nhất cho lần 11:18:** log có 8 lệnh tạo tờ rồi một `batch_execute` lớn sau cùng; viewport thêm vào các tờ không
+  đang mở có thể bị lưu ở trạng thái tắt. Chờ chủ dự án thử `MVIEW` → `ON` → `ALL`, hoặc file DXF.
 -->
 
 ### FB-1 — Các tờ layout tạo ra hiện trắng
@@ -83,7 +87,7 @@ Mẫu một mục:
 - **Cách tự kiểm:** chụp một tờ có khung tên và viewport, ảnh khớp với tab trên màn hình.
 - **Ước giờ:** 3–5 giờ.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
-- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
+- **Trạng thái:** ĐÃ SỬA 24/12/2026, nhánh `claude/fix-fb-0.9.18`: `capture_view` có `layout`. Trùng việc với a8cbf73, khi gộp phải chọn một cách.
 
 ### FB-3 — Lưu bản vẽ, mở lại thì khung chat trống
 
@@ -121,7 +125,7 @@ Mẫu một mục:
 - **Cách tự kiểm:** để khung chat mở, đóng AutoCAD, mở file .dwg từ thư mục: khung chat hiện kèm đoạn chat cũ.
 - **Ước giờ:** 1–2 giờ.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
-- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
+- **Trạng thái:** ĐÃ SỬA 24/12/2026, nhánh `claude/fix-fb-0.9.18`: khung chat tự mở lại, ô "Tự mở khi mở AutoCAD" trong ⚙.
 
 ### FB-5 — AutoCAD lag khi plugin đang làm
 
@@ -150,7 +154,8 @@ Mẫu một mục:
   trong lúc vẽ 300 đối tượng.
 - **Cần thêm:** log của máy chủ dự án (`CLAUDECHATLOG`), cỡ file và số đối tượng.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
-- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
+- **Trạng thái:** ĐÃ SỬA 24/12/2026, nhánh `claude/fix-fb-0.9.18`: chụp chỉ dựng vùng nhìn, giới hạn khoảng 4 giây; đọc DWG từng đoạn có nghỉ
+  (mở file vẫn một lần liền); regen gộp; chữ dài dựng thưa hơn; log tách thời gian chờ / giữ. Không làm: nhường khi chuột vừa động.
 - **Đo từ log trợ lý 24/12 (giờ UTC; thời gian gồm cả chờ và chạy; 358 lệnh, tổng khoảng 226 giây trên 3089 giây các lượt):**
 
   | Lệnh | Số lần | Lâu nhất | Tổng |
@@ -168,3 +173,10 @@ Mẫu một mục:
   - Log này không đo: chép phiên bản đầu lượt, snapshot cuối lượt, dựng chữ khung chat.
 - **Thứ tự sửa mới (tớ tự đặt):** 1. `capture_view` chỉ dựng đối tượng trong vùng chụp, có giới hạn thời gian; 2. đọc DWG khi
   rà soát thư mục thì nghỉ giữa các file / các phần; 3. các việc còn lại của đợt 1.
+
+## Kết quả đợt 1 (24/12/2026)
+
+- Thread báo test đạt cho cả hai nhánh: lõi 898/898, UI 105/105, trợ lý 431 đạt / 12 bỏ qua / 0 lỗi (nhánh `claude/fix-fb-0.9.18`). CI ở kho
+  khác, thread này chưa tự xem được. Phần đụng AutoCAD mới biên dịch, chưa chạy thật.
+- Thử gộp (không ghi): `claude/fix-fb-0.9.18` với `claude/thu-muc-lam-viec` chỉ đụng `bo-cai/README.md`; với nhánh vẽ shop đụng 4 file, với nhánh
+  làm việc song song đụng 5 file.
