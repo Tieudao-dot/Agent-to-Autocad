@@ -17,7 +17,7 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 | --- | --- | --- | --- | --- | --- |
 | FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
 | FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | ĐÃ GỬI 24/12 |
-| FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | ĐÃ GỬI 24/12 |
+| FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | ĐÃ SỬA 24/12, chưa thử AutoCAD thật |
 | FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | ĐÃ GỬI 24/12 |
 | FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | 4–6 giờ (bỏ đợt 2 sau khi đọc log) | ĐÃ GỬI 24/12 |
 
@@ -103,7 +103,10 @@ Mẫu một mục:
 - **Cách tự kiểm:** checklist AF1, AF2, AF6; thêm: đổi tên file trong Windows rồi mở, có thẻ hỏi dùng lại.
 - **Ước giờ:** 2–3 giờ.
 - **Thread nên nhận:** Thư mục làm việc (thread đã làm mục FB-12 cũ).
-- **Trạng thái:** ĐÃ GỬI 24/12/2026 (chủ dự án: "triển khai fix đi"), chờ thread nhận báo xong
+- **Trạng thái:** ĐÃ SỬA 24/12/2026 trên nhánh `claude/thu-muc-lam-viec` (b99f9ec, d2d43cf), chưa gộp `main`.
+- **Thread báo:** test lõi 890/890, UI 103/103, trợ lý 431 đạt / 12 bỏ qua; CI đỏ ở bước tải file lên vì hết dung lượng lưu trữ
+  (CI chạy ở kho khác, thread này chưa tự xem được). Chưa thử thật: checklist AF5, AF7, AF8, AF9.
+- **Kèm theo:** sửa luôn test `release-channel` đỏ trên Windows (CRLF), việc chủ dự án từng để sau; chỉ đổi file test.
 
 ### FB-4 — Khung chat không tự hiện khi AutoCAD khởi động mới
 
