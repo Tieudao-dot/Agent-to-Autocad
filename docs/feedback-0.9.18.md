@@ -17,9 +17,9 @@ Feedback của chủ dự án về bản **0.9.18** đã phát hành (`main` @32
 | --- | --- | --- | --- | --- | --- |
 | FB-1 | 24/12 | Các tờ layout plugin tạo ra hiện trắng | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
 | FB-2 | 24/12 | Plugin không nhìn được trang giấy nên không tự phát hiện tờ trắng (tớ tách từ FB-1) | Gộp nhánh & phát hành | 3–5 giờ | CHƯA GỬI |
-| FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | CHƯA GỬI, chờ cậu thử `CLAUDECHATHISTORY` |
+| FB-3 | 24/12 | Lưu bản vẽ, mở lại thì khung chat trống như file mới | Thư mục làm việc | 2–3 giờ | CHƯA GỬI (log 24/12: đoạn chat không mất, xem FB-4) |
 | FB-4 | 24/12 | Mở file từ thư mục (AutoCAD khởi động mới) thì khung chat không tự hiện | Gộp nhánh & phát hành | 1–2 giờ | CHƯA GỬI |
-| FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | Đợt 1: 4–6 giờ; đợt 2: 4–6 giờ | CHƯA GỬI |
+| FB-5 | 24/12 | AutoCAD lag, có lúc không di được chuột, không bấm được tab khác khi plugin đang làm | Gộp nhánh & phát hành | 4–6 giờ (bỏ đợt 2 sau khi đọc log) | CHƯA GỬI |
 
 ## Chi tiết
 
@@ -51,6 +51,10 @@ Mẫu một mục:
 - **Bổ sung 24/12:** chủ dự án nhờ khung chat lưu file sau khi báo xong, rồi mở file từ thư mục thì vẫn trắng. `SaveDrawing`
   (`Drawing/ViewTools.cs`) lưu nguyên trạng, không kiểm các tờ, nên tờ hỏng nằm luôn trong file; file mở ra ở tab
   đang mở lúc lưu. Chưa biết tab Model còn hình không.
+- **Đối chiếu log trợ lý 24/12 (UTC):** 09:44 tạo 7 tờ, lệnh dài đúng bằng chỉ có `name` (không `activate`); 10:19–10:20 chép / xóa để
+  đổi khổ, cũng không có dấu hiệu mở tờ; 10:25 lưu; 10:42 chủ dự án báo trắng. Khớp với nguyên nhân trên, chưa rõ hỏng ở bước tạo
+  hay bước chép. 11:18 tạo lại 8 tờ, lệnh dài đúng bằng `name` + khổ A3 + `activate: true`; 11:20 lưu. **Nếu file lưu 11:20 vẫn trắng
+  thì nguyên nhân trên chưa đủ.**
 - **Yêu cầu sửa thêm (tớ tự đặt):** trước khi lưu, kiểm các tờ đủ viewport giấy; thiếu thì sửa hoặc báo rõ, không báo xong.
 - **Yêu cầu sửa (tớ tự đặt):** mở tờ mới một lần rồi trả về tab cũ; `add_viewport` bảo đảm tờ đã khởi tạo trước khi
   thêm (làm ngoài transaction); `list_layouts` đếm đúng.
@@ -83,7 +87,8 @@ Mẫu một mục:
   - Còn hở ở 0.9.18: đổi tên file ngoài AutoCAD, hoặc mở bản sao mang tên khác, thì không có thẻ hỏi dùng lại.
     `OfferOldChats` và `ShowOldChats` chỉ tìm file cùng tên, đoạn chat của bản chưa lưu và đoạn chat bị lưu đè.
   - Máy khác hoặc tài khoản Windows khác: không có lịch sử (đã ghi "không xử lý").
-- **Chưa biết:** máy đang chạy bản nào, file có đổi tên hay không.
+- **Đối chiếu log trợ lý 24/12:** từ 09:05 UTC máy chạy 0.9.18. Sau khi lưu 10:25 và mở lại AutoCAD (10:31), tin 10:42 nối lại đúng phiên
+  cũ, nên lần đó đoạn chat **không mất**. Khả năng chính của lần đó là khung chat không tự hiện (FB-4).
 - **Yêu cầu sửa (tớ tự đặt):** `CLAUDECHATHISTORY` có thêm mục xem mọi đoạn chat gần đây; nhận ra file đổi tên bằng mã
   nhận dạng trong DWG (FINGERPRINTGUID). Chỉ hỏi, không tự gắn, vì các file tạo từ cùng một file gốc có thể trùng mã.
 - **Rủi ro:** thấp đến vừa.
@@ -135,3 +140,20 @@ Mẫu một mục:
 - **Cần thêm:** log của máy chủ dự án (`CLAUDECHATLOG`), cỡ file và số đối tượng.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
 - **Trạng thái:** CHƯA GỬI
+- **Đo từ log trợ lý 24/12 (giờ UTC; thời gian gồm cả chờ và chạy; 358 lệnh, tổng khoảng 226 giây trên 3089 giây các lượt):**
+
+  | Lệnh | Số lần | Lâu nhất | Tổng |
+  | --- | --- | --- | --- |
+  | `capture_view` | 12 | 13,2 s | 89 s |
+  | `folder_review` | 41 | 24,9 s (bản 0.9.16.9); 10,7 s (0.9.18) | 81 s |
+  | `verify_drawing` | 51 | 1,6 s | 17 s |
+  | `create_layout` + `delete_layout` | 64 | 2,0 s | 17 s |
+  | `batch_execute` | 31 | 0,9 s | 1,5 s |
+
+  - 8 / 12 lần `capture_view` mất 9,4–13,2 s, đều sau khi gắn bản vẽ nền (09:37); 4 lần còn lại dưới 1 s. Code thêm cả
+    model space, gồm cả nền, vào thiết bị vẽ ngoài màn hình ở mỗi lần chụp (`CaptureTools.cs` `Render`).
+  - `folder_review` đọc DWG trên luồng chính (`FolderCadTools.ReadCad`); log không ghi file nào là DWG.
+  - Dự đoán ban đầu "vẽ gộp là chỗ nặng nhất" **sai**: `batch_execute` nhanh. **Bỏ đợt 2.**
+  - Log này không đo: chép phiên bản đầu lượt, snapshot cuối lượt, dựng chữ khung chat.
+- **Thứ tự sửa mới (tớ tự đặt):** 1. `capture_view` chỉ dựng đối tượng trong vùng chụp, có giới hạn thời gian; 2. đọc DWG khi
+  rà soát thư mục thì nghỉ giữa các file / các phần; 3. các việc còn lại của đợt 1.
