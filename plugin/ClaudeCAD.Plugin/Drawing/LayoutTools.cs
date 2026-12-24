@@ -301,6 +301,12 @@ namespace ClaudeCAD.Plugin.Drawing
             }
         }
 
+        private static int Degrees(PlotRotation r) =>
+            r == PlotRotation.Degrees090 ? 90 : r == PlotRotation.Degrees180 ? 180 : r == PlotRotation.Degrees270 ? 270 : 0;
+
+        private static PlotRotation ToRotation(int degrees) =>
+            degrees == 90 ? PlotRotation.Degrees090 : degrees == 180 ? PlotRotation.Degrees180 : degrees == 270 ? PlotRotation.Degrees270 : PlotRotation.Degrees000;
+
         private static object PlotPdf(ToolContext ctx, Params p, ITurnHost host)
         {
             if (!host.PrintAsked)
@@ -350,8 +356,8 @@ namespace ClaudeCAD.Plugin.Drawing
                                 psv.SetPlotConfigurationName(ps, device, null);
                                 psv.RefreshLists(ps);
                                 double mm = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 25.4 : 1;
-                                bool turned = lo.PlotRotation == PlotRotation.Degrees090 || lo.PlotRotation == PlotRotation.Degrees270;
-                                media = (lo.ModelType || turned ? null : PaperMedia.Match(psv.GetCanonicalMediaNameList(ps).Cast<string>(), lo.PlotPaperSize.X * mm, lo.PlotPaperSize.Y * mm)) ?? DefaultPdfMedia;
+                                // trang xoay cũng in đúng khổ của nó: hướng được tính lại bên dưới
+                                media = (lo.ModelType ? null : PaperMedia.Match(psv.GetCanonicalMediaNameList(ps).Cast<string>(), lo.PlotPaperSize.X * mm, lo.PlotPaperSize.Y * mm)) ?? DefaultPdfMedia;
                             }
                             psv.SetPlotConfigurationName(ps, device, media);
                             psv.SetPlotPaperUnits(ps, PlotPaperUnit.Millimeters);
@@ -383,7 +389,15 @@ namespace ClaudeCAD.Plugin.Drawing
                             psv.SetPlotCentered(ps, p.Bool("center", true));
                             try { psv.SetCurrentStyleSheet(ps, styleSheet); }
                             catch (Autodesk.AutoCAD.Runtime.Exception) { throw ToolException.Invalid($"plot_pdf: không thấy bảng nét in '{styleSheet}'. Dùng list_plot_media để xem các file .ctb/.stb hiện có."); }
-                            if (p.Has("landscape")) psv.SetPlotRotation(ps, p.Bool("landscape", true) ? PlotRotation.Degrees090 : PlotRotation.Degrees000);
+                            // FB-1: "landscape" là hướng của tờ giấy ra, không phải góc xoay: khổ 420 × 297 đã ngang thì không xoay thêm
+                            bool? landscape = p.Has("landscape") ? p.Bool("landscape", true) : (bool?)null;
+                            if (landscape != null || (!lo.ModelType && area == "layout"))
+                            {
+                                (double w, double h) paper = (ps.PlotPaperSize.X, ps.PlotPaperSize.Y);
+                                if (paper.w <= 0 || paper.h <= 0) paper = PaperMedia.SizeOf(media) ?? paper;
+                                if (paper.w > 0 && paper.h > 0)
+                                    psv.SetPlotRotation(ps, ToRotation(SheetRules.PlotTurn(landscape, lo.PlotPaperSize.X, lo.PlotPaperSize.Y, Degrees(lo.PlotRotation), paper.w, paper.h)));
+                            }
 
                             var pi = new PlotInfo { Layout = lo.ObjectId, OverrideSettings = ps };
                             var piv = new PlotInfoValidator { MediaMatchingPolicy = MatchingPolicy.MatchEnabled };

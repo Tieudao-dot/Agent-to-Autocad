@@ -100,6 +100,21 @@ namespace ClaudeCAD.Plugin.Core
         /// </summary>
         public static bool TurnFor(double wantedW, double wantedH, double mediaW, double mediaH) => (wantedW > wantedH) != (mediaW > mediaH) && wantedW != wantedH;
 
+        /// <summary>
+        /// The turn (0 / 90 / 180 / 270) of a PDF page. landscape = what was asked, null = as the sheet: sheetW / sheetH is its media
+        /// before turning, sheetTurn its own turn. mediaW / mediaH is the media being plotted on, as the device defines it.
+        /// </summary>
+        public static int PlotTurn(bool? landscape, double sheetW, double sheetH, int sheetTurn, double mediaW, double mediaH)
+        {
+            bool sideways = sheetTurn == 90 || sheetTurn == 270;
+            double longSide = Math.Max(mediaW, mediaH), shortSide = Math.Min(mediaW, mediaH);
+            (double w, double h) page = landscape == true ? (longSide, shortSide)
+                : landscape == false ? (shortSide, longSide)
+                : sideways ? (sheetH, sheetW) : (sheetW, sheetH);
+            if (TurnFor(page.w, page.h, mediaW, mediaH)) return sideways ? sheetTurn : 90;
+            return sideways ? 0 : sheetTurn;
+        }
+
         /// <summary>Something on the sheet lies beyond the paper.</summary>
         public const string OffPaper = "off_paper";
         /// <summary>What is on the sheet does not fit the page, but it would if the page were turned.</summary>
