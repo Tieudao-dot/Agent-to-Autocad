@@ -23,7 +23,7 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Đọc nhanh chỉ trang in + khung tên; null = dùng CadReader.</summary>
         public Func<string, CadDrawing> SheetReader { get; set; }
 
-        private sealed class Scanned { public List<ShopSheet> Rows; public List<SheetPointer> Pointers; public List<string> Notes; public int Texts; }
+        private sealed class Scanned { public List<ShopSheet> Rows; public List<SheetPointer> Pointers; public List<string> Notes; }
         // đường dẫn | cỡ | giờ sửa | chuẩn khung tên → kết quả đọc
         private readonly Dictionary<string, Scanned> _scanned = new Dictionary<string, Scanned>(StringComparer.OrdinalIgnoreCase);
 
