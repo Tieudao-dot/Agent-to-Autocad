@@ -80,6 +80,9 @@ vào ô nhập; bạn xem rồi nhấn Enter. Xem lại thẻ này: ⚙ ▸ **H�
 
 Sau khi cài, nên gõ lệnh `CLAUDECHATSELFTEST`. Plugin tự kiểm tra trên một bản vẽ tạm (bản vẽ của bạn không bị đụng tới)
 rồi mở báo cáo ✓ / ✗ trong Notepad. Dòng cuối *"Tất cả đều đạt."* là ổn.
+Lệnh này cũng tự kiểm **Thư mục làm việc** (đọc file, tìm kiếm, bộ quy tắc, rà soát) trên một dự án mẫu tạo tạm trong thư mục
+`C:\Users\<tên>\ClaudeCAD-tu-kiem` rồi xóa đi; dự án thật của bạn không bị đụng tới. Dòng có dấu **–** là mục không chạy được trên máy
+này (ví dụ máy chưa bật Thư mục làm việc), không phải lỗi.
 
 ### 2.5 Cài cho nhiều máy (dành cho IT)
 

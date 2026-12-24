@@ -31,6 +31,8 @@ namespace ClaudeCAD.Plugin
         {
             public string Name;
             public bool Ok;
+            /// <summary>Không chạy được trên máy này (vd. tính năng đang tắt): không tính là lỗi, báo cáo ghi "–".</summary>
+            public bool Skipped;
             public string Detail;
             public long Ms;
         }
@@ -107,6 +109,22 @@ namespace ClaudeCAD.Plugin
                 steps.Add(st);
             }
 
+            // "Thư mục làm việc" (feedback 0.9.18): đọc, chặn, phạm vi, tìm kiếm, bộ quy tắc, rà soát, một luồng trọn vẹn — trên một dự án
+            // mẫu dựng trong thư mục người dùng (không dùng %TEMP%: vùng đó bị chặn làm thư mục làm việc). Không đụng dự án thật, không bật / tắt cổng.
+            void FolderChecks()
+            {
+                try
+                {
+                    foreach (var f in FolderSelfTest.Run(new FolderSelfTest.Options()))
+                        steps.Add(new Step { Name = "Thư mục làm việc · " + f.Group + " · " + f.Name, Ok = f.Ok, Skipped = f.Skipped, Detail = f.Detail, Ms = f.Ms });
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error("selftest: Thư mục làm việc", ex);
+                    steps.Add(new Step { Name = "Thư mục làm việc", Ok = false, Detail = ErrorText.Reason(ex) + " [" + ex.GetType().Name + "]" });
+                }
+            }
+
             Do("Phiên bản AutoCAD / plugin", () => DrawingService.BuildInfo);
 
             Do("Tạo bản vẽ thử (không đụng bản vẽ của cậu)", () =>
@@ -119,6 +137,7 @@ namespace ClaudeCAD.Plugin
             if (doc == null)
             {
                 // no test drawing: the checks that need none still run
+                FolderChecks();
                 UiChecks(Check, Collect);
                 return Report(steps, dir);
             }
@@ -366,6 +385,7 @@ namespace ClaudeCAD.Plugin
 
             Do("Phím tắt Ctrl+Shift+Space", () => PluginApp.HotkeyEnabled ? "đã bật (thử bấm sau khi test xong)" : "đang tắt trong ⚙");
 
+            FolderChecks();
             UiChecks(Check, Collect);
 
             // clean up: close the test drawing, back to the user's drawing
@@ -485,11 +505,12 @@ namespace ClaudeCAD.Plugin
             sb.AppendLine("ClaudeCAD — tự kiểm tra " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
             sb.AppendLine(new string('=', 60));
             foreach (var s in steps)
-                sb.AppendLine($"{(s.Ok ? "✓" : "✗")} {s.Name}{(s.Ms > 0 ? $" ({s.Ms} ms)" : "")}: {s.Detail}");
-            int bad = steps.Count(s => !s.Ok);
+                sb.AppendLine($"{(s.Skipped ? "–" : s.Ok ? "✓" : "✗")} {s.Name}{(s.Ms > 0 ? $" ({s.Ms} ms)" : "")}: {s.Detail}");
+            int bad = steps.Count(s => !s.Ok && !s.Skipped), skipped = steps.Count(s => s.Skipped);
             var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
             sb.AppendLine(new string('=', 60));
             sb.AppendLine(bad == 0 ? "Tất cả đều đạt." : $"{bad} mục chưa đạt — gửi file này (và log CLAUDECHATLOG) cho người phát triển.");
+            if (skipped > 0) sb.AppendLine($"{skipped} mục không chạy được trên máy này (dòng có dấu –, lý do ghi ở cuối dòng).");
             if (bad == 0)
             {
                 // nothing to investigate: keep only the picture (next to the report), drop the test drawings
@@ -516,7 +537,7 @@ namespace ClaudeCAD.Plugin
                 Process.Start("notepad.exe", "\"" + file + "\"");
             }
             catch (Exception ex) { Logger.Warn("selftest report not written: " + ex.Message); }
-            return $"{steps.Count - bad}/{steps.Count} mục đạt. Báo cáo: {file}";
+            return $"{steps.Count - bad - skipped}/{steps.Count} mục đạt" + (skipped > 0 ? $", {skipped} mục không chạy" : "") + $". Báo cáo: {file}";
         }
     }
 }
