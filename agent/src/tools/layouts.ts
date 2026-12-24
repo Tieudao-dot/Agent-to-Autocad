@@ -63,8 +63,8 @@ export function layoutTools(b: ToolBridge): AnyTool[] {
     cadTool(b, 'plot_pdf',
       'Plot a layout (or "Model") to a PDF file with DWG To PDF.pc3 (foreground plot). Only when the user asks for a PDF / print in this message (refused otherwise): creating a ' +
         'sheet, viewports or a title block, or "chuẩn bị để in", is not such a request. Not sure: ask with request_confirmation first. Tell the user the full output path. ' +
-        'Defaults: current layout, the paper size of the sheet (unknown: A3 full bleed), monochrome.ctb, scale "fit", area "layout" (Model: "extents"), output next to the drawing as ' +
-        '<drawing>-<layout>.pdf. area "window" needs window_p1/window_p2. Returns the output path.',
+        'Defaults: current layout, the paper size of the sheet (unknown: A3 full bleed), monochrome.ctb, scale "fit", area "layout" (Model: "extents"), output <drawing>-<layout>.pdf next to the ' +
+        'drawing, or in the folder "Shop ClaudeCAD" for a drawing of the project (there an existing file needs the user\'s yes). area "window" needs window_p1/window_p2. Returns the output path.',
       {
         layout: z.string().optional(),
         output: z.string().optional().describe('Full path ending in .pdf.'),

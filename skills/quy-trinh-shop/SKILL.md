@@ -38,17 +38,20 @@ Dự án đã có chuẩn (dòng `[Chuẩn từ bản vẽ gốc …]`) thì dù
 ## Bước 3: Lập danh sách tờ
 
 1. Hỏi một lần: bộ này là **một file nhiều tờ** hay **mỗi tờ một file**. Bộ có sẵn thì xem file mẫu mà biết, chỉ xác nhận lại.
-2. Lấy số tờ, tên tờ, tỷ lệ từ mục `sheets` của từng file. Bảng danh sách gồm: số tờ, tên tờ, file, trang in, tỷ lệ, khổ giấy.
-3. Đối chiếu với danh mục bản vẽ nếu có. Báo số trùng, số thiếu trong dãy, tên tab khác tên tờ. Không tự đổi số tờ.
-4. Tờ cần thêm: đề xuất số và tên theo cách đánh số đã chốt, chờ người dùng đồng ý.
+2. `folder_sheets` action `scan`: plugin đọc khung tên của cả bộ. Trả `more` thì gọi tiếp tới khi `done`, chưa xong thì chưa kết luận thiếu tờ. Chưa có dự án thì dùng `shop_table` kind `sheets` cho bản vẽ đang mở.
+3. Báo đủ mục `issues` và file chưa đọc được. Đối chiếu với danh mục bản vẽ nếu có. Không tự đổi số tờ.
+4. Tờ cần thêm: đề xuất số và tên theo cách đánh số đã chốt; người dùng đồng ý thì ghi bằng `folder_sheets` action `plan`.
+5. Bảng danh mục trên bản vẽ: `shop_table` kind `sheets`, to `drawing`. Không tự gõ bảng.
 
 ## Bước 4: Vẽ và dựng tờ
 
 1. Việc lớn thì `propose_plan` trước: tờ nào, vẽ gì, layer nào, lấy hình nền từ đâu.
 2. Hình vẽ nằm trong mô hình, tỷ lệ 1:1. Cần bám bản thiết kế thì `attach_base_drawing` rồi bắt điểm vào nền, không gõ lại tọa độ.
 3. Có skill của bộ môn (kiến trúc, cơ điện, hạ tầng…) thì theo skill đó để vẽ hình; chuẩn dự án và bộ quy tắc vẫn đứng trên.
-4. Dựng trang: `create_layout` (chép từ trang mẫu nếu có), chèn khung tên của chuẩn, điền ô bằng `set_block_attributes`, `add_viewport` đúng tỷ lệ đã chốt và khóa khung nhìn.
+4. Dựng trang: `create_layout` (chép từ trang mẫu nếu có), chèn khung tên của chuẩn, điền ô bằng `update_sheet`, `add_viewport` đúng tỷ lệ đã chốt và khóa khung nhìn.
 5. Cỡ chữ và kích thước theo **mm trên giấy** của chuẩn, nhân với tỷ lệ của khung nhìn sẽ thấy nó.
+6. Đánh số cửa, thiết bị, cấu kiện: `number_blocks`. Đã có số thì chỉ điền ô trống, muốn đánh lại hết phải hỏi.
+7. Khối lượng, thống kê: `shop_table` kind `quantities`; không tự cộng nhẩm. Nói lại mọi mục trong `notes` (đối tượng ẩn, nền chưa tính, diện tích có thể trùng). Sửa hình xong thì cập nhật bảng bằng refresh.
 
 ## Bước 5: Tự kiểm
 
@@ -62,10 +65,11 @@ Dự án đã có chuẩn (dòng `[Chuẩn từ bản vẽ gốc …]`) thì dù
 1. Chỉ in khi người dùng yêu cầu. Nói trước: in tờ nào, thứ tự nào, lưu ở đâu.
 2. `plot_pdf` từng trang, đúng khổ giấy và bảng nét in của mẫu. File đã có thì hỏi trước khi ghi đè.
 3. Báo tên file đã in và tờ nào chưa in được.
+4. Cần file Excel (danh mục, khối lượng): `export_excel` sau khi có bảng.
 
 ## Bước 7: Sửa theo góp ý
 
-1. Lập danh sách góp ý: số thứ tự, tờ, nội dung, cách sửa. Góp ý không rõ thì hỏi, không đoán.
+1. Góp ý nằm trên PDF: đọc bằng `folder_read` với markups. PDF scan thì xem từng trang bằng look. Lập danh sách góp ý: số thứ tự, tờ, nội dung, cách sửa. Góp ý không rõ thì hỏi, không đoán.
 2. Chỉ sửa đúng tờ có góp ý. Đánh dấu chỗ sửa bằng mây sửa đổi (`draw_revcloud`).
 3. Ô lần sửa trong khung tên: hỏi người dùng ký hiệu và ngày, rồi chỉ tăng ở tờ có sửa.
 4. Làm lại bước 5 cho các tờ đã sửa, rồi báo từng góp ý: đã sửa, chưa sửa và vì sao.

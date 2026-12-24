@@ -44,12 +44,16 @@ namespace ClaudeCAD.Plugin.Core
         public List<KeyValuePair<string, string>> Attributes;
         /// <summary>Câu nhắc của từng thuộc tính (cùng thứ tự với <see cref="Attributes"/>).</summary>
         public List<string> Prompts;
+        /// <summary>Số bản của đối tượng này (block chèn kiểu mảng: hàng × cột).</summary>
+        public int Copies = 1;
         /// <summary>Kích thước: tên dimstyle.</summary>
         public string Style;
     }
 
     public sealed class CadDrawing
     {
+        /// <summary>Đọc từ bản vẽ đang mở (gồm cả phần chưa lưu), không phải từ file: không nhớ lại cho lần sau.</summary>
+        public bool Live;
         public string File = "";
         public int InsUnits;
         public double[] ExtMin, ExtMax;

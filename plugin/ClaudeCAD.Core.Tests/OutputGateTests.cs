@@ -93,8 +93,8 @@ namespace ClaudeCAD.Core.Tests
             Assert.NotNull(dir);
             var writes = new Regex(@"\.SaveAs\(|\.Save\(\)|\.DxfOut\(|CreatePublishEngine|File\.(Write|Create|Copy|Move|Open)\w*\(|new (FileStream|StreamWriter)\(");
             var found = Directory.GetFiles(Path.Combine(dir.FullName, "ClaudeCAD.Plugin", "Drawing"), "*.cs").Where(f => writes.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName).OrderBy(x => x).ToArray();
-            // DrawingHistory: bản sao phiên bản / biên bản của plugin, AI không gọi được. LayoutTools: plot_pdf. ViewTools: save_drawing.
-            Assert.Equal(new[] { "DrawingHistory.cs", "LayoutTools.cs", "ViewTools.cs" }, found);
+            // DrawingHistory: bản sao phiên bản / biên bản của plugin, AI không gọi được. LayoutTools: plot_pdf. ViewTools: save_drawing. ShopTools: export_excel.
+            Assert.Equal(new[] { "DrawingHistory.cs", "LayoutTools.cs", "ShopTools.cs", "ViewTools.cs" }, found);
         }
     }
 }

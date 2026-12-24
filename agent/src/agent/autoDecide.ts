@@ -96,7 +96,7 @@ function doneCalls(tool: string, params: Record<string, unknown>, result: unknow
 }
 
 /** Tools that put something outside the drawing; the plugin refuses them in "Tự động làm" unless the user asked (Core/OutputGate.cs). */
-export const OUTPUT_TOOLS = ['plot_pdf', 'save_drawing'] as const;
+export const OUTPUT_TOOLS = ['plot_pdf', 'save_drawing', 'export_excel'] as const;
 export type OutputTool = (typeof OUTPUT_TOOLS)[number];
 
 /**
@@ -106,5 +106,5 @@ export type OutputTool = (typeof OUTPUT_TOOLS)[number];
 export function leavesDrawing(text: string): boolean {
   const t = text.normalize('NFC').toLowerCase();
   const w = (list: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p{L}\\p{N}])`, 'u');
-  return /^\s*in\s/u.test(t) || w('pdf|dxf|dwg|dwf|plot|print|printing|export|save|saving|overwrite|publish|in ấn|in ra|xuất|lưu|ghi ra|ghi đè|ghi file|ghi lại file').test(t);
+  return /^\s*in\s/u.test(t) || w('pdf|xlsx|excel|dxf|dwg|dwf|plot|print|printing|export|save|saving|overwrite|publish|in ấn|in ra|xuất|lưu|ghi ra|ghi đè|ghi file|ghi lại file').test(t);
 }

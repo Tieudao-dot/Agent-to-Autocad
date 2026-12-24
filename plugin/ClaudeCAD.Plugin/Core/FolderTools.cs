@@ -18,9 +18,9 @@ namespace ClaudeCAD.Plugin.Core
         public int Width, Height;
     }
 
-    public sealed class FolderTools
+    public sealed partial class FolderTools
     {
-        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_review", "folder_outline", "propose_rule_set", "confirm_rule_deviation", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard" };
+        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_review", "folder_outline", "propose_rule_set", "confirm_rule_deviation", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard", "folder_sheets" };
         public const int MaxProposalsPerTurn = 2;
         public const int MaxProposedRules = 60;
         public const int MaxCallsPerTurn = 30;
@@ -190,6 +190,7 @@ namespace ClaudeCAD.Plugin.Core
                     case "folder_search": return Search(root, p, Scope());
                     case "folder_outline": return Outline(root, p, Scope());
                     case "propose_rule_set": return ProposeRuleSet(root, p, Scope());
+                    case "folder_sheets": return Sheets(root, p, Scope());
                     case "folder_cad_profile":
                     case "folder_cad_entities":
                     case "folder_cad_standard": return Cad(root, p, Scope(), tool);
@@ -520,7 +521,7 @@ namespace ClaudeCAD.Plugin.Core
                     throw ToolException.Invalid("Không mở được bản vẽ " + name + " (file hỏng, có mật khẩu, hoặc bản AutoCAD mới hơn): " + ErrorText.Reason(ex));
                 }
                 if (d == null) throw ToolException.Invalid("Không mở được bản vẽ " + name + ".");
-                lock (_lock) { _cadKey = key; _cadLast = d; }
+                if (!d.Live) lock (_lock) { _cadKey = key; _cadLast = d; }
             }
             d.File = shown;
             Logger.Info(tool + ": " + shown);

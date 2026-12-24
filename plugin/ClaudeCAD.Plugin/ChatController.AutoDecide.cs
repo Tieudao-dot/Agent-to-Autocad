@@ -159,6 +159,7 @@ namespace ClaudeCAD.Plugin
             var p = msg.TryGetValue("params", out var pv) ? pv as Dictionary<string, object> : null;
             string S(string k) => p != null && p.TryGetValue(k, out var v) ? v as string : null;
             string path = S(tool == "plot_pdf" ? "output" : "path");
+            if (tool == "export_excel") path = Drawing.DrawingService.ExcelPath(S("name"), _turnStartDoc?.Name);
             if (tool == "plot_pdf" && path != null && OutputGate.IsDefaultPdf(path, _turnStartDoc?.Name, S("layout"))) path = null;
             // cậu vừa chọn "Vẫn lưu" cho đúng lệnh đã được phép ở lượt trước (FB-15 đợt 3)
             if (_outputOk && _outputAllowed == tool + "|" + path) return null;

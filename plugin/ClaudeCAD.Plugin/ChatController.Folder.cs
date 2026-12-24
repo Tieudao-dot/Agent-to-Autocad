@@ -36,6 +36,13 @@ namespace ClaudeCAD.Plugin
             _folderTools = new FolderTools(() => FolderGate.Enabled ? CurrentFolders() : null, EncodeFolderImage, ScopeOfChat);
             // "Bản vẽ gốc": .dwg / .dxf trong dự án đọc chỉ đọc ở database phụ, trên luồng chính AutoCAD
             _folderTools.CadReader = FolderCadTools.ReadCad;
+            _folderTools.SheetReader = FolderCadTools.ReadSheetsOnly;
+            _folderTools.OpenFiles = FolderCadTools.OpenFiles;
+            _folderTools.Shop = ShopOfChat;
+            _folderTools.ProjectSheet = () => LoadProjectStandard()?.Sheet;
+            DrawingService.Shop = ShopOfChat;
+            DrawingService.ProjectSheet = _folderTools.ProjectSheet;
+            DrawingService.ProjectPath = VirtualPath;
             InitBaseDrawing(ui); // chuẩn từ bản vẽ gốc (ChatController.BaseDrawing.cs)
             DrawingService.BasePathResolver = _folderTools.ResolveCadPath; // G3: gắn bản vẽ gốc làm nền
             FolderTools.AbbreviationsProvider = () => Abbreviations.Load(AbbreviationsFile);
@@ -155,6 +162,26 @@ namespace ClaudeCAD.Plugin
             // chuyển đoạn chat cũ (một thư mục) thành dự án chỉ ở MigrateLegacyFolder: lúc mở đoạn chat / đoạn chat mới, trên luồng
             // giao diện. Hàm này còn được gọi từ luồng nền (tool thư mục, thẻ đề xuất) nên chỉ đọc, không ghi _transcript.
             return string.IsNullOrEmpty(_transcript.ProjectId) ? null : _projects.Get(_transcript.ProjectId);
+        }
+
+        /// <summary>Dữ liệu shop (danh sách tờ, chỗ để Excel / PDF) của dự án đang gắn; null = chưa có dự án hoặc tính năng tắt.</summary>
+        private ShopStore ShopOfChat()
+        {
+            var p = FolderGate.Enabled ? CurrentProject() : null;
+            return p == null ? null : new ShopStore(_projects.ProjectDir(p.Id), p.Folders);
+        }
+
+        /// <summary>Đường dẫn đầy đủ → đường dẫn trong dự án; null = file không thuộc dự án của đoạn chat.</summary>
+        private string VirtualPath(string full)
+        {
+            var set = FolderGate.Enabled ? CurrentFolders() : null;
+            if (set == null || string.IsNullOrEmpty(full) || !Path.IsPathRooted(full)) return null;
+            foreach (var r in set.Roots)
+            {
+                string root = r.Full.TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+                if (full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return set.Join(r, full.Substring(root.Length).Replace('\\', '/'));
+            }
+            return null;
         }
 
         /// <summary>Các thư mục của dự án đoạn chat đang mở (null = chưa có / không thư mục nào đọc được).</summary>

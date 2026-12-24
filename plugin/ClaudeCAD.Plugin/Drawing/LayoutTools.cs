@@ -285,7 +285,14 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 string dir = SafeString(() => Path.GetDirectoryName(ctx.Doc.Name));
                 if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                output = Path.Combine(dir, Path.GetFileNameWithoutExtension(ctx.Doc.Name) + "-" + layout + ".pdf");
+                string file = Path.GetFileNameWithoutExtension(ctx.Doc.Name) + "-" + layout + ".pdf";
+                output = Path.Combine(dir, file);
+                // bản vẽ của dự án: PDF vào thư mục "Shop ClaudeCAD", đã có thì hỏi trước khi ghi đè
+                if (StoreOf(ctx)?.Folder != null)
+                {
+                    output = Path.Combine(OutputFolder(ctx.Doc.Name, true), file);
+                    if (File.Exists(output)) throw ToolException.Invalid($"plot_pdf: {output} đã có. Gọi request_confirmation (tool = \"plot_pdf\", text: \"Ghi đè {file}?\"), người dùng đồng ý thì gọi lại plot_pdf với output là đường dẫn này; hoặc dùng tên khác.");
+                }
             }
             if (!output.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("plot_pdf: 'output' phải kết thúc bằng .pdf.");
             var outDir = Path.GetDirectoryName(Path.GetFullPath(output));

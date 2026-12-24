@@ -17,6 +17,7 @@ import { layerTools } from './layers.js';
 import { layoutTools } from './layouts.js';
 import { modifyTools } from './modify.js';
 import { queryTools } from './query.js';
+import { shopTools } from './shop.js';
 import { snapTools } from './snap.js';
 import { styleTools } from './styles.js';
 import { verifyTools } from './verify.js';
@@ -45,6 +46,7 @@ export function toolGroups(bridge: ToolBridge, withFolder = false, withFiles = f
     ['view', viewTools(bridge)],
     ['capture', captureTools(bridge)],
     ['layouts', layoutTools(bridge)],
+    ['shop', shopTools(bridge)],
     ['advanced', advancedTools(bridge)],
     ['system', systemTools(bridge)],
     // only a chat that has a work folder (the plugin also refuses them while the feature is off)

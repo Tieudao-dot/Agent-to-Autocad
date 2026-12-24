@@ -271,6 +271,16 @@ namespace ClaudeCAD.Plugin.Drawing
             var h = p.Handle("handle");
             var br = GetBlockRef(ctx, h, true);
             var values = p.Obj("attributes").Raw;
+            var done = WriteAttributes(ctx, br, values, "set_block_attributes");
+            var missing = values.Keys.Where(k => !done.Any(t => ((string)t).Equals(k, StringComparison.OrdinalIgnoreCase))).Cast<object>().ToList();
+            var r = new Dictionary<string, object> { ["handles"] = new List<object> { h }, ["updated"] = done };
+            if (missing.Count > 0) r["unknown_tags"] = missing;
+            return r;
+        }
+
+        /// <summary>Ghi các ô thuộc tính (tag → chữ), giữ mã font cũ của từng ô. Trả các ô đã ghi.</summary>
+        internal static List<object> WriteAttributes(ToolContext ctx, BlockReference br, Dictionary<string, object> values, string tool)
+        {
             var done = new List<object>();
             foreach (ObjectId aid in br.AttributeCollection)
             {
@@ -282,17 +292,14 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     using (var m = ar.MTextAttribute)
                     {
-                        m.Contents = LegacyText.EditMText(m.Contents, m.TextStyleId, _ => text.Replace("\n", "\\P"), "set_block_attributes");
+                        m.Contents = LegacyText.EditMText(m.Contents, m.TextStyleId, _ => text.Replace("\n", "\\P"), tool);
                         ar.MTextAttribute = m;
                     }
                 }
-                else ar.TextString = LegacyText.Edit(ar.TextString, ar.TextStyleId, _ => text, "set_block_attributes");
+                else ar.TextString = LegacyText.Edit(ar.TextString, ar.TextStyleId, _ => text, tool);
                 done.Add(ar.Tag);
             }
-            var missing = values.Keys.Where(k => !done.Any(t => ((string)t).Equals(k, StringComparison.OrdinalIgnoreCase))).Cast<object>().ToList();
-            var r = new Dictionary<string, object> { ["handles"] = new List<object> { h }, ["updated"] = done };
-            if (missing.Count > 0) r["unknown_tags"] = missing;
-            return r;
+            return done;
         }
 
         private static object SetDynamicProps(ToolContext ctx, Params p)

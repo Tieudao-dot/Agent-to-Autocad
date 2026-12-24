@@ -25,6 +25,9 @@ namespace ClaudeCAD.Plugin.Drawing
         public bool BatchForbidden { get; }
         /// <summary>Runs without a document or turn (diagnostics); the handler receives ctx = null.</summary>
         public bool NoDocument { get; }
+        /// <summary>Công cụ đọc nhưng có lúc sửa bản vẽ, tùy tham số (shop_table: chỉ tính, hoặc chèn bảng).</summary>
+        public System.Func<Params, bool> WritesWhen { get; set; }
+        public bool WritesWith(Params p) => Writes || WritesWhen?.Invoke(p) == true;
 
         public ToolDef(string name, bool writes, ToolHandler handler, bool noTransaction = false, bool batchForbidden = false, bool noDocument = false)
         {
@@ -219,7 +222,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             if (def.NoDocument) return def.Handler(null, p);
             var doc = _host.ResolveDocument();
-            bool writes = def.Writes || (def.Name == "batch_execute" && BatchWrites(p)) || (def.Name == DrawingService.VerifyTool && DrawingService.VerifyWrites(p, _host));
+            bool writes = def.WritesWith(p) || (def.Name == "batch_execute" && BatchWrites(p)) || (def.Name == DrawingService.VerifyTool && DrawingService.VerifyWrites(p, _host));
             // undo_last_turn is registered as a read (it only queues U) but it changes the drawing
             // save_drawing writes the DWG on disk (with a path it also renames the drawing): a change too, even
             // without a path — it would store the user's unsaved manual edits while "Chỉ xem" is on
@@ -296,7 +299,7 @@ namespace ClaudeCAD.Plugin.Drawing
             foreach (var c in calls)
             {
                 if (c is Dictionary<string, object> d && d.TryGetValue("tool", out var t) && t is string name
-                    && _tools.TryGetValue(name, out var def) && def.Writes)
+                    && _tools.TryGetValue(name, out var def) && def.WritesWith(new Params(name, d.TryGetValue("params", out var cp) ? cp as Dictionary<string, object> : null)))
                     return true;
             }
             return false;

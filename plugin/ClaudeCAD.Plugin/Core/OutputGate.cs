@@ -34,6 +34,26 @@ namespace ClaudeCAD.Plugin.Core
         }
     }
 
+    /// <summary>Người dùng có yêu cầu xuất ra Excel không. "đọc file excel này" thì không. ("khỏi" bỏ dấu trùng với "khối" lượng nên không xét.)</summary>
+    public static class ExcelIntent
+    {
+        private const RegexOptions O = RegexOptions.Compiled | RegexOptions.CultureInvariant;
+        private static readonly Regex Want = new Regex(@"\b(xuat|export|ghi|luu|chuyen|tao|lap|lam|ra|sang|thanh)\b( \w+){0,8} (excel|xlsx)\b", O);
+        private static readonly Regex No = new Regex(@"\b(khong|chua|dung|thoi)( \w+){0,2} (xuat|export|ghi|luu|chuyen|tao|lap|lam|ra)\b", O);
+
+        public static bool Asked(string text)
+        {
+            foreach (var line in (text ?? "").Split('\n', ';'))
+            {
+                int arrow = line.IndexOf('→');
+                if (arrow >= 0 && Regex.IsMatch(TextMatch.Fold(line.Substring(arrow + 1)).Trim(), @"^(khong|chua|thoi|de sau|huy|dung)\b")) continue;
+                string f = Regex.Replace(TextMatch.Fold(line), @"[^\w]+", " ");
+                if (!No.IsMatch(f) && Want.IsMatch(f)) return true;
+            }
+            return false;
+        }
+    }
+
     /// <summary>
     /// Công cụ đưa thứ gì ra ngoài bản vẽ chỉ chạy khi người dùng đã yêu cầu, vì Hoàn tác lượt không gỡ được. Chặn theo tên công cụ, không theo chữ
     /// AI viết; nghi ngờ thì hỏi. Áp ở mọi chế độ, có tick Tự động làm hay không (chủ dự án chọn 23/12).
@@ -41,7 +61,7 @@ namespace ClaudeCAD.Plugin.Core
     public static class OutputGate
     {
         /// <summary>Mọi công cụ ghi file / in của trợ lý. Thêm công cụ loại này thì thêm vào đây (có test nhắc).</summary>
-        public static readonly HashSet<string> Tools = new HashSet<string>(StringComparer.Ordinal) { "plot_pdf", "save_drawing" };
+        public static readonly HashSet<string> Tools = new HashSet<string>(StringComparer.Ordinal) { "plot_pdf", "save_drawing", "export_excel" };
 
         /// <param name="path">đường dẫn AI đưa vào (null = chỗ mặc định: lưu đè chính bản vẽ, PDF cạnh bản vẽ).</param>
         /// <param name="current">đường dẫn bản vẽ đang mở.</param>
@@ -50,9 +70,9 @@ namespace ClaudeCAD.Plugin.Core
         public static string Refusal(string tool, string path, string current, Func<string, bool> exists, string message, string agreed, string agreedTool)
         {
             if (!Tools.Contains(tool)) return null;
-            bool print = tool == "plot_pdf";
-            string verb = print ? "in / xuất PDF" : "lưu bản vẽ";
-            bool asked = agreedTool == tool || (print ? PrintIntent.Asked(message) || PrintIntent.Asked(agreed) : SaveIntent.Asked(message) || SaveIntent.Asked(agreed));
+            Func<string, bool> intent = tool == "plot_pdf" ? PrintIntent.Asked : tool == "export_excel" ? ExcelIntent.Asked : (Func<string, bool>)SaveIntent.Asked;
+            string verb = tool == "plot_pdf" ? "in / xuất PDF" : tool == "export_excel" ? "xuất Excel" : "lưu bản vẽ";
+            bool asked = agreedTool == tool || intent(message) || intent(agreed);
             if (!asked) return "người dùng chưa yêu cầu " + verb;
             if (string.IsNullOrWhiteSpace(path) || Same(path, current)) return null;
             string name = path.Split('\\', '/').Last();
@@ -62,7 +82,7 @@ namespace ClaudeCAD.Plugin.Core
             bool there;
             try { there = exists(path); } catch (Exception) { there = true; }   // không xem được: coi như có
             if (there && !(named && Regex.IsMatch(said, @"\b(de len|ghi de|luu de|overwrite|thay file)\b"))) return "file " + name + " đã có, người dùng chưa đồng ý ghi đè";
-            if (!print && !named) return "người dùng chưa nói lưu thành file " + name;
+            if (tool == "save_drawing" && !named) return "người dùng chưa nói lưu thành file " + name;
             return null;
         }
 
@@ -78,6 +98,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             if (tool == "plot_pdf" && !PrintIntent.Asked(text)) return text + " (CAD sẽ in / xuất PDF)";
             if (tool == "save_drawing" && !SaveIntent.Asked(text)) return text + " (CAD sẽ lưu bản vẽ)";
+            if (tool == "export_excel" && !ExcelIntent.Asked(text)) return text + " (CAD sẽ xuất file Excel)";
             return text;
         }
 

@@ -85,6 +85,11 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\RequestConflicts.cs" Link="Core\RequestConflicts.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSkillConflicts.cs" Link="Core\RuleSkillConflicts.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleCheck.cs" Link="Core\RuleCheck.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\BlockNumbering.cs" Link="Core\BlockNumbering.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderTools.Sheets.cs" Link="Core\FolderTools.Sheets.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\XlsxWriter.cs" Link="Core\XlsxWriter.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\Quantities.cs" Link="Core\Quantities.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ShopData.cs" Link="Core\ShopData.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\PdfLook.cs" Link="Core\PdfLook.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\PdfRaster.cs" Link="Core\PdfRaster.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\SheetInfo.cs" Link="Core\SheetInfo.cs" />

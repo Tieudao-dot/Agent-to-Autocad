@@ -73,6 +73,8 @@ namespace ClaudeCAD.Plugin.Drawing
             RegisterAnnotateImport(d);
             // "Bản vẽ gốc" G3: gắn nền, đọc trong nền (BaseDrawingTools.cs)
             RegisterBaseDrawing(d);
+            // bản vẽ shop (docs/ke-hoach-ve-shop.md): khung tên, bảng danh mục, khối lượng, xuất Excel
+            RegisterShop(d);
         }
 
         private static void RegisterSystem(ToolDispatcher d, ITurnHost host)
