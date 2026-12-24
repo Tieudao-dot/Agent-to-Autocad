@@ -613,3 +613,8 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - File `FolderSelfTest.cs` biên dịch được ở mức C# 5 (để chạy trên máy khách bằng trình biên dịch có sẵn của Windows, không cần SDK).
 - Chưa chạy trong AutoCAD thật.
 
+
+## 24/12/2026: gộp các bản sửa feedback 0.9.18 và sửa thêm FB-1, 6, 9, 10 (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 935/935; trợ lý 431 đạt / 12 bỏ qua / 0 lỗi; dựng được plugin net48, net8, net10. UI test và CI Windows: xem sổ `docs/sua-loi-0.9.18.md`.
+- Chưa thử trên AutoCAD thật (checklist AF, AR, AW, AX, AY, BA, BB).
