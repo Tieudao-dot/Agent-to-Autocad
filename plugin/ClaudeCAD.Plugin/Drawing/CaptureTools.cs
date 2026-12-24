@@ -232,22 +232,11 @@ namespace ClaudeCAD.Plugin.Drawing
                 var lo = DrawingService.FindLayout(tr, db, layout);
                 if (lo.ModelType) throw ToolException.Invalid("capture_view: 'layout' là tên trang giấy; bỏ 'layout' để xem Model.");
                 var sheet = (BlockTableRecord)tr.GetObject(lo.BlockTableRecordId, OpenMode.ForRead);
-                var viewports = new List<Viewport>();
-                Box2? objects = null;
-                void Include(Box2 b) => objects = objects.HasValue
-                    ? new Box2(Math.Min(objects.Value.MinX, b.MinX), Math.Min(objects.Value.MinY, b.MinY), Math.Max(objects.Value.MaxX, b.MaxX), Math.Max(objects.Value.MaxY, b.MaxY)) : b;
-                foreach (ObjectId id in sheet)
-                {
-                    if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e)) continue;
-                    if (e is Viewport v) { viewports.Add(v); continue; }
-                    if (!e.Visible) continue;
-                    var x = EntityInfo.Extents(e);
-                    if (x.HasValue) Include(VisibleOnly.Flat(x.Value));
-                }
+                var viewports = Contents(tr, sheet, out Box2? objects);
                 var read = viewports.Select(DrawingService.ReadViewport).ToList();
-                string problem = SheetRules.Explain(SheetRules.Judge(read));
+                string problem = SheetRules.Explain(SheetRules.Judge(read, Paper(lo)));
                 if (read.Count > 0 && SheetRules.IsPaperView(read[0])) viewports.RemoveAt(0);
-                foreach (var v in viewports) Include(Around(v));
+                foreach (var v in viewports) objects = Join(objects, Around(v));
 
                 var shown = CaptureRules.SheetWindow(Paper(lo), objects, out bool outside);
                 if (window.HasValue) shown = window.Value;
@@ -304,10 +293,42 @@ namespace ClaudeCAD.Plugin.Drawing
             }
         }
 
+        /// <summary>The viewports of a sheet, in its order, and the box around everything else on it.</summary>
+        private static List<Viewport> Contents(Transaction tr, BlockTableRecord sheet, out Box2? objects)
+        {
+            var viewports = new List<Viewport>();
+            objects = null;
+            foreach (ObjectId id in sheet)
+            {
+                if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e)) continue;
+                if (e is Viewport v) { viewports.Add(v); continue; }
+                if (!e.Visible) continue;
+                var x = EntityInfo.Extents(e);
+                if (x.HasValue) objects = Join(objects, VisibleOnly.Flat(x.Value));
+            }
+            return viewports;
+        }
+
+        private static Box2 Join(Box2? a, Box2 b) => a.HasValue
+            ? new Box2(Math.Min(a.Value.MinX, b.MinX), Math.Min(a.Value.MinY, b.MinY), Math.Max(a.Value.MaxX, b.MaxX), Math.Max(a.Value.MaxY, b.MaxY)) : b;
+
+        /// <summary>The whole sheet in sheet units: the paper and what lies just around it (zoom_extents on a sheet).</summary>
+        internal static Box2 SheetWindow(Database db, string layout)
+        {
+            using (var tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                var lo = DrawingService.FindLayout(tr, db, layout);
+                Contents(tr, (BlockTableRecord)tr.GetObject(lo.BlockTableRecordId, OpenMode.ForRead), out Box2? objects);
+                var w = CaptureRules.SheetWindow(Paper(lo), objects, out _);
+                tr.Commit();
+                return w;
+            }
+        }
+
         private static Box2 Around(Viewport v) => new Box2(v.CenterPoint.X - v.Width / 2, v.CenterPoint.Y - v.Height / 2, v.CenterPoint.X + v.Width / 2, v.CenterPoint.Y + v.Height / 2);
 
         /// <summary>The paper in sheet units; the origin of a sheet is the corner of the printable area.</summary>
-        private static Box2? Paper(Layout lo)
+        internal static Box2? Paper(Layout lo)
         {
             double unit = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 1 / 25.4 : 1;
             double w = lo.PlotPaperSize.X * unit, h = lo.PlotPaperSize.Y * unit;

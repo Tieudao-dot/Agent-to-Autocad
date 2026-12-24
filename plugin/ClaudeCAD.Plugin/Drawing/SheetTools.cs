@@ -190,7 +190,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     var lo = (Layout)tr.GetObject(e.Value, OpenMode.ForRead);
                     if (lo.ModelType) continue;
-                    string verdict = SheetRules.Judge(ReadViewports(tr, lo));
+                    string verdict = SheetRules.Judge(ReadViewports(tr, lo), Capture.Paper(lo));
                     if (SheetRules.Explain(verdict) != null) bad.Add(new KeyValuePair<string, string>(lo.LayoutName, verdict));
                 }
                 tr.Commit();
@@ -200,7 +200,8 @@ namespace ClaudeCAD.Plugin.Drawing
 
         /// <summary>
         /// Repairs sheets that are blank because their first viewport looks at the model: that viewport becomes the paper view
-        /// AutoCAD takes it for, and a copy of it shows the model again. Viewports that are off are switched on.
+        /// AutoCAD takes it for, and a copy of it shows the model again. Viewports that are off are switched on, a tab that opens far
+        /// from the paper gets its view back.
         /// </summary>
         private static object RepairLayouts(ToolContext ctx, Params p)
         {
@@ -215,7 +216,9 @@ namespace ClaudeCAD.Plugin.Drawing
                 if (only != null && !only.Any(n => n.Equals(e.Key, StringComparison.OrdinalIgnoreCase))) continue;
                 var lo = (Layout)ctx.Tr.GetObject(e.Value, OpenMode.ForRead);
                 if (lo.ModelType) continue;
-                string verdict = SheetRules.Judge(ReadViewports(ctx.Tr, lo));
+                var paper = Capture.Paper(lo);
+                var before = ReadViewports(ctx.Tr, lo);
+                string verdict = SheetRules.Judge(before, paper);
                 if (SheetRules.Explain(verdict) == null) continue;
                 var sheet = (BlockTableRecord)ctx.Tr.GetObject(lo.BlockTableRecordId, OpenMode.ForWrite);
                 var ids = ViewportIds(sheet);
@@ -232,7 +235,11 @@ namespace ClaudeCAD.Plugin.Drawing
                     ids[0] = copyId;
                     row["new_viewport"] = copyId.Handle.ToString();
                 }
-                else ids.RemoveAt(0);
+                else
+                {
+                    if (paper.HasValue && SheetRules.LooksAway(before[0], paper.Value)) SetPaperView((Viewport)ctx.Tr.GetObject(ids[0], OpenMode.ForWrite), lo, ctx.Db);
+                    ids.RemoveAt(0);
+                }
                 foreach (var id in ids) ctx.NewViewports.Add((lo.LayoutName, id, row));
                 done.Add(row);
             }

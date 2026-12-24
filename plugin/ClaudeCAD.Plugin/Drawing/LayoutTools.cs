@@ -65,7 +65,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     ["viewports"] = SheetRules.ModelViewports(viewports),
                     ["entities"] = entities,
                 };
-                string problem = lo.ModelType ? null : SheetRules.Explain(SheetRules.Judge(viewports));
+                string problem = lo.ModelType ? null : SheetRules.Explain(SheetRules.Judge(viewports, Capture.Paper(lo)));
                 if (problem != null) row["problem"] = problem;
                 list.Add(row);
             }
@@ -84,6 +84,9 @@ namespace ClaudeCAD.Plugin.Drawing
             var psv = PlotSettingsValidator.Current;
             psv.SetPlotConfigurationName(lo, device, null);
             psv.RefreshLists(lo);
+            // sheet coordinates are mm for Claude; a new sheet of an inch template would put everything drawn on it far off the paper
+            try { psv.SetPlotPaperUnits(lo, PlotPaperUnit.Millimeters); }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Logger.Warn("sheet units not set to mm: " + ex.Message); }
             if (media == null) return null;
             string match = PaperMedia.Match(psv.GetCanonicalMediaNameList(lo).Cast<string>(), media);
             if (match == null) return $"Paper size '{media}' is not available without a printer; the sheet keeps its default size. It can be chosen when printing.";
@@ -129,7 +132,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     EnsurePaperView(tr, ctx.Db, lo);
                     var all = ReadViewports(tr, lo);
                     viewports = SheetRules.ModelViewports(all);
-                    problem = SheetRules.Explain(SheetRules.Judge(all));   // a copy brings the problems of its original along
+                    problem = SheetRules.Explain(SheetRules.Judge(all, Capture.Paper(lo)));   // a copy brings the problems of its original along
                     tr.Commit();
                 }
                 if (p.Bool("activate", false))

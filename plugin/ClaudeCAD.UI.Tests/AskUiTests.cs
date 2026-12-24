@@ -592,8 +592,11 @@ namespace ClaudeCAD.UI.Tests
                 var text = string.Concat(Enumerable.Range(1, 400).Select(i => $"Dòng {i} của câu trả lời dài.\n\n")) + "Câu cuối cùng.";
                 for (int i = 0; i < text.Length; i += 500) { c.AppendAssistant(text.Substring(i, Math.Min(500, text.Length - i))); Pump(); }
                 c.EndAssistant(new ChatEntry { Role = "assistant", Text = text }, false); Pump();
-                Assert.True(Has(c, "Câu cuối cùng."));
-                Assert.True(Has(c, "Dòng 1 của câu trả lời dài."));
+                var doc = All<MarkdownView>(c).Last().Document;   // chữ thật sự đang hiện, không phải chuỗi gốc
+                var shown = new System.Windows.Documents.TextRange(doc.ContentStart, doc.ContentEnd).Text;
+                Assert.Contains("Dòng 1 của câu trả lời dài.", shown);
+                Assert.Contains("Dòng 400 của câu trả lời dài.", shown);
+                Assert.Contains("Câu cuối cùng.", shown);
             });
         }
 

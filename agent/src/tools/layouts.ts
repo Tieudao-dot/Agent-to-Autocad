@@ -63,7 +63,7 @@ export function layoutTools(b: ToolBridge): AnyTool[] {
 
     cadTool(b, 'repair_layouts',
       'Repair sheets that show blank although viewports were put on them (list_layouts / create_layout / save_drawing / capture_view report a "problem"): gives the sheet its paper view ' +
-        'back, keeps the viewport of the model, switches on viewports that are off. names: only these sheets (default: all with a problem). Then look at each with capture_view.',
+        'back, keeps the viewport of the model, switches on viewports that are off, turns a tab that opens far from the paper back to it. names: only these sheets (default: all with a problem). Then look at each with capture_view.',
       { names: z.array(z.string().min(1)).optional() }),
 
     cadTool(b, 'plot_pdf',

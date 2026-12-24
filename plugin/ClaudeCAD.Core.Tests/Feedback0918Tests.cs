@@ -46,15 +46,47 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void A_tab_that_opens_far_from_the_paper_is_reported()
+        {
+            var paper = new Box2(0, 0, 420, 297);
+            Assert.Equal(SheetRules.Ok, SheetRules.Judge(new[] { Paper(), Model() }, paper));
+            var away = Paper();                                              // zoom_extents of 0.9.18: the extents of the model
+            away.ViewCenterX = 25000;
+            away.ViewCenterY = 18000;
+            away.ViewHeight = 20011.7;
+            Assert.Equal(SheetRules.ViewAway, SheetRules.Judge(new[] { away, Model() }, paper));
+            Assert.Equal(SheetRules.ViewportOff, SheetRules.Judge(new[] { away, Model(on: false) }, paper));
+            Assert.Equal(SheetRules.Ok, SheetRules.Judge(new[] { away, Model() }));          // paper size not known
+            away.ViewCenterX = away.ViewCenterY = 0;                         // the paper is in it, as a dot
+            Assert.Equal(SheetRules.ViewAway, SheetRules.Judge(new[] { away }, paper));
+            away.Number = 1;                                                 // the user is looking at it right now
+            Assert.Equal(SheetRules.Ok, SheetRules.Judge(new[] { away }, paper));
+            var close = Paper();                                             // zoomed in on the title block
+            close.ViewHeight = 41.3;
+            close.ViewCenterX = 380;
+            close.ViewCenterY = 20;
+            Assert.Equal(SheetRules.Ok, SheetRules.Judge(new[] { close, Model() }, paper));
+            Assert.Contains("repair_layouts", SheetRules.Explain(SheetRules.ViewAway));
+        }
+
+        [Fact]
         public void The_paper_view_is_recognised()
         {
             Assert.True(SheetRules.IsPaperView(Paper()));
             Assert.False(SheetRules.IsPaperView(Model()));
-            Assert.False(SheetRules.IsPaperView(Model(scale: 1)));           // 1:1, but it looks elsewhere
-            var zoomed = Model();
-            zoomed.Number = 1;                                               // the sheet on screen says so itself
+            Assert.False(SheetRules.IsPaperView(Model(scale: 50)));
+            var onScreen = Model();
+            onScreen.Number = 1;                                             // the sheet on screen says so itself
+            Assert.True(SheetRules.IsPaperView(onScreen));
+            // the user zoomed or panned in the sheet, or zoom_extents of 0.9.18 threw its view to the model: still the paper view
+            var zoomed = Paper();
+            zoomed.ViewHeight *= 0.3713;
+            zoomed.ViewCenterX = 40;
             Assert.True(SheetRules.IsPaperView(zoomed));
-            Assert.False(SheetRules.IsPaperView(new SheetViewport()));       // unset sizes
+            zoomed.ViewHeight = zoomed.Height * 137.62;
+            zoomed.ViewCenterX = 25000;
+            Assert.True(SheetRules.IsPaperView(zoomed));
+            Assert.True(SheetRules.IsPaperView(new SheetViewport()));        // nothing known: not reported as blank
         }
 
         [Fact]

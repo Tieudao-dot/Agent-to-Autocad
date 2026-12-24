@@ -827,6 +827,9 @@ trong thư mục thử có khung nhìn thấy hình. Dòng này ✗ thì gửi b
 | AW4 | "chụp trang T1 cho tớ xem có gì" (T1 có khung tên) | Claude tả đúng khung tên, khung nhìn, tỷ lệ so với tab thật | |
 | AW5 | Lưu, đóng, mở lại file từ thư mục, mở từng tab | Trang nào cũng còn hình | |
 | AW6 | Mở file cũ có trang trắng do 0.9.18 tạo: "sửa các trang bị trắng" | Trang chưa mở lần nào: có hình trở lại. Trang đã mở từ trước (khung nhìn đã mất): Claude nói cần đặt lại khung nhìn, không báo là đã sửa | |
+| AW9 | Đang mở tab T1, nhờ "zoom toàn bản vẽ" | Zoom vừa tờ giấy T1, không trắng; tỷ lệ khung nhìn không đổi | |
+| AW10 | Đang mở tab T1, bấm link đối tượng (của Model) trong câu trả lời | Tự về tab Model rồi phóng tới đối tượng; tab T1 mở lại vẫn thấy tờ giấy | |
+| AW11 | Ở AW1, AW2: mở tab ngay sau khi tạo và sau khi lưu, mở lại | Khung nhìn nào cũng bật (Properties ▸ On = Yes) | |
 | AW7 | Tự tắt một khung nhìn (Properties ▸ On = No), nhờ CAD lưu | CAD lưu và nói trang đó có khung nhìn đang tắt, không tự bật | |
 | AW8 | Khung nhìn xoay (view twist) hoặc có layer đóng băng riêng (VP Freeze), chụp trang đó | Ảnh xoay đúng, layer đóng băng không hiện | |
 

@@ -74,6 +74,8 @@ namespace ClaudeCAD.Plugin.Drawing
 
         private static object ZoomExtents(ToolContext ctx, Params p)
         {
+            // on a sheet the coordinates are those of the paper: 0.9.18 sent its view to the model, and the sheet looked blank (FB-1)
+            if (Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("TILEMODE")) == 0) return ZoomSheet(ctx);
             Extents3d? ext = null;
             using (var tr = ctx.Doc.TransactionManager.StartOpenCloseTransaction())
             {
@@ -91,6 +93,20 @@ namespace ClaudeCAD.Plugin.Drawing
             if (!ext.HasValue) return new Dictionary<string, object> { ["ok"] = true, ["note"] = "Drawing is empty; view unchanged." };
             ZoomTo(ctx, ext.Value.MinPoint, ext.Value.MaxPoint, 1.05);
             return new Dictionary<string, object> { ["ok"] = true, ["min"] = Acad.J(ext.Value.MinPoint), ["max"] = Acad.J(ext.Value.MaxPoint) };
+        }
+
+        private static object ZoomSheet(ToolContext ctx)
+        {
+            string name = LayoutManager.Current.CurrentLayout;
+            // inside a viewport the zoom would change its scale
+            if (Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("CVPORT")) != 1) ctx.Ed.SwitchToPaperSpace();
+            var w = Capture.SheetWindow(ctx.Db, name);
+            ZoomTo(ctx, new Point3d(w.MinX, w.MinY, 0), new Point3d(w.MaxX, w.MaxY, 0), 1.02);
+            return new Dictionary<string, object>
+            {
+                ["ok"] = true, ["layout"] = name, ["min"] = new List<object> { Acad.R(w.MinX), Acad.R(w.MinY) }, ["max"] = new List<object> { Acad.R(w.MaxX), Acad.R(w.MaxY) },
+                ["note"] = "The user is on this sheet, so the sheet was zoomed, not the model.",
+            };
         }
 
         private static object ZoomWindowTool(ToolContext ctx, Params p)

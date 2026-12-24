@@ -30,24 +30,44 @@ namespace ClaudeCAD.Plugin.Core
         public const string NoPaperView = "no_paper_view";
         /// <summary>One or more model viewports are switched off.</summary>
         public const string ViewportOff = "viewport_off";
+        /// <summary>The tab opens zoomed to a place far from the paper.</summary>
+        public const string ViewAway = "view_away";
 
-        /// <summary>The paper view is always 1:1 and centred on itself; a model viewport has a scale or looks elsewhere.</summary>
+        /// <summary>Scales a drawing is plotted at. A paper view the user zoomed in has any ratio, practically never one of these.</summary>
+        private static readonly double[] Scales = { 2, 2.5, 4, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100, 125, 150, 200, 250, 300, 400, 500, 600, 750, 800, 1000, 1250, 1500, 2000, 2500, 5000, 10000 };
+
+        /// <summary>
+        /// Is the first viewport of a sheet its paper view? Taken for one unless it is surely a view of the model: set to a drawing
+        /// scale exactly, as add_viewport does. A wrong "blank sheet" would send Claude to repair a sheet that is fine, so in
+        /// doubt the sheet counts as fine.
+        /// </summary>
         public static bool IsPaperView(SheetViewport v)
         {
             if (v.Number == 1) return true;
-            if (v.Height <= 0 || v.ViewHeight <= 0) return false;
-            double size = Math.Max(v.Width, v.Height);
-            return Math.Abs(v.ViewHeight / v.Height - 1) < 0.01
-                && Math.Abs(v.ViewCenterX - v.CenterX) < 0.01 * size
-                && Math.Abs(v.ViewCenterY - v.CenterY) < 0.01 * size;
+            if (v.Height <= 0 || v.ViewHeight <= 0) return true;
+            double ratio = v.ViewHeight / v.Height;
+            return !Scales.Any(s => Math.Abs(ratio / s - 1) < 1e-6);
         }
 
-        /// <summary>Viewports in the order the sheet holds them.</summary>
-        public static string Judge(IReadOnlyList<SheetViewport> viewports)
+        /// <summary>
+        /// Does the paper view look past the paper? The tab then opens blank although everything is on the sheet (zoom_extents of
+        /// 0.9.18 did it). Not for the sheet on screen: its view is the user's business and may not be stored yet.
+        /// </summary>
+        public static bool LooksAway(SheetViewport paperView, Box2 paper)
+        {
+            if (paperView.Number == 1 || paperView.Height <= 0 || paperView.ViewHeight <= 0 || paper.Height <= 0) return false;
+            double h = paperView.ViewHeight / 2, w = h * paperView.Width / paperView.Height;
+            var seen = new Box2(paperView.ViewCenterX - w, paperView.ViewCenterY - h, paperView.ViewCenterX + w, paperView.ViewCenterY + h);
+            return !seen.Touches(paper) || seen.Height > 20 * Math.Max(paper.Height, paper.Width);
+        }
+
+        /// <summary>Viewports in the order the sheet holds them; paper = the paper in sheet units, null = not known.</summary>
+        public static string Judge(IReadOnlyList<SheetViewport> viewports, Box2? paper = null)
         {
             if (viewports == null || viewports.Count == 0) return Unopened;
             if (!IsPaperView(viewports[0])) return NoPaperView;
-            return viewports.Skip(1).Any(v => !v.On) ? ViewportOff : Ok;
+            if (viewports.Skip(1).Any(v => !v.On)) return ViewportOff;
+            return paper.HasValue && LooksAway(viewports[0], paper.Value) ? ViewAway : Ok;
         }
 
         /// <summary>Views of the model on the sheet: all but the paper view.</summary>
@@ -66,6 +86,8 @@ namespace ClaudeCAD.Plugin.Core
                     return "The sheet has no paper view, so AutoCAD shows it blank. Call repair_layouts for it, then look with capture_view {\"layout\": name}.";
                 case ViewportOff:
                     return "A viewport of the sheet is switched off and shows an empty frame. If the user did not switch it off, call repair_layouts for it.";
+                case ViewAway:
+                    return "The tab of the sheet opens zoomed to a place far from the paper and looks blank, although the sheet itself is fine. repair_layouts puts the view back.";
                 default:
                     return null;
             }
