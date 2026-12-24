@@ -44,18 +44,19 @@ $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.Encoding]::UTF8
 try {
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
-$null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
 $null=[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime]
 $null=[Windows.Data.Pdf.PdfPageRenderOptions,Windows.Data.Pdf,ContentType=WindowsRuntime]
 $null=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]
-$null=[Windows.Foundation.Rect,Windows.Foundation,ContentType=WindowsRuntime]
 $ext=[System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 }
 $op=$ext | Where-Object { $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1
 $act=$ext | Where-Object { $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' } | Select-Object -First 1
 function Await($o,$t){ $k=$op.MakeGenericMethod($t).Invoke($null,@($o)); $null=$k.Wait(-1); $k.Result }
 $inv=[Globalization.CultureInfo]::InvariantCulture
-$file=Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($Pdf)) ([Windows.Storage.StorageFile])
-$doc=Await ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)) ([Windows.Data.Pdf.PdfDocument])
+$bytes=[IO.File]::ReadAllBytes($Pdf)
+$mem=New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
+$out=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForWrite($mem)
+$out.Write($bytes,0,$bytes.Length); $out.Flush(); $mem.Seek([uint64]0)
+$doc=Await ([Windows.Data.Pdf.PdfDocument]::LoadFromStreamAsync($mem)) ([Windows.Data.Pdf.PdfDocument])
 Write-Output ('PAGES;'+$doc.PageCount)
 foreach($line in [IO.File]::ReadAllLines($Jobs)){
   $a=$line.Split(';')
@@ -79,7 +80,7 @@ foreach($line in [IO.File]::ReadAllLines($Jobs)){
 exit 0
 } catch {
 $e=$_.Exception; while($e.InnerException){ $e=$e.InnerException }
-Write-Output ('ERROR;0x{0:X8};{1}' -f $e.HResult,$e.Message)
+Write-Output ('ERROR;0x{0:X8};{1} (line {2})' -f $e.HResult,$e.Message,$_.InvocationInfo.ScriptLineNumber)
 exit 1
 }
 ";
@@ -107,7 +108,7 @@ exit 1
                     var a = line.Split(';');
                     if (a[0] == "PAGES") r.Pages = int.Parse(a[1], CultureInfo.InvariantCulture);
                     else if (a[0] == "SIZE") r.PageSizes.Add(new[] { double.Parse(a[1], CultureInfo.InvariantCulture), double.Parse(a[2], CultureInfo.InvariantCulture) });
-                    else if (a[0] == "ERROR") throw new InvalidOperationException(Explain(line));
+                    else if (a[0] == "ERROR") { Logger.Warn("pdf raster: " + line); throw new InvalidOperationException(Explain(line)); }
                 }
                 if (code != 0 || r.PageSizes.Count != shots.Count)
                     throw new InvalidOperationException("Bộ đọc PDF của Windows không chạy được trên máy này (có thể máy công ty chặn PowerShell).");

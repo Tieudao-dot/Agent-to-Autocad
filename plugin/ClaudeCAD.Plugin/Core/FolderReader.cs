@@ -306,17 +306,32 @@ namespace ClaudeCAD.Plugin.Core
             return ReadFile(Resolve(root, rel), part, sheet, page);
         }
 
-        /// <summary>
-        /// Đọc một file đã biết đường dẫn đầy đủ (đã được kiểm: file trong thư mục làm việc qua <see cref="Resolve"/>, hoặc file
-        /// khách tự đính kèm vào tin nhắn). Cùng quy tắc tên file / dung lượng / loại file như <see cref="Read"/>.
-        /// </summary>
-        public static FolderChunk ReadFile(string full, int part = 1, string sheet = null, int? page = null)
+        /// <summary>Đường dẫn tương đối → đầy đủ, qua đủ các lớp kiểm như <see cref="Read"/> nhưng chưa đọc nội dung (xem trang PDF, ghi chú PDF).</summary>
+        public static string CheckFile(string root, string rel)
+        {
+            string full = Resolve(root, rel);
+            CheckReadable(full);
+            return full;
+        }
+
+        /// <summary>File được phép đọc: không ẩn, không phải file khóa, có thật, không quá nặng. Trả tên file.</summary>
+        private static string CheckReadable(string full)
         {
             string name = System.IO.Path.GetFileName(full);
             if (IsSkippedName(name) || IsSkippedName(LongName(full)) || IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
             if (!File.Exists(full)) throw new FolderException("Không có file này (đã bị xóa hoặc dời chỗ).");
             long len = new FileInfo(full).Length;
             if (len > MaxFileBytes) throw new FolderException($"File nặng {len / 1024 / 1024} MB, quá giới hạn {MaxFileBytes / 1024 / 1024} MB nên không đọc.");
+            return name;
+        }
+
+        /// <summary>
+        /// Đọc một file đã biết đường dẫn đầy đủ (đã được kiểm: file trong thư mục làm việc qua <see cref="Resolve"/>, hoặc file
+        /// khách tự đính kèm vào tin nhắn). Cùng quy tắc tên file / dung lượng / loại file như <see cref="Read"/>.
+        /// </summary>
+        public static FolderChunk ReadFile(string full, int part = 1, string sheet = null, int? page = null)
+        {
+            string name = CheckReadable(full);
             string kind = KindOf(name);
             if (kind == "docx" || kind == "xlsx" || kind == "pptx") DocFormats.RefuseOle(full);
             FolderChunk c;
@@ -664,6 +679,8 @@ namespace ClaudeCAD.Plugin.Core
 
         // ------------------------------------------------------------------ pdf
 
+        public const string LookHint = " Hoặc xem trang khách cần dưới dạng ảnh: look: true, page: N (mỗi trang là một ảnh, có giới hạn mỗi lượt): hỏi khách cần trang nào nếu chưa rõ.";
+
         /// <summary>PDF có chữ: mỗi đoạn là một cụm trang liên tiếp vừa ~ChunkChars; page = trang bắt đầu (bỏ qua part).</summary>
         private static FolderChunk ReadPdf(string path, int part, int? page)
         {
@@ -675,7 +692,7 @@ namespace ClaudeCAD.Plugin.Core
             var head = PdfText.Read(path, 1, Math.Min(3, total));
             // ba trang đầu là ảnh (bìa, chữ ký…) chưa phải bản scan: xét hết các trang rồi mới kết luận
             if (head.Scanned && (total <= 3 || PdfText.Read(path, 4, total).Scanned))
-                return new FolderChunk { Unreadable = true, Kind = "pdf", PageCount = total, Text = "File scan (ảnh chụp từng trang, không có chữ): chưa đọc được. Không suy đoán nội dung; báo khách cần bản PDF có chữ hoặc file Word / Excel." };
+                return new FolderChunk { Unreadable = true, Kind = "pdf", PageCount = total, Text = "File scan (ảnh chụp từng trang, không có chữ): chưa đọc được. Không suy đoán nội dung; báo khách cần bản PDF có chữ hoặc file Word / Excel." + (PdfRaster.Supported ? LookHint : "") };
             int startPage = page ?? 1;
             if (startPage < 1 || startPage > total) throw new FolderException($"File PDF có {total} trang; trang {startPage} không có.");
             if (page == null && part > 1) startPage = StartPageOfPart(path, total, part);
@@ -688,7 +705,7 @@ namespace ClaudeCAD.Plugin.Core
                 string t = pg.Pages.Count > 0 ? pg.Pages[0] : "";
                 if (sb.Length > 0 && sb.Length + t.Length > ChunkChars) break;
                 sb.Append("--- Trang ").Append(p).Append(" ---\n");
-                if (t.Length == 0) sb.Append("(trang không có chữ — có thể là ảnh)\n");
+                if (t.Length == 0) sb.Append("(trang không có chữ — có thể là ảnh" + (PdfRaster.Supported ? $"; xem bằng look: true, page: {p}" : "") + ")\n");
                 else sb.Append(t.Length > ChunkChars ? t.Substring(0, ChunkChars) + "\n[trang dài, đã cắt]" : t).Append('\n');
             }
             c.Text = sb.ToString();

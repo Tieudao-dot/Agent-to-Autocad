@@ -392,6 +392,15 @@ namespace ClaudeCAD.Plugin.Core
             lock (_lock) return _files.Values.FirstOrDefault(f => string.Equals(f.Path, k, StringComparison.OrdinalIgnoreCase));
         }
 
+        /// <summary>Một file có thêm chữ mà chính file không đổi (chữ đọc từ ảnh scan): lập lại chỉ mục của file đó.</summary>
+        public void Refresh(string rel)
+        {
+            var f = Find(rel);
+            if (f == null) return;
+            lock (_lock) _files.Remove(f.Path);
+            Start();
+        }
+
         /// <summary>Bắt đầu (hoặc chạy lại) cập nhật chỉ mục ở luồng nền. watch = theo dõi thay đổi của thư mục.</summary>
         public Task Start(bool watch = true)
         {

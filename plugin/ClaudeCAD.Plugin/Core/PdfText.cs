@@ -31,9 +31,12 @@ namespace ClaudeCAD.Plugin.Core
                     r.PageCount = doc.NumberOfPages;
                     if (first < 1) first = 1;
                     if (last > r.PageCount) last = r.PageCount;
+                    Dictionary<int, string> readings = null;
                     for (int n = first; n <= last; n++)
                     {
                         string t = (doc.GetPage(n).Text ?? "").Trim();
+                        // trang scan mà trợ lý đã đọc từ ảnh trước đó (việc 12)
+                        if (t.Length == 0 && (readings = readings ?? ScanReadings.Load(path)).TryGetValue(n, out var seen)) t = ScanReadings.Mark + "\n" + seen;
                         if (t.Length == 0) r.BlankPages++;
                         r.Pages.Add(t);
                     }

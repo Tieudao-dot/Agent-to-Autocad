@@ -117,6 +117,13 @@ namespace ClaudeCAD.Plugin.Core
                 if (len == 0) { reject = "file trống."; return null; }
 
                 FolderChunk c = FolderReader.ReadFile(path, 1);
+                if (c.Unreadable && c.Kind == "pdf" && PdfRaster.Supported)
+                {
+                    // PDF scan (việc 12): trợ lý xem từng trang dạng ảnh, không gửi kèm chữ
+                    var scan = new AttachedFile { Name = name, Path = Path.GetFullPath(path), Bytes = len, Kind = c.Kind, Pages = c.PageCount };
+                    scan.Notes.Add("PDF scan, không có chữ: xem từng trang bằng attached_read với look: true và page (mỗi trang là một ảnh)");
+                    return scan;
+                }
                 if (c.Unreadable)
                 {
                     reject = "file scan (ảnh chụp từng trang, không có chữ), chưa đọc được. Chụp từng trang rồi gửi dạng ảnh.";
@@ -244,7 +251,7 @@ namespace ClaudeCAD.Plugin.Core
         public static readonly string[] Names = { "attached_read" };
 
         private readonly Func<IReadOnlyDictionary<string, string>> _files;
-        private int _calls;
+        private int _calls, _images;
         private readonly object _lock = new object();
 
         /// <param name="files">tên file → đường dẫn đầy đủ của đoạn chat hiện tại; đọc lại ở mỗi lần gọi.</param>
@@ -252,7 +259,7 @@ namespace ClaudeCAD.Plugin.Core
 
         public static bool IsAttachedTool(string name) => name != null && Array.IndexOf(Names, name) >= 0;
 
-        public void NewTurn() { lock (_lock) _calls = 0; }
+        public void NewTurn() { lock (_lock) { _calls = 0; _images = 0; } }
 
         public Dictionary<string, object> Run(string tool, Params p)
         {
@@ -275,7 +282,19 @@ namespace ClaudeCAD.Plugin.Core
             if (!File.Exists(full))
                 throw ToolException.Invalid("File \"" + name + "\" đã bị xóa hoặc dời chỗ sau khi đính kèm. Nhờ khách đính kèm lại; không thử lại.");
             FolderChunk c;
-            try { c = FolderReader.ReadFile(full, part, sheet, page); }
+            try
+            {
+                if (PdfLook.Wanted(p))
+                    return PdfLook.Run(p, full, name, () =>
+                    {
+                        lock (_lock)
+                        {
+                            if (_images >= FolderTools.MaxImagesPerTurn) throw ToolException.Invalid($"Đã xem {FolderTools.MaxImagesPerTurn} trang trong lượt này (giới hạn để tiết kiệm token). Trả lời với những trang đã xem, hoặc hỏi khách cần trang nào.");
+                            _images++;
+                        }
+                    });
+                c = FolderReader.ReadFile(full, part, sheet, page);
+            }
             catch (FolderException ex) { throw ToolException.Invalid(ErrorText.Reason(ex)); }
             catch (IOException ex) { throw ToolException.Invalid("Không đọc được file: " + ErrorText.Reason(ex)); }
             catch (UnauthorizedAccessException) { throw ToolException.Invalid("Windows không cho đọc file này."); }

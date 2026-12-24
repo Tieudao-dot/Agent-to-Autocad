@@ -184,9 +184,18 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
-        public void ScannedPdf_Rejected_SuggestsPhotosAsImages()
+        public void ScannedPdf_IsLookedAt_OrRejectedWhereItCannotBe()
         {
-            Assert.Null(FileAttachments.Inspect(MakePdf("scan.pdf", "", "", ""), out var why));
+            var f = FileAttachments.Inspect(MakePdf("scan.pdf", "", "", ""), out var why);
+            if (PdfRaster.Supported)   // việc 12: Windows 10 trở lên xem được từng trang
+            {
+                Assert.Null(why);
+                Assert.Equal(3, f.Pages);
+                Assert.False(f.InlineCandidate);
+                Assert.Contains(f.Notes, n => n.Contains("look: true"));
+                return;
+            }
+            Assert.Null(f);
             Assert.Contains("scan", why);
             Assert.Contains("ảnh", why);
         }

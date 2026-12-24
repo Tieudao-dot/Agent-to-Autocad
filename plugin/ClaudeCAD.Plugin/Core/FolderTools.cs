@@ -382,8 +382,16 @@ namespace ClaudeCAD.Plugin.Core
             string sheet = p.Has("sheet") ? p.Str("sheet") : null;
             int? page = p.Has("page") ? p.Int("page", 1, 1, 100000) : (int?)null;
             var (fr, rel) = set.Split(path);
-            var c = FolderReader.Read(fr.Full, rel, part, sheet, page);
             string name = path.Replace('\\', '/');
+            if (PdfLook.Wanted(p))
+            {
+                string pdf = FolderReader.CheckFile(fr.Full, rel);
+                var look = PdfLook.Run(p, pdf, name, self.TakeImage);
+                Logger.Info("folder_read: " + name + " " + look["summary"]);
+                if (p.Has("save_text")) FolderIndex.Peek(fr.Full)?.Refresh(rel);
+                return look;
+            }
+            var c = FolderReader.Read(fr.Full, rel, part, sheet, page);
             Logger.Info("folder_read: " + name + (c.Parts > 1 ? $" (đoạn {c.Part}/{c.Parts})" : ""));
             var r = new Dictionary<string, object>
             {
@@ -409,6 +417,16 @@ namespace ClaudeCAD.Plugin.Core
             return r;
         }
 
+        private void TakeImage()
+        {
+            lock (_lock)
+            {
+                if (_images >= MaxImagesPerTurn)
+                    throw ToolException.Invalid($"Đã xem {MaxImagesPerTurn} ảnh trong lượt này (giới hạn để tiết kiệm token). Trả lời với những ảnh đã xem, hoặc hỏi khách cần ảnh nào.");
+                _images++;
+            }
+        }
+
         private Dictionary<string, object> Image(string full, string name, Dictionary<string, object> r)
         {
             if (_encodeImage == null)
@@ -417,12 +435,7 @@ namespace ClaudeCAD.Plugin.Core
                 r["reason"] = "Máy này chưa đọc được ảnh. Nhờ khách đính kèm ảnh vào tin nhắn (nút ảnh) nếu cần xem.";
                 return r;
             }
-            lock (_lock)
-            {
-                if (_images >= MaxImagesPerTurn)
-                    throw ToolException.Invalid($"Đã xem {MaxImagesPerTurn} ảnh trong lượt này (giới hạn để tiết kiệm token). Trả lời với những ảnh đã xem, hoặc hỏi khách cần ảnh nào.");
-                _images++;
-            }
+            TakeImage();
             FolderImage img;
             try { img = _encodeImage(full); }
             catch (Exception ex) when (!(ex is ToolException))
