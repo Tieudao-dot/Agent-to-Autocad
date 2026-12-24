@@ -9,7 +9,8 @@ phát hành.
 - Sau 08/12 kho đã gộp `main` @9a5e6b7 (0.9.14) và **revert lại cái revert bộ cài** (@9277e3e), nên kho = `main` +
   phần 5. Lần sau gộp kho vào nhánh phát hành thì phần bộ cài không bị mất im lặng nữa — đây là bẫy: nhánh build
   mang commit revert phần 5 lên `main`, nên nếu không revert lại thì mọi lần gộp `main` sẽ gỡ phần 5 đi.
-- **Quyết định của chủ dự án 24/12/2026 ("Chờ gom feedback", chọn ở luồng chính):** bản kế tiếp (0.9.19) **chờ gom** các bản sửa feedback 0.9.18 cùng bản vá lỗi treo; bản vá lỗi treo không xuất bản riêng. Kho sẽ nhận thêm FB-1, FB-2, FB-4, FB-5 (thread Gộp nhánh & phát hành) và FB-3 (thread Thư mục làm việc); sổ feedback: `docs/feedback-0.9.18.md` trên nhánh `claude/feedback-0.9.18`. **Đây không phải lệnh phát hành:** không nâng phiên bản, không merge `main`; khi nào ra 0.9.19 chủ dự án nói riêng. Không gợi ý dựng bản thử (quy tắc 24/12 trong `CLAUDE.md`).
+- **Quyết định của chủ dự án 24/12/2026 ("Chờ gom feedback", chọn ở luồng chính):** bản vá lỗi treo không xuất bản riêng; kho gom thêm các bản sửa feedback 0.9.18: FB-1, FB-2, FB-4, FB-5 (thread Gộp nhánh & phát hành) và FB-3 (thread Thư mục làm việc); sổ feedback: `docs/feedback-0.9.18.md` trên nhánh `claude/feedback-0.9.18`. Các phần trong kho **chờ chủ dự án yêu cầu**: không nâng phiên bản, không merge `main`.
+- **Dặn của chủ dự án 24/12/2026 (nguyên văn): "không ra bản thử vội. khi nào tớ yêu cầu mới đề xuất ra version mới".** Thread này không dựng, không gợi ý bản thử; không đề xuất, không hỏi, không đưa lựa chọn ra bản mới (bản thử lẫn chính thức) trong báo cáo, câu hỏi hay lời nhắc. Lời nhắc hằng tuần chỉ liệt kê phần đang chờ (tên, nhánh, commit, đã kiểm gì). Chỉ nêu ý kiến, số phiên bản, các bước khi cậu ấy yêu cầu hoặc hỏi.
 - Số phiên bản trên nhánh: không đổi so với `main`.
 - Cập nhật sổ lần cuối: 24/12/2026 (nhận bản sửa lỗi treo).
 
