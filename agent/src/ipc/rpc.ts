@@ -86,7 +86,7 @@ export function errorResponse(id: string, code: string, message: string): ToolRe
 /** Calls that legitimately take long on a big drawing (render, plot, save, purge). */
 const SLOW_TOOLS = new Set(['plot_pdf', 'save_drawing', 'purge_unused', 'regen', 'attach_xref', 'reload_xref', 'bind_xref', 'zoom_extents', 'shop_table', 'update_sheet', 'finish_comments', 'export_excel', 'find_crossings', 'convert_fonts']);
 // folder tools: the first search waits for the index, a review step may open a big drawing or PDF
-const CAPTURE_TOOLS = new Set(['capture_view', 'folder_review', 'folder_search', 'folder_read', 'attached_read', 'folder_cad_profile', 'folder_sheets', 'folder_edit', 'folder_plot', 'folder_quantities', 'folder_check']);
+const CAPTURE_TOOLS = new Set(['capture_view', 'folder_review', 'folder_search', 'folder_read', 'attached_read', 'folder_cad_profile', 'folder_sheets', 'folder_edit', 'folder_plot', 'folder_quantities', 'folder_check', 'folder_submit']);
 const MAX_TIMEOUT_MS = 5 * 60_000;
 
 /**

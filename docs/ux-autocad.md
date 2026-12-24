@@ -216,6 +216,7 @@ phụ thuộc thứ tự.
 | Khung chat – một lượt trả lời của Claude | `ChatControl.AssistantView.cs` | | Chữ trả lời, các bước lệnh, tiến độ kế hoạch, thẻ, nút của một lượt |
 | Khung chat – số liệu cho lệnh tự kiểm tra | `ChatControl.SelfTest.cs` | | Số liệu cho `CLAUDECHATSELFTEST` |
 | Khung chat – thư mục làm việc | `ChatControl.Folder.cs` | | Nút 📁 (ẩn khi tính năng tắt), menu dự án (dự án mới, thêm / bỏ thư mục, đổi tên, viết tắt), chip "📁 dự án · N thư mục · N file" + chip "🔍 Tìm trong dự án", bảng tick thư mục con / file (phạm vi đọc), chip 📏 bộ quy tắc (menu bật / sửa / đổi / kiểm tra; thay thanh riêng từ 21/12), thẻ kết quả kiểm theo quy tắc |
+| Khung chat – bảng tình trạng các tờ | `ChatControl.Board.cs` | | Bảng tờ nào đang vẽ, đã trình, bị trả, còn góp ý; mở từ menu 📁; nút Làm mới, Đóng |
 | Khung chat – bản vẽ gốc | `ChatControl.BaseDrawing.cs` | | Thẻ "Chuẩn từ bản vẽ gốc" (duyệt chuẩn dự án, đưa cỡ chữ vào bộ quy tắc) |
 | Khung chat – bố cục gọn | `ChatControl.Layout.cs` | | Thêm 21/12 (FB-2): dòng trạng thái một dòng (tooltip kèm "Lượt vừa rồi"), dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat, chỗ đặt các hàng cuộn ngang |
 | Khung chat – thẻ hỏi khi trái quy tắc | `ChatControl.Deviation.cs` | | Thêm 22/12 (FB-6): thẻ yêu cầu / quy tắc / nguồn với 2 nút *Vẽ theo quy tắc*, *Vẽ theo yêu cầu* |

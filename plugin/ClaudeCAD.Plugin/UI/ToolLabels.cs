@@ -30,6 +30,7 @@ namespace ClaudeCAD.Plugin.UI
             ["find_crossings"] = "Tìm giao cắt",
             ["convert_fonts"] = "Đổi chữ font cũ",
             ["update_sheet"] = "Sửa khung tên",
+            ["folder_submit"] = "Gom hồ sơ trình",
             ["finish_comments"] = "Hoàn tất góp ý",
             ["go_to_comment"] = "Tới chỗ góp ý",
             ["shop_table"] = "Lập bảng danh mục / khối lượng",

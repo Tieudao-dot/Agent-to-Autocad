@@ -225,6 +225,26 @@ namespace ClaudeCAD.UI.Tests
         }
 
         [Fact]
+        public void ShopBoard_OpensFromTheProjectMenu_AndIsReplacedByTheNextOne()
+        {
+            Sta(() =>
+            {
+                var c = Palette(1);
+                c.SetFolderFeature(true);
+                int asked = 0;
+                c.ShopBoardRequested += () => asked++;
+                c.ShowProjectMenu(new List<ChatControl.ProjectItem> { new ChatControl.ProjectItem { Id = "p", Name = "DA", Folders = { "C:\\DA" } } }, "p");
+                c.ProjectMenuForTest.Items.OfType<MenuItem>().Single(m => ((string)m.Header).Contains("Tình trạng các tờ")).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.Equal(1, asked);
+                c.ShowShopBoard("| Số tờ | Góp ý |\n| --- | --- |\n| KT-01 | [3](gopy:3) |");
+                Pump();
+                c.ShowShopBoard("lần hai");
+                Pump();
+                Assert.Equal("lần hai", c.BoardForTest);
+            });
+        }
+
+        [Fact]
         public void DeleteProjectPopup_SaysWhatStays_AndWhatIsLost()
         {
             Sta(() =>

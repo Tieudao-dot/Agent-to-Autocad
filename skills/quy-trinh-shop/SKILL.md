@@ -83,6 +83,7 @@ Bộ mỗi tờ một file: tạo file mới từ file khung tên và sửa khun
 
 ## Bước 8: Theo dõi trình duyệt
 
-1. Người dùng báo đã trình: `folder_sheets` action `submit` (tờ nào, ngày nào, gửi ai). Có trả lời: action `result`. Ngày và kết quả lấy từ người dùng, không tự đặt.
-2. Xem sổ: action `log`. Cần file thì `export_excel`.
-3. Tờ bị trả lại thì quay về bước 7.
+1. Cần gom hồ sơ để gửi: `folder_submit` action `plan` (hỏi ngày, nơi nhận), báo mục `notes`, hỏi bằng thẻ rồi mới `run`; sổ trình duyệt được ghi luôn, không gọi `submit` thêm lần nữa. Xem lại hồ sơ cũ: `list`.
+2. Người dùng tự gửi rồi mới báo: `folder_sheets` action `submit` (tờ nào, ngày nào, gửi ai). Có trả lời: action `result`. Ngày và kết quả lấy từ người dùng, không tự đặt.
+3. Xem tình trạng cả bộ: action `board` (bảng hiện sẵn trong khung chat, không chép lại). Xem sổ đầy đủ: action `log`. Cần file thì `export_excel`.
+4. Tờ bị trả lại thì quay về bước 7.

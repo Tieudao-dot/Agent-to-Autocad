@@ -44,6 +44,34 @@ namespace ClaudeCAD.Plugin.Drawing
             return f;
         });
 
+        /// <summary>File gắn thẳng trong một bản vẽ: nền, ảnh, PDF / DWF / DGN đặt dưới. Nền lồng nhau do nơi gọi đi tiếp.</summary>
+        public static List<(string saved, string full)> ReadAttachments(string fullPath) => FolderCadTools.WithDatabase(fullPath, false, (db, live) =>
+        {
+            var res = new List<(string, string)>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void Add(string saved) { if (!string.IsNullOrWhiteSpace(saved) && seen.Add(saved)) res.Add((saved, DrawingService.FindXref(saved, fullPath))); }
+            using (var tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+                {
+                    var b = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                    if (b.IsFromExternalReference && !b.Name.Contains("|")) Add(b.PathName);
+                }
+                var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
+                foreach (var key in new[] { "ACAD_IMAGE_DICT", "ACAD_PDFDEFINITIONS", "ACAD_DWFDEFINITIONS", "ACAD_DGNDEFINITIONS" })
+                {
+                    if (!nod.Contains(key) || !(tr.GetObject(nod.GetAt(key), OpenMode.ForRead) is DBDictionary d)) continue;
+                    foreach (DBDictionaryEntry e in d)
+                    {
+                        var o = tr.GetObject(e.Value, OpenMode.ForRead);
+                        if (o is RasterImageDef img) Add(img.SourceFileName); else if (o is UnderlayDefinition un) Add(un.SourceFileName);
+                    }
+                }
+                tr.Commit();
+            }
+            return res;
+        });
+
         /// <summary>Chỉ các chuỗi kích thước lệch hình của một file (nhắc trước khi in cả bộ).</summary>
         public static List<(string layout, double[] at, string text)> ReadStale(string fullPath) => FolderCadTools.WithDatabase(fullPath, true, (db, live) =>
         {

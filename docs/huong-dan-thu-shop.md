@@ -49,4 +49,6 @@ Muốn về bản chính thức: tải lại từ https://github.com/Tieudao-dot
 3. **Nhắc trước khi in**: để một góp ý chưa xử lý rồi bảo in cả bộ. Đúng: chưa in, nêu tên tờ và góp ý, hỏi sửa trước hay cứ in.
 4. **Tới chỗ góp ý**: bấm liên kết góp ý trong khung chat. Đúng: mở đúng trang, khung đỏ quanh đúng chỗ, tự mất sau 8 giây. Ghi lại nếu lệch và lệch bao nhiêu.
 5. **Xong góp ý**: sửa hình, rồi "xong góp ý 1: …". Đúng: một thẻ liệt kê đủ việc; đồng ý thì khung tên, bảng, mây, sổ cùng đổi; bấm U một lần thì phần trên bản vẽ trở lại.
-
+6. **Bảng tình trạng**: nút 📁 → Tình trạng các tờ. Đúng: bảng hiện trong khung chat, tờ bị trả và tờ còn góp ý đứng trên; bấm số góp ý thì nhảy tới chỗ đó.
+7. **Gom hồ sơ trình**: "gom hồ sơ trình hôm nay gửi tư vấn". Đúng: thẻ liệt kê tờ và file kèm; đồng ý xong có thư mục theo ngày trong `Shop ClaudeCAD\Trình duyệt`. Mở một file trong thư mục `DWG` của hồ sơ xem nền có hiện đủ không.
+8. **Bản vẽ chưa lưu**: sửa một nét, chưa lưu, rồi gom. Đúng: CAD không gom và nhắc lưu trước.

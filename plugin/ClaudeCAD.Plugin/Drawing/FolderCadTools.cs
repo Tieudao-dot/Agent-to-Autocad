@@ -43,6 +43,18 @@ namespace ClaudeCAD.Plugin.Drawing
             return MainThread.IsMainThread ? Get() : MainThread.InvokeAsync(Get).GetAwaiter().GetResult();
         }
 
+        /// <summary>Bản vẽ đang mở ở AutoCAD này và có phần chưa lưu. Không hỏi được AutoCAD thì coi như chưa lưu.</summary>
+        internal static bool Unsaved(string fullPath)
+        {
+            foreach (Autodesk.AutoCAD.ApplicationServices.Document doc in Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager)
+            {
+                if (!string.Equals(doc.Name, fullPath, StringComparison.OrdinalIgnoreCase)) continue;
+                try { dynamic com = Autodesk.AutoCAD.ApplicationServices.DocumentExtension.GetAcadDocument(doc); return !(bool)com.Saved; }
+                catch (Exception ex) { Logger.Warn("unsaved: " + ex.Message); return true; }
+            }
+            return false;
+        }
+
         internal static T OnMain<T>(Func<T> f) => MainThread.IsMainThread ? f() : MainThread.InvokeAsync(f).GetAwaiter().GetResult();
 
         /// <summary>Mở chỉ đọc một file (bản vẽ đang mở thì dùng luôn phần đang có trên màn hình) rồi chạy f. Gọi trên luồng chính.</summary>

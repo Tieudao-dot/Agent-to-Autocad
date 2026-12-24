@@ -44,6 +44,10 @@ namespace ClaudeCAD.Plugin
             _folderTools.SheetPlotter = SheetPlotter.Plot;
             _folderTools.QuantityReader = (full, nested, hidden) => FolderCadTools.OnMain(() => DrawingService.ReadQuantities(full, nested, hidden));
             _folderTools.ShapeReader = full => FolderCadTools.OnMain(() => DrawingReader.ReadFile(full, MaxCheckEntities));
+            _folderTools.AttachmentReader = full => FolderCadTools.OnMain(() => DrawingReader.ReadAttachments(full));
+            _folderTools.Unsaved = full => FolderCadTools.OnMain(() => FolderCadTools.Unsaved(full));
+            _folderTools.BoardReady = md => Ui.ShowShopBoard(md);
+            ui.ShopBoardRequested += () => Guard("board", ShowBoard);
             _folderTools.StaleReader = full => FolderCadTools.OnMain(() => DrawingReader.ReadStale(full));
             _folderTools.TableReady = t => FolderCadTools.OnMain(() => { DrawingService.SetLastTable(t); return true; });
             _folderTools.RuleSetOfChat = () => FolderCadTools.OnMain(RulesToCheck);
@@ -97,6 +101,14 @@ namespace ClaudeCAD.Plugin
         {
             var a = ImageAttachment.FromFile(path);
             return new FolderImage { MediaType = a.MediaType, Base64 = a.Base64, Width = a.Width, Height = a.Height };
+        }
+
+        /// <summary>Menu 📁 → Tình trạng các tờ: chỉ đọc danh sách, không tốn lượt Claude.</summary>
+        private void ShowBoard()
+        {
+            var store = ShopOfChat();
+            if (store == null) { Ui.SetToolStatus("Đoạn chat này chưa gắn dự án."); return; }
+            System.Threading.Tasks.Task.Run(() => Guard("board", () => Ui.ShowShopBoard(ShopBoard.Markdown(store.Load()))));   // thư mục mạng chậm không làm đứng AutoCAD
         }
 
         /// <summary>Bấm liên kết góp ý trong khung chat: file của tờ đang mở ở tab khác thì chuyển sang tab đó.</summary>

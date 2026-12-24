@@ -40,9 +40,10 @@ namespace ClaudeCAD.Plugin.Core
                 case "revise": case "unrevise": case "submit": case "result": return Record(p, store, action);
                 case "log": return SubmittalLog(store);
                 case "settle": return Settle(p, store);
+                case "board": return Board(store);
                 case "comments": return Comments(set, p, scope, store, false);
                 case "comment": return Comments(set, p, scope, store, true);
-                default: throw ToolException.Invalid("folder_sheets: action phải là scan, show, plan, revise, unrevise, submit, result, log, comments, comment hoặc settle.");
+                default: throw ToolException.Invalid("folder_sheets: action phải là scan, show, plan, revise, unrevise, submit, result, log, comments, comment, settle hoặc board.");
             }
         }
 
@@ -143,6 +144,18 @@ namespace ClaudeCAD.Plugin.Core
         }
 
         private const string AskConflicts = "Two computers wrote different things in the same place. Show the user both versions, ask which one is right, then folder_sheets action settle (items, use = kept | other | both). Never choose for them.";
+
+        private Dictionary<string, object> Board(ShopStore store)
+        {
+            var d = store.Load();
+            BoardReady?.Invoke(ShopBoard.Markdown(d));
+            return new Dictionary<string, object>
+            {
+                ["counts"] = d.Sheets.GroupBy(s => ShopBoard.Group(ShopBoard.Status(s))).ToDictionary(g => g.Key, g => (object)g.Count()), ["open_comments"] = ShopComments.All(d).Count(c => c.Open),
+                ["returned"] = d.Ordered().Where(s => ShopBoard.Status(s).StartsWith("Bị trả", StringComparison.Ordinal)).Take(60).Select(s => (object)s.Number).ToList(),
+                ["next"] = "The table is already on screen: do not repeat it, only say what needs attention first.", ["summary"] = d.Sheets.Count + " tờ",
+            };
+        }
 
         private static Dictionary<string, object> Settle(Params p, ShopStore store)
         {

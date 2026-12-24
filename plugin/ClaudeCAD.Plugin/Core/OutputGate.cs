@@ -61,10 +61,10 @@ namespace ClaudeCAD.Plugin.Core
     public static class OutputGate
     {
         /// <summary>Mọi công cụ ghi file / in của trợ lý. Thêm công cụ loại này thì thêm vào đây (có test nhắc).</summary>
-        public static readonly HashSet<string> Tools = new HashSet<string>(StringComparer.Ordinal) { "plot_pdf", "save_drawing", "export_excel", "folder_edit", "convert_fonts", "folder_plot", "sheet_rules", "finish_comments" };
+        public static readonly HashSet<string> Tools = new HashSet<string>(StringComparer.Ordinal) { "plot_pdf", "save_drawing", "export_excel", "folder_edit", "convert_fonts", "folder_plot", "sheet_rules", "finish_comments", "folder_submit" };
 
         /// <summary>Luôn phải hỏi bằng thẻ, dù tin nhắn đã nhắc tới: sửa file đang đóng (U không gỡ được), đổi hàng loạt chữ font cũ.</summary>
-        public static readonly HashSet<string> CardOnly = new HashSet<string>(StringComparer.Ordinal) { "folder_edit", "convert_fonts", "sheet_rules", "finish_comments" };
+        public static readonly HashSet<string> CardOnly = new HashSet<string>(StringComparer.Ordinal) { "folder_edit", "convert_fonts", "sheet_rules", "finish_comments", "folder_submit" };
 
         /// <summary>Lần gọi này có thật sự ghi không: folder_edit plan, convert_fonts preview chỉ đọc.</summary>
         public static bool Applies(string tool, Dictionary<string, object> p)
@@ -73,7 +73,7 @@ namespace ClaudeCAD.Plugin.Core
             string action = p != null && p.TryGetValue("action", out var a) ? a as string : null;
             switch (tool)
             {
-                case "folder_edit": case "folder_plot": case "finish_comments": return action == "run";
+                case "folder_edit": case "folder_plot": case "finish_comments": case "folder_submit": return action == "run";
                 case "convert_fonts": return action == "apply";
                 case "sheet_rules": return action == "save";
                 default: return true;

@@ -128,6 +128,7 @@ namespace ClaudeCAD.Plugin
                         if (forTool == "folder_edit") text += _folderTools?.ShowEditPlan();   // thẻ luôn ghi đúng các file sẽ sửa, không theo lời AI
                         else if (forTool == "folder_plot") text += _folderTools?.ShowPlotPlan();
                         else if (forTool == "sheet_rules") text += _folderTools?.ShowSheetRules();
+                        else if (forTool == "folder_submit") text += _folderTools?.ShowSubmitPlan();
                         else if (forTool == "finish_comments") text += Drawing.DrawingService.ShowFinishPlan();
                         lock (_gate) { _cardTexts[id] = text; if (forTool != null) _cardTools[id] = forTool; }
                         Ui.AddConfirmCard(id, text, count, hs);

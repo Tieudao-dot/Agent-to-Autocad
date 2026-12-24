@@ -20,7 +20,7 @@ namespace ClaudeCAD.Plugin.Core
 
     public sealed partial class FolderTools
     {
-        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_review", "folder_outline", "propose_rule_set", "confirm_rule_deviation", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard", "folder_sheets", "folder_edit", "folder_plot", "folder_quantities", "folder_check", "sheet_rules" };
+        public static readonly string[] Names = { "folder_list", "folder_read", "folder_search", "folder_review", "folder_outline", "propose_rule_set", "confirm_rule_deviation", "folder_cad_profile", "folder_cad_entities", "folder_cad_standard", "folder_sheets", "folder_edit", "folder_plot", "folder_quantities", "folder_check", "sheet_rules", "folder_submit" };
         public const int MaxProposalsPerTurn = 2;
         public const int MaxProposedRules = 60;
         public const int MaxCallsPerTurn = 30;
@@ -193,6 +193,7 @@ namespace ClaudeCAD.Plugin.Core
                     case "folder_sheets": return Sheets(root, p, Scope());
                     case "folder_edit": return EditSheets(root, p, Scope());
                     case "folder_plot": return PlotSheets(root, p, Scope());
+                    case "folder_submit": return SubmitSet(root, p, Scope());
                     case "folder_quantities": return SumQuantities(root, p, Scope());
                     case "folder_check": return CheckSet(root, p, Scope());
                     case "sheet_rules": return RulesOfSheets(p);

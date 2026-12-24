@@ -611,3 +611,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   Test mới: bộ 5 tờ đi hết quy trình, một file và nhiều file, hai bộ chuẩn khác nhau.
 - **Vẽ shop, 4 luồng nối thêm (24/12, chỉ test trên Linux, chưa chạy CI Windows, chưa thử trên AutoCAD thật):** nhiều máy cùng ghi danh sách tờ (ghi cùng lúc, mất mạng, lệch giờ, file bị đè, file hỏng, hai máy
   ghi khác nhau), nhắc trước khi in, `finish_comments`, `go_to_comment`. Phần chạy trong AutoCAD (khoanh mây, ghi khung tên, chuyển trang, phóng tới, khung đỏ) mới chỉ dựng được, chưa chạy.
+- **Gom hồ sơ trình và bảng tình trạng các tờ (24/12, chỉ test trên Linux, chưa chạy CI Windows, chưa thử trên AutoCAD thật):** gom đủ file, nền dùng chung chép một lần, in lỗi hoặc bản vẽ đổi giữa chừng thì không để lại
+  hồ sơ dở, phát hiện file bị sửa sau khi gom. Đọc file đi kèm và nhận biết bản vẽ chưa lưu mới chỉ dựng được, chưa chạy.

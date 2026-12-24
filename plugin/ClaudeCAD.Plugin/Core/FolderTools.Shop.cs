@@ -44,6 +44,8 @@ namespace ClaudeCAD.Plugin.Core
         public Func<string, List<(string layout, double[] at, string text)>> StaleReader { get; set; }
         /// <summary>Bảng vừa lập, để export_excel dùng luôn.</summary>
         public Action<TableData> TableReady { get; set; }
+        /// <summary>Hiện bảng tình trạng các tờ trong khung chat.</summary>
+        public Action<string> BoardReady { get; set; }
         public Func<RuleSet> RuleSetOfChat { get; set; }
 
         private ShopStore NeedShop() => Shop?.Invoke() ?? throw ToolException.Invalid("Đoạn chat này chưa gắn dự án. Nhờ khách bấm 📁.");

@@ -40,7 +40,7 @@ namespace ClaudeCAD.Core.Tests
             };
         }
 
-        public void Dispose() { FolderGate.Set(false); try { Directory.Delete(_dir, true); } catch (IOException) { } }
+        public void Dispose() { FolderGate.Set(false); if (Directory.Exists(_dir)) foreach (var f in Directory.GetFiles(_dir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); try { Directory.Delete(_dir, true); } catch (IOException) { } }
 
         private void Plot(ShopSheet s, string full, string pdf, string style)
         {
@@ -429,6 +429,90 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal(3, reads);   // file không đổi thì không đọc lại
             Assert.Equal(1, Run("folder_plot", "{\"action\":\"run\",\"sheets\":[\"KT-03\"]}")["printed"]);   // tờ không vướng gì thì in luôn
             Assert.Equal(3, Run("folder_plot", "{\"action\":\"run\",\"overwrite\":true,\"print_anyway\":true}")["printed"]);
+        }
+
+        // ---------------------------------------------------------------- hồ sơ trình, bảng tình trạng
+
+        private string SubmitRoot => Path.Combine(_store.Folder, FolderTools.SubmitFolder);
+
+        [Fact]
+        public void Submit_CollectsEverything_LogsIt_AndNoticesLaterChanges()
+        {
+            Sheet("a.dwg", "KT-01", "A"); Sheet("b.dwg", "KT-02", "B");
+            Directory.CreateDirectory(Path.Combine(_root, "nen"));
+            string bas = Path.Combine(_root, "nen", "mb.dwg"), logo = Path.Combine(_dir, "logo.png");
+            File.WriteAllText(bas, "nền"); File.WriteAllText(logo, "ảnh");
+            _t.AttachmentReader = f => Path.GetFileName(f) == "mb.dwg" ? new List<(string, string)> { ("logo.png", logo) } : new List<(string, string)> { ("nen/mb.dwg", bas), ("mat.jpg", null) };
+            _store.Update(d => { foreach (var n in new[] { "a", "b" }) d.ReplaceFile(n + ".dwg", SheetScan.Rows(_cad[n + ".dwg"], n + ".dwg", _std, new List<string>())); });
+
+            var plan = Run("folder_submit", "{\"date\":\"24/12/2026\",\"to\":\"Tư vấn\",\"merge\":true}");
+            Assert.Equal(4, plan["files_copied"]);   // nền dùng chung chỉ chép một lần
+            Assert.Contains(L(plan, "notes"), n => n.Contains("mat.jpg"));
+            Assert.Equal(new[] { logo }, L(plan, "outside_project"));
+            Assert.Throws<ToolException>(() => Run("folder_submit", "{\"action\":\"run\"}"));   // thẻ chưa hiện
+            Assert.False(Directory.Exists(SubmitRoot));
+            Assert.Contains("logo.png", _t.ShowSubmitPlan());
+            var r = Run("folder_submit", "{\"action\":\"run\"}");
+            string dir = (string)r["output"];
+            Assert.Equal("2026-12-24", Path.GetFileName(dir));
+            var have = Directory.GetFiles(dir, "*", SearchOption.AllDirectories).Select(f => f.Substring(dir.Length + 1).Replace('\\', '/')).OrderBy(x => x, StringComparer.Ordinal);
+            Assert.Equal(new[] { "DWG/a.dwg", "DWG/b.dwg", "DWG/nen/logo.png", "DWG/nen/mb.dwg", "PDF/Ca bo.pdf", "PDF/KT-01.pdf", "PDF/KT-02.pdf", "Phieu trinh.xlsx", "ho-so.json" }, have);
+            var log = ShopRecords.Submittals(Get("KT-01")).Single();
+            Assert.Equal(("24/12/2026", "Tư vấn", "pending", "2026-12-24"), (ShopRecords.S(log, "sent"), ShopRecords.S(log, "to"), ShopRecords.S(log, "status"), ShopRecords.S(log, "package")));
+
+            Dictionary<string, object> Package() => (Dictionary<string, object>)((List<object>)Run("folder_submit", "{\"action\":\"list\"}")["packages"]).Single();
+            Assert.Contains("còn nguyên", (string)Package()["check"]);
+            string one = Path.Combine(dir, "DWG", "a.dwg");
+            Assert.True((File.GetAttributes(one) & FileAttributes.ReadOnly) != 0);
+            File.SetAttributes(one, FileAttributes.Normal); File.WriteAllText(one, "sửa");
+            Assert.Equal(new[] { "DWG/a.dwg: đã bị sửa" }, L(Package(), "changed"));
+
+            // cùng ngày trình lần nữa: thư mục khác, hồ sơ cũ còn nguyên
+            Assert.Contains(L(Run("folder_submit", "{\"date\":\"24/12/2026\",\"sheets\":[\"KT-01\"]}"), "notes"), n => n.Contains("chưa có kết quả"));
+            _t.ShowSubmitPlan();
+            Assert.Equal("2026-12-24 (2)", Run("folder_submit", "{\"action\":\"run\"}")["package"]);
+            Assert.Equal(2, ShopRecords.Submittals(Get("KT-01")).Count);
+        }
+
+        [Fact]
+        public void Submit_ThatFails_LeavesNoFolder_AndNoLog()
+        {
+            Sheet("a.dwg", "KT-01", "A"); Sheet("z.dwg", "KT-09", "Z");   // KT-09 in lỗi
+            Run("folder_sheets", "{}");
+            Run("folder_submit", "{\"date\":\"24/12/2026\"}"); _t.ShowSubmitPlan();
+            Assert.Contains("KT-09", Assert.Throws<ToolException>(() => Run("folder_submit", "{\"action\":\"run\"}")).Message);
+            Assert.Empty(Directory.GetDirectories(SubmitRoot));
+            Assert.Empty(ShopRecords.Submittals(Get("KT-01")));
+
+            // bản vẽ đổi sau khi duyệt; bản vẽ chưa lưu
+            Run("folder_submit", "{\"date\":\"24/12/2026\",\"sheets\":[\"KT-01\"]}"); _t.ShowSubmitPlan();
+            File.WriteAllText(Path.Combine(_root, "a.dwg"), "đã sửa thêm");
+            Assert.Contains("đã đổi", Assert.Throws<ToolException>(() => Run("folder_submit", "{\"action\":\"run\"}")).Message);
+            Assert.Empty(Directory.GetDirectories(SubmitRoot));
+            _t.Unsaved = f => true;
+            Assert.Contains("chưa lưu", Assert.Throws<ToolException>(() => Run("folder_submit", "{\"date\":\"24/12/2026\",\"sheets\":[\"KT-01\"]}")).Message);
+        }
+
+        [Fact]
+        public void Board_ShowsWhatNeedsWorkFirst()
+        {
+            for (int i = 1; i <= 5; i++) Sheet("t" + i + ".dwg", "KT-0" + i, "Tờ | " + i);
+            Run("folder_sheets", "{}");
+            Run("folder_sheets", "{\"action\":\"plan\",\"sheets\":[{\"number\":\"KT-06\",\"name\":\"Chi tiết\"}]}");
+            Run("folder_sheets", "{\"action\":\"submit\",\"sheets\":[\"KT-02\",\"KT-03\",\"KT-04\",\"KT-05\"],\"date\":\"20/12/2026\"}");
+            Run("folder_sheets", "{\"action\":\"result\",\"sheets\":[\"KT-04\",\"KT-05\"],\"date\":\"22/12/2026\",\"status\":\"revise\"}");
+            Run("folder_sheets", "{\"action\":\"result\",\"sheets\":[\"KT-03\"],\"date\":\"22/12/2026\",\"status\":\"approved\"}");
+            Run("folder_sheets", "{\"action\":\"revise\",\"sheets\":[\"KT-05\"],\"date\":\"23/12/2026\",\"text\":\"sửa\"}");
+            _store.Update(d => ShopComments.Import(d, "g.pdf", new[] { (new PdfMarkup { Page = 1, Type = "Text", Text = "x" }, d.Sheets.Single(s => s.Number == "KT-04")) }));
+            string md = null;
+            _t.BoardReady = m => md = m;
+            var r = Run("folder_sheets", "{\"action\":\"board\"}");
+            Assert.Equal(new[] { "KT-04" }, L(r, "returned"));
+            var rows = md.Split('\n').Where(l => l.StartsWith("| KT")).Select(l => l.Split('|').Select(c => c.Trim()).ToArray()).ToList();
+            Assert.Equal(new[] { "KT-04 Bị trả 22/12/2026, cần sửa", "KT-05 Đã sửa, chưa trình lại", "KT-01 Đang vẽ", "KT-06 Chưa vẽ", "KT-02 Đã trình 20/12/2026, chờ trả lời", "KT-03 Duyệt 22/12/2026" }, rows.Select(c => c[1] + " " + c[3]));
+            Assert.All(rows, c => Assert.Equal(7, c.Length));   // dấu | trong tên tờ không làm vỡ bảng
+            Assert.Equal("[1](gopy:1)", rows[0][5]);
+            Assert.Contains("1 góp ý chưa xử lý", md);
         }
 
         // ---------------------------------------------------------------- đi hết quy trình

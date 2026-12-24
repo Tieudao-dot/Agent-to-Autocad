@@ -180,7 +180,7 @@ namespace ClaudeCAD.Plugin.Drawing
             }
         });
 
-        private static string FindXref(string path, string host)
+        internal static string FindXref(string path, string host)
         {
             try
             {

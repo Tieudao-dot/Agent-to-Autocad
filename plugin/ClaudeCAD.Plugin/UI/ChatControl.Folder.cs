@@ -135,6 +135,7 @@ namespace ClaudeCAD.Plugin.UI
             }));
             if (cur != null)
             {
+                m.Items.Add(Item("📋 Tình trạng các tờ", () => ShopBoardRequested?.Invoke(), cur.Folders.Count > 0));
                 m.Items.Add(Item("＋ Thêm thư mục vào \"" + cur.Name + "\"…", BrowseFolder, cur.Folders.Count < WorkProject.MaxFolders));
                 if (cur.Folders.Count > 0)
                 {

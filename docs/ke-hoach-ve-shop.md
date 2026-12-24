@@ -133,6 +133,9 @@ Tám bước, không chứa số liệu (có test canh). Thêm chi tiết khi c�
 - **Nhắc trước khi in:** `folder_plot` nêu góp ý còn mở, lần sửa chưa ghi, kích thước lệch của đúng các tờ sẽ in; còn thì chưa in, người dùng chọn cứ in mới truyền `print_anyway`.
 - **Xong góp ý, duyệt một lần:** `finish_comments` (`Core/CommentFinish.cs`, `Drawing/CommentTools.cs`): lần sửa, khung tên, bảng, mây, sổ góp ý. Lần sửa chưa trình thì dùng tiếp. Tờ ở file đang đóng: khung tên hỏi riêng.
 - **Tới chỗ góp ý:** `go_to_comment`, hoặc bấm liên kết `gopy:<số>` trong khung chat. Vị trí tính theo tỷ lệ trang PDF, khung đỏ tạm 8 giây, không vẽ gì vào bản vẽ.
+- **Hồ sơ mỗi lần trình:** `folder_submit` (`Core/FolderTools.Submit.cs`): `Shop ClaudeCAD\\Trình duyệt\\<ngày>` gồm PDF in mới, DWG kèm nền và ảnh, `Phieu trinh.xlsx` (phiếu và danh mục), `ho-so.json` (dấu SHA-256).
+  Gom ở thư mục tạm, đủ hết mới đổi tên và ghi sổ trình duyệt; file để chỉ đọc. `list` báo file nào bị sửa hoặc mất. Bản vẽ gắn nền bằng đường dẫn đầy đủ thì bản DWG trong hồ sơ vẫn trỏ về file gốc.
+- **Bảng tình trạng các tờ:** menu 📁 hoặc `folder_sheets` action `board` (`Core/ShopBoard.cs`, `UI/ChatControl.Board.cs`). Suy từ danh sách tờ và các sổ, không đọc bản vẽ, không tốn lượt Claude khi mở từ menu.
 - **Giữ lịch sử tờ:** đổi tên, dời hay tạm mất file DWG thì lần sửa và lần trình không mất; thấy lại tờ cùng số thì trả về (`ShopProject.ReturnHistory`).
 
 ## Cần chủ dự án thử trên AutoCAD thật
