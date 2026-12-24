@@ -1,4 +1,5 @@
 import { createSdkMcpServer } from '@anthropic-ai/claude-agent-sdk';
+import type { AutoDecide } from '../agent/autoDecide.js';
 import type { SidecarToPlugin } from '../ipc/protocol.js';
 import { interactionTools } from './interaction.js';
 import type { AnyTool, ToolBridge } from './common.js';
@@ -10,6 +11,8 @@ import { captureTools } from './capture.js';
 import { drawTools } from './draw.js';
 import { editTools } from './edit.js';
 import { extraTools } from './extras.js';
+import { attachedFileTools } from './attachedFiles.js';
+import { folderTools } from './folder.js';
 import { layerTools } from './layers.js';
 import { layoutTools } from './layouts.js';
 import { modifyTools } from './modify.js';
@@ -24,7 +27,7 @@ import { wallGridTools } from './wallgrid.js';
 export const MCP_SERVER_NAME = 'claudecad';
 
 /** The ClaudeCAD tools by source file, in the order Claude sees them (dev/measurePrompt.ts reports per group). */
-export function toolGroups(bridge: ToolBridge): Array<[string, AnyTool[]]> {
+export function toolGroups(bridge: ToolBridge, withFolder = false, withFiles = false): Array<[string, AnyTool[]]> {
   return [
     ['query', queryTools(bridge)],
     ['verify', verifyTools(bridge)],
@@ -44,19 +47,23 @@ export function toolGroups(bridge: ToolBridge): Array<[string, AnyTool[]]> {
     ['layouts', layoutTools(bridge)],
     ['advanced', advancedTools(bridge)],
     ['system', systemTools(bridge)],
+    // only a chat that has a work folder (the plugin also refuses them while the feature is off)
+    ...(withFolder ? ([['folder', folderTools(bridge)]] as Array<[string, AnyTool[]]>) : []),
+    // only once a message of the chat carried a long attached file (read piece by piece); independent of the work folder
+    ...(withFiles ? ([['attached', attachedFileTools(bridge)]] as Array<[string, AnyTool[]]>) : []),
   ];
 }
 
 /** Every ClaudeCAD tool, in the order Claude sees them. */
-export function buildTools(bridge: ToolBridge): AnyTool[] {
-  return toolGroups(bridge).flatMap(([, list]) => list);
+export function buildTools(bridge: ToolBridge, withFolder = false, withFiles = false): AnyTool[] {
+  return toolGroups(bridge, withFolder, withFiles).flatMap(([, list]) => list);
 }
 
 /** emit: palette messages of the local tools (confirmation / plan / suggestion / skill draft cards). */
-export function createCadServer(bridge: ToolBridge, version: string, emit?: (msg: SidecarToPlugin) => void) {
+export function createCadServer(bridge: ToolBridge, version: string, emit?: (msg: SidecarToPlugin) => void, withFolder = false, withFiles = false, auto?: AutoDecide) {
   return createSdkMcpServer({
     name: MCP_SERVER_NAME,
     version,
-    tools: [...buildTools(bridge), ...(emit ? interactionTools(emit) : [])],
+    tools: [...buildTools(bridge, withFolder, withFiles), ...(emit ? interactionTools(emit, auto) : [])],
   });
 }

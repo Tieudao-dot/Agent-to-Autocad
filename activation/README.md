@@ -129,6 +129,38 @@ Kế hoạch đã duyệt: [`docs/ke-hoach-thoi-han-thiet-bi.md`](../docs/ke-hoa
   bắt đầu và lúc máy hết hạn; email thứ Hai có mục *Sắp hết thời hạn* và *Đã hết thời hạn*.
 - Dán nhiều ô Thời hạn cùng lúc cũng được; dòng nào máy chủ chưa kịp điền Ngày bắt đầu thì điền ở lần máy đó kiểm tra.
 
+## Bật / tắt "Thư mục làm việc" cho từng máy (máy chủ + plugin 0.9.16)
+
+Tính năng cho khách gắn một thư mục vào đoạn chat để Claude **đọc** file trong đó (chỉ đọc). **Mặc định TẮT** trên mọi máy;
+cậu bật từng máy trên trang riêng của Google Sheet (không thêm cột vào trang Thiết bị).
+
+- Trang **Thư mục làm việc** (máy chủ tạo khi chạy `kiemTra` / `caiDat`): mỗi máy của trang Thiết bị có **một dòng**, 4 cột:
+  **Mã máy** (khóa), **Thiết bị** và **Phiên bản** (tự điền từ trang Thiết bị, không sửa), **Bật / Tắt** (cậu chọn trong
+  danh sách thả xuống, máy mới luôn là `Tắt`). Máy mới xin kích hoạt có dòng ngay.
+- **Tắt khi:** máy chưa có dòng, ô trống, gõ lạ (`bat`, `on`, `1`…), máy không phải Active (Disabled, Chờ duyệt, hết hạn),
+  hoặc mã máy có 2 dòng mà một dòng không phải `Bật`. Chỉ đúng chữ `Bật` (không phân biệt hoa thường) mới là bật.
+- Máy nhận ở **lần kiểm tra kế tiếp**: mỗi lần mở AutoCAD, hằng giờ (máy đang dùng: tối đa 15 phút), hoặc ngay khi khách bấm
+  ⚙ ▸ Trợ giúp ▸ **⟳ Kiểm tra cập nhật** (plugin 0.9.14 trở lên). Đổi sang `Tắt` khi khách đang chat thì nút 📁 mất và
+  công cụ bị từ chối ở lần kiểm tra đó.
+- **An toàn:** giá trị Bật / Tắt có chữ ký số cùng khóa với giấy phép; khách sửa file trên máy (`%LocalAppData%\ClaudeCAD\folder.txt`)
+  không bật được. Plugin cũ (không hỏi) thì máy chủ không gửi gì; máy chủ cũ + plugin mới thì plugin coi là tắt. Mất mạng:
+  giữ giá trị lần trước tối đa 7 ngày rồi tự tắt.
+- **Nhật ký** ghi mỗi lần đổi ô Bật / Tắt (*"Sửa Thư mục làm việc"*, cũ → mới).
+
+**Dán `Code.gs` mới để có trang này (khoảng 3 phút, không cần quyền mới):**
+
+1. Mở <https://raw.githubusercontent.com/Tieudao-dot/Agent-to-Autocad/claude/device-management/activation/apps-script/Code.gs.template>
+   → `Ctrl+A` → `Ctrl+C`.
+2. Mở <https://script.google.com/home> → **ClaudeCAD kích hoạt** → file **`Mã.gs`** → bấm vào vùng code → `Ctrl+A` →
+   `Ctrl+V` → 💾 **Lưu**. Không đụng `BiMat.gs`.
+3. Ô chọn hàm cạnh ▶ **Chạy** → **`kiemTra`** → ▶ **Chạy**. Đúng khi hiện **"Đã hoàn tất thực thi"** và email
+   "Máy chủ kích hoạt hoạt động" về hộp thư (<https://mail.google.com/mail/u/0/#search/ClaudeCAD>).
+4. **Triển khai ▾** → **Quản lý triển khai** → ✏️ → **Phiên bản mới** → **Triển khai**. Kiểm `URL?action=ping` thấy `"ready":true`.
+5. Tự kiểm: <https://drive.google.com/drive/search?q=ClaudeCAD> → **ClaudeCAD – Thiết bị** → tab **Thư mục làm việc** ở thanh
+   dưới cùng: có tiêu đề *Mã máy / Thiết bị / Phiên bản / Bật / Tắt* và mỗi máy một dòng, cột Bật / Tắt toàn `Tắt`.
+6. **Bật cho máy thử:** ở dòng của máy đó, ô **Bật / Tắt** bấm ▾ chọn `Bật`; trang **Nhật ký** có dòng *Sửa Thư mục làm việc: Tắt → Bật*.
+   Trên máy thử: mở lại AutoCAD (hoặc bấm ⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật) thì nút 📁 hiện.
+
 ## Đẩy skill tới từng máy (chủ plugin, từ plugin 0.9.6)
 
 Hai trang trong cùng Google Sheet. `caiDat` / `kiemTra` tự tạo, kèm tiêu đề và ô chọn:
@@ -366,6 +398,19 @@ Key vẫn riêng cho từng máy. Cài ngầm mà không có `/KEY=` thì plugin
   - Trang Phiên bản đọc `https://github.com/Tieudao-dot/Agent-to-Autocad/releases.atom` (CacheService 6 giờ). `onEdit`
     (trình kích hoạt đơn giản) ghi Nhật ký. Email tuần dùng trình kích hoạt theo giờ (`ScriptApp`, quyền
     `script.scriptapp`).
+- **Thư mục làm việc (0.9.16):**
+  - Plugin gửi `?action=status&…&fd=1` và nhận thêm `"folder"`:
+    `CCF1|<mã máy>|<yyyyMMddHHmmss UTC>|<1 bật hoặc 0 tắt>|<chữ ký>` (cùng khóa RSA-SHA256 với CCL1 / CCS1 / CCP1 / CCN1 / CCT1,
+    tiền tố nằm trong phần được ký). Không gửi `fd` thì không có dòng. Máy không phải Active luôn nhận `0`.
+  - Máy chủ: `caiDatFolder` / `addFolderRow` (trang **Thư mục làm việc**, cột Thiết bị / Phiên bản là công thức `INDEX/MATCH`
+    ghi qua `fx` nên đúng cả bảng tính Việt Nam), `folderOn` (mọi dòng của máy phải đúng `Bật`), `signedFolder`, `folderEdited`
+    (onEdit → Nhật ký); `upsertDevice` thêm dòng cho máy mới; `kiemTra` thử mặc định tắt, `Bật` → `1`, rồi trả ô về như cũ.
+  - Plugin (`Core/FolderSwitch.cs`, `FolderSwitchLogic`; `Activation.ApplyFolder` / `FolderEnabled`; `Core/FolderGate.cs` do
+    thread Thư mục làm việc giữ trạng thái): kiểm chữ ký, mã máy, dòng không cũ hơn dòng đã lưu, giá trị `0` / `1`; lưu
+    `folder.txt` (kiểm lại chữ ký ở mỗi lần khởi động). Bật khi và chỉ khi: có dòng hợp lệ `1`, dòng đó tối đa 7 ngày tuổi và
+    không đề ngày tương lai, máy đang được phép dùng (`IsAllowed`). Thiếu dòng / dòng hỏng / sai máy trong câu trả lời
+    thành công → tắt và xóa dòng đã lưu; dòng cũ hơn dòng đã lưu (gửi lại) → giữ nguyên. Một bộ đếm 1 phút gọi lại
+    `FolderGate.Set` để máy bị khóa / dòng quá 7 ngày tắt tính năng ngay cả khi khách đang chat.
 - **Thời hạn theo máy (0.9.12):**
   - Plugin gửi `?action=status&…&tm=1` và nhận thêm `"term"`:
     `CCT1|<mã máy>|<số ngày, 0 = không giới hạn>|<hết hạn yyyy-MM-ddTHH:mmZ hoặc ->|<yyyyMMddHHmmss UTC>|<chữ ký>`.

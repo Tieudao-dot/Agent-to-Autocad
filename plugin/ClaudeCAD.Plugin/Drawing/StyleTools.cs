@@ -21,7 +21,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var tst = (TextStyleTable)ctx.Tr.GetObject(ctx.Db.TextStyleTableId, OpenMode.ForRead);
             if (!tst.Has(name))
-                throw ToolException.Invalid($"Text style '{name}' does not exist. Call create_text_style first, or list_styles to see existing styles.");
+                throw ToolException.Invalid($"Không có kiểu chữ '{name}'. Gọi create_text_style trước, hoặc list_styles để xem các kiểu hiện có.");
             return tst[name];
         }
 
@@ -29,7 +29,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var dst = (DimStyleTable)ctx.Tr.GetObject(ctx.Db.DimStyleTableId, OpenMode.ForRead);
             if (!dst.Has(name))
-                throw ToolException.Invalid($"Dimension style '{name}' does not exist. Call create_dim_style first, or list_styles to see existing styles.");
+                throw ToolException.Invalid($"Không có kiểu kích thước '{name}'. Gọi create_dim_style trước, hoặc list_styles để xem các kiểu hiện có.");
             return dst[name];
         }
 
@@ -172,7 +172,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     case "above": rec.Dimtad = 1; break;
                     case "centered": case "center": rec.Dimtad = 0; break;
                     case "outside": rec.Dimtad = 2; break;
-                    default: throw ToolException.Invalid("text_position must be above, centered or outside.");
+                    default: throw ToolException.Invalid("text_position phải là above, centered hoặc outside.");
                 }
             }
             var c = p.ColorOpt("color");
@@ -214,11 +214,11 @@ namespace ClaudeCAD.Plugin.Drawing
             if (!string.IsNullOrEmpty(ms))
             {
                 var dict = (DBDictionary)ctx.Tr.GetObject(ctx.Db.MLeaderStyleDictionaryId, OpenMode.ForRead);
-                if (!dict.Contains(ms)) throw ToolException.Invalid($"Multileader style '{ms}' does not exist.");
+                if (!dict.Contains(ms)) throw ToolException.Invalid($"Không có kiểu multileader '{ms}'.");
                 ctx.Db.MLeaderstyle = dict.GetAt(ms);
                 r["mleader_style"] = ms;
             }
-            if (r.Count == 0) throw ToolException.Invalid("set_current_styles: give text_style and/or dim_style (or mleader_style).");
+            if (r.Count == 0) throw ToolException.Invalid("set_current_styles: cần text_style và / hoặc dim_style (hoặc mleader_style).");
             return r;
         }
 

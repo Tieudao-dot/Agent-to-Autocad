@@ -187,6 +187,8 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | K-31 | **Plugin 0.9.13** — đang dùng khung chat (đã quá 15 phút từ lần kiểm tra trước), đổi `Disabled` rồi gửi một tin: trong vài giây khung chat khóa, lượt đang chạy dừng; ⚙ ▸ Hướng dẫn bắt đầu dòng Kích hoạt có "kiểm tra gần nhất …: thành công (disabled)". Rút mạng → mở lại AutoCAD → dòng đó ghi "thất bại (không kết nối được…); thành công gần nhất …". Dán lại mã miễn kiểm tra cũ (K-6) sau khi máy đã nhận trạng thái mới hơn → bị từ chối "cũ hơn trạng thái chủ plugin đã gửi" | ⬜ chưa chạy | |
 | K-32 | **Kênh thử (máy chủ 0.9.13)** — sau khi có bản Pre-release đầu tiên: trang **Phiên bản** có bản đó, cột B "bản thử (chưa phát hành rộng)"; **Tổng quan** B4 vẫn là bản chính thức; máy dưới phiên bản tối thiểu được nhắc lên bản chính thức, không phải bản thử; chọn bản thử ở **Cập nhật lên bản** cho một máy → máy đó thấy thẻ có **Tải về** đúng bộ cài bản thử. Sau khi "mở rộng": chữ "bản thử" mất, B4 = bản đó | ⚠️ đạt một phần | 04/12/2026, sau bản thử 0.9.13 (main @56de15a): ảnh của chủ dự án, trang **Phiên bản** có `0.9.13` dòng đầu, cột B "bản thử (chưa phát hành rộng)" (feed GitHub có liệt kê Pre-release); chủ dự án xác nhận **Tổng quan B4 vẫn `0.9.12`** (sau khi mở rộng 04/12 thì B4 = `0.9.13`, chủ dự án báo; chữ "bản thử" mất chưa được nêu riêng); chọn `0.9.13` ở "Cập nhật lên bản" cho máy của cậu ấy → khung chat có thẻ "Có phiên bản 0.9.13…" có **Tải về**, cài 0.9.13 xong dùng ổn (chủ dự án báo, không kèm ảnh). Chưa xác nhận: nhắc máy dưới bản tối thiểu lên bản chính thức, bước mở rộng |
 | K-33 | **Máy chủ 04/12 (công thức theo ngôn ngữ bảng tính)** — bảng tính ngôn ngữ Việt Nam, dán `Code.gs` mới + `kiemTra`: nhật ký thực thi có "dấu ngăn công thức: \";\"" và B4 = bản mới nhất; trang **Tổng quan** B7–B9 là số, A13 bảng theo phiên bản, D7 / H7 / L7 danh sách hoặc "(không có)", không ô nào `#ERROR!`; cột **Còn lại (ngày)** là số / "Hết hạn"; dòng lâu không dùng vẫn tô vàng / đỏ | ✅ đạt | 04/12/2026: trước bản sửa, ảnh Tổng quan có `#ERROR!` ở B7–B9, A13, D7, H7, L7 (B10 đúng), B4 còn 0.9.12 sau khi mở 0.9.13. Sau khi dán `Code.gs` @7a4bae4 + `kiemTra` + Phiên bản mới: chủ dự án báo chung đạt, không kèm ảnh (B4 = 0.9.13, B7–B9 là số, danh sách hết `#ERROR!`, cột Còn lại đúng, ping); tô vàng / đỏ không được nêu riêng. Từ cloud: `ping` `ready: true`, `status` CCS1 / CCN1 / CCT1 chữ ký khớp |
+| K-35 | **Máy chủ "Thư mục làm việc" (dự kiến 0.9.16)** — dán `Code.gs` mới + `kiemTra` ("Đã hoàn tất thực thi", email về): có tab **Thư mục làm việc** (Mã máy / Thiết bị / Phiên bản / Bật / Tắt), mỗi máy một dòng, Thiết bị + Phiên bản tự điền, cột Bật / Tắt toàn `Tắt`, trang Thiết bị **không** thêm cột; đổi ô máy thử sang `Bật` → **Nhật ký** có "Sửa Thư mục làm việc: Tắt → Bật"; từ cloud `status&fd=1` máy thử → `CCF1|…|1|…` chữ ký khớp, đổi lại `Tắt` → `0`; không gửi `fd` thì không có dòng | ⬜ chưa chạy | |
+| K-36 | **Plugin nhận công tắc** (cần bản có `FolderSwitch.cs` + tính năng thư mục): máy thử `Tắt` → không nút 📁; đổi `Bật` rồi mở lại AutoCAD hoặc bấm ⟳ → nút 📁 hiện; đổi `Tắt` khi đang chat + ⟳ → nút mất, công cụ đọc thư mục bị từ chối; sửa `%LocalAppData%\ClaudeCAD\folder.txt` (đổi `|0|` thành `|1|`) rồi mở lại AutoCAD → vẫn tắt; rút mạng sau khi `Bật` → mở lại AutoCAD vẫn bật, sau 7 ngày không kiểm tra được thì tắt; đổi máy `Disabled` → tắt | ⬜ chưa chạy | |
 | K-34 | **Plugin 0.9.14 (kiểm tra cập nhật ngay)** — máy 0.9.14, trên Sheet chọn bản khác ở **Cập nhật lên bản**: hỏi Claude *"có bản cập nhật mới không?"* → trong ~20 giây Claude trả lời đúng như thẻ (`Báo + nút Tải về`: số bản + "bấm Tải về ở thẻ"; `Chỉ báo`: số bản, không link; `Không báo`: "Máy này chưa có thông báo cập nhật", không có số bản), thẻ hiện lại kể cả đã bấm *Để sau*; ⚙ ▸ Trợ giúp ▸ **⟳ Kiểm tra cập nhật** ra dòng ⟳ cùng nội dung; bấm lại trong 1 phút → "Vừa kiểm tra lúc …, thử lại sau N giây"; đổi `Disabled` rồi bấm ⟳ → khóa ngay; AutoCAD không đơ trong lúc kiểm tra | ⬜ chưa chạy | |
 | R-1 | Macro có bo góc (fillet) giữa 2 đường vừa vẽ → chạy lại macro ở chỗ khác: bo góc 2 đường mới, 2 đường cũ giữ nguyên | ⬜ chưa chạy | |
 | R-2 | Bật Phiên bản, yêu cầu Claude "zoom vào khung tên rồi đổi chữ" → có phiên bản mới trước khi sửa; lượt chỉ zoom không có nút Hoàn tác | ⬜ chưa chạy | |
@@ -209,12 +211,18 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | D-2 | `CLAUDECHATSELFTEST` đạt hết → thư mục `%TEMP%\ClaudeCAD-selftest-*` bị xóa, ảnh `selftest-*.png` nằm cạnh báo cáo; có mục ✗ → thư mục được giữ | ⬜ chưa chạy | |
 | D-3 | Mở ⚙ hai lần trong 30 giây → lần hai hiện tài khoản ngay | ⬜ chưa chạy | |
 | D-4 | (bản sau 0.9.14) ⚙ ▸ Model lần lượt chọn **Mặc định**, **Opus**, **Sonnet**, **Haiku**; mỗi lần gửi "vẽ một đường thẳng" → Claude trả lời, không có thẻ đỏ "Fallback model cannot be the same as the main model". Đổi sang Sonnet giữa một đoạn chat đang mở rồi gửi tiếp → không lỗi | ⬜ chưa chạy | Lỗi khách báo trên 0.9.14 (có từ 0.9.9) |
+| D-5 | (bản sau 0.9.16) Chạy `ClaudeCAD-Setup.exe` từ đầu tới cuối: mọi trang (kích hoạt, sẵn sàng, đang cài, hoàn tất), nút, hộp báo đều tiếng Việt. Thử: hủy giữa chừng (hộp "Thoát cài đặt"), cài khi AutoCAD đang mở (hộp Thử lại / Hủy), không nhập key (hộp Cài tiếp / Quay lại nhập key), rồi gỡ cài đặt (Settings ▸ Apps: tên "ClaudeCAD cho AutoCAD"; hộp xác nhận, tiến trình, kết quả). Không còn câu tiếng Anh nào (SmartScreen của Windows nằm ngoài tầm) | ⬜ chưa chạy | FB-11; chỉ có test tĩnh `installer-vi.test.ts` |
 | I-1 | Tải `ClaudeCAD-Setup.exe` từ link releases/latest, chạy trên máy **chưa có Node.js và Claude Code** → cài xong không hỏi gì thêm (ngoài SmartScreen) | ⬜ chưa chạy | |
 | I-2 | Mở AutoCAD lần đầu sau khi cài → không có cảnh báo SECURELOAD; khung chat tự mở với thẻ **Bắt đầu** (Node đi kèm ✓, trợ lý ✓, tài khoản ✗) | ⬜ chưa chạy | |
 | I-3 | Bấm **Đăng nhập Claude** → cửa sổ đen + trình duyệt đăng nhập Pro/Max → "✓ Đã đăng nhập Claude", gửi tin nhắn được ngay | ⬜ chưa chạy | |
 | I-4 | Chưa đăng nhập mà gửi tin → thẻ lỗi có nút **Đăng nhập Claude** (không còn hướng dẫn terminal) | ⬜ chưa chạy | |
 | I-5 | Mở AutoCAD lần sau → thẻ Bắt đầu không tự hiện lại; ⚙ ▸ Hướng dẫn bắt đầu mở lại được | ⬜ chưa chạy | |
 | I-6 | Máy đã cài ClaudeCAD, **AutoCAD đang mở**: chạy `ClaudeCAD-Setup.exe` bản mới → hộp tiếng Việt "AutoCAD đang mở… bấm Retry"; chưa đóng mà bấm Retry → hộp hiện lại; đóng AutoCAD rồi Retry → cài xong, không có hộp tiếng Anh "unable to automatically close all applications". Bấm Cancel → bộ cài dừng với dòng "Hãy đóng AutoCAD rồi chạy lại". Node.js khác đang chạy trên máy không bị tắt | ⬜ chưa chạy | |
+| AC-1 | (bộ cài sau 0.9.13) Đóng AutoCAD rồi chạy bộ cài **ngay** → trang "Đang chờ AutoCAD đóng… (x / 30 giây)" hiện vài giây rồi tự cài tiếp, không có hộp lỗi | ⬜ chưa chạy | |
+| AC-2 | AutoCAD mở, có bản vẽ chưa lưu → chạy bộ cài → chờ 30 giây → hộp có 3 nút, ghi `acad.exe (PID …, tài khoản …): …\acad.exe` → **Đóng AutoCAD giúp tôi** → OK → AutoCAD hỏi lưu bản vẽ, lưu xong AutoCAD đóng, bộ cài cài tiếp | ⬜ chưa chạy | |
+| AC-3 | AutoCAD "treo": mở một hộp thoại trong AutoCAD (vd. `OPTIONS`) rồi **Đóng AutoCAD giúp tôi**, không trả lời hộp → sau 60 giây hỏi **Buộc dừng AutoCAD** → chọn Không: quay lại hộp 3 nút; chọn Buộc dừng: AutoCAD tắt, cài tiếp | ⬜ chưa chạy | |
+| AC-4 | Tài khoản Windows khác (chuyển người dùng nhanh) đang mở AutoCAD, tài khoản này không mở → bộ cài **không** chặn; log (`%TEMP%\Setup Log *.txt`) có dòng `other user (does not block)` | ⬜ chưa chạy | |
+| AC-5 | Cài ngầm `ClaudeCAD-Setup.exe /VERYSILENT` khi AutoCAD đang mở → không hiện hộp nào, khoảng 30 giây sau bộ cài dừng, AutoCAD vẫn mở; log có `silent install stopped` | ⬜ chưa chạy | |
 | T-1 | Lưu macro / ghi chú / mẫu lệnh, đăng nhập, mất kết nối (kill node.exe) → toast hiện trên vùng chat rồi tự ẩn | ⬜ chưa chạy | |
 | T-2 | Dùng gần hết hạn mức → toast "Sắp hết hạn mức"; hết hạn mức → thẻ trong chat có giờ làm mới, **Tự gửi lại** gửi lại đúng yêu cầu sau khi làm mới | ⬜ chưa chạy | |
 | R-1 | ⚙ ▸ **Gửi báo cáo lỗi** → zip trên Desktop, Explorer mở; trong zip có thong-tin.txt, log, tự kiểm tra, log cài đặt; không có API key / chat | ⬜ chưa chạy | |
@@ -312,8 +320,24 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 
 | Ngày | Hạng mục | Kết quả |
 | --- | --- | --- |
+| 2026-12-19 | **Bộ cài thử 0.9.16.2** (chủ dự án yêu cầu; chỉ artifact CI, không lên Releases, không báo máy khách): nhánh `trial/0.9.16.2` @f4dcf86 = `claude/thu-muc-lam-viec` @2504ddc + số phiên bản 0.9.16.2 + `-p:FolderTrialOn=true` (tự bật Thư mục làm việc, công tắc Sheet không tắt được), chỉ trên repo CI `truongbk/agent-to-autocad-ci`. CI run 50475408969 xanh: trợ lý 361, lõi 575/575, UI 51/51, build 3 bản, PDF net48, Setup.exe. Artifact `ClaudeCAD-0.9.16.2` (~348 MB, hết hạn 19/03/2027), bundle zip sha256 d3a76fbd79edfeff0b64f79c34631d3bc9f116b85d3847301fc9413dbfc08ae2. | Đạt (CI Windows) |
+| 2026-12-19 | Test tổng thể Thư mục làm việc (chủ dự án yêu cầu): (1) kịch bản đầu-cuối mới `FolderScenarioTests` theo checklist R / T / U / V không cần AutoCAD: dự án hai thư mục với Word, Excel có ngày, PDF có chữ / scan, ảnh, bản vẽ, file bí mật; cổng tắt, phạm vi, tìm không dấu, bản vẽ gốc, quy tắc cỡ chữ, giới hạn lượt, không file nào bị ghi, chuyển đoạn chat cũ. Bắt được lỗi: `folder_search` lúc chỉ mục chưa lập xong phân biệt dấu ("phong chay" không ra "phòng cháy") → sửa tìm dự phòng không phân biệt dấu (kể cả đ) + ghi chú cho Claude. (2) Rà code độc lập (agent riêng), 11 phát hiện, đã kiểm trong code và sửa: thư mục ẩn / chấm đọc được khi gõ đường dẫn (cao); thư mục chứa thư mục hệ thống / người dùng chọn được (vd. C:\Users); phạm vi tick của đoạn chat khác trỏ nhầm khi dự án đổi thư mục (lưu dấu danh sách thư mục, lệch thì không đọc gì); đoạn chat mới làm mất thư mục cũ khi tính năng tắt; bộ cài thử bị công tắc Sheet tắt lại + một người nghe lỗi làm tắt cổng; gắn nền nhận .dxf; xref lồng / không trực tiếp trong model space bị coi là nền; đổi cổng từ luồng nền chạm `_transcript` + tạo trùng dự án; "Thử lại" không đặt lại bộ đếm lượt; tin chờ gửi làm rơi file đính kèm; đọc nền khi cổng tắt. Linux: lõi 575/575, `npm test` 361, build net48 + net8.0-windows + UI tests 0 lỗi. CI Windows run 50473259843 @afffb68 (`truongbk/agent-to-autocad-ci`, nhánh `ci/review`) **xanh toàn bộ**: trợ lý 361, lõi 575/575, UI 51/51, build 3 bản, đọc PDF net48 PASS, Setup.exe. | Đạt (Linux + CI Windows) |
+| 2026-12-19 | G3 Bản vẽ gốc làm nền: `Core/BaseRef.cs` (tham chiếu "TÊN-NỀN\|handle", đổi đơn vị mét → mm, tên xref sạch / không trùng, hộp ngoài phạm vi nền), bắt điểm `{"snap", "of": "NEN\|handle"}` và `get_snap_points` nhận đối tượng trong nền, mã Tự kiểm mới `OUT_OF_BASE` (17 mã), `Drawing/BaseDrawingTools.cs`: `attach_base_drawing` (overlay tại 0,0, tỷ lệ theo đơn vị, khóa + xám layer nền, không gắn trùng, qua `FolderTools.ResolveCadPath`: cổng / phạm vi / đường dẫn / loại / 100 MB / số lần đọc), `list_base_entities` (tọa độ đã đổi về bản vẽ đang mở), Tự kiểm bỏ qua khối tham chiếu nền; mục `CLAUDECHATSELFTEST` gắn nền mét vào bản vẽ mm và bắt điểm. Không làm mã `ON_BASE_LAYER` trong kế hoạch: AutoCAD không cho đặt đối tượng lên layer của xref nên không cần. Linux: lõi 557/557, `npm test` 361, build net48 + net8.0-windows 0 lỗi. CI Windows run 50467833870 @e5d94bf (`truongbk/agent-to-autocad-ci`, nhánh `ci/g3`) **xanh toàn bộ**: trợ lý 361, lõi 557/557, UI 51/51, build 3 bản, đọc PDF net48 PASS, Setup.exe. Phần xref thật chỉ kiểm được trên AutoCAD (V13). | Đạt (Linux + CI Windows) |
+| 2026-12-19 | G2 Bản vẽ gốc → chuẩn dự án: `Core/ProjectStandard.cs` (đề xuất kiểm với file thật: layer phải có trong file, màu / nét lấy từ file, cỡ chữ phải là chiều cao có trong file ±1 % và cần tỷ lệ in + đơn vị; Markdown đọc lại bằng `DrawingStandard.Parse` không lỗi; so lệch với skill; gộp vào lượt: skill thắng, chuẩn dự án bổ sung; cỡ chữ → quy tắc đo được `text_height`), tool `folder_cad_standard` (chỉ hiện thẻ, chưa áp dụng), thẻ duyệt + lưu `standard.md` trong thư mục dự án, nút đưa cỡ chữ vào bảng duyệt quy tắc. Linux: lõi 542/542, `npm test` 359, build net48 + net8.0-windows + UI tests 0 lỗi. CI Windows run 50465842642 @24bbf5e (`truongbk/agent-to-autocad-ci`, nhánh `ci/g2`) **xanh toàn bộ**: trợ lý 359, lõi 542/542, UI 51/51 (có thẻ chuẩn bản vẽ gốc), build 3 bản, đọc PDF net48 PASS, Setup.exe. | Đạt (Linux + CI Windows) |
+| 2026-12-19 | G1 Bản vẽ gốc: `Core/CadProfile.cs` (mô hình bản vẽ trung tính, hồ sơ: đơn vị, phạm vi bỏ điểm chèn xref, layer, chiều cao chữ, chữ tiêu biểu, block, đường dài nhất, ghi chú proxy / thiếu đơn vị / đọc chưa hết; truy vấn theo layer / loại / vùng / giới hạn), `Drawing/FolderCadTools.cs` (database phụ chỉ đọc, `CloseInput`, giới hạn 150.000 đối tượng / 20 giây, luồng chính), hai tool `folder_cad_profile` / `folder_cad_entities` qua cổng + phạm vi + kiểm đường dẫn + 100 MB + 30 lần / lượt, nhớ bản vẽ đọc gần nhất theo (đường dẫn, cỡ, ngày sửa); mục tự kiểm tra mới đọc lại DWG thử. Linux: lõi 534/534, `npm test` 359, build net48 + net8.0-windows 0 lỗi. CI Windows run 50464139872 @b0f42a0 (repo `truongbk/agent-to-autocad-ci`, nhánh `ci/g1`) **xanh toàn bộ**: trợ lý 359, lõi 534/534, UI 50/50, build 3 bản, đọc PDF net48 PASS, Setup.exe. Phần đọc DWG thật chỉ kiểm được trên AutoCAD (V1). | Đạt (Linux + CI Windows) |
+| 2026-12-19 | G0 kế hoạch tổng (`docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md`): gộp kho `claude/deploy-product` @7eb5a4c và nhánh thử `claude/tim-kiem-bo-quy-tac` @968b9c2 vào `claude/thu-muc-lam-viec`. 7 xung đột giải theo `docs/nghien-cuu-gop-tim-kiem-bo-quy-tac.md`: `SheetRows` của nhánh thử nhận xử lý ô ngày / ô gộp của kho (đọc, gửi file, chỉ mục đều ra ngày thật; test mới `Xlsx_SearchIndexRowsShowDates_NotSerialNumbers`); `_attachedTools?.NewTurn()` trước lệnh thoát theo cổng (thử thật T9b); `FolderTrialOn` mặc định tắt; số phiên bản về 0.9.16; `installer/ClaudeCAD.iss` giữ đúng bản của kho. Linux: lõi 521/521, `npm test` 358 đạt, build net48 + net8.0-windows + UI tests + Net48Probe 0 lỗi. CI Windows (repo chạy CI riêng `truongbk/agent-to-autocad-ci`, vì CI repo chính bị GitHub chặn do thanh toán): run 50462155377 @edd4ca3 (= @48c821e + 1 dòng trống trong `build.yml` để GitHub nhận workflow) **xanh toàn bộ**: trợ lý 358, lõi 521/521, UI 50/50, build 3 bản, dll khớp bản AutoCAD, đọc PDF net48 PASS, Setup.exe. | Đạt (Linux + CI Windows) |
+| 2026-12-16 | **Bộ cài thử 0.9.16.1** từ `claude/tim-kiem-bo-quy-tac` @bec8224 (chỉ artifact, không phát hành): CI Windows run 49802237394 xanh — trợ lý 341 = 329 đạt / 0 fail / 12 bỏ qua, lõi 475/475, UI 44/44, đọc PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.1` (347 661 702 byte); `ClaudeCAD-Setup.exe` 143 062 487 byte, SHA-256 `08dd893b84721dd94ca93a8f19fad1377a1d836b9e02678794a26753e9a2e6de`. Chưa cài thử trên máy thật. | Đạt (CI Windows) |
+| 2026-12-16 | Nhánh thử `claude/tim-kiem-bo-quy-tac`, sửa theo rà code của luồng chính (A1–A8, B9–B14, `docs/ke-hoach-tim-kiem-bo-quy-tac.md` mục 7): Linux lõi 474/474, `npm test` 341 = 329 đạt / 0 fail / 12 bỏ qua, build 3 bản. CI Windows run 49799250124 @9b7f672 xanh: trợ lý 329 / 0 fail / 12 bỏ qua, lõi 474/474, UI 44/44, đọc PDF net48 PASS. B14 (cửa sổ không chặn trong AutoCAD) chỉ thử được trên máy thật. | Đạt (Linux + CI Windows) |
+| 2026-12-16 | Nhánh thử `claude/tim-kiem-bo-quy-tac`, đợt 1–4 (dự án nhiều thư mục, chỉ mục + tìm không dấu / viết tắt / cách nói cùng nghĩa, bộ quy tắc, kiểm bản vẽ theo quy tắc): Linux (.NET SDK qua apt) build net48 / net8 / net10, lõi 464/464, `npm test` 340 = 328 đạt / 0 fail / 12 bỏ qua. CI Windows run 49793262040 @69d52e8 xanh: trợ lý 328 / 0 fail / 12 bỏ qua, lõi 464/464, UI 43/43 (6 test mới), đọc PDF net48 PASS, artifact `ClaudeCAD-0.9.16`. Run 49792316859 trước đó đỏ 1 UI test (gợi ý layer hòa điểm A-WALL / TUONG, test chờ đúng một tên), đã sửa test. Chưa thử trên AutoCAD thật, chưa có file / bản vẽ thật. | Đạt (Linux + CI Windows) |
+| 2026-12-16 | Nhánh thử `claude/tim-kiem-bo-quy-tac`, đợt 0: gộp `main` 0.9.16 (@bcad2ce) vào Thư mục làm việc (@02ccccf), giải 2 xung đột; cờ build `FolderTrialOn` bật cổng Thư mục cho bộ cài thử. Linux: `npm test` 334 = 322 đạt / 0 fail / 12 bỏ qua. CI Windows run 49785672674 @10c60ba xanh: trợ lý 322 đạt / 0 fail / 12 bỏ qua, lõi 442/442, UI 37/37, đọc PDF net48 PASS, build net48 / net8 / net10, artifact bộ cài `ClaudeCAD-0.9.16`. Chưa thử trên AutoCAD thật. | Đạt (Linux + CI Windows) |
 | 2026-12-16 | Sửa CI che lỗi test trợ lý: trong `build.yml`, bước Sidecar (`npm ci` / `npm test` / `npm run build` trong một khối pwsh) chỉ trả mã lỗi của lệnh CUỐI nên `npm test` fail vẫn ra xanh; nay kiểm `$LASTEXITCODE` sau từng lệnh. **Cách đọc kết quả CI:** đừng chỉ nhìn dấu xanh của bước, mở log tìm `# fail` (phải là 0). Bước đã đỏ đúng vì 3 test skill (`ve-kien-truc`, `ve-mep`, `ve-ha-tang`, "the layer table keeps the machine-readable format") do file SKILL.md checkout CRLF trên Windows; test nay đổi CRLF thành LF khi đọc skill (không nới kiểm tra, không skip; bộ đọc lúc chạy đã tự đổi, không phải lỗi sản phẩm). Run đỏ 49695224772 @da5b625 (348 đạt / 3 fail / 12 bỏ qua), run xanh: xem dòng nhật ký 16/12 của `tong-quan-du-an.md`. | Đạt (CI Windows) |
 | 2026-12-15 | Giới hạn ảnh khung chat (nhánh `claude/gioi-han-anh`, từ `claude/deploy-product` @b081f57): `Core/ImageLimits.cs` (10 ảnh / tin, ≤ 7 MB / ảnh, ≤ 45 MB = 60 000 000 ký tự base64 / tin, cảnh báo 60 / chặn 90 ảnh cả đoạn chat, JPEG giảm chất lượng dần 85 → 10), bộ đếm `ImageTotal` lưu theo đoạn chat (ảnh gửi + `capture_view` + `folder_read`, về 0 sau Nén ngay / Đoạn chat mới). Test lõi `ImageLimitsTests` (14 test), test trợ lý `protocol.test.ts` thêm tin 10 ảnh / 45 MB qua `LineDecoder` theo khúc 64 KiB (`npm test` 328 đạt + 3 bỏ qua trên Linux), UI test `ImageLimitUiTests` (chỉ Windows CI). Đo thật bộ Claude Code của SDK 0.3.318 với máy chủ giả: ảnh PNG nhiễu 7,4 / 3,6 / 2,4 / 0,75 MB được CLI tự nén thành JPEG ~0,3–0,65 MB trước khi gửi, PNG 0,27 MB giữ nguyên. Linux không có .NET SDK: phần C# kiểm trên CI Windows: run 49446802042 @7c8644a xanh (lõi 437/437, UI 36/36, build cả 3 bản, bộ cài); run 49446146296 trước đó hỏng 1 UI test (ảnh nhiễu bị thu nhỏ nên PNG dưới 7 MB), đã sửa test. | Đạt (Linux + CI Windows) |
+| 2026-12-15 | Thư mục làm việc, chọn phạm vi (chủ dự án yêu cầu 15/12): `FolderScope` (thư mục con / file, "/", bỏ mục tuyệt đối / ".." / trùng / lồng; gộp file đã tick thành thư mục khi đủ cả nhánh, tick hết = cả thư mục), `FolderTools` áp phạm vi cho `folder_list` (kèm `scope_note`), `folder_read` (ngoài phạm vi → `OUT_OF_SCOPE`), `folder_search`; phạm vi lưu theo đoạn chat (`work_scope`), đổi thư mục / đoạn chat mới thì bỏ. `dotnet test plugin/ClaudeCAD.Core.Tests` 425/425; build net48 + net8.0-windows đạt; test UI bảng tick (tick sẵn theo phạm vi, Áp dụng gửi đúng file) đạt. CI Windows run 49450134670 @ddddac9 xanh (lõi 425, UI 33, build 3 bản, đọc PDF net48 PASS, bộ cài). | Đạt (Linux + CI Windows) |
+| 2026-12-15 | Giới hạn ảnh khung chat (nhánh `claude/gioi-han-anh`, từ `claude/deploy-product` @b081f57): `Core/ImageLimits.cs` (10 ảnh / tin, ≤ 7 MB / ảnh, ≤ 45 MB = 60 000 000 ký tự base64 / tin, cảnh báo 60 / chặn 90 ảnh cả đoạn chat, JPEG giảm chất lượng dần 85 → 10), bộ đếm `ImageTotal` lưu theo đoạn chat (ảnh gửi + `capture_view` + `folder_read`, về 0 sau Nén ngay / Đoạn chat mới). Test lõi `ImageLimitsTests` (14 test), test trợ lý `protocol.test.ts` thêm tin 10 ảnh / 45 MB qua `LineDecoder` theo khúc 64 KiB (`npm test` 328 đạt + 3 bỏ qua trên Linux), UI test `ImageLimitUiTests` (chỉ Windows CI). Đo thật bộ Claude Code của SDK 0.3.318 với máy chủ giả: ảnh PNG nhiễu 7,4 / 3,6 / 2,4 / 0,75 MB được CLI tự nén thành JPEG ~0,3–0,65 MB trước khi gửi, PNG 0,27 MB giữ nguyên. Linux không có .NET SDK: phần C# kiểm trên CI Windows: run 49446802042 @7c8644a xanh (lõi 437/437, UI 36/36, build cả 3 bản, bộ cài); run 49446146296 trước đó hỏng 1 UI test (ảnh nhiễu bị thu nhỏ nên PNG dưới 7 MB), đã sửa test. | Đạt (Linux + CI Windows) |
+| 2026-12-13 | Thư mục làm việc, đọc PDF trên .NET Framework 4.8 (AutoCAD 2022–2024): bước CI mới chạy `plugin/ClaudeCAD.Net48Probe` (net48, không binding redirect, không tham chiếu plugin lúc build) nạp `Contents\ClaudeCAD.Plugin.dll` của bundle bằng `Assembly.LoadFrom` (như AutoCAD nạp plugin), gọi `PdfText.Read` và `FolderReader.Read` (đường `folder_read`): PDF có chữ ra đúng trang 1 / trang 2, `page=2` chỉ trang 2, PDF scan báo chưa đọc được. CI run 49092578787 @42a76ad: **PASS**; mọi DLL PdfPig dùng nạp từ `Contents\` (không từ GAC). DLL net48 đi kèm (assembly / file): `UglyToad.PdfPig`, `.Core`, `.DocumentLayoutAnalysis`, `.Fonts`, `.Package`, `.Tokenization`, `.Tokens` 0.1.16.0; `System.Memory` 4.0.2.0 / 4.600.24.56208; `System.Buffers` 4.0.4.0 / 4.600.24.56208; `System.Numerics.Vectors` 4.1.5.0 / 4.600.24.56208; `System.Runtime.CompilerServices.Unsafe` 6.0.1.0 / 6.100.24.56208; `Microsoft.Bcl.HashCode` 6.0.0.0 / 6.0.24.56208. Tham chiếu giữa các DLL khớp đúng phiên bản, không cần binding redirect. **Chưa chứng minh được** (phải thử trên AutoCAD 2022 thật): AutoCAD có nạp sẵn `System.Memory` / `System.Buffers` / `Unsafe` / `Vectors` phiên bản khác vào tiến trình trước plugin không, và `acad.exe.config` có binding redirect nào cho chúng không. Trường hợp đó .NET Framework có thể dùng bản AutoCAD đã nạp; lệch phiên bản thì đọc PDF báo lỗi (phần khác của plugin không ảnh hưởng vì PdfPig chỉ nạp khi đọc PDF). | Đạt (CI Windows net48) |
+| 2026-12-13 | Thư mục làm việc, bổ sung đọc ảnh: `folder_read` trả ảnh (png / jpg / bmp / gif / tif) thu nhỏ / nén bằng `ImageAttachment` (cạnh dài ≤ 1568 px) qua đường ảnh có sẵn của `capture_view` (base64 trong kết quả JSON → khối ảnh cho Claude, không vào chữ); tối đa 5 ảnh mỗi lượt (vẫn trong 30 lần đọc), ảnh cũng giới hạn 20 MB, bị từ chối thì không mở ảnh, ảnh hỏng báo lỗi. `dotnet test plugin/ClaudeCAD.Core.Tests` 419/419, `npm test` 307 đạt, build net48 + net8.0-windows đạt; CI Windows run 49086313555 @6e21b33 xanh (lõi, UI, build cả 3 bản, bộ cài). | Đạt (Linux + CI Windows) |
+| 2026-12-13 | Thư mục làm việc (nhánh `claude/thu-muc-lam-viec`): lõi đọc file `FolderReader` (chặn `..`, đường dẫn tuyệt đối / UNC, symlink ra ngoài; danh sách chặn thư mục hệ thống / người dùng / plugin; bỏ file ẩn, `.env`, khóa; > 20 MB; tối đa 300 file / 5 cấp; txt UTF-8 / BOM / UTF-16 / 1258; docx dài hơn giới hạn skill; xlsx nhiều sheet theo tên / số; PDF có chữ theo trang, PDF scan báo chưa đọc được; tìm chữ; đọc không đổi file nào), cổng `FolderGate` (mặc định tắt), `FolderTools` (từ chối khi cổng tắt kể cả giữa chừng / chưa có thư mục, nhãn dữ liệu, 30 lần mỗi lượt), lưu thư mục theo đoạn chat: `dotnet test plugin/ClaudeCAD.Core.Tests` 415/415. Trợ lý: tool thư mục chỉ có khi đoạn chat có thư mục, chỉ đọc, nạp qua ToolSearch, đổi thư mục thì khởi động lại cùng hội thoại: `npm test` đạt. Build plugin net48 + net8.0-windows trên Linux đạt. CI Windows (run 49084870791, @b61e2ed): lõi 416/416, test UI 32/32 (có nút 📁 ẩn khi tắt / chip), build cả net48 / net8 / net10, bộ cài có `UglyToad.PdfPig*.dll` trong `Contents`, `Contents\2025`, `Contents\2027`. CI trên Windows bắt thêm lỗi chọn được cả ổ đĩa (`D:\` bị cắt thành `D:`), đã sửa. Chưa thử trên AutoCAD thật (phần R của checklist). | Đạt (Linux + CI Windows) |
+| 2026-12-13 | Công tắc "Thư mục làm việc" (nhánh `claude/device-management`, hạng mục E + F của `docs/ke-hoach-thu-muc-lam-viec.md`): máy chủ — trang riêng, mặc định tắt, dòng `CCF1` có chữ ký chỉ khi `fd=1`, máy không Active luôn `0`, ghi Nhật ký, `kiemTra` thử; plugin — `FolderSwitchLogic` (chữ ký, mã máy, dòng cũ bị từ chối, `0`/`1`, tối đa 7 ngày, ngày tương lai) + `Activation.ApplyFolder` → `FolderGate.Set`, kiểm lại mỗi phút. `dotnet test` lõi 370/370 (trong đó `FolderSwitchTests` 4 test mới), `npm test` 311 đạt / 0 lỗi / 3 bỏ qua có sẵn (+9 test VM); build net48 + net8; **CI Windows** `release: false` xanh ở `1254a51` (run 49083760458) | ✅ |
 | 2026-12-07 | Kiểm tra cập nhật ngay (nhánh `claude/device-management`, `docs/ke-hoach-kiem-tra-cap-nhat.md`): công cụ `check_updates` (chạy ngoài luồng chính AutoCAD, chờ tối đa ~26 giây < 30 giây của công cụ), ⚙ ▸ ⟳ Kiểm tra cập nhật, tối đa 1 lần / phút; câu trả lời từ `NoticeLogic.Describe` đúng như thẻ (`Không báo` không lộ số bản, không bao giờ có link). `dotnet test` lõi 351/351 (+4), `npm test` 261/261 (+1: công cụ chỉ đọc, không tham số, mô tả ≤ 300 ký tự); build net48 + net8; **CI Windows** `release: false` xanh ở `b097379` (run 47738831830) | ✅ |
 | 2026-12-04 | Máy chủ kích hoạt **thật** sau khi chủ plugin dán `Code.gs` @7a4bae4 (công thức theo ngôn ngữ bảng tính) + `kiemTra` + Phiên bản mới (gọi từ cloud): `ping` → `ready: true`; `status` máy thử `CC-1234-5678-9ABC` với `nt=1&tm=1` → CCS1 `active`, CCN1, CCT1 đều có chữ ký khớp; `latest.json` trên GitHub = 0.9.13 | ✅ |
 | 2026-12-04 | Công thức theo ngôn ngữ bảng tính (nhánh `claude/device-management`): bảng tính ngôn ngữ Việt Nam đọc công thức với `;` / `\` nên các ô Tổng quan máy chủ ghi kiểu `,` báo `#ERROR!`. Máy chủ dò dấu bằng một công thức thử ở Tổng quan Z1 (`formulaSep`, `caiDat` dò lại), đổi mọi công thức Tổng quan / Còn lại / tô màu qua `fx` (giữ nguyên chữ trong `"…"` và tên trang `'…'`), viết lại ô Còn lại đang lỗi; `kiemTra` dừng nếu ô Tổng quan lỗi và ghi B4 + lần đọc `latest.json` gần nhất. `npm test` 260/260 (thêm 5 test VM: vi_VN không ô nào lỗi, en_US giữ nguyên, `fx`, sửa ô cũ + đổi ngôn ngữ, `kiemTra` báo lỗi / ghi B4) | ✅ |
@@ -365,3 +389,211 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | 2026-11-05 | Phase 1d: 72 tool; `npm test` 42/42 (danh mục 72 tool khớp handler C#, schema hợp lệ); `dotnet build` plugin 0 warning | ✅ |
 | 2026-11-05 | Phase 1c: `npm test` 42/42 (thêm chốt xác nhận: đếm đối tượng bị ảnh hưởng kể cả trong batch, nhận diện câu xác nhận/từ chối tiếng Việt); `dotnet test` 34/34 (thêm giao điểm, fillet, chamfer); build plugin | ✅ |
 | 2026-11-05 | Phase 1b: `dotnet test` 29/29 (thêm Geometry: hình chữ nhật, đa giác, cung 3 điểm, revcloud, lineweight, hướng) ; `dotnet build` plugin | ✅ |
+
+## 21/12/2026: đổi cách gọi phía AI trong khung chat thành "CAD" (nhánh `claude/thu-muc-lam-viec`)
+
+Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là "CAD" thay cho "Claude".
+- Đổi 93 chỗ trong chuỗi hiển thị (plugin 89, trợ lý 4 + câu dặn AI). Câu dặn AI: tự gọi mình là "CAD", khi được hỏi thẳng
+  chạy trên nền gì thì trả lời thật là Claude của Anthropic.
+- Cố ý giữ 60 chỗ: tài khoản / đăng nhập / đăng xuất Claude, gói Claude Pro / Max, hạn mức và giới hạn sử dụng Claude, máy
+  chủ / phiên / tiến trình Claude, lỗi từ dịch vụ, "Claude login", câu báo dữ liệu thư mục "được gửi tới Claude" (đúng sự
+  thật về nơi dữ liệu đi). Giữ tên sản phẩm ClaudeCAD, Claude Code, claude.ai, tên lệnh, namespace, log. Không đổi chữ
+  trong lịch sử chat đã lưu.
+- Test chặn lùi `agent/test/aiName.test.ts`: dò mọi chuỗi trong `plugin/ClaudeCAD.Plugin` và `agent/src` (trừ `dev/`).
+- Sửa test theo chữ mới: FileAttachmentsTests, CompactAdviceTests, FileAttachUiTests, PaletteUiTests (chữ mẫu).
+- Tài liệu: hướng dẫn sử dụng (thêm câu giải thích "CAD chạy trên Claude"), checklist, bo-cai/README, ux-autocad.
+- Linux: lõi 575/575; trợ lý 377 test, 365 pass, 0 fail, 12 skipped; build net48 + net8.0-windows 0 lỗi. CI chạy chung
+  với FB-2 (một lần).
+
+## 21/12/2026: FB-1 / FB-2 khung chat gọn (nhánh `claude/thu-muc-lam-viec`)
+
+- Dưới: gợi ý bước tiếp một hàng ngang, chip (đối tượng chọn, layer, 📁, 🔍, 📏, ảnh, file) một hàng ngang, cuộn ngang
+  bằng ‹ › (chỉ hiện khi còn bị che), lăn chuột, cảm ứng; chữ gợi ý cắt "…" ở 220 px, tooltip đủ câu.
+- Thanh 📏 quy tắc ở đầu khung chat thành chip 📏 có menu (bật / sửa / đổi / kiểm tra).
+- Trên: trạng thái một dòng (tooltip kèm "Lượt vừa rồi"), thanh công cụ một hàng cuộn được, nút Chỉ xem còn 🔓.
+- Dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat, rê chuột hiện rõ đủ danh sách.
+- Linux: build net48 + net8.0-windows + UI test 0 lỗi (UI test chỉ chạy trên Windows CI). Thử thật: checklist W.
+- CI (repo truongbk/agent-to-autocad-ci, run 50800155300, commit 7fe6868, gồm cả đổi "CAD"): xanh. Lõi 575/575; UI 57/57
+  (thêm 6 `LayoutUiTests`); trợ lý 377 test, 365 pass, 0 fail, 12 skipped; build net48 / net8.0-windows / net10.0-windows 0 lỗi.
+
+## 21/12/2026: FB-3 bộ quy tắc (nhánh `claude/thu-muc-lam-viec`)
+
+- Thư mục `Quy tắc ClaudeCAD` (hỏi trước, chỗ duy nhất plugin ghi vào thư mục dự án): bản xem .docx / .pdf / .md mỗi bộ,
+  ghi lại khi Lưu, đổi tên thì thay file cũ; báo trùng tên dưới ô tên; menu chip 📏 mở file / thư mục / xuất lại.
+- Quy tắc thắng skill (chiều cao chữ, chữ kích thước): chuẩn của lượt và Tự kiểm dùng số quy tắc, có thông báo lệch.
+- Gợi ý layer theo bảng chuẩn (skill + bản vẽ gốc); sửa lỗi "cửa"/"của". Thẻ bản vẽ gốc báo lệch bộ quy tắc.
+- `CLAUDECHATSELFTEST`: mục bộ quy tắc (lưu, kiểm hành lang mẫu, xuất + đọc lại .docx / .pdf tiếng Việt).
+- `docs/spec.md` mục 8b; checklist mục X.
+- CI (repo truongbk, run 50805829945, commit 30c4f34): xanh. Lõi 597/597 (PDF tiếng Việt với Arial của Windows qua); UI 59/59;
+  trợ lý 378 test, 366 pass, 0 fail, 12 skipped; build 3 target 0 lỗi. Chưa thử trên AutoCAD thật (checklist X).
+
+## 21/12/2026: FB-4 bộ quy tắc lưu trong thư mục dự án
+
+- `<thư mục đầu tiên>\Quy tắc ClaudeCAD\<tên bộ>.quytac.json` + bản xem; dự phòng `%AppData%`; đọc từ mọi thư mục dự án, trùng
+  mã lấy bản mới; bộ cũ tự chép sang; lưu đè bản người khác vừa sửa thì hỏi; gắn dự án vào bản vẽ mới không tự áp dụng, chỉ
+  ghi chú các bộ đang có.
+- Linux: lõi 604/604; build net48 + net8.0-windows 0 lỗi.
+- CI (repo truongbk, run 50836505976, commit 90cd305): xanh. Lõi 604/604; UI 59/59; trợ lý 378 test, 366 pass, 0 fail,
+  12 skipped; build 3 target 0 lỗi. Chưa thử trên AutoCAD thật (checklist X).
+
+## 21/12/2026: FB-5 mục lục tài liệu + bộ quy tắc từ chat
+
+- Mục lục từ chỉ mục (Chương / Mục / Điều / 3.2.1 / Heading, trang PDF); `folder_outline` cho CAD; khung 🗂 Mục lục trong ô Tìm.
+- `propose_rule_set`: CAD đề xuất bộ quy tắc từ chat → plugin kiểm dòng, dò câu gốc + mọi con số trong file (⚠ nếu không thấy)
+  → bảng duyệt; chỉ áp dụng khi Lưu.
+- Linux: lõi 610/610; trợ lý 378 test, 366 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.
+- CI (repo truongbk, run 50842630837, commit 5dec6af): xanh. Lõi 610/610; UI 60/60; trợ lý 378 test, 366 pass, 0 fail,
+  12 skipped; build 3 target 0 lỗi. Chưa thử trên AutoCAD thật (checklist Y).
+
+## 21/12/2026: bộ cài thử 0.9.16.3 (chỉ artifact CI)
+
+- Nhánh `trial/0.9.16.3` @924f07a (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @f8b4c44 + số 0.9.16.3 + `FolderTrialOn=true`.
+- Run 50846225606 xanh: lõi 610/610, UI 60/60, trợ lý 366 pass / 0 fail, PDF net48 PASS, Setup.exe. Artifact `ClaudeCAD-0.9.16.3`
+  (~348 MB, hết hạn 21/03/2027), sha256 bundle zip 7188c3caf0d0327aaf37831690d8184090f51de3297dd64aace4d0fdb8742b95.
+
+## 22/12/2026: sửa rủi ro file quy tắc dùng chung (rà code luồng chính)
+
+- Bộ trong thư mục khác bản máy này đã duyệt (băm nội dung) → cần xem lại: không gửi kèm, không kiểm; duyệt qua bảng duyệt.
+- Không ghi đè file không phải của bộ (tên trùng → "(2)"). Tài liệu: FB-4 ghi thư mục không hỏi lần đầu.
+- Linux: lõi 613/613; build net48 + net8.0-windows + UI test 0 lỗi.
+- CI (repo truongbk, run 50972311888, commit 5aa682e): ĐỎ. Lõi 613 pass / 0 fail / 0 skipped; trợ lý 366 pass / 0 fail / 12
+  skipped; UI 60 pass / **1 fail** (`RuleChipShowsWhenTheSharedSetNeedsReview`): dòng mờ "Đang dùng" vẫn hiện bộ đang chờ xem
+  lại. Các bước sau UI test (dựng plugin 3 target, bộ cài) không chạy. Đã sửa code (`RefreshContextStrip`), build UI test trên
+  Linux 0 lỗi; CHƯA chạy lại CI (việc này được giới hạn một lần CI).
+- Chạy lại CI (cậu cho phép), run 50973122179 @390baf7: XANH. Lõi 613/613, UI 61/61, trợ lý 366 pass / 0 fail / 12 skipped, PDF net48
+  PASS, dựng được bộ cài (không đánh số thử, không phát).
+
+## 22/12/2026: FB-6 thứ tự ưu tiên mới + hỏi trước khi trái quy tắc
+
+- Bộ quy tắc > bản vẽ gốc > câu chat > skill; thẻ hỏi trước khi gửi; `confirm_rule_deviation` khóa lệnh vẽ; câu chung vẫn kèm quy tắc.
+- Test đổi kỳ vọng theo yêu cầu mới: `WithProject_…` (skill thắng → bản vẽ gốc thắng), câu ưu tiên trong `ask.test.ts`.
+- Linux: lõi 647/647; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.
+- CI (repo truongbk, run 50975306703, commit 7596f01): XANH. Lõi 647/647; UI 62/62; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; PDF
+  net48 PASS; dựng được bộ cài (không đánh số thử, không phát). Chưa thử trên AutoCAD thật (checklist Z).
+
+## 22/12/2026: bộ cài thử 0.9.16.4 (chỉ artifact CI)
+
+- Nhánh `trial/0.9.16.4` @e3f7414 (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @0571a97 + số 0.9.16.4 + `FolderTrialOn=true`.
+- Run 50977002152 xanh: lõi 647/647, UI 62/62, trợ lý 367 pass / 0 fail / 12 skipped, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.4`
+  (~348 MB, hết hạn 22/03/2027). Setup.exe 143169668 byte, SHA-256
+  5621CA74BBED9F4D19FE1098D50CAD1D52989E94CA3D87F4C90C6FBEDDE9444D.
+
+## 22/12/2026: FB-7 đợt 1, thêm loại file đọc được
+
+- `DocFormats`, `PptxText`, `RtfText`, `HtmlText`; `DocFormatsTests` mới. Đổi kỳ vọng: `.xlsm` trước bị từ chối, nay đọc được (test cũ chuyển sang `.xlsb`).
+- Linux: lõi 686/686; trợ lý 379 test, 367 pass, 0 fail, 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi.
+- Mẫu thử là file tự dựng trong test, chưa thử file thật của phần mềm nào, chưa thử trên AutoCAD (checklist AA).
+- CI FB-7 (run 51002778382, commit 954ebe5): XANH. Lõi 686/686, UI 62/62, trợ lý 367 pass / 0 fail / 12 skipped.
+
+## 22/12/2026: FB-8 rà soát mọi file
+
+- `FolderReview` (sổ + phát nội dung), `folderReview.ts` (chặn kết thúc lượt), báo cáo do plugin lập. Test mới: `FolderReviewTests`, `folderReview.test.ts`.
+- Test đổi: `List_DepthLimit` theo mức mới (12 cấp).
+- Linux: lõi 694/694; trợ lý 0 fail / 12 skipped; build net48 + net8.0-windows + UI test 0 lỗi. Chưa thử với AI thật và AutoCAD (checklist AB).
+
+## 22/12/2026: FB-9 cửa sổ lớn, FB-10 popup hỏi
+
+- Test mới: `WindowPlacementTests`, `UserQuestionsTests`, `CardWindowUiTests`, `AskUiTests`, `askUser.test.ts`. `DeviationCardShowsBothSides…` đổi cách lấy nội dung thẻ
+  (thẻ có thêm lớp chứa nút ⤢), giữ nguyên các điều kiện kiểm.
+- Chưa thử trên AutoCAD thật (checklist AC, AD).
+- CI FB-9 + FB-10 (run 51010323798, commit bf153e7): XANH. Lõi 698/698, UI 70/70, trợ lý 393 pass / 0 fail / 12 skipped.
+
+## 22/12/2026: FB-11 mọi chữ là tiếng Việt
+
+- Test mới `ErrorTextTests`, `vietnamese.test.ts`. Đổi kỳ vọng vì câu lỗi đổi ngôn ngữ: `SnapRulesTests` (3 câu), `ask.test.ts`, `session.test.ts` (lỗi API giờ hiện
+  tiếng Việt, câu gốc vào log); `aiName.test.ts` cho phép "máy chủ Claude" viết thường.
+- CI FB-11 (run 51013306670, commit a49f17d): XANH. Lõi 707/707, UI 70/70, trợ lý 396 pass / 0 fail / 12 skipped.
+
+## 22/12/2026: bộ cài thử 0.9.16.5 (chỉ artifact CI)
+
+- Nhánh `trial/0.9.16.5` @c3f7bcb (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @a49f17d + số 0.9.16.5 + `FolderTrialOn=true`.
+- Run 51013524934 xanh: lõi 707/707, UI 70/70, trợ lý 396 pass / 0 fail / 12 skipped, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.5` (~348 MB, hết hạn
+  22/03/2027). Setup.exe 143211619 byte, SHA-256 1CA2764861D1396B2920A9736A956006C26B8D5C0D28C0709AE6D366E8E0DA7D.
+
+## 22/12/2026: FB-12 (lịch sử đi theo bản vẽ), FB-13 (thêm bộ quy tắc từ file)
+
+- CI FB-12 (run 51054760174, commit 35e6c31): XANH. Lõi 714/714, UI 71/71, trợ lý 397 pass / 0 fail / 12 skipped.
+- CI FB-13 (run 51056238853, commit 69d628f, gồm cả FB-12): XANH. Lõi 727/727, UI 72/72, trợ lý 397 pass / 0 fail / 12 skipped.
+- Test mới `RuleImportTests`, `RuleSetsCard_UseReviewRestore_AndExplainsWhenEmpty`. Đổi kỳ vọng `ProjectRulesTests` theo tên menu mới.
+- Chưa thử trên AutoCAD thật: checklist AF, AG.
+
+## 22/12/2026: FB-14 (popup 2 phần), FB-15 đợt 1 (kiểm quy tắc trước khi báo xong), FB-16 (trang không gán máy in)
+
+- CI FB-14 (run 51061059667, commit a129245): XANH. Lõi 727/727, UI 76/76, trợ lý 398 pass / 0 fail / 12 skipped.
+- CI FB-15 đợt 1 (run 51063445919, commit 611e512): XANH. Lõi 737/737, UI 77/77, trợ lý 400 pass / 0 fail / 12 skipped.
+- CI FB-16 (run 51064714586, commit 08f2a5b, gồm cả hai phần trên): XANH. Lõi 764/764, UI 77/77, trợ lý 401 pass / 0 fail / 12 skipped.
+- Đổi kỳ vọng trong `RuleTests` vì yêu cầu mới: bỏ dung sai 0,5 %, bỏ chế độ kiểm nhanh phần vừa vẽ.
+- Chưa thử trên AutoCAD thật: checklist AH, AI, AK (cùng AF, AG).
+
+## 22/12/2026: bộ cài thử 0.9.16.6 (chỉ artifact CI)
+
+- Nhánh `trial/0.9.16.6` @c6e1a84 (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @77fa8e2 + số 0.9.16.6 + `FolderTrialOn=true`.
+- Run 51067398106 xanh: lõi 764/764, UI 77/77, trợ lý 401 pass / 0 fail / 12 skipped, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.6` (id 17550109054,
+  ~348 MB, hết hạn 22/03/2027). Setup.exe 143288286 byte, SHA-256 A550F5F9776FB892E6CC9D94C386FDB8F19555C28BF53D6B757820489458F50F.
+
+## 23/12/2026: FB-15 đợt 2 (khớp đối tượng với layer / block)
+
+- CI (run 51233613235, commit bf6f27e): XANH. Lõi 769/769, UI 78/78, trợ lý 402 pass / 0 fail / 12 skipped. Chưa thử trên AutoCAD thật: checklist AL.
+
+## 23/12/2026: FB-18 (rà soát tự đọc tiếp), FB-19 (mọi bộ quy tắc tự bật)
+
+- CI FB-18 (run 51235559765, commit 0305dfc): XANH. Lõi 773/773, UI 79/79, trợ lý 402 pass / 0 fail / 12 skipped.
+- CI FB-19 (run 51236765426, commit 833f8d4): ĐỎ 1 test UI, `AnswerWithAWideTable_ScrollsSideways_ZoomsAndFollowsTheTheme` (cỡ chữ đọc lại 1 thay vì 1,5). Nguyên
+  nhân: `AskUiTests` và `CardWindowUiTests` chạy song song cùng đổi `WindowPlacement.StoreFile` (static). Sửa: cho hai lớp vào cùng một collection. Còn lại: lõi 778/778, trợ
+  lý 402 pass.
+
+## 23/12/2026: FB-20 (tự nén) và bộ cài thử 0.9.16.7 (chỉ artifact CI)
+
+- CI FB-20 (run 51237799112, commit b147e47, gồm FB-19 và bản sửa test): XANH. Lõi 776/776, UI 81/81, trợ lý 402 pass / 0 fail / 12 skipped.
+- Nhánh `trial/0.9.16.7` @6860ca3 (chỉ trên repo CI truongbk): `claude/thu-muc-lam-viec` @b147e47 + số 0.9.16.7 + `FolderTrialOn=true`. Run 51239809320 xanh, cùng
+  số test, PDF net48 PASS. Artifact `ClaudeCAD-0.9.16.7` (id 17624187544, ~349 MB, hết hạn 23/03/2027). Setup.exe 143288016 byte, SHA-256
+  8D6B2173980AD3D5526E40ED6BA3D7E3B52297C0C0612BEB9D82639097A530D6.
+
+## 23/12/2026: FB-17 đợt 1 (tab chat) và FB-21 (tab "Theo từ khóa")
+
+- CI FB-17 (run 51254645846, commit 38a5b0b): ĐỎ 1 test UI, `ManyTabs_OneRowThatScrolls_PlusStaysInView`: khung chat vừa dựng thì tab đang mở chưa được cuộn vào tầm nhìn.
+  Sửa trong plugin (cuộn lại khi thanh tab có bề rộng). Lõi 783/783, trợ lý 403 pass / 0 fail / 12 skipped, UI 86/87.
+- CI FB-21 (run 51255728511, commit fc010dd): bản sửa cuộn thanh tab chat ĐẠT; ĐỎ 1 test UI của tab "Theo từ khóa": "cửa thoát nạn số 1, số 2…" ra cụm thừa chữ "số" ở cuối.
+  Sửa trong bộ rút cụm từ, thêm test lõi. Lõi 791/791, trợ lý 403 pass, UI 87/88.
+- CI FB-17 đợt 1 + FB-21 (run 51256635152, commit f077e08): XANH. Lõi 792/792, UI 88/88, trợ lý 403 pass / 0 fail / 12 skipped.
+- CI FB-22 xóa dự án (run 51258534106, commit 0dab475, gồm cả FB-17 đợt 1 và FB-21): XANH. Lõi 795/795, UI 90/90, trợ lý 403 pass / 0 fail / 12 skipped.
+  Cả ba phần chưa thử trên AutoCAD thật.
+
+## 23/12/2026: FB-15 đợt 3 và 4 (kiểm trong block / nền / trang in, in / lưu, khoảng cách, mật độ)
+
+- CI run 51279697826, commit c91d380: test XANH (lõi 837/837, UI 93/93, trợ lý 403 pass / 0 fail / 12 skipped), nhưng run ĐỎ ở bước tải ảnh chụp lên: tài khoản CI hết dung lượng
+  lưu artifact (74 file, khoảng 11 GB). Các bước sau **chưa chạy**: dựng 3 bản plugin, bundle, đọc PDF net48, bộ cài. Bản net48 và net8 dựng được trên máy Linux; bản net10 chưa dựng.
+- Gộp `claude/release` @7c38378 (bộ cài tiếng Việt, file .exe riêng kèm SHA-256) vào nhánh. Giữ cả bản sửa "vừa đóng AutoCAD không bị chặn nhầm"; hai hộp hỏi của phần đó đổi sang nút tiếng
+  Việt cố định. Trên Linux: lõi 837/837, trợ lý 409 pass / 0 fail / 12 skipped, dựng được cả net48, net8, net10. Bộ cài (Inno Setup) và UI test phải chờ CI Windows.
+- CI `trial/0.9.16.8` @64d8d5f (run 51282193828): test XANH sau khi gộp bộ cài tiếng Việt (lõi 837/837, UI 93/93, trợ lý 409 pass / 0 fail / 12 skipped); run ĐỎ ở bước tải ảnh chụp vì hết
+  dung lượng artifact, chưa dựng bộ cài. Đã xóa 72 artifact cũ (chủ dự án đồng ý), chỉ còn 0.9.16.7; chờ GitHub tính lại (6–12 giờ) rồi chạy lại một lần. Link tải 0.9.16.2 đến 0.9.16.6 không còn dùng được.
+- **Bộ cài thử 0.9.16.8:** CI `trial/0.9.16.8` @54dbd05 (run 51283925414) XANH: lõi 837/837, UI 93/93, trợ lý 409 pass / 0 fail / 12 skipped; dựng đủ 3 bản plugin, đọc PDF net48 PASS, Setup.exe dựng
+  được. Mã nguồn = `claude/thu-muc-lam-viec` @171fc0e + số bản thử + `FolderTrialOn=true` + bước đặt file vào Releases (chỉ trên nhánh trial). Vì hết dung lượng artifact, file nằm ở pre-release
+  `trial-0.9.16.8` của repo CI riêng tư: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.16.8 . ClaudeCAD-Setup.exe 143378105 byte, SHA-256
+  68AF4A7FB0CED680EFCD0301587CD9612B47B4799A7FBA81E5DF02254D7555BA. Chưa thử trên AutoCAD thật.
+
+## 23/12/2026: FB-23 (popup cân đối với nội dung)
+
+- CI run 51291617598, commit d6ed026: ĐỎ 1 test UI: popup đủ chỗ mà thanh kéo vẫn còn cao 7 px. Sửa: ẩn hẳn thanh kéo khi đủ chỗ. Lõi 845/845, trợ lý 409 pass / 0 fail / 12 skipped, UI 97/98.
+  Dung lượng artifact của repo CI vẫn báo hết.
+- CI chạy lại (run 51292891770, commit ab6b37c): test XANH hết (lõi 845/845, UI 98/98, trợ lý 409 pass / 0 fail / 12 skipped); run vẫn ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact, nên
+  chưa dựng bộ cài. Trên Linux dựng được cả net48, net8, net10. Chưa thử trên AutoCAD thật.
+
+## 23/12/2026: FB-24 (Tự động làm) và FB-25 (tên tab)
+
+- CI FB-24 (run 51297658868, commit 4de0080): lõi 851/851, trợ lý 417 pass / 0 fail / 12 skipped, UI 99/100. Test đỏ là của FB-23 (popup ngắn mở rộng 860 thay vì 560): popup tự nới cỡ bị
+  hiểu nhầm là người dùng kéo, nên nhớ cỡ to cho popup ngắn; test chạy song song làm lộ ra. Đã sửa và thêm test. Dung lượng artifact của repo CI vẫn hết.
+- CI FB-24 + FB-25 + sửa popup (run 51298458674, commit dbb9e53): test XANH hết: lõi 864/864, UI 101/101, trợ lý 418 pass / 0 fail / 12 skipped. Run vẫn ĐỎ ở bước tải ảnh chụp vì hết dung
+  lượng artifact, nên chưa dựng bộ cài. Trên Linux dựng được cả net48, net8, net10. Chưa thử trên AutoCAD thật.
+- CI FB-26 (run 51299671583, commit 9aa4092): test XANH hết: lõi 865/865, UI 103/103, trợ lý 423 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact. Phần sửa skill
+  mẫu (23c5cc3) làm sau lượt này.
+- CI chốt in / lưu của Tự động làm (run 51300587301, commit b601f29, gồm cả skill mẫu mới): test XANH hết: lõi 885/885, UI 103/103, trợ lý 424 pass / 0 fail / 12 skipped; ĐỎ ở bước tải
+  ảnh chụp vì hết dung lượng artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
+- CI chốt lưu ở mọi chế độ (run 51302916552, commit 9ef0f34): test XANH hết: lõi 887/887, UI 103/103, trợ lý 424 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng
+  artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
+- CI chốt ghi đè PDF ở mọi chế độ (run 51304985858, commit f129abc): test XANH hết: lõi 887/887, UI 103/103, trợ lý 424 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng
+  artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
+- **Bộ cài thử 0.9.16.9:** CI `trial/0.9.16.9` @9bd3e7a (run 51310850198) XANH: lõi 887/887, UI 103/103, trợ lý 424 pass / 0 fail / 12 skipped; dựng đủ 3 bản plugin, đọc PDF net48 PASS.
+  Mã nguồn = `claude/thu-muc-lam-viec` @08204ca (FB-23 đến FB-26, chốt in / lưu) + số bản thử + `FolderTrialOn=true` + bước đặt file vào Releases (chỉ trên nhánh trial). Tải:
+  https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.16.9 . ClaudeCAD-Setup.exe 143377863 byte, SHA-256
+  2AF26A1EBBB044C2597826ABC3760AE87DEBCDB1F56B7CAE5D5BC00CF40D747E. Chưa thử trên AutoCAD thật.

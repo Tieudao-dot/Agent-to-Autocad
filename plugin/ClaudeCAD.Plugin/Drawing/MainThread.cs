@@ -36,7 +36,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
             if (_marshal == null)
             {
-                tcs.SetException(new ToolException(ErrorCodes.AcadError, "Plugin not initialized (main-thread marshal missing)."));
+                tcs.SetException(new ToolException(ErrorCodes.AcadError, "Plugin chưa khởi động xong (chưa nối được với luồng chính của AutoCAD)."));
                 return tcs.Task;
             }
 

@@ -33,7 +33,7 @@
     <RootNamespace>ClaudeCAD.Plugin</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
     <Platforms>x64</Platforms>
-    <Version>0.9.16</Version>
+    <Version>0.9.18</Version>
     <Deterministic>true</Deterministic>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -77,6 +77,13 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
 
+  <!-- Bộ cài thử tự bật cổng "Thư mục làm việc" (không cần công tắc Sheet): chỉ khi dựng tay với -p:FolderTrialOn=true cho máy
+       thử của chủ dự án. Mặc định TẮT: bộ cài thường để công tắc Sheet (Sidecar/Activation.cs) bật / tắt cổng. -->
+  <PropertyGroup>
+    <FolderTrialOn Condition="'$(FolderTrialOn)' == ''">false</FolderTrialOn>
+    <DefineConstants Condition="'$(FolderTrialOn)' == 'true'">$(DefineConstants);FOLDER_TRIAL_ON</DefineConstants>
+  </PropertyGroup>
+
   <PropertyGroup>
     <AcadRefSource Condition="'$(AcadRefSource)' == '' And Exists('$(AcadRefDir)\acmgd.dll')">Install</AcadRefSource>
     <AcadRefSource Condition="'$(AcadRefSource)' == ''">NuGet</AcadRefSource>
@@ -103,6 +110,11 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0-windows' Or '$(TargetFramework)' == 'net10.0-windows'">
     <!-- WPF + WinForms without the WindowsDesktop SDK targets (UI is code-only, no XAML compile). -->
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Thư mục làm việc: đọc chữ PDF (Apache-2.0; net462 / net8 / net9 build, net10 nạp bản net9) -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(AcadRefSource)' == 'NuGet'">

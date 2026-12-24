@@ -20,8 +20,10 @@ namespace ClaudeCAD.Plugin.Core
         public bool FontAuto = true;
         public string Theme = "auto";       // auto | dark | light
         public bool Notify = true;          // feature 15
+        public bool DonePopup = true;       // FB-14: popup khi làm xong
         public bool VisualCheck = true;     // Claude looks at the drawing (capture_view) after big drawing tasks
         public bool PlanFirst = true;       // plan card ("Làm" / "Sửa kế hoạch") before big multi-step tasks
+        public bool AskCareful;             // "Hỏi kỹ" (FB-26): việc mức vừa cũng hỏi, CAD chỉ tự quyết việc nhỏ
         public bool Suggestions = true;     // next-step buttons after each reply
         public bool Hotkey = true;          // Ctrl+Shift+Space opens the palette
         public bool Versions = true;        // copy of the DWG before chat changes it (every 30 min max, 10 kept)
@@ -29,6 +31,9 @@ namespace ClaudeCAD.Plugin.Core
         public List<string> LastSkills;
         /// <summary>"Sửa" on a skill opens it this way: app (default .md app) | openwith (Windows "Open with") | word (v0.9.8).</summary>
         public string SkillEditMode = "app";
+        /// <summary>Đã bỏ qua các đoạn chat của bản vẽ chưa lưu tới thời điểm này (ISO): không hỏi lại.</summary>
+        public string OrphansSeen = "";
+        public bool FolderNoticeShown;      // "Thư mục làm việc": câu báo lần đầu đã hiện
         public bool SnapshotNextToDrawing;  // also write the "biên bản" next to the DWG (shared project folders)
         public List<string> History = new List<string>(); // feature 10, newest last
 
@@ -76,12 +81,13 @@ namespace ClaudeCAD.Plugin.Core
         public string ToJson() => JsonCodec.Serialize(new Dictionary<string, object>
         {
             ["standard"] = Standard, ["scale"] = Scale, ["model"] = Model, ["effort"] = Effort,
-            ["font_size"] = FontSize, ["font_auto"] = FontAuto, ["theme"] = Theme, ["notify"] = Notify,
-            ["visual_check"] = VisualCheck, ["plan_first"] = PlanFirst, ["suggestions"] = Suggestions, ["hotkey"] = Hotkey,
-            ["versions"] = Versions, ["snapshot_next_to_drawing"] = SnapshotNextToDrawing,
+            ["font_size"] = FontSize, ["font_auto"] = FontAuto, ["theme"] = Theme, ["notify"] = Notify, ["done_popup"] = DonePopup,
+            ["visual_check"] = VisualCheck, ["plan_first"] = PlanFirst, ["ask_careful"] = AskCareful, ["suggestions"] = Suggestions, ["hotkey"] = Hotkey,
+            ["versions"] = Versions, ["snapshot_next_to_drawing"] = SnapshotNextToDrawing, ["folder_notice_shown"] = FolderNoticeShown,
             ["history"] = History.Cast<object>().ToList(),
             ["last_skills"] = LastSkills?.Cast<object>().ToList(),
             ["skill_edit_mode"] = SkillEditMode,
+            ["orphans_seen"] = OrphansSeen,
         });
 
         public static PaletteSettings FromJson(string json)
@@ -96,16 +102,20 @@ namespace ClaudeCAD.Plugin.Core
             s.Effort = Str("effort", "");
             if (!Efforts.Contains(s.Effort)) s.Effort = "";
             s.Theme = Str("theme", "auto");
+            s.OrphansSeen = Str("orphans_seen", "");
             if (d.TryGetValue("font_size", out var fs) && fs is double f) s.FontSize = s.ClampFont(f);
             bool Bool(string k, bool def) => d.TryGetValue(k, out var v) && v is bool x ? x : def;
             s.FontAuto = Bool("font_auto", true);
             s.Notify = Bool("notify", true);
+            s.DonePopup = Bool("done_popup", true);
             s.VisualCheck = Bool("visual_check", true);
             s.PlanFirst = Bool("plan_first", true);
+            s.AskCareful = Bool("ask_careful", false);
             s.Suggestions = Bool("suggestions", true);
             s.Hotkey = Bool("hotkey", true);
             s.Versions = Bool("versions", true);
             s.SnapshotNextToDrawing = Bool("snapshot_next_to_drawing", false);
+            s.FolderNoticeShown = Bool("folder_notice_shown", false);
             if (d.TryGetValue("history", out var h) && h is List<object> hl) s.History = hl.OfType<string>().Take(MaxHistory).ToList();
             if (d.TryGetValue("last_skills", out var ls) && ls is List<object> lsl) s.LastSkills = SkillSelection.Clean(lsl.OfType<string>());
             if (d.TryGetValue("skill_edit_mode", out var em) && em is string ems && (ems == "app" || ems == "openwith" || ems == "word")) s.SkillEditMode = ems;

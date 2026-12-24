@@ -92,6 +92,17 @@ namespace ClaudeCAD.Plugin.UI
                 bool image;
                 try
                 {
+                    // file(s) copied in File Explorer: documents are attached (images dropped here are left to the normal paste)
+                    if (Clipboard.ContainsFileDropList())
+                    {
+                        var paths = Clipboard.GetFileDropList().Cast<string>().ToList();
+                        if (paths.Any(x => FileAttachments.IsDocumentFile(x) || ImageAttachment.IsImageFile(x)))
+                        {
+                            e.Handled = true;
+                            AddDroppedFiles(paths);
+                            return;
+                        }
+                    }
                     // Excel/Word also put a bitmap of the cells on the clipboard: text wins
                     image = !Clipboard.ContainsText() && Clipboard.ContainsImage();
                 }
@@ -107,7 +118,7 @@ namespace ClaudeCAD.Plugin.UI
                 catch (Exception ex)
                 {
                     e.Handled = true;
-                    AddNote("Không dán được ảnh: " + ex.Message, true);
+                    AddNote("Không dán được ảnh: " + ErrorText.Reason(ex), true);
                 }
             }
         }
@@ -131,12 +142,14 @@ namespace ClaudeCAD.Plugin.UI
             if (_viewingVersion) { _toolStatus.Text = "Đang xem phiên bản cũ (chỉ xem) — bấm \"Đóng — về bản hiện tại\" rồi chat."; return; }
             _slashPopup.IsOpen = false;
             var text = _input.Text.Trim();
-            if (text.Length == 0 && _images.Count == 0) return;
-            if (text.Length == 0) text = "Vẽ theo ảnh đính kèm.";
+            if (text.Length == 0 && _images.Count == 0 && _files.Count == 0) return;
+            if (text.Length == 0) text = _images.Count == 0 ? "Đọc file đính kèm và cho tớ biết nội dung chính." : "Vẽ theo ảnh đính kèm.";
+            FileAttachments.AssignModes(_files);
             var msg = new ComposedMessage
             {
                 Text = text,
                 Images = _images.ToList(),
+                Files = _files.ToList(),
                 IncludeSelection = _selection != null && _selection.Count > 0 && _selectionIncluded,
                 ExcludedLayers = _excludedLayers.ToList(),
                 Layers = _layerScope.ToList(),
@@ -144,6 +157,7 @@ namespace ClaudeCAD.Plugin.UI
             };
             _input.Clear();
             _images.Clear();
+            _files.Clear();
             ClearLayerScope();
             _layerPanel.Visibility = Visibility.Collapsed;
             ClearSuggestionsCore();

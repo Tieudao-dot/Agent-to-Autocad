@@ -261,6 +261,68 @@ Tạo sẵn 3 skill mẫu (nội dung là khung để người dùng điền chu
 
 Yêu cầu triển khai: sidecar load toàn bộ skill trong `skills/` lúc khởi động; thêm skill mới = tạo thư mục mới + restart phiên chat, không build lại gì. Trong mỗi SKILL.md mẫu phải có mục "Quy trình chuẩn bị" nhắc Claude luôn gọi `get_drawing_info` + `list_layers` trước, tạo layer/style còn thiếu theo bảng chuẩn, rồi mới vẽ.
 
+## 8b. Bộ quy tắc dự án
+
+Bộ quy tắc là phần **riêng**, không gộp vào skill (thêm 16–21/12/2026 cùng tính năng Thư mục làm việc / Dự án; kế hoạch
+chi tiết `docs/ke-hoach-tim-kiem-bo-quy-tac.md`, `docs/ke-hoach-du-an-tai-lieu-ban-ve-goc.md` mục 11).
+
+| | Skill | Bộ quy tắc dự án | Chuẩn từ bản vẽ gốc |
+| --- | --- | --- | --- |
+| Là gì | Chuẩn vẽ chung (bảng layer, chữ theo tỷ lệ, quy trình) | Ràng buộc có số rút từ tài liệu dự án (QCVN, TCVN, thuyết minh), người dùng duyệt | Layer + cỡ chữ đọc từ bản vẽ cũ, người dùng duyệt |
+| Phạm vi | Thư viện, chọn theo đoạn chat | Một dự án (nhiều bộ, đoạn chat chọn một bộ và bật / tắt) | Một dự án |
+| Lưu | `SKILL.md` | **Thư mục dự án:** `<thư mục đầu tiên>\Quy tắc ClaudeCAD\<tên bộ>.quytac.json` (+ bản xem .docx / .pdf / .md); dự phòng `%AppData%\ClaudeCAD\projects\<dự án>\rules\<id>.json` | `%AppData%\…\projects\<dự án>\standard.md` |
+| Ưu tiên (FB-6) | Thứ tư: lấp chỗ thiếu + Tự kiểm | **Cao nhất** | Thứ hai (trên câu chat) |
+
+- **Một quy tắc:** đối tượng, thông số (chiều rộng, dài, khoảng cách, số lượng, bán kính, đường kính, diện tích, chiều cao chữ),
+  điều kiện (≥, ≤, =, trong khoảng) + giá trị + đơn vị (m, cm, mm, m², cái), phạm vi, layer áp dụng, loại (*đo được* = máy tự
+  kiểm; *ghi chú* = chỉ nhắc AI), nguồn (file + điều khoản) và chữ nguồn.
+- **Tạo:** tìm điều khoản trong dự án (🔍), tích, *Tạo quy tắc* → AI đề xuất bảng qua công cụ có schema chặt → người dùng duyệt
+  trong bảng (sửa số, chọn layer, xóa dòng, đặt tên bộ; tên trùng bộ khác bị chặn) → *Lưu*. Cỡ chữ của thẻ bản vẽ gốc cũng
+  chuyển được thành quy tắc. Từ chat (FB-5): người dùng nhờ "check tài liệu, liệt kê quy tắc cần lưu ý" thì AI liệt kê kèm
+  nguồn rồi gọi `propose_rule_set`; plugin kiểm từng dòng (file nguồn trong dự án / phạm vi, số, đơn vị), dò câu gốc trong
+  file (mọi con số phải có thật; không thấy thì dòng có ⚠) rồi mở cùng bảng duyệt. Chưa duyệt thì không áp dụng.
+- **Thứ tự ưu tiên (FB-6, 22/12):** bộ quy tắc > chuẩn bản vẽ gốc > câu chat (vẽ gì, ở đâu, bao nhiêu; gồm giá trị đã chốt bằng
+  `set_chat_standard`) > skill. Chuẩn của lượt gộp theo thứ tự này (`ProjectStandard.Effective`) cho công cụ vẽ và Tự kiểm.
+- **Câu chat trái quy tắc / bản vẽ gốc:** plugin dò *đối tượng + thông số + số + đơn vị* (và cỡ chữ, layer với bản vẽ gốc) TRƯỚC
+  khi gửi (`RequestConflicts`). Trái thì giữ tin lại, hiện thẻ (yêu cầu, quy định, nguồn) với hai nút *Vẽ theo quy tắc* / *Vẽ
+  theo yêu cầu (trái quy tắc)*. Chọn trái: vẽ đúng số yêu cầu, có ghi chú chỗ trái, Tự kiểm nhận cỡ đó riêng lượt này, còn kiểm
+  theo bộ quy tắc vẫn báo vi phạm. Không nhớ sang tin sau. Cách nói plugin không dò ra: AI gọi `confirm_rule_deviation`, hiện cùng
+  thẻ và mọi lệnh vẽ bị khóa tới hết lượt. "Tối thiểu 1,2 m" với quy tắc ≥ 1,4 m không tính là trái.
+- **Câu chung chung** ("vẽ mặt bằng tầng 1") vẫn kèm các quy tắc đo được (tối đa 15) và tên đối tượng của các quy tắc còn lại.
+- **Rà soát mọi file (FB-8):** `folder_review` phát nội dung theo sổ do plugin giữ (`Core/FolderReview.cs`); hook kết thúc lượt chặn khi sổ
+  chưa hết (`agent/src/agent/folderReview.ts`); bảng báo cáo do plugin lập từ sổ. Câu tra cứu: `folder_search` quét chữ mọi file, plugin
+  hiện file nào chưa quét được và lý do.
+- **Mục lục tài liệu (FB-5):** dựng từ chỉ mục (Phần / Phụ lục / Chương → Mục → Điều → 3.2.1 / Heading Word; bỏ khoản, điểm),
+  kèm trang PDF. AI có `folder_outline` (một file: đủ cây; cả dự án: vài mục cấp cao mỗi file) để đọc đúng điều khoản thay vì
+  cả file; ô 🔍 Tìm có khung *Mục lục* (🗂) để tích dòng gửi AI / tạo quy tắc.
+- **Khi vẽ:** mỗi tin chỉ gửi kèm các quy tắc liên quan (tối đa 15); AI báo trước quy tắc sẽ áp, cuối tin ghi đạt / chưa đạt.
+  Quy tắc khác chuẩn skill ở cùng thông số thì quy tắc thắng: chuẩn của lượt (công cụ vẽ, Tự kiểm) dùng số của quy tắc, AI và
+  người dùng được báo chỗ lệch.
+- **Kiểm:** lượt nào có vẽ cũng kiểm cả không gian model theo mọi quy tắc đo được trước khi báo xong (FB-15); nút *Kiểm tra bản
+  vẽ* kiểm phần đang chọn hoặc cả bản vẽ. So chặt, làm tròn 1 mm. Còn vi phạm thì hỏi sửa / giữ nguyên, chỉ sửa khi người dùng đồng ý. Quy tắc cần hiểu không gian (đường thoát nạn theo lối đi) chỉ là ghi chú.
+- **Lưu trong thư mục dự án (FB-4):** mỗi lần Lưu ghi `<tên bộ>.quytac.json` (dữ liệu) + `.docx`, `.pdf`, `.md` (bản xem) vào
+  `Quy tắc ClaudeCAD` của thư mục đầu tiên, và một bản dự phòng trong `%AppData%`. Đọc: `*.quytac.json` trong `Quy tắc
+  ClaudeCAD` của **mọi** thư mục dự án + dự phòng; trùng mã lấy bản sửa sau cùng. Vì vậy mở bản vẽ mới, máy khác hay thư mục
+  dùng chung đều thấy bộ quy tắc. Thư mục không ghi được thì lưu tạm trên máy, lần mở dự án sau ghi lại; bộ tạo trước FB-4
+  tự chép sang thư mục. Hai người sửa cùng bộ: lưu đè bản người khác vừa sửa thì hỏi trước. Đây là chỗ duy nhất plugin ghi vào
+  thư mục dự án, và từ FB-4 ghi **không hỏi lần đầu** (FB-3 từng hỏi); chỉ ghi / xóa đúng file của bộ quy tắc; thư mục này
+  không được liệt kê, tìm hay cho AI đọc.
+- **Thư mục dùng chung (rà code 22/12):** bản `%AppData%` là bản máy này đã lưu / duyệt. Bản trong thư mục có nội dung khác
+  (băm tên + quy tắc; máy khác sửa, hoặc máy này chưa từng duyệt) bị đánh dấu *cần xem lại*: **không gửi kèm tin, không dùng để
+  kiểm** cho tới khi người dùng mở bảng duyệt và Lưu (không đổi gì thì chỉ ghi nhận đã duyệt trên máy, không ghi lại thư mục);
+  chip 📏 ghi *⚠ xem lại*, có thông báo tên máy + giờ sửa. Chọn một bộ chưa duyệt thì bảng duyệt mở ngay. File JSON hỏng / quá
+  1 MB / bị xóa: dùng bản đã duyệt trên máy. Lý do: người khác có quyền ghi thư mục không đưa được nội dung mới vào tin gửi AI
+  mà người dùng máy này chưa xem.
+- **Tên file trùng:** plugin không bao giờ ghi đè file không phải của bộ quy tắc đó. Trong `Quy tắc ClaudeCAD` đã có file cùng tên
+  (người dùng tự đặt, hay của bộ khác) thì bộ được ghi thành `<tên> (2)`, `(3)`…; "của bộ" = tên plugin đã ghi lần trước hoặc
+  `<tên>.quytac.json` mang đúng mã bộ.
+- **Tự bật khi gắn dự án (FB-19, thay quy ước cũ "không tự áp dụng"):** mọi bộ đã duyệt của dự án bật cho mọi đoạn chat gắn dự án, kể cả bộ tạo sau. Bộ chưa duyệt
+  trên máy này không bật. Bỏ tích ở chip 📏 để tắt một bộ cho đoạn chat đó. Bộ mang nhãn `.doc` (từ tài liệu) / `.dwg` (từ bản vẽ). Hai bộ quy định trái nhau thì
+  hỏi theo bộ nào trước khi vẽ và nhớ trong đoạn chat.
+- **Thêm từ file:** bảng đúng cột thì đọc thẳng vào bảng duyệt (không AI); số, đơn vị không chắc thành ghi chú. Văn bản thì soạn sẵn câu nhờ AI đọc,
+  người dùng tự gửi. Mọi đường đều qua bảng duyệt, không có bộ nào tự bật.
+- **Cổng:** cùng cổng Thư mục làm việc (`FolderGate`); tắt cổng thì không có bộ quy tắc.
+
 ## 9. System prompt và quy tắc hành vi của agent
 
 System prompt của sidecar phải quy định:

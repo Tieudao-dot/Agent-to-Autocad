@@ -27,6 +27,12 @@ on:
 permissions:
   contents: write
 
+# Addresses that go INTO the product (update-config.json, latest.json) and into the release description always name the
+# product repository, wherever this workflow runs (e.g. a CI-only fork); steps that act on the repository being run
+# keep using github.repository.
+env:
+  PRODUCT_REPO: Tieudao-dot/Agent-to-Autocad
+
 jobs:
   windows:
     if: ${{ !inputs.promote }}
@@ -108,8 +114,12 @@ jobs:
       - name: Bundle + zip + update manifest
         run: |
           $v = '${{ steps.ver.outputs.version }}'
-          $url = "https://github.com/${{ github.repository }}/releases/download/v$v/ClaudeCAD-$v.zip"
-          node bundle/make-bundle.mjs --zip --node-dir $env:NODE_DIR --download-url $url --update-url "https://github.com/${{ github.repository }}/releases/latest/download/latest.json"
+          $url = "https://github.com/${{ env.PRODUCT_REPO }}/releases/download/v$v/ClaudeCAD-$v.zip"
+          node bundle/make-bundle.mjs --zip --node-dir $env:NODE_DIR --download-url $url --update-url "https://github.com/${{ env.PRODUCT_REPO }}/releases/latest/download/latest.json"
+          Write-Host "----- update-config.json (inside the bundle) -----"
+          Get-Content bundle/out/ClaudeCAD.bundle/Contents/update-config.json -Raw -Encoding utf8 | Write-Host
+          Write-Host "----- latest.json -----"
+          Get-Content bundle/out/latest.json -Raw -Encoding utf8 | Write-Host
 
       # each folder of the bundle must hold the build PackageContents.xml expects there: the right .NET and the
       # right AutoCAD libraries (24.x = 2022-2024, 25.x = 2025-2026, 26.x = 2027). Catches a dll copied to the wrong place.
@@ -151,6 +161,15 @@ jobs:
           }
           if ($bad) { exit 1 }
 
+      # "Thư mục làm việc": PdfPig on .NET Framework 4.8 the way AutoCAD 2022-2024 loads the plugin (Assembly.LoadFrom from
+      # Contents, no binding redirects of ours), through FolderReader / PdfText; lists the shipped dlls and their versions
+      - name: PDF reading on .NET Framework 4.8 (AutoCAD 2022-2024 build of the bundle)
+        run: |
+          dotnet build plugin/ClaudeCAD.Net48Probe -c Release
+          if ($LASTEXITCODE) { exit 1 }
+          & plugin/ClaudeCAD.Net48Probe/bin/Release/net48/ClaudeCAD.Net48Probe.exe bundle/out/ClaudeCAD.bundle/Contents
+          exit $LASTEXITCODE
+
       - name: install.ps1 parses
         run: |
           $errs = $null
@@ -173,6 +192,32 @@ jobs:
             bundle/out/install.ps1
           if-no-files-found: error
 
+      # The artifact above is ONE zip holding the update zip, the installer, latest.json and install.ps1 (~340 MB);
+      # running that download by mistake gives "This app can't run on your PC". This one holds the installer alone:
+      # archive: false uploads the file as it is, so the browser downloads a real .exe (the artifact name is the file name).
+      - name: Installer on its own (not zipped)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force bundle\installer-only | Out-Null
+          Copy-Item bundle\out\ClaudeCAD-Setup.exe "bundle\installer-only\BoCai-ClaudeCAD-Setup-${{ steps.ver.outputs.version }}.exe"
+
+      - name: Upload installer (single .exe)
+        id: exe
+        uses: actions/upload-artifact@v7
+        with:
+          path: bundle/installer-only/BoCai-ClaudeCAD-Setup-${{ steps.ver.outputs.version }}.exe
+          archive: false
+          if-no-files-found: error
+
+      - name: Where to download the installer
+        shell: pwsh
+        run: |
+          $f = Get-Item "bundle\installer-only\BoCai-ClaudeCAD-Setup-${{ steps.ver.outputs.version }}.exe"
+          $sha = (Get-FileHash $f.FullName -Algorithm SHA256).Hash
+          $line = "Installer: $($f.Name) | $($f.Length) bytes | SHA-256 $sha | download: ${{ steps.exe.outputs.artifact-url }} | run page: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          Write-Host $line
+          Add-Content $env:GITHUB_STEP_SUMMARY "### Bo cai (installer)`n`n- File: **$($f.Name)** ($($f.Length) bytes)`n- SHA-256: ``$sha```n- Download (a real .exe, not a zip): ${{ steps.exe.outputs.artifact-url }}`n- The artifact ClaudeCAD-${{ steps.ver.outputs.version }} is a zip with everything (update zip, installer, latest.json, install.ps1): unzip it before running anything."
+
       # main: a new version number in agent/package.json publishes a TEST release (pre-release) automatically;
       # the "promote" run opens it to everyone (releases/latest/download/... then serves it)
       - name: New version on main?
@@ -193,9 +238,9 @@ jobs:
           @(
             "ClaudeCAD $v",
             "",
-            "Tải trực tiếp (bấm là tải): https://github.com/${{ github.repository }}/releases/download/v$v/ClaudeCAD-Setup.exe",
+            "Tải trực tiếp (bấm là tải): https://github.com/${{ env.PRODUCT_REPO }}/releases/download/v$v/ClaudeCAD-Setup.exe",
             "",
-            "Hướng dẫn cài: https://github.com/${{ github.repository }}/blob/main/bo-cai/README.md",
+            "Hướng dẫn cài: https://github.com/${{ env.PRODUCT_REPO }}/blob/main/bo-cai/README.md",
             "",
             "Kiểm tra file tải về (PowerShell: Get-FileHash .\ClaudeCAD-Setup.exe):",
             "- ClaudeCAD-Setup.exe: $($f.Length) bytes",

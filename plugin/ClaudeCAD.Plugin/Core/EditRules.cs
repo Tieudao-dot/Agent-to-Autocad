@@ -51,7 +51,7 @@ namespace ClaudeCAD.Plugin.Core
             var t = new AlignTransform { Src1 = src1, Dst1 = dst1 };
             if (src2 == null || dst2 == null) return t;
             double ls = Dist(src1, src2), ld = Dist(dst1, dst2);
-            if (ls < 1e-9 || ld < 1e-9) throw ToolException.Invalid("edit_geometry align: the two source (or the two destination) points must differ.");
+            if (ls < 1e-9 || ld < 1e-9) throw ToolException.Invalid("edit_geometry align: hai điểm nguồn (hoặc hai điểm đích) phải khác nhau.");
             t.Angle = Math.Atan2(dst2[1] - dst1[1], dst2[0] - dst1[0]) - Math.Atan2(src2[1] - src1[1], src2[0] - src1[0]);
             if (scale) t.Scale = ld / ls;
             return t;
@@ -68,9 +68,9 @@ namespace ClaudeCAD.Plugin.Core
                 case "delta": r = current + value; break;
                 case "total": r = value; break;
                 case "percent": r = current * value / 100.0; break;
-                default: throw ToolException.Invalid("edit_geometry lengthen: 'mode' must be delta, total or percent.");
+                default: throw ToolException.Invalid("edit_geometry lengthen: 'mode' phải là delta, total hoặc percent.");
             }
-            if (!(r > 1e-6)) throw ToolException.Invalid($"edit_geometry lengthen: the new length would be {r:0.###} mm; it must stay above 0.");
+            if (!(r > 1e-6)) throw ToolException.Invalid($"edit_geometry lengthen: chiều dài mới sẽ là {r:0.###} mm; phải lớn hơn 0.");
             return r;
         }
 
@@ -78,7 +78,7 @@ namespace ClaudeCAD.Plugin.Core
         public static double[] EndAtLength(double[] fixedEnd, double[] moving, double length)
         {
             double l = Dist(fixedEnd, moving);
-            if (l < 1e-12) throw ToolException.Invalid("edit_geometry lengthen: the segment has no length, so no direction.");
+            if (l < 1e-12) throw ToolException.Invalid("edit_geometry lengthen: đoạn này dài bằng 0 nên không có hướng.");
             return new[] { fixedEnd[0] + (moving[0] - fixedEnd[0]) * length / l, fixedEnd[1] + (moving[1] - fixedEnd[1]) * length / l };
         }
 

@@ -18,7 +18,7 @@ export const ALWAYS_LOADED: ReadonlySet<string> = new Set([
   // looking and undoing
   'capture_view', 'undo_last_turn',
   // palette cards (interaction.ts)
-  'request_confirmation', 'propose_plan', 'report_progress', 'suggest_next_steps', 'propose_skill',
+  'request_confirmation', 'ask_user', 'propose_plan', 'report_progress', 'suggest_next_steps', 'propose_skill', 'record_decision',
 ]);
 
 /** The SDK's tool-search tool, enabled for the session (session.ts). */

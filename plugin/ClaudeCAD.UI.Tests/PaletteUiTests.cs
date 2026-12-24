@@ -16,6 +16,7 @@ using Xunit;
 
 namespace ClaudeCAD.UI.Tests
 {
+    [Collection("WindowPlacement")]   // có mở popup: dùng chung file nhớ kích thước với các lớp kia
     public class PaletteUiTests
     {
         private static void Sta(Action a)
@@ -197,7 +198,7 @@ namespace ClaudeCAD.UI.Tests
                     new VersionInfo { Id = "v-1", Time = new DateTime(2026, 11, 6, 14, 2, 0), Label = "Vẽ mặt bằng tầng 1 nhà phố 5x20m", Bytes = 3_100_000 },
                 });
                 light.ShowVersionBanner("Đang xem phiên bản lúc 14:02 06/11 của Nha-pho.dwg — trước lượt \"Vẽ mặt bằng tầng 1\". Chỉ xem: sửa ở đây không ảnh hưởng bản vẽ thật.");
-                light.AddNote("✎ Bản vẽ đã được sửa ngoài khung chat từ lần chat trước: sửa 12, xóa 3, thêm 40 — Claude sẽ đọc lại các đối tượng này trước khi làm.");
+                light.AddNote("✎ Bản vẽ đã được sửa ngoài khung chat từ lần chat trước: sửa 12, xóa 3, thêm 40 — CAD sẽ đọc lại các đối tượng này trước khi làm.");
                 light.ShowNotes("Cao độ ±0.000 = +3.200\nTường bao 220, tường ngăn 110", "Bản vẽ tầng 1", @"D:\DuAn\ClaudeCAD-ghichu.md");
                 Shot(light, "palette-v06-light");
             });
@@ -366,7 +367,7 @@ namespace ClaudeCAD.UI.Tests
 
         /// <summary>"Nén ngay" (docs/ke-hoach-giam-token-dot-4.md §8): one notice card, the button asks once, input locked while compacting.</summary>
         [Fact]
-        public void CompactCardOffersOnceAndLocksInputWhileCompacting()
+        public void CompactCardOffersOnce_TypingGoesOnWhileCompacting()
         {
             int cards = 0, asked = 0;
             bool lockedInput = true, lockedButton = false, unlocked = false;
@@ -399,7 +400,7 @@ namespace ClaudeCAD.UI.Tests
             Assert.Equal(1, cards);
             Assert.Equal("Cuộc trò chuyện đã dài (~660k token), mỗi tin sẽ tốn nhiều hơn. Nén lại để tiết kiệm?", line);
             Assert.Equal(1, asked);
-            Assert.False(lockedInput, "the input stays enabled while compacting");
+            Assert.True(lockedInput, "a message typed while compacting waits, the input stays open (FB-20)");
             Assert.True(lockedButton);
             Assert.True(unlocked);
         }
@@ -821,7 +822,7 @@ namespace ClaudeCAD.UI.Tests
 
                 c.SetBusy(false);
                 Pump();
-                busyHidden = busy.Visibility != Visibility.Visible;
+                busyHidden = busy.Visibility == Visibility.Visible && busy.Text == "⏸ Đang chờ cậu trả lời"; // thẻ xác nhận ở trên còn mở (FB-10)
                 sendLabelIdle = send.Content as string;
 
                 // confirmation card: preview + the single accent "Đồng ý"
@@ -835,7 +836,7 @@ namespace ClaudeCAD.UI.Tests
 
                 // error + sign-in cards: glyph + plain text, no red card
                 c.EndAssistant(new ChatEntry { Role = "assistant", Text = "Tớ tìm thấy các đối tượng cần xóa trên layer A-TEMP." }, false, false);
-                c.AddErrorCard("AutoCAD đang bận, Claude chưa vẽ được. Có thể một lệnh hoặc hộp thoại đang mở — bấm Esc trong AutoCAD rồi thử lại.", true);
+                c.AddErrorCard("AutoCAD đang bận, CAD chưa vẽ được. Có thể một lệnh hoặc hộp thoại đang mở — bấm Esc trong AutoCAD rồi thử lại.", true);
                 c.AddLoginCard("Phiên đăng nhập Claude đã hết hạn. Yêu cầu vừa rồi chưa được thực hiện.");
                 Shot(c, "shell-loi");
 
@@ -855,7 +856,7 @@ namespace ClaudeCAD.UI.Tests
             Assert.True(meterHidden, "usage meter must stay hidden with nothing to show");
             Assert.True(meterShown, "usage meter did not appear");
             Assert.True(busyShown, "busy line did not appear while a turn runs");
-            Assert.True(busyHidden, "busy line stayed after the turn");
+            Assert.True(busyHidden, "after the turn the line must say that the open confirmation is waiting");
             Assert.Equal("Gửi thêm", sendLabelBusy);
             Assert.Equal("Gửi", sendLabelIdle);
             Assert.Equal(1, sendWhileBusy); // the message typed while busy reaches the controller (which queues it)
@@ -963,6 +964,87 @@ namespace ClaudeCAD.UI.Tests
             while (dir != null && !File.Exists(Path.Combine(dir.FullName, "templates", "templates.json"))) dir = dir.Parent;
             Assert.NotNull(dir);
             return Path.Combine(dir.FullName, "templates", "templates.json");
+        }
+
+        /// <summary>"Thư mục làm việc": nút 📁 ẩn hẳn khi tính năng tắt, chip "📁 tên · N file" khi đoạn chat có thư mục.</summary>
+        [Fact]
+        public void WorkFolderButtonHiddenWhileOff_ChipWhenAttached()
+        {
+            Sta(() =>
+            {
+                var c = new ChatControl { Width = 400, Height = 700 };
+                c.ApplySettings(new PaletteSettings());
+                c.SetDark(true);
+                c.LoadTranscript(new ChatTranscript { DrawingName = "Nha-pho.dwg" }, false);
+                Assert.False(c.FolderButtonVisible);           // mặc định tắt: không có nút
+                c.SetWorkFolder("Du an A", 12);
+                Assert.False(c.FolderChipShown);               // tắt thì cũng không có chip
+                c.SetFolderFeature(true);
+                Assert.True(c.FolderButtonVisible);
+                Assert.True(c.FolderChipShown);
+                Assert.Equal("Du an A", c.WorkFolderName);
+                Shot(c, "palette-folder");
+                c.SetFolderFeature(false);                    // tắt giữa đoạn chat: nút và chip mất
+                Assert.False(c.FolderButtonVisible);
+                Assert.False(c.FolderChipShown);
+                c.SetFolderFeature(true);
+                c.SetWorkFolder(null, 0);
+                Assert.False(c.FolderChipShown);
+            });
+        }
+
+        /// <summary>Bấm chip 📁: bảng tick thư mục con / file; phạm vi đã chọn tick sẵn; Áp dụng gửi đúng file đã tick.</summary>
+        [Fact]
+        public void WorkFolderPickerTicksScopeAndSendsChosenFiles()
+        {
+            Sta(() =>
+            {
+                var c = new ChatControl { Width = 400, Height = 700 };
+                c.ApplySettings(new PaletteSettings());
+                c.LoadTranscript(new ChatTranscript { DrawingName = "Nha-pho.dwg" }, false);
+                c.SetFolderFeature(true);
+                c.SetWorkFolder("Du an A", 5, 2);
+                Assert.True(c.FolderChipShown);
+                int asked = 0;
+                c.FolderPickerRequested += () => asked++;
+                List<string> chosen = null;
+                c.FolderScopeChosen += f => chosen = f;
+                var files = new List<string> { "a.txt", "KetCau/dam.xlsx", "KetCau/cot.pdf", "KienTruc/mb.docx", "KienTruc/chi-tiet/cua.png" };
+                c.ShowFolderPicker("Du an A", files, new List<string> { "KetCau" });
+                Assert.Equal(new[] { "KetCau/cot.pdf", "KetCau/dam.xlsx" }, c.PickedFilesForTest.OrderBy(x => x).ToArray());
+                c.PickFilesForTest(new[] { "a.txt", "KienTruc/mb.docx" });
+                Assert.Equal(new[] { "a.txt", "KienTruc/mb.docx" }, chosen.OrderBy(x => x).ToArray());
+                c.ShowFolderPicker("Du an A", files, new List<string>());          // chưa chọn = tick hết
+                Assert.Equal(5, c.PickedFilesForTest.Count);
+                c.PickFilesForTest(files);
+                Assert.Empty(chosen);                                              // tick hết = cả thư mục
+            });
+        }
+
+        /// <summary>"Bản vẽ gốc" G2: thẻ chuẩn từ bản vẽ gốc hiện tóm tắt + chỗ lệch; nút gửi đúng id đề xuất.</summary>
+        [Fact]
+        public void BaseStandardCard_ShowsAndSendsProposalId()
+        {
+            Sta(() =>
+            {
+                var c = new ChatControl { Width = 400, Height = 900 };
+                c.ApplySettings(new PaletteSettings());
+                c.SetDark(true);
+                c.LoadTranscript(new ChatTranscript { DrawingName = "MEP-tang1.dwg" }, false);
+                c.AddUserMessage(new ChatEntry { Role = "user", Text = "Đọc file HaTang.dwg và đề xuất chuẩn cho dự án" });
+                c.BeginAssistant();
+                string applied = null, rules = null, viewed = null;
+                c.BaseStandardApplyRequested += id => applied = id;
+                c.BaseStandardRulesRequested += id => rules = id;
+                c.BaseStandardViewRequested += id => viewed = id;
+                c.AddBaseStandardCard("p1", "HaTang.dwg",
+                    new List<string> { "C-ROAD-CL: tim đường · màu 1 · CENTER", "C-ROAD-EDGE: mép đường · màu 7" },
+                    new List<string> { "Tên đường: 3.5 mm trên giấy (cao 0.7 trong bản vẽ, 12 chữ)" },
+                    new List<string> { "Layer C-ROAD-CL: lineweight 0.25 (bản vẽ) ≠ 0.35 (skill)." },
+                    new List<string> { "layer XX (không có trong bản vẽ)" });
+                Assert.Equal(1, c.BaseStandardCards);
+                Shot(c, "palette-base-standard");
+            });
         }
     }
 }

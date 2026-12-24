@@ -207,6 +207,23 @@ describe('AgentSession palette features', () => {
     s.close();
   });
 
+  it('Save As: resumes the old session as a copy once, then the copy itself (FB-12)', async () => {
+    const { fn, calls } = fakeQuery(async (input, push) => { for await (const _ of input) { push(init('copy')); push(result); } });
+    const { s } = session(fn);
+    assert.deepEqual(parsePluginMessage({ type: 'switch_session', session_id: 'abc', fork: true }), { type: 'switch_session', session_id: 'abc', fork: true });
+    s.switchTo('S', true);
+    s.send('một');
+    await tick();
+    assert.equal(calls.options[0].resume, 'S');
+    assert.equal(calls.options[0].forkSession, true);
+    s.reloadSkills(); // restarts the process on the next message
+    s.send('hai');
+    await tick();
+    assert.equal(calls.options[1].resume, 'copy');
+    assert.equal(calls.options[1].forkSession, undefined);
+    s.close();
+  });
+
   it('falls back to a fresh session and re-sends when resume fails', async () => {
     const { fn, calls } = fakeQuery(async (input, push, call) => {
       for await (const _ of input) {

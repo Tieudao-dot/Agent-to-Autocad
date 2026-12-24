@@ -25,6 +25,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\SkillPack.cs" Link="Core\SkillPack.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\Notice.cs" Link="Core\Notice.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\Term.cs" Link="Core\Term.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderSwitch.cs" Link="Core\FolderSwitch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\DocxToMarkdown.cs" Link="Core\DocxToMarkdown.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\MarkdownToDocx.cs" Link="Core\MarkdownToDocx.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\SkillEdit.cs" Link="Core\SkillEdit.cs" />
@@ -44,10 +45,51 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\EditRules.cs" Link="Core\EditRules.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\WallGridRules.cs" Link="Core\WallGridRules.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ImportRules.cs" Link="Core\ImportRules.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderGate.cs" Link="Core\FolderGate.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderReader.cs" Link="Core\FolderReader.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\DocFormats.cs" Link="Core\DocFormats.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\PptxText.cs" Link="Core\PptxText.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RtfText.cs" Link="Core\RtfText.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\HtmlText.cs" Link="Core\HtmlText.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderReview.cs" Link="Core\FolderReview.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\WindowPlacement.cs" Link="Core\WindowPlacement.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\UserQuestions.cs" Link="Core\UserQuestions.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ErrorText.cs" Link="Core\ErrorText.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ChatKeys.cs" Link="Core\ChatKeys.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\AutoDecide.cs" Link="Core\AutoDecide.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ChatTabs.cs" Link="Core\ChatTabs.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\KeywordSearch.cs" Link="Core\KeywordSearch.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\NestedShapes.cs" Link="Core\NestedShapes.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\OutputGate.cs" Link="Core\OutputGate.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\PrintIntent.cs" Link="Core\PrintIntent.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ObjectMatch.cs" Link="Core\ObjectMatch.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ReviewRun.cs" Link="Core\ReviewRun.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RuleGroup.cs" Link="Core\RuleGroup.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RuleGate.cs" Link="Core\RuleGate.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\UndoLedger.cs" Link="Core\UndoLedger.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RuleImport.cs" Link="Core\RuleImport.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\PdfText.cs" Link="Core\PdfText.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderTools.cs" Link="Core\FolderTools.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderScope.cs" Link="Core\FolderScope.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\CadProfile.cs" Link="Core\CadProfile.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ProjectStandard.cs" Link="Core\ProjectStandard.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\BaseRef.cs" Link="Core\BaseRef.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FileAttachments.cs" Link="Core\FileAttachments.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\TextMatch.cs" Link="Core\TextMatch.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\WorkProject.cs" Link="Core\WorkProject.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderIndex.cs" Link="Core\FolderIndex.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSet.cs" Link="Core\RuleSet.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RuleExport.cs" Link="Core\RuleExport.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\ProjectRules.cs" Link="Core\ProjectRules.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\DocOutline.cs" Link="Core\DocOutline.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RequestConflicts.cs" Link="Core\RequestConflicts.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSkillConflicts.cs" Link="Core\RuleSkillConflicts.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RuleCheck.cs" Link="Core\RuleCheck.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
 </Project>

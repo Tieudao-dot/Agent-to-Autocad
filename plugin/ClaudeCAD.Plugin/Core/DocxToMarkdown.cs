@@ -48,7 +48,7 @@ namespace ClaudeCAD.Plugin.Core
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                return Fail("không mở được file: " + ex.Message);
+                return Fail("không mở được file: " + ErrorText.Reason(ex));
             }
         }
 

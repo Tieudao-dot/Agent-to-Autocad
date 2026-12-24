@@ -1,8 +1,17 @@
 # Trạng thái nhánh `claude/device-management` (bảo mật, khóa key & quản lý thiết bị)
 
-san-sang-gop: b097379
+san-sang-gop: 1254a51
 
 
+
+## Mới nhất (13/12): công tắc "Thư mục làm việc" (máy chủ + cổng plugin; dựa trên `main` @d611963 + `claude/thu-muc-lam-viec` @cf695f7)
+
+- Máy chủ `Code.gs.template`: `caiDatFolder`, `addFolderRow`, `ensureFolderRow`, `folderOn`, `signedFolder` (CCF1),
+  `folderEdited`; `handleStatus` thêm `folder` khi `fd=1`; `kiemTra` thử. Không thêm cột vào trang Thiết bị.
+- Plugin: `Core/FolderSwitch.cs` (+ `FolderSwitchTests` 4), `Sidecar/Activation.cs` (`fd=1`, `ApplyFolder`, `FolderEnabled`,
+  bộ đếm 1 phút → `FolderGate.Set`). Không sửa file khung chat.
+- Test lõi 370/370, trợ lý 311 đạt / 0 lỗi; CI Windows `release: false` xanh ở `1254a51` (run 49083760458).
+- Lưu ý khi gộp: `Core/FolderGate.cs` đến từ nhánh thư mục (commit cf695f7, đã gộp vào nhánh này).
 ## Mới nhất (07/12): gộp `claude/deploy-product` @1fda92f (khung chat đã tách file)
 
 - Áp lại phần "Kiểm tra cập nhật ngay" (b097379) vào file đã tách, không đổi hành vi: `ChatController.Access.cs`

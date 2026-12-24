@@ -39,19 +39,73 @@ namespace ClaudeCAD.Plugin.UI
             foreach (var f in dlg.FileNames)
             {
                 try { AddImage(ImageAttachment.FromFile(f)); }
-                catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ex.Message}", true); }
+                catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ErrorText.Reason(ex)}", true); }
             }
+        }
+
+        private void BrowseFile()
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Chọn file gửi cho CAD (Word, Excel, PowerPoint, PDF có chữ, file chữ)",
+                Filter = DocFormats.DialogFilter,
+                Multiselect = true,
+            };
+            if (dlg.ShowDialog() != true) return;
+            AddDroppedFiles(dlg.FileNames);
         }
 
         private void OnDrop(object sender, DragEventArgs e)
         {
             if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
-            foreach (var f in (string[])e.Data.GetData(DataFormats.FileDrop))
+            AddDroppedFiles((string[])e.Data.GetData(DataFormats.FileDrop));
+        }
+
+        /// <summary>Đính kèm file theo đường dẫn (như kéo thả); dùng cho test và lệnh tự kiểm.</summary>
+        public void AttachFiles(IEnumerable<string> paths) => AddDroppedFiles(paths);
+
+        /// <summary>Ảnh → như trước; Word / Excel / PDF / chữ → đính kèm file; loại khác báo lý do thay vì bỏ qua im lặng.</summary>
+        private void AddDroppedFiles(IEnumerable<string> paths)
+        {
+            var docs = new List<string>();
+            foreach (var f in paths)
             {
-                if (!ImageAttachment.IsImageFile(f)) continue;
-                try { AddImage(ImageAttachment.FromFile(f)); }
-                catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ex.Message}", true); }
+                if (ImageAttachment.IsImageFile(f))
+                {
+                    try { AddImage(ImageAttachment.FromFile(f)); }
+                    catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ErrorText.Reason(ex)}", true); }
+                }
+                else if (System.IO.Directory.Exists(f)) AddNote("Không đính kèm được thư mục. Chọn từng file, hoặc dùng nút 📁 nếu có.", true);
+                else docs.Add(f);
             }
+            if (docs.Count == 0) return;
+            // reading a PDF / big workbook can take a moment: off the AutoCAD UI thread
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                foreach (var path in docs)
+                {
+                    string reject;
+                    AttachedFile af = FileAttachments.Inspect(path, out reject);
+                    string shown = System.IO.Path.GetFileName(path);
+                    Ui(() => AddFileResult(path, shown, af, reject));
+                }
+            });
+        }
+
+        private void AddFileResult(string path, string shown, AttachedFile af, string reject)
+        {
+            if (af == null) { AddNote($"Không gửi được {shown}: {reject}", true); return; }
+            string full = af.Path;
+            if (_files.Any(x => string.Equals(x.Path, full, StringComparison.OrdinalIgnoreCase))) { AddNote($"{shown} đã đính kèm rồi.", true); return; }
+            long imageChars = _images.Sum(i => (long)i.Base64.Length);
+            string why = FileAttachments.CheckMessage(_files.Count, _files.Sum(x => x.Bytes), imageChars, af.Bytes);
+            if (why != null) { AddNote(why, true); return; }
+            // same name from another folder: keep both, tell them apart for Claude
+            af.Name = FileAttachments.UniqueName(af.Name, n => _files.Any(x => string.Equals(x.Name, n, StringComparison.OrdinalIgnoreCase)));
+            _files.Add(af);
+            RefreshChips();
+            var near = FileAttachments.MessageNote(_files.Count, _files.Sum(x => x.Bytes), imageChars);
+            if (near != null) _toolStatus.Text = near;
         }
 
         /// <summary>Ảnh đã có trong đoạn chat này (tin trước + ảnh Tự kiểm / Thư mục làm việc); do bộ điều khiển báo.</summary>
@@ -63,7 +117,8 @@ namespace ClaudeCAD.Plugin.UI
         {
             // per message (10 images, 45 MB), then the whole chat (warn 60, block 90; limits in ImageLimits)
             long chars = _images.Sum(i => (long)i.Base64.Length);
-            string why = ImageLimits.CheckMessage(_images.Count, chars, img.Base64.Length);
+            long shared = chars + ImageLimits.Base64Chars(_files.Sum(x => x.Bytes)); // files share the 45 MB of the message
+            string why = ImageLimits.CheckMessage(_images.Count, shared, img.Base64.Length);
             if (why != null) { AddNote(why, true); return; }
             int total = _chatImages + _images.Count;
             why = ImageLimits.CheckChat(total, 1);
@@ -72,7 +127,7 @@ namespace ClaudeCAD.Plugin.UI
             RefreshChips();
             total++;
             if (ImageLimits.ChatLevel(total) != ImageLimits.ChatLevel(total - 1)) AddCompactCard(ImageLimits.ChatWarning(total));
-            var near = ImageLimits.MessageNote(_images.Count, chars + img.Base64.Length);
+            var near = ImageLimits.MessageNote(_images.Count, shared + img.Base64.Length);
             if (near != null) _toolStatus.Text = near;
         }
 
@@ -99,12 +154,24 @@ namespace ClaudeCAD.Plugin.UI
                 var label = $"Layer: {LayerSelection.Label(_layerScope)} · {total} đối tượng";
                 _chips.Children.Add(Chip(label, () => { ClearLayerScope(); RefreshChips(); }, "✕", () => OpenLayerPanel()));
             }
+            AddFolderChip();
+            AddRuleChip();
             foreach (var img in _images.ToList())
             {
                 // many images: thumbnail + ✕ only (size in the tooltip), so ten of them wrap in two rows instead of five
                 bool many = _images.Count > 3;
                 var chip = Chip(many ? "" : $"Ảnh {img.Width}×{img.Height}", () => { _images.Remove(img); RefreshChips(); }, "✕", null, img.Thumbnail,
                     many ? $"Ảnh {img.Width}×{img.Height}" : null);
+                _chips.Children.Add(chip);
+            }
+            FileAttachments.AssignModes(_files);
+            foreach (var f in _files.ToList())
+            {
+                var file = f;
+                var chip = Chip(file.ChipLabel, () => { _files.Remove(file); RefreshChips(); }, "✕", null, null,
+                    file.Mode == AttachedMode.Inline
+                        ? $"{file.Name} — nội dung được gửi kèm tin nhắn"
+                        : $"{file.Name} — file dài: CAD sẽ đọc từng phần khi cần");
                 _chips.Children.Add(chip);
             }
             _chips.Visibility = _chips.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -246,7 +313,7 @@ namespace ClaudeCAD.Plugin.UI
                 var content = new StackPanel { Orientation = Orientation.Horizontal };
                 content.Children.Add(swatch);
                 content.Children.Add(label);
-                var check = new CheckBox { Content = content, ToolTip = "Chọn layer này để gửi kèm tin nhắn (Claude chỉ sửa trong phạm vi layer đã chọn)", IsChecked = _layerPicked.Contains(name), VerticalAlignment = VerticalAlignment.Center };
+                var check = new CheckBox { Content = content, ToolTip = "Chọn layer này để gửi kèm tin nhắn (CAD chỉ sửa trong phạm vi layer đã chọn)", IsChecked = _layerPicked.Contains(name), VerticalAlignment = VerticalAlignment.Center };
                 check.Checked += (s, e) => { _layerPicked.Add(name); UpdateLayerInfo(); };
                 check.Unchecked += (s, e) => { _layerPicked.Remove(name); UpdateLayerInfo(); };
                 line.Children.Add(check);

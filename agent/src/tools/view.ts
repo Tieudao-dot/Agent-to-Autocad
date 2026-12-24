@@ -11,7 +11,7 @@ export function viewTools(b: ToolBridge): AnyTool[] {
     cadTool(b, 'regen', 'Regenerate the display (rarely needed; batch_execute already refreshes the screen).', {}, { readOnly: true }),
 
     cadTool(b, 'save_drawing',
-      'Save the drawing (QSAVE). ONLY call when the user explicitly asks to save. For a never-saved drawing ask the user for a full path ending in .dwg.',
+      'Save the drawing (QSAVE). ONLY call when the user explicitly asks to save (refused otherwise: ask with request_confirmation, tool = "save_drawing"). For a never-saved drawing ask the user for a full path ending in .dwg.',
       { path: z.string().optional() }),
 
     cadTool(b, 'purge_unused',

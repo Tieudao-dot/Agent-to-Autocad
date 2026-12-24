@@ -92,6 +92,8 @@ export interface ConfirmRequestMessage {
   count?: number;
   /** Entities to highlight with "Xem trước". */
   handles?: string[];
+  /** The print / save tool this card is about (OutputGate): agreeing allows exactly that tool. */
+  tool?: string;
 }
 
 /** Session id of the conversation, so the plugin can resume it per drawing. */
@@ -137,6 +139,29 @@ export interface PlanRequestMessage {
   steps: string[];
 }
 
+/** ask_user: questions Claude needs answered before it can go on (popup, one at a time). */
+export interface AskRequestMessage {
+  type: 'ask_request';
+  id: string;
+  questions: Array<{ question: string; why?: string; options?: Array<{ label: string; detail?: string }>; handles?: string[] }>;
+  /** Markdown explanation shown above the questions. */
+  context?: string;
+}
+
+/**
+ * "Tự động làm" (FB-24): something Claude decided without asking. Same key = replaces the earlier line (running totals).
+ * basis: what the decision rests on; "auto" = a confirmation that is skipped in this mode.
+ */
+export interface AutoDecisionMessage {
+  type: 'auto_decision';
+  key: string;
+  problem: string;
+  choice: string;
+  basis: 'rule' | 'base' | 'request' | 'skill' | 'assumption' | 'auto';
+  source?: string;
+  handles?: string[];
+}
+
 /**
  * Step progress of a multi-step task (report_progress tool): the step Claude is starting, 1-based. steps is sent
  * only when the task had no plan card; otherwise the palette uses the steps of the plan the user approved.
@@ -177,7 +202,20 @@ export interface SessionResetMessage {
   type: 'session_reset';
 }
 
+/** Answer to an ask message. */
+export interface AskResultMessage {
+  type: 'ask_result';
+  id: string;
+  ok: boolean;
+  /** meanings: other phrasings. */
+  items?: string[];
+  /** rules: proposed rule rows (validated by the plugin again). */
+  rules?: unknown[];
+  error?: string;
+}
+
 export type SidecarToPlugin =
+  | AskResultMessage
   | ToolCallMessage
   | AgentTextMessage
   | AgentTextEndMessage
@@ -191,8 +229,10 @@ export type SidecarToPlugin =
   | RateLimitMessage
   | OptionsMessage
   | SkillsReloadedMessage
+  | AutoDecisionMessage
   | SuggestionsMessage
   | PlanRequestMessage
+  | AskRequestMessage
   | ProgressMessage
   | SkillDraftMessage
   | CompactEndMessage;
@@ -205,10 +245,27 @@ export interface ImageAttachment {
   data: string;
 }
 
+/** A Word / Excel / PDF / text file attached to a message: short ones carry their text, long ones are read with attached_read. */
+export interface FileAttachment {
+  name: string;
+  kind: string;
+  kb?: number;
+  mode: 'inline' | 'tool';
+  pages?: number;
+  sheets?: string[];
+  notes?: string[];
+  /** mode "inline": the whole text of the file. */
+  text?: string;
+}
+
+export const MAX_FILE_ATTACHMENTS = 10;
+const MAX_FILE_TEXT_CHARS = 60_000;
+
 export interface UserAttachments {
   /** Objects the user selected in the drawing (layers = objects per layer of the selection). */
   selection?: { handles: string[]; count?: number; summary?: string; layers?: Record<string, number> };
   images?: ImageAttachment[];
+  files?: FileAttachment[];
   /** Layers the user ticked in the palette's layer picker: the request is about them. */
   layers?: { names: string[]; counts?: Record<string, number>; total?: number };
 }
@@ -239,6 +296,20 @@ export interface UserContext {
   suggestions?: boolean;
   /** v0.7: what the user changed by hand outside the chat since the last chat turn. */
   manual_changes?: ManualChanges;
+  /** Another chat tab of the same drawing changed it since the last turn of this one (FB-17). */
+  other_chat_changed?: boolean;
+  /** "Tự động làm" (FB-24): true = decide without asking; false = it was on earlier in this chat and is off again. */
+  auto_decide?: boolean;
+  /** "Hỏi kỹ" in ⚙ (FB-26): only small points are decided without asking. */
+  ask_level?: 'careful';
+  /** Bộ quy tắc dự án đang bật (docs/ke-hoach-tim-kiem-bo-quy-tac.md): tên bộ + các quy tắc liên quan tới tin này. */
+  rules?: { name: string; text: string; total?: number; conflicts?: string; others?: string };
+  /** Project standard taken from the base drawing (layers, text sizes), approved by the user. */
+  base_standard?: string;
+  /** The user's choice on the card shown because the request contradicts a project rule / the base drawing (this message only). */
+  deviation?: { choice: 'rule' | 'request'; items: string[] };
+  /** The user chose to fix these rule violations: propose = say how first, apply = the proposed fix was approved. */
+  rule_fix?: { phase: 'propose' | 'apply'; items: string[] };
 }
 
 export interface ManualChanges {
@@ -254,6 +325,14 @@ export interface ManualChanges {
 }
 
 const HANDLE_RX = /^[0-9A-Fa-f]{1,16}$/;
+
+/** "Thư mục làm việc" of the chat: a name (and file count); anything else = no folder. */
+function parseFolder(v: unknown): { name: string; files?: number } | undefined {
+  if (typeof v !== 'object' || v === null) return undefined;
+  const f = v as Record<string, unknown>;
+  if (typeof f.name !== 'string' || !f.name.trim()) return undefined;
+  return { name: f.name.trim().slice(0, 120), ...(typeof f.files === 'number' && f.files >= 0 ? { files: Math.floor(f.files) } : {}) };
+}
 
 function parseManualChanges(v: unknown): ManualChanges | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
@@ -289,6 +368,8 @@ export interface UserMessage {
    * plugin) = the skills enabled in skills.json.
    */
   skills?: string[];
+  /** The chat has a work folder ("Thư mục làm việc", only while the feature is on): name and file count. Absent = no folder tools. */
+  folder?: { name: string; files?: number };
   /** Set by the sidecar (not the plugin): skills the user took out of / put into this chat since the last message. */
   skills_removed?: string[];
   skills_added?: string[];
@@ -314,10 +395,24 @@ export interface CompactMessage {
 export interface SwitchSessionMessage {
   type: 'switch_session';
   session_id?: string;
+  /** Drawing saved under another name: continue in a new session that starts as a copy of session_id. */
+  fork?: boolean;
 }
 
 export interface CancelMessage {
   type: 'cancel';
+}
+
+/**
+ * One-shot question to Claude outside the chat (never in the conversation): "meanings" = other phrasings of a search
+ * keyword (lớp 3), "rules" = a rule table proposed from the clauses the user ticked. Answered with ask_result.
+ */
+export interface AskMessage {
+  type: 'ask';
+  id: string;
+  kind: 'meanings' | 'rules' | 'objects' | 'title';
+  text: string;
+  excerpts?: Array<{ source: string; text: string }>;
 }
 
 export interface NewSessionMessage {
@@ -343,8 +438,16 @@ export interface ToolResponseErr {
 
 export type ToolResponse = ToolResponseOk | ToolResponseErr;
 
+/** Stop a pending ask (the plugin gave up: closed window, timeout): the one-shot Claude call is aborted. */
+export interface AskCancelMessage {
+  type: 'ask_cancel';
+  id: string;
+}
+
 export type PluginToSidecar =
   | UserMessage
+  | AskMessage
+  | AskCancelMessage
   | CancelMessage
   | NewSessionMessage
   | SetOptionsMessage
@@ -354,6 +457,38 @@ export type PluginToSidecar =
   | ToolResponse;
 
 const MEDIA_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+
+function parseFiles(v: unknown): FileAttachment[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: FileAttachment[] = [];
+  let budget = MAX_FILE_TEXT_CHARS;
+  for (const raw of v.slice(0, MAX_FILE_ATTACHMENTS)) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const f = raw as Record<string, unknown>;
+    if (typeof f.name !== 'string' || !f.name.trim()) continue;
+    const kind = typeof f.kind === 'string' ? f.kind.slice(0, 16) : 'text';
+    // the plugin caps the text it embeds; the sidecar enforces it again (whatever does not fit is read with attached_read)
+    let mode: 'inline' | 'tool' = f.mode === 'inline' && typeof f.text === 'string' ? 'inline' : 'tool';
+    let text: string | undefined;
+    if (mode === 'inline') {
+      const t = f.text as string;
+      if (t.length <= budget) { text = t; budget -= t.length; } else mode = 'tool';
+    }
+    const sheets = Array.isArray(f.sheets) ? f.sheets.filter((x): x is string => typeof x === 'string').slice(0, 50).map((x) => x.slice(0, 80)) : undefined;
+    const notes = Array.isArray(f.notes) ? f.notes.filter((x): x is string => typeof x === 'string').slice(0, 10).map((x) => x.slice(0, 300)) : undefined;
+    out.push({
+      name: f.name.trim().slice(0, 200),
+      kind,
+      mode,
+      ...(typeof f.kb === 'number' && f.kb >= 0 ? { kb: Math.floor(f.kb) } : {}),
+      ...(typeof f.pages === 'number' && f.pages >= 0 ? { pages: Math.floor(f.pages) } : {}),
+      ...(sheets && sheets.length ? { sheets } : {}),
+      ...(notes && notes.length ? { notes } : {}),
+      ...(text !== undefined ? { text } : {}),
+    });
+  }
+  return out.length ? out : undefined;
+}
 
 function parseAttachments(v: unknown): UserAttachments | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
@@ -388,7 +523,9 @@ function parseAttachments(v: unknown): UserAttachments | undefined {
     );
     if (imgs.length) out.images = imgs.map((i) => ({ media_type: i.media_type, data: i.data }));
   }
-  return out.selection || out.images || out.layers ? out : undefined;
+  const files = parseFiles(a.files);
+  if (files) out.files = files;
+  return out.selection || out.images || out.layers || out.files ? out : undefined;
 }
 
 function parseContext(v: unknown): UserContext | undefined {
@@ -404,6 +541,30 @@ function parseContext(v: unknown): UserContext | undefined {
   if (c.suggestions === false) out.suggestions = false;
   const manual = parseManualChanges(c.manual_changes);
   if (manual) out.manual_changes = manual;
+  if (c.other_chat_changed === true) out.other_chat_changed = true;
+  if (c.ask_level === 'careful') out.ask_level = 'careful';
+  if (typeof c.auto_decide === 'boolean') out.auto_decide = c.auto_decide;
+  const r = c.rules as Record<string, unknown> | undefined;
+  if (r && typeof r === 'object' && typeof r.text === 'string' && r.text.trim()) {
+    out.rules = {
+      name: typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, 80) : 'Bộ quy tắc',
+      text: r.text.trim().slice(0, 8000),
+      ...(typeof r.total === 'number' && r.total > 0 ? { total: Math.floor(r.total) } : {}),
+      ...(typeof r.conflicts === 'string' && r.conflicts.trim() ? { conflicts: r.conflicts.trim().slice(0, 3000) } : {}),
+      ...(typeof r.others === 'string' && r.others.trim() ? { others: r.others.trim().slice(0, 1000) } : {}),
+    };
+  }
+  if (typeof c.base_standard === 'string' && c.base_standard.trim()) out.base_standard = c.base_standard.trim().slice(0, 4000);
+  const dev = c.deviation as Record<string, unknown> | undefined;
+  if (dev && typeof dev === 'object' && (dev.choice === 'rule' || dev.choice === 'request') && Array.isArray(dev.items)) {
+    const items = dev.items.filter((x): x is string => typeof x === 'string' && x.trim() !== '').slice(0, 6).map((x) => x.trim().slice(0, 400));
+    if (items.length > 0) out.deviation = { choice: dev.choice, items };
+  }
+  const fix = c.rule_fix as Record<string, unknown> | undefined;
+  if (fix && typeof fix === 'object' && (fix.phase === 'propose' || fix.phase === 'apply') && Array.isArray(fix.items)) {
+    const items = fix.items.filter((x): x is string => typeof x === 'string' && x.trim() !== '').slice(0, 60).map((x) => x.trim().slice(0, 500));
+    if (items.length > 0) out.rule_fix = { phase: fix.phase, items };
+  }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -456,6 +617,7 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
         ...(Array.isArray(m.skills)
           ? { skills: [...new Set(m.skills.filter((x: unknown): x is string => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(x)))] }
           : {}),
+        ...(parseFolder(m.folder) ? { folder: parseFolder(m.folder) } : {}),
       };
     }
     case 'set_options':
@@ -467,13 +629,29 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
     case 'reload_skills':
       return { type: 'reload_skills' };
     case 'switch_session':
-      return { type: 'switch_session', ...(typeof m.session_id === 'string' && m.session_id ? { session_id: m.session_id } : {}) };
+      return { type: 'switch_session', ...(typeof m.session_id === 'string' && m.session_id ? { session_id: m.session_id, ...(m.fork === true ? { fork: true } : {}) } : {}) };
     case 'cancel':
       return { type: 'cancel' };
     case 'new_session':
       return { type: 'new_session' };
     case 'compact':
       return { type: 'compact' };
+    case 'ask_cancel':
+      if (typeof m.id !== 'string' || !m.id || m.id.length > 64) throw new ProtocolError('ask_cancel.id must be a short string');
+      return { type: 'ask_cancel', id: m.id };
+    case 'ask': {
+      if (typeof m.id !== 'string' || !m.id || m.id.length > 64) throw new ProtocolError('ask.id must be a short string');
+      if (m.kind !== 'meanings' && m.kind !== 'rules' && m.kind !== 'objects' && m.kind !== 'title') throw new ProtocolError('ask.kind must be meanings | rules | objects | title');
+      if (typeof m.text !== 'string') throw new ProtocolError('ask.text must be a string');
+      const ex = Array.isArray(m.excerpts)
+        ? m.excerpts
+            .filter((e: unknown): e is Record<string, unknown> => typeof e === 'object' && e !== null)
+            .filter((e) => typeof e.text === 'string' && e.text.trim())
+            .slice(0, 20)
+            .map((e) => ({ source: typeof e.source === 'string' ? e.source.slice(0, 300) : '', text: (e.text as string).slice(0, 6000) }))
+        : undefined;
+      return { type: 'ask', id: m.id, kind: m.kind, text: m.text.slice(0, m.kind === 'objects' ? 80_000 : 500), ...(ex && ex.length ? { excerpts: ex } : {}) };
+    }
     default:
       throw new ProtocolError(`unknown message type: ${JSON.stringify(m.type)}`);
   }

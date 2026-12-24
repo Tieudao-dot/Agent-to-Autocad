@@ -140,7 +140,7 @@ namespace ClaudeCAD.Plugin.Core
                 else if (key == "description") desc = value;
             }
             if (string.IsNullOrWhiteSpace(desc))
-                return (name, null, "Thiếu dòng description (mô tả khi nào dùng skill) — Claude dựa vào dòng này để biết lúc nào nạp skill.");
+                return (name, null, "Thiếu dòng description (mô tả khi nào dùng skill) — CAD dựa vào dòng này để biết lúc nào nạp skill.");
             if (desc.Length < 20) return (name, desc, "Dòng description quá ngắn: hãy viết rõ khi nào dùng skill và các từ khóa (ít nhất 20 ký tự).");
             if (desc.Length > MaxDescription) return (name, desc, $"Dòng description dài {desc.Length} ký tự, tối đa {MaxDescription}.");
             return (name, desc, null);
@@ -307,7 +307,7 @@ namespace ClaudeCAD.Plugin.Core
                 }
                 catch (Exception ex)
                 {
-                    info.Error = "Không đọc được SKILL.md: " + ex.Message;
+                    info.Error = "Không đọc được SKILL.md: " + ErrorText.Reason(ex);
                 }
                 if (!reg.TryGetValue(folder, out var e))
                 {
@@ -370,7 +370,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             string md;
             try { md = System.IO.File.ReadAllText(mdPath, Encoding.UTF8); }
-            catch (Exception ex) { return Invalid(Path.GetFileName(mdPath), "Không đọc được file: " + ex.Message); }
+            catch (Exception ex) { return Invalid(Path.GetFileName(mdPath), "Không đọc được file: " + ErrorText.Reason(ex)); }
             bool isSkillFile = Path.GetFileName(mdPath).Equals("SKILL.md", StringComparison.OrdinalIgnoreCase);
             string fallback = isSkillFile ? Path.GetFileName(Path.GetDirectoryName(mdPath)) : Path.GetFileNameWithoutExtension(mdPath);
             return ImportMarkdown(md, Path.GetFileName(mdPath), fallback, mdPath, isSkillFile, overwrite);
@@ -579,7 +579,7 @@ namespace ClaudeCAD.Plugin.Core
                 catch (Exception ex)
                 {
                     Logger.Warn($"pushed skill {s.Name}: {ex.Message}");
-                    changes.Add(new PackChange { Kind = PackChangeKind.Skipped, Name = s.Name, Folder = mine?.Name ?? s.Name, Note = ex.Message });
+                    changes.Add(new PackChange { Kind = PackChangeKind.Skipped, Name = s.Name, Folder = mine?.Name ?? s.Name, Note = ErrorText.Reason(ex) });
                 }
             }
             SaveRegistry(reg.Values);

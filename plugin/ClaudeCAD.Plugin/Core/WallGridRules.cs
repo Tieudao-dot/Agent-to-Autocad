@@ -87,16 +87,16 @@ namespace ClaudeCAD.Plugin.Core
         {
             var pts = Dedupe(run.Points, run.Closed);
             if (pts.Count < 2 || (run.Closed && pts.Count < 3))
-                throw ToolException.Invalid("draw_wall: each wall needs at least 2 distinct points (3 for a closed one).");
+                throw ToolException.Invalid("draw_wall: mỗi tường cần ít nhất 2 điểm khác nhau (tường khép kín cần 3).");
             double t = run.Thickness;
-            if (!(t > 0)) throw ToolException.Invalid("draw_wall: thickness must be > 0.");
+            if (!(t > 0)) throw ToolException.Invalid("draw_wall: chiều dày phải > 0.");
             double left, right; // distances of the two faces from the path, positive to the left
             switch ((justify ?? "center").ToLowerInvariant())
             {
                 case "center": left = t / 2; right = -t / 2; break;
                 case "left": left = t; right = 0; break;
                 case "right": left = 0; right = -t; break;
-                default: throw ToolException.Invalid("draw_wall: justify must be center, left or right.");
+                default: throw ToolException.Invalid("draw_wall: justify phải là center, left hoặc right.");
             }
             var faceL = Offset(pts, run.Closed, left, t);
             var faceR = Offset(pts, run.Closed, right, t);
@@ -235,7 +235,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 int idx = -1;
                 for (int i = 0; i < 2000 && idx < 0; i++) if (Letter(alphabet, i) == start.ToUpperInvariant()) idx = i;
-                if (idx < 0) throw ToolException.Invalid($"draw_grid: label start '{start}' is not a grid letter (I and O are not used).");
+                if (idx < 0) throw ToolException.Invalid($"draw_grid: nhãn bắt đầu '{start}' không phải chữ cái đặt tên trục (không dùng I và O).");
                 k = idx;
             }
             for (int i = 0; i < count; i++) r.Add(Letter(alphabet, k + i));
@@ -256,16 +256,16 @@ namespace ClaudeCAD.Plugin.Core
         public static List<GridAxis> Grid(double[] origin, IList<double> xSpacings, IList<double> ySpacings, double extend, double bubble,
             string bubbles = "start", IList<string> xLabels = null, IList<string> yLabels = null)
         {
-            if (xSpacings.Any(s => !(s > 0)) || ySpacings.Any(s => !(s > 0))) throw ToolException.Invalid("draw_grid: spacings must be > 0.");
+            if (xSpacings.Any(s => !(s > 0)) || ySpacings.Any(s => !(s > 0))) throw ToolException.Invalid("draw_grid: bước trục phải > 0.");
             var xs = new List<double> { origin[0] };
             foreach (var s in xSpacings) xs.Add(xs[xs.Count - 1] + s);
             var ys = new List<double> { origin[1] };
             foreach (var s in ySpacings) ys.Add(ys[ys.Count - 1] + s);
             var xl = xLabels != null && xLabels.Count > 0 ? xLabels : Labels(xs.Count, false);
             var yl = yLabels != null && yLabels.Count > 0 ? yLabels : Labels(ys.Count, true);
-            if (xl.Count != xs.Count || yl.Count != ys.Count) throw ToolException.Invalid($"draw_grid: give {xs.Count} x_labels and {ys.Count} y_labels (one per axis).");
+            if (xl.Count != xs.Count || yl.Count != ys.Count) throw ToolException.Invalid($"draw_grid: cần {xs.Count} x_labels và {ys.Count} y_labels (mỗi trục một nhãn).");
             bool atStart = bubbles != "end", atEnd = bubbles == "end" || bubbles == "both";
-            if (bubbles != "start" && bubbles != "end" && bubbles != "both" && bubbles != "none") throw ToolException.Invalid("draw_grid: bubbles must be start, end, both or none.");
+            if (bubbles != "start" && bubbles != "end" && bubbles != "both" && bubbles != "none") throw ToolException.Invalid("draw_grid: bubbles phải là start, end, both hoặc none.");
             if (bubbles == "none") { atStart = false; atEnd = false; }
             double r = bubble / 2;
             double y0 = ys[0] - extend, y1 = ys[ys.Count - 1] + extend, x0 = xs[0] - extend, x1 = xs[xs.Count - 1] + extend;

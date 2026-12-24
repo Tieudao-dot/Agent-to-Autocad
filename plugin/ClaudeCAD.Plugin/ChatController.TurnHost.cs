@@ -26,20 +26,37 @@ namespace ClaudeCAD.Plugin
             lock (_gate)
             {
                 if (!_busy)
-                    throw new FatalToolException("This chat turn has already ended (stopped, timed out or disconnected). Do not continue; wait for the user's next message.");
+                    throw new FatalToolException("Lượt này đã kết thúc (đã dừng, quá giờ hoặc mất kết nối). Không làm tiếp; chờ tin nhắn sau của người dùng.");
                 if (_turnInvalidReason != null) throw new FatalToolException(_turnInvalidReason);
                 var active = AcApp.DocumentManager.MdiActiveDocument;
                 if (_turnDoc == null) _turnDoc = active;
                 if (_turnDoc == null || _turnDoc.IsDisposed)
-                    throw new FatalToolException("No drawing is open in AutoCAD. Stop and ask the user to open or create a drawing.");
+                    throw new FatalToolException("AutoCAD chưa mở bản vẽ nào. Dừng lại, nhờ người dùng mở hoặc tạo bản vẽ.");
                 if (active != _turnDoc)
-                    throw new FatalToolException("The user switched to another drawing during this turn. Stop now and tell the user; do not retry.");
+                    throw new FatalToolException("Người dùng đã chuyển sang bản vẽ khác trong lượt này. Dừng ngay và báo người dùng; không thử lại.");
                 return _turnDoc;
             }
         }
 
         /// <summary>"Chỉ xem" of the drawing whose chat is shown (the turn's drawing).</summary>
-        public bool ReadOnly => _transcript?.ReadOnly == true;
+        public bool ReadOnly => _transcript?.ReadOnly == true || ReadOnlyReason != null;
+
+        /// <summary>Lượt nêu cách sửa vi phạm (FB-15): người dùng chưa đồng ý nên chưa được sửa gì.</summary>
+        public string ReadOnlyReason => !_macroRunning && _transcript?.ReadOnly != true && _fixTurn?.Lock == true
+            ? "the user has not approved how to fix the rule violations yet. Do not change the drawing in this turn: call propose_plan with the fix of each violation, then end your turn."
+            : null;
+
+        /// <summary>FB-16: tin của lượt yêu cầu in / xuất PDF, hoặc thẻ người dùng vừa đồng ý nói rõ là in. Macro: người dùng tự bấm chạy.</summary>
+        public bool PrintAsked => _macroRunning || PrintIntent.Asked(_turnLabel) || PrintIntent.Asked(_turnAgreed) || _turnAgreedTool == "plot_pdf";
+
+        private string _turnAgreed = "", _agreedNext;    // nội dung thẻ xác nhận / kế hoạch vừa được đồng ý
+        private readonly Dictionary<string, string> _cardTexts = new Dictionary<string, string>();
+        /// <summary>Thẻ hỏi về một công cụ in / lưu: công cụ nào (FB-24, OutputGate).</summary>
+        private readonly Dictionary<string, string> _cardTools = new Dictionary<string, string>();
+        private string _turnAgreedTool, _agreedToolNext;
+
+        /// <summary>Chỉ gọi khi người dùng bấm đồng ý trên thẻ id.</summary>
+        private void Agreed(string id) { lock (_gate) { _agreedNext = _cardTexts.TryGetValue(id ?? "", out var t) ? t : null; _agreedToolNext = _cardTools.TryGetValue(id ?? "", out var tool) ? tool : null; } }
 
         public void RecordCall(string tool, Dictionary<string, object> parameters, object result) => _recorder.Record(tool, parameters, result);
 
@@ -53,7 +70,9 @@ namespace ClaudeCAD.Plugin
 
         public void RecordSelfCheck(SelfCheckSummary summary) => _selfCheck = summary;
 
-        public int UndoableTurns => _undoableTurns;
+        public int UndoableTurns => _undos.Turns;
+
+        public int UndoSteps(int turns) => _undos.StepsFor(turns);
 
         /// <summary>A macro replays what the user saved: no standard is enforced on it.</summary>
         public DrawingStandard Standard => _macroRunning ? null : _turnStandard;
@@ -69,9 +88,9 @@ namespace ClaudeCAD.Plugin
 
         public void SetChatOverrides(StandardOverrides overrides)
         {
-            var t = _transcript ?? throw ToolException.Invalid("set_chat_standard: no chat is open for this drawing.");
+            var t = _transcript ?? throw ToolException.Invalid("set_chat_standard: bản vẽ này chưa mở đoạn chat nào.");
             t.Confirmed = overrides == null || overrides.IsEmpty ? null : overrides;
-            _turnStandard = StandardOverrides.Apply(_turnSkillStandard, t.Confirmed);
+            ApplyChatStandard();
             SaveTranscript();
         }
 
@@ -129,7 +148,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("version copy failed", ex);
-                Ui.ShowToast("Không lưu được phiên bản trước khi sửa: " + ex.Message, ChatControl.ToastKind.Warning, 8); // the status line is cleared when the turn ends
+                Ui.ShowToast("Không lưu được phiên bản trước khi sửa: " + ErrorText.Reason(ex), ChatControl.ToastKind.Warning, 8); // the status line is cleared when the turn ends
             }
         }
 
@@ -152,6 +171,8 @@ namespace ClaudeCAD.Plugin
             Interaction.Unwatch(e.Document);
             if (_versionDocs.Remove(e.Document) && _versionDocs.Count == 0) Ui.HideVersionBanner();
             _watchedDocs.Remove(e.Document);
+            FollowDrawing(e.Document, true);   // lưu ngay lúc đóng: chuyển lịch sử sang tên mới trước khi bản vẽ biến mất
+            UnwatchKey(e.Document);
             if (e.Document == _transcriptDoc) { SaveTranscript(); _transcriptDoc = null; }
             if (cancel)
             {

@@ -189,7 +189,7 @@ namespace ClaudeCAD.Plugin
             catch (System.Exception ex)
             {
                 Logger.Error("CLAUDECHAT failed", ex);
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nClaudeCAD lỗi: " + ex.Message + "\n");
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nClaudeCAD lỗi: " + ErrorText.Reason(ex) + "\n");
             }
         }
 
@@ -249,11 +249,19 @@ namespace ClaudeCAD.Plugin
             catch (System.Exception ex)
             {
                 Logger.Error("CLAUDECHATSELFTEST failed", ex);
-                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nClaudeCAD tự kiểm tra lỗi: " + ex.Message + "\n");
+                AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nClaudeCAD tự kiểm tra lỗi: " + ErrorText.Reason(ex) + "\n");
             }
         }
 
         /// <summary>Opens the log folder in Explorer.</summary>
+        /// <summary>FB-12: tìm lại đoạn chat của bản vẽ chưa lưu / bị dời / bị lưu đè.</summary>
+        [CommandMethod("CLAUDECHATHISTORY", CommandFlags.Session)]
+        public void OldChats()
+        {
+            try { PluginApp.Controller.ShowOldChats(); }
+            catch (System.Exception ex) { Logger.Error("CLAUDECHATHISTORY failed", ex); }
+        }
+
         [CommandMethod("CLAUDECHATLOG", CommandFlags.Session)]
         public void OpenLog()
         {

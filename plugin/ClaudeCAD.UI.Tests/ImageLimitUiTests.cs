@@ -87,7 +87,7 @@ namespace ClaudeCAD.UI.Tests
             FindAll<TextBlock>(c).Any(t => (t.Text ?? "").Contains(part));
 
         [Fact]
-        public void TenImagesAreAcceptedTheEleventhIsRefusedAndTheChipsWrapInsideThePalette()
+        public void TenImagesAreAcceptedTheEleventhIsRefusedAndTheChipsStayInOneScrollingRow()
         {
             int images = -1, chips = -1;
             bool refused = false, inside = false;
@@ -103,17 +103,20 @@ namespace ClaudeCAD.UI.Tests
                 c.UpdateLayout();
                 Pump();
                 images = Field<List<ImageAttachment>>(c, "_images").Count;
-                var panel = Field<WrapPanel>(c, "_chips");
+                var panel = Field<StackPanel>(c, "_chips");
+                var row = Field<HScrollRow>(c, "_chipRow");
                 chips = panel.Children.Count;
                 refused = HasText(c, "Tối đa 10 ảnh mỗi tin nhắn.");
-                chipsHeight = panel.ActualHeight;
-                inside = panel.ActualWidth <= 400 && panel.Children.OfType<FrameworkElement>().All(ch => ch.ActualWidth > 0 && ch.ActualWidth < 400);
+                chipsHeight = row.ActualHeight;
+                // FB-2: một hàng ngang trong palette, phần thừa cuộn ngang (có mũi tên ›), chip nào cũng hẹp hơn palette
+                inside = row.ActualWidth <= 400 && row.Right.Visibility == Visibility.Visible
+                    && panel.Children.OfType<FrameworkElement>().All(ch => ch.ActualWidth > 0 && ch.ActualWidth < 400);
             });
             Assert.Equal(10, images);
             Assert.Equal(10, chips);
             Assert.True(refused, "the 11th image shows the new message");
-            Assert.True(inside, "no chip wider than the palette");
-            Assert.True(chipsHeight < 3 * 40, $"10 thumbnail chips take at most 2–3 rows, got {chipsHeight:0} px");
+            Assert.True(inside, "the chip row stays inside the palette and scrolls (› shown), no chip wider than the palette");
+            Assert.True(chipsHeight < 45, $"10 thumbnail chips stay in one row, got {chipsHeight:0} px");
         }
 
         [Fact]

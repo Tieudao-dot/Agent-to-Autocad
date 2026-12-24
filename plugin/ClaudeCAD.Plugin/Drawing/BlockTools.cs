@@ -26,7 +26,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var bt = (BlockTable)ctx.Tr.GetObject(ctx.Db.BlockTableId, OpenMode.ForRead);
             if (!bt.Has(name))
                 throw new ToolException(ErrorCodes.BlockNotFound,
-                    $"Block '{name}' is not defined in this drawing. Call list_block_defs to see existing blocks, or define_block to create it from entities.");
+                    $"Bản vẽ chưa có block '{name}'. Gọi list_block_defs để xem các block hiện có, hoặc define_block để tạo từ đối tượng.");
             return bt[name];
         }
 
@@ -37,13 +37,13 @@ namespace ClaudeCAD.Plugin.Drawing
             var basePt = Acad.P3(p.Point("base_point"));
             var hs = p.Has("entity_handles") ? p.Handles("entity_handles", MaxModifyHandles) : new List<string>();
             var atts = p.Has("attributes") ? p.Array("attributes") : new List<object>();
-            if (hs.Count == 0 && atts.Count == 0) throw ToolException.Invalid("define_block: give entity_handles (and/or attributes).");
+            if (hs.Count == 0 && atts.Count == 0) throw ToolException.Invalid("define_block: cần entity_handles (và / hoặc attributes).");
             bool convert = p.Bool("replace_with_insert", true);
             bool overwrite = p.Bool("overwrite", false);
 
             var bt = (BlockTable)ctx.Tr.GetObject(ctx.Db.BlockTableId, OpenMode.ForRead);
             if (bt.Has(name) && !overwrite)
-                throw ToolException.Invalid($"Block '{name}' already exists. Use another name, insert_block to use it, or overwrite=true to redefine it.");
+                throw ToolException.Invalid($"Đã có block '{name}'. Dùng tên khác, dùng insert_block để chèn, hoặc overwrite=true để định nghĩa lại.");
 
             BlockTableRecord btr;
             ObjectId btrId;
@@ -81,7 +81,7 @@ namespace ClaudeCAD.Plugin.Drawing
             int attCount = 0;
             foreach (var a in atts)
             {
-                if (!(a is Dictionary<string, object> ad)) throw ToolException.Invalid("define_block: attributes must be objects {tag, position, height, prompt?, default?}.");
+                if (!(a is Dictionary<string, object> ad)) throw ToolException.Invalid("define_block: attributes phải có dạng {tag, position, height, prompt?, default?}.");
                 var ap = new Params("define_block.attributes", ad);
                 var def = new AttributeDefinition();
                 def.SetDatabaseDefaults(ctx.Db);
@@ -141,7 +141,7 @@ namespace ClaudeCAD.Plugin.Drawing
             string name = p.Str("name").Trim();
             var btrId = BlockDefId(ctx, name);
             var btr = (BlockTableRecord)ctx.Tr.GetObject(btrId, OpenMode.ForRead);
-            if (btr.IsLayout) throw ToolException.Invalid($"'{name}' is a layout, not a block.");
+            if (btr.IsLayout) throw ToolException.Invalid($"'{name}' là layout, không phải block.");
             var positions = p.Has("positions") ? p.Points("positions", 1, MaxArrayCopies) : new List<double[]> { p.Point("position") };
             Scale3d scale;
             var sv = p.Get("scale");
@@ -166,7 +166,7 @@ namespace ClaudeCAD.Plugin.Drawing
                             if (prop.PropertyName.Equals(kv.Key, StringComparison.OrdinalIgnoreCase) && !prop.ReadOnly)
                             {
                                 try { prop.Value = ConvertDynValue(prop, kv.Value); }
-                                catch (Exception ex) { dynErrors.Add($"{kv.Key}: {ex.Message}"); }
+                                catch (Exception ex) { dynErrors.Add($"{kv.Key}: {ErrorText.Reason(ex)}"); }
                             }
                 }
                 if (values != null && ids.Count == 1)
@@ -216,7 +216,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var e = Acad.GetEntity(ctx, h, forWrite);
             if (!(e is BlockReference br) || e is Table)
-                throw ToolException.Invalid($"{h} is a {Acad.TypeName(e)}, not a block reference (INSERT).");
+                throw ToolException.Invalid($"{h} là {Acad.TypeName(e)}, không phải block đã chèn (INSERT).");
             return br;
         }
 
@@ -300,7 +300,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var h = p.Handle("handle");
             var br = GetBlockRef(ctx, h, true);
-            if (!br.IsDynamicBlock) throw ToolException.Invalid($"{h} is not a dynamic block reference.");
+            if (!br.IsDynamicBlock) throw ToolException.Invalid($"{h} không phải block động.");
             var props = p.Obj("props").Raw;
             var done = new List<object>();
             var errors = new List<object>();
@@ -318,7 +318,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 }
                 catch (Exception ex)
                 {
-                    errors.Add($"{kv.Key}: {ex.Message}");
+                    errors.Add($"{kv.Key}: {ErrorText.Reason(ex)}");
                 }
             }
             var r = new Dictionary<string, object> { ["handles"] = new List<object> { h }, ["updated"] = done, ["properties"] = DynamicProps(br) };

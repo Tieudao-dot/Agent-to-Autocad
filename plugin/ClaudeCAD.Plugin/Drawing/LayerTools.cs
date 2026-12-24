@@ -49,7 +49,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var color = p.ColorOpt("color");
             if (color != null)
             {
-                if (!(color is int)) throw ToolException.Invalid("layer color must be an ACI index 1-255.");
+                if (!(color is int)) throw ToolException.Invalid("màu layer phải là chỉ số ACI 1-255.");
                 ltr.Color = Acad.ToColor(color);
             }
             var lt = p.Str("linetype", null);
@@ -57,7 +57,7 @@ namespace ClaudeCAD.Plugin.Drawing
             if (p.Has("lineweight"))
             {
                 int lw = Geometry.LineWeightFrom(p.Get("lineweight"));
-                if (lw == -1 || lw == -2) throw ToolException.Invalid("layer lineweight cannot be ByLayer/ByBlock; use mm (e.g. 0.25) or \"default\".");
+                if (lw == -1 || lw == -2) throw ToolException.Invalid("độ dày nét của layer không thể là ByLayer/ByBlock; dùng mm (ví dụ 0.25) hoặc \"default\".");
                 ltr.LineWeight = (LineWeight)lw;
             }
             var plottable = p.BoolOpt("plottable");
@@ -68,7 +68,7 @@ namespace ClaudeCAD.Plugin.Drawing
             if (frozen.HasValue)
             {
                 if (frozen.Value && ctx.Db.Clayer == ltr.ObjectId)
-                    throw ToolException.Invalid($"Layer '{ltr.Name}' is the current layer and cannot be frozen. Call set_current_layer to switch to another layer first.");
+                    throw ToolException.Invalid($"Layer '{ltr.Name}' đang là layer hiện hành nên không đóng băng được. Gọi set_current_layer để chuyển sang layer khác trước.");
                 ltr.IsFrozen = frozen.Value;
                 ctx.NeedsRegen = true;
             }
@@ -136,10 +136,10 @@ namespace ClaudeCAD.Plugin.Drawing
             if (!string.IsNullOrEmpty(newName) && newName != ltr.Name)
             {
                 if (ltr.Name == "0" || ltr.Name.Equals("Defpoints", StringComparison.OrdinalIgnoreCase))
-                    throw ToolException.Invalid($"Layer '{ltr.Name}' cannot be renamed.");
+                    throw ToolException.Invalid($"Không đổi tên được layer '{ltr.Name}'.");
                 ValidateSymbolName(newName, "layer");
                 var lt = (LayerTable)ctx.Tr.GetObject(ctx.Db.LayerTableId, OpenMode.ForRead);
-                if (lt.Has(newName)) throw ToolException.Invalid($"A layer named '{newName}' already exists.");
+                if (lt.Has(newName)) throw ToolException.Invalid($"Đã có layer tên '{newName}'.");
                 ltr.Name = newName;
             }
             ApplyLayerProps(ctx, ltr, p);
@@ -157,7 +157,7 @@ namespace ClaudeCAD.Plugin.Drawing
             }
             catch (Autodesk.AutoCAD.Runtime.Exception)
             {
-                throw ToolException.Invalid($"'{name}' is not a valid {what} name (no < > / \\ \" : ; ? * | , = ` characters).");
+                throw ToolException.Invalid($"'{name}' không phải tên {what} hợp lệ (không dùng các ký tự < > / \\ \" : ; ? * | , = `).");
             }
         }
 

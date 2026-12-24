@@ -100,6 +100,8 @@ var MAX_MAILS_PER_DAY = 40;
 
 var SKILL_SHEET = 'Skill';
 var ASSIGN_SHEET = 'Gán skill';
+var FOLDER_SHEET = 'Thư mục làm việc'; // per-machine switch of the "Thư mục làm việc" feature (default OFF)
+var FOLDER_ON = 'Bật', FOLDER_OFF = 'Tắt';
 var ACTIONS = { 'thêm': 'add', 'ẩn': 'hide', 'xóa': 'delete' }; // dropdown: Thêm / Ẩn / Xóa
 // same limits as plugin/ClaudeCAD.Plugin/Core/SkillPack.cs (the plugin refuses a whole pack over them)
 var MAX_SKILLS = 20;
@@ -211,6 +213,7 @@ function caiDat() {
   for (var r = 0; r < all.length; r++) syncTerm(sh, c, r + 2, all[r], false); // Hết hạn / Còn lại of every row
   PropertiesService.getScriptProperties().setProperty('deviceSheet', '1');
   caiDatSkill(ss);
+  caiDatFolder(ss);
   var vs = caiDatVersions(ss);
   sh.getRange(2, c.target, 998, 1).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInRange(vs.getRange(2, 1, 199, 1), true).setAllowInvalid(false).build());
@@ -542,6 +545,7 @@ function onEdit(e) {
   try {
     if (!e || !e.range) return;
     var sh = e.range.getSheet();
+    if (sh.getName() === FOLDER_SHEET) { folderEdited(sh, e); return; }
     if (sh.getName() !== SHEET_NAME || e.range.getRow() < 2) return;
     _cols = null;
     var c = cols(sh);
@@ -563,6 +567,20 @@ function onEdit(e) {
   }
 }
 
+/** onEdit on "Thư mục làm việc": a change of Bật / Tắt goes to "Nhật ký" (old → new). */
+function folderEdited(sh, e) {
+  if (e.range.getRow() < 2) return;
+  if (e.range.getNumRows() === 1 && e.range.getNumColumns() === 1) {
+    if (e.range.getColumn() !== 4) return;
+    var machine = String(sh.getRange(e.range.getRow(), 1).getValue());
+    var was = e.oldValue === undefined || e.oldValue === '' ? '(trống)' : e.oldValue;
+    var now = e.value === undefined || e.value === '' ? '(trống)' : e.value;
+    logEvent(machine, 'Sửa Thư mục làm việc', was + ' → ' + now);
+  } else {
+    logEvent('', 'Sửa nhiều ô', 'trang ' + FOLDER_SHEET + ', ' + e.range.getA1Notation());
+  }
+}
+
 /** Builds / repairs the "Skill" and "Gán skill" sheets (data kept). */
 function caiDatSkill(ss) {
   var sk = ss.getSheetByName(SKILL_SHEET) || ss.insertSheet(SKILL_SHEET);
@@ -574,6 +592,83 @@ function caiDatSkill(ss) {
   as.setFrozenRows(1);
   var rule = SpreadsheetApp.newDataValidation().requireValueInList(['Thêm', 'Ẩn', 'Xóa'], true).setAllowInvalid(false).build();
   as.getRange(2, 3, 998, 1).setDataValidation(rule);
+}
+
+// ======================================================================= "Thư mục làm việc" switch (plugin ≥ 0.9.16)
+
+/**
+ * Builds / repairs the "Thư mục làm việc" sheet: one row per machine of "Thiết bị" — A Mã máy (the key), B Thiết bị and
+ * C Phiên bản (formulas, filled from "Thiết bị"), D Bật / Tắt (the only cell the owner changes). New rows are "Tắt".
+ * A machine without a row, an empty cell or any other value is OFF.
+ */
+function caiDatFolder(ss) {
+  var fs = ss.getSheetByName(FOLDER_SHEET) || ss.insertSheet(FOLDER_SHEET);
+  fs.getRange(1, 1, 1, 4).setValues([['Mã máy', 'Thiết bị', 'Phiên bản', 'Bật / Tắt']]).setFontWeight('bold');
+  fs.setFrozenRows(1);
+  fs.getRange(2, 3, 998, 1).setNumberFormat('@');
+  fs.getRange(2, 4, 998, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList([FOLDER_ON, FOLDER_OFF], true).setAllowInvalid(false).build());
+  var dev = ss.getSheetByName(SHEET_NAME);
+  if (!dev || dev.getLastRow() < 2) return fs;
+  var c = cols(dev);
+  var have = {};
+  var n = fs.getLastRow();
+  if (n > 1) fs.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { have[String(r[0]).replace(/\s+/g, '').toUpperCase()] = 1; });
+  dev.getRange(2, c.machine, dev.getLastRow() - 1, 1).getValues().forEach(function (r) {
+    var m = String(r[0]).replace(/\s+/g, '').toUpperCase();
+    if (m && !have[m]) { addFolderRow(fs, m); have[m] = 1; }
+  });
+  return fs;
+}
+
+/** Appends the machine (OFF) with Thiết bị / Phiên bản looked up from "Thiết bị" by formula. */
+function addFolderRow(fs, machine) {
+  var dev = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
+  var c = cols(dev);
+  var q = "'" + SHEET_NAME + "'!";
+  var row = fs.getLastRow() + 1;
+  var look = function (k) {
+    var L = colLetter(c[k]), M = colLetter(c.machine);
+    return fx('=IFERROR(INDEX(' + q + L + ':' + L + ',MATCH($A' + row + ',' + q + M + ':' + M + ',0)),"")');
+  };
+  fs.getRange(row, 1).setValue(machine);
+  fs.getRange(row, 2).setFormula(look('device'));
+  fs.getRange(row, 3).setFormula(look('version'));
+  fs.getRange(row, 4).setValue(FOLDER_OFF);
+}
+
+/** A new machine of "Thiết bị" gets its row here too (never breaks the request). */
+function ensureFolderRow(machine) {
+  try {
+    var ss = SpreadsheetApp.getActive();
+    var fs = ss.getSheetByName(FOLDER_SHEET) || caiDatFolder(ss);
+    var n = fs.getLastRow();
+    if (n > 1) {
+      var vals = fs.getRange(2, 1, n - 1, 1).getValues();
+      for (var i = 0; i < vals.length; i++) if (String(vals[i][0]).replace(/\s+/g, '').toUpperCase() === machine) return;
+    }
+    addFolderRow(fs, machine);
+  } catch (err) {
+    console.log('folder row: ' + err);
+  }
+}
+
+/** true only when the machine has a row and every row of it says "Bật" (anything else — empty, typo, no row — is off). */
+function folderOn(machine) {
+  var fs = SpreadsheetApp.getActive().getSheetByName(FOLDER_SHEET);
+  if (!fs || fs.getLastRow() < 2) return false;
+  var vals = fs.getRange(2, 1, fs.getLastRow() - 1, 4).getValues(), seen = false;
+  for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][0]).replace(/\s+/g, '').toUpperCase() !== machine) continue;
+    seen = true;
+    if (String(vals[i][3]).replace(/\s+/g, ' ').trim().toLowerCase() !== FOLDER_ON.toLowerCase()) return false;
+  }
+  return seen;
+}
+
+/** CCF1|<machine>|<yyyyMMddHHmmss UTC>|<1 on / 0 off>|<signature> — plugin Core/FolderSwitch.cs. */
+function signedFolder(machine, on) {
+  return signLine('CCF1|' + machine + '|' + Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHHmmss') + '|' + (on ? '1' : '0'));
 }
 
 function nowText() {
@@ -636,6 +731,7 @@ function upsertDevice(sh, machine, device, user) {
     vals[c.status - 1] = STATUS_VALUES[0];
     sh.appendRow(vals);
     logEvent(machine, 'Máy mới xin kích hoạt', (device || '(không rõ)') + ' (' + (user || '(không rõ)') + ')');
+    ensureFolderRow(machine);
     return findRow(sh, machine);
   }
   if (device && device !== '(không rõ)') sh.getRange(row, c.device).setValue(cellText(device));
@@ -815,6 +911,14 @@ function handleStatus(p) {
   if (status === 'active') out.license = makeLicense(machine); // approved via the sheet: no key needed
   // plugin ≥ 0.9.12: the term, signed, so it warns ahead and locks on time even without network
   if (p.tm) out.term = signedTerm(machine, term);
+  // plugin ≥ 0.9.16 (fd=1): the "Thư mục làm việc" switch, signed; a machine that is not Active always gets 0
+  if (p.fd) {
+    try {
+      out.folder = signedFolder(machine, status === 'active' && folderOn(machine));
+    } catch (err) {
+      console.log('folder switch failed for ' + machine + ': ' + err); // no line = off in the plugin
+    }
+  }
   if (status === 'active' && row && p.nt) {
     // plugin ≥ 0.9.9: how to show version notices on this machine + the owner's message, signed (never a link)
     try {
@@ -1415,6 +1519,21 @@ function kiemTra() {
   if (!tm.term || tm.term.indexOf('CCT1|' + machine + '|') !== 0 || tm.term.split('|').length !== 6)
     throw new Error('Tự kiểm tra thất bại: dòng thời hạn (CCT1) sai định dạng.');
   if (nt.term) throw new Error('Tự kiểm tra thất bại: plugin cũ (không gửi tm) không được nhận dòng thời hạn.');
+  // "Thư mục làm việc": default off, signed CCF1 only for fd=1, Bật turns it on, a typo turns it off again
+  var fd = handleStatus({ machine: machine, ver: '0.0.1', fd: '1' });
+  if (!fd.folder || fd.folder.indexOf('CCF1|' + machine + '|') !== 0 || fd.folder.split('|').length !== 5 || fd.folder.split('|')[3] !== '0')
+    throw new Error('Tự kiểm tra thất bại: dòng Thư mục làm việc (CCF1) sai định dạng hoặc không mặc định tắt.');
+  if (nt.folder || st.folder) throw new Error('Tự kiểm tra thất bại: plugin cũ (không gửi fd) không được nhận dòng Thư mục làm việc.');
+  var fsh = SpreadsheetApp.getActive().getSheetByName(FOLDER_SHEET);
+  if (!fsh) throw new Error('Tự kiểm tra thất bại: thiếu trang "' + FOLDER_SHEET + '".');
+  var frow = 0, fvals = fsh.getRange(1, 1, Math.max(fsh.getLastRow(), 1), 1).getValues();
+  for (var fi = 1; fi < fvals.length; fi++) if (String(fvals[fi][0]) === machine) frow = fi + 1;
+  if (!frow) throw new Error('Tự kiểm tra thất bại: máy thử không có dòng ở trang "' + FOLDER_SHEET + '".');
+  var fcell = fsh.getRange(frow, 4), fold = fcell.getValue();
+  try {
+    fcell.setValue(FOLDER_ON);
+    if (handleStatus({ machine: machine, ver: '0.0.1', fd: '1' }).folder.split('|')[3] !== '1') throw new Error('ô Bật không bật tính năng');
+  } finally { fcell.setValue(fold || FOLDER_OFF); }
   var sh = getSheet(), c = cols(sh);
   ['target', 'mode', 'message', 'messageSent', 'uninstalled', 'term', 'termStart', 'termEnd', 'termLeft'].forEach(function (k) {
     if (!c[k]) throw new Error('Tự kiểm tra thất bại: thiếu cột "' + COLS[k] + '".');

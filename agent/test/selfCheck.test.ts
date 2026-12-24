@@ -29,6 +29,21 @@ describe('self-check tracker', () => {
     assert.deepEqual(t.stopDecision(false), { block: false });
   });
 
+  it('rule violations: only the ones the user agreed to fix hold the turn, at most MAX_FIX_ROUNDS times (FB-15)', () => {
+    const withRules = (must_fix: number) => ok({ checked: 1, ok: true, issues: [], rules: { violations_left: 3, must_fix } });
+    const t = new SelfCheckTracker();
+    t.note('draw_line', { start: [0, 0], end: [1, 0] }, ok({ handle: '2A' }));
+    t.note(VERIFY_TOOL, {}, withRules(0));
+    assert.deepEqual(t.stopDecision(false), { block: false });
+    t.note(VERIFY_TOOL, {}, withRules(2));
+    for (let i = 0; i < MAX_FIX_ROUNDS; i++) {
+      const d = t.stopDecision(false);
+      assert.equal(d.block, true);
+      assert.match((d as { reason: string }).reason, /2 issue\(s\) \(RULE\)/);
+    }
+    assert.deepEqual(t.stopDecision(false), { block: false });
+  });
+
   it('holds back a turn that drew without verify_drawing', () => {
     const t = new SelfCheckTracker();
     t.note('draw_line', { start: [0, 0], end: [1, 0] }, ok({ handle: '2A' }));

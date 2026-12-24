@@ -82,6 +82,9 @@ namespace ClaudeCAD.Plugin
                 case "compact_end":
                     HandleCompactEnd(msg);
                     break;
+                case "ask_result":
+                    HandleAskResult(msg); // câu hỏi một lần ngoài đoạn chat (ChatController.Rules.cs)
+                    break;
                 case "agent_error":
                     {
                         var m = msg.TryGetValue("message", out var mv) ? mv as string : "?";
@@ -120,7 +123,11 @@ namespace ClaudeCAD.Plugin
                         int? count = msg.TryGetValue("count", out var cv) && cv is double cd ? (int)cd : (int?)null;
                         var hs = msg.TryGetValue("handles", out var hv) && hv is List<object> hl ? hl.OfType<string>().ToList() : null;
                         _turnAsked = true;
+                        string forTool = msg.TryGetValue("tool", out var ct) ? ct as string : null;
+                        if (forTool != null) text = OutputGate.CardText(text, forTool);
+                        lock (_gate) { _cardTexts[id] = text; if (forTool != null) _cardTools[id] = forTool; }
                         Ui.AddConfirmCard(id, text, count, hs);
+                        if (hs != null && hs.Count > 0) MainThread.Post(() => Guard("confirm details", () => Ui.SetConfirmDetails(id, DescribeObjects(hs))));
                         _trayAttention = "cần cậu xác nhận";
                         Ui.Enqueue(() => _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "Xác nhận: " + text }));
                         break;
@@ -133,6 +140,7 @@ namespace ClaudeCAD.Plugin
                             if (_transcript != null && !string.IsNullOrEmpty(sid) && sid != _transcript.SessionId)
                             {
                                 _transcript.SessionId = sid;
+                                _transcript.Fork = false;   // phiên tách của bản Save As đã có
                                 SaveTranscript();
                             }
                         });
@@ -189,7 +197,7 @@ namespace ClaudeCAD.Plugin
                     {
                         var names = msg.TryGetValue("skills", out var sk) && sk is List<object> sl ? sl.OfType<string>().ToList() : new List<string>();
                         Logger.Info("sidecar skills: " + string.Join(", ", names));
-                        Ui.SetToolStatus($"Claude sẽ dùng {names.Count} skill: {string.Join(", ", names)}");
+                        Ui.SetToolStatus($"CAD sẽ dùng {names.Count} skill: {string.Join(", ", names)}");
                         break;
                     }
                 case "session_reset":
@@ -212,13 +220,19 @@ namespace ClaudeCAD.Plugin
                         Ui.AddSuggestions(items);
                         break;
                     }
+                case "auto_decision":
+                    OnAutoDecision(msg); // FB-24
+                    break;
+                case "ask_request":
+                    OnAskRequest(msg); // popup hỏi (ChatController.Deviation.cs)
+                    break;
                 case "plan_request":
                     {
                         string id = msg.TryGetValue("id", out var iv) ? iv as string : "";
                         string summary = msg.TryGetValue("summary", out var sv) ? sv as string : "";
                         var steps = msg.TryGetValue("steps", out var stv) && stv is List<object> sl ? sl.OfType<string>().ToList() : new List<string>();
-                        _turnAsked = true;
-                        lock (_gate) _planSteps[id] = steps;
+                        _turnAsked = _turnPlanned = true;
+                        lock (_gate) { _planSteps[id] = steps; _cardTexts[id] = summary + "\n" + string.Join("\n", steps); }
                         Ui.AddPlanCard(id, summary, steps);
                         _trayAttention = "có kế hoạch chờ cậu duyệt";
                         Ui.Enqueue(() => _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "Kế hoạch: " + summary + (steps.Count > 0 ? "\n" + string.Join("\n", steps.Select((x, i) => $"{i + 1}. {x}")) : "") }));
@@ -259,9 +273,18 @@ namespace ClaudeCAD.Plugin
             try
             {
                 // check_updates waits for the network: off the AutoCAD main thread, outside the dispatcher (v0.9.14)
-                var response = msg.TryGetValue("tool", out var tn) && tn as string == "check_updates"
+                string toolName = msg.TryGetValue("tool", out var tn) ? tn as string : null;
+                var response = FileTools.Contains(toolName) && (NotRequested(toolName, msg) ?? await HoldOutput(toolName).ConfigureAwait(false)) is string held
+                    ? ToolDispatcher.Error(msg.TryGetValue("id", out var hid) ? hid as string : null, ErrorCodes.InvalidParams, held)   // FB-15 đợt 3: còn vi phạm, hỏi trước khi in / lưu
+                    : toolName == "check_updates"
                     ? ToolDispatcher.Ok(msg.TryGetValue("id", out var idv) ? idv as string : null, await CheckUpdatesNowAsync().ConfigureAwait(false))
+                    // work folder tools read files: off the main thread too, and refused while the feature is off
+                    : FolderTools.IsFolderTool(toolName) ? await HandleFolderToolAsync(msg).ConfigureAwait(false)
+                    // files the user attached to a message: only those, independent of the work-folder gate
+                    : AttachedFileTools.IsAttachedTool(toolName) ? await HandleAttachedToolAsync(msg).ConfigureAwait(false)
                     : await _dispatcher.HandleAsync(msg).ConfigureAwait(false);
+                if (FileTools.Contains(toolName)) NoteOutput(response);
+                if (toolName == DrawingService.VerifyTool) response = await AddRulesToVerify(msg, response).ConfigureAwait(false); // FB-15
                 await _ipc.SendAsync(response).ConfigureAwait(false);
                 // capture_view / folder_read pictures stay in the conversation: they count towards the chat's images
                 if (ImageLimits.ResultHasImage(response)) NoteChatImages(1);
@@ -333,6 +356,7 @@ namespace ClaudeCAD.Plugin
             if (!_wasDisconnected && !expected) Ui.ShowToast("Mất kết nối với trợ lý — đang thử kết nối lại...", ChatControl.ToastKind.Warning, 6);
             _wasDisconnected = true;
             if (_busy && !_macroRunning) EndTurn("Mất kết nối với trợ lý giữa lượt; lượt này đã dừng. Lịch sử chat vẫn giữ nguyên.", true);
+            Ui.Enqueue(() => { if (_compacting) FinishCompact(false, null, null, "mất kết nối với trợ lý."); });
             Ui.SetConnection("Mất kết nối với trợ lý...", false);
             StatusTray.Set(StatusTray.State.Offline, "mất kết nối với trợ lý");
         }

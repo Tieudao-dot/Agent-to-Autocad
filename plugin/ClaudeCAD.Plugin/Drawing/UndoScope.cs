@@ -23,6 +23,9 @@ namespace ClaudeCAD.Plugin.Drawing
 
         public bool IsOpen => _doc != null;
 
+        /// <summary>The turn's group was just opened: what the handler changes belongs to the group.</summary>
+        public event Action<Document> Started;
+
         /// <summary>The document whose group is open (null when closed).</summary>
         public Document Document => _doc;
 
@@ -41,6 +44,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 }
                 _doc = doc;
                 Logger.Info("Undo group opened for " + SafeName(doc));
+                Started?.Invoke(doc);
             }
             catch (Exception ex)
             {

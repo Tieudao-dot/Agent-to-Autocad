@@ -26,7 +26,7 @@ namespace ClaudeCAD.Plugin
             if (handles == null || handles.Count == 0) return;
             MainThread.Post(() =>
             {
-                int n = Interaction.ZoomAndHighlight(handles);
+                int n = Interaction.ZoomAndHighlight(handles.Where(h => !_places.ContainsKey(h)).Select(NestedShapes.Top), 4, handles.Where(_places.ContainsKey).Select(h => _places[h]).ToList());
                 if (n == 0) Ui.SetToolStatus("Các đối tượng này không còn trong bản vẽ đang mở.");
             });
         }
@@ -38,7 +38,9 @@ namespace ClaudeCAD.Plugin
             Ui.SetUndoAvailable(false);
             MainThread.Post(() =>
             {
-                var refused = Interaction.UndoOnce();
+                int steps = _undos.StepsFor(1);
+                var refused = Interaction.UndoOnce(steps);
+                if (refused == null) _undosRunning = steps;
                 if (refused == null) Ui.AddNote("Đã hoàn tác lượt vừa rồi (một lệnh U).");
                 else
                 {
@@ -58,7 +60,9 @@ namespace ClaudeCAD.Plugin
             if (name.Equals("U", StringComparison.OrdinalIgnoreCase))
             {
                 // every U (the button, undo_last_turn, the user's own) removes the top undo group
-                if (_undoableTurns > 0) _undoableTurns--;
+                _undos.Undone();
+                if (--_undosRunning > 0) return;   // lượt có đánh dấu vi phạm: còn một lệnh U nữa
+                _undosRunning = 0;
                 var p = System.Threading.Interlocked.Exchange(ref _afterUndo, null);
                 if (p != null) { Send(p, true); return; }
             }
@@ -68,7 +72,8 @@ namespace ClaudeCAD.Plugin
                 _foreignChangeDuringTurn = true;
                 return;
             }
-            if (!name.Equals("U", StringComparison.OrdinalIgnoreCase)) _undoableTurns = 0; // a manual command is on top of the stack now
+            if (!name.Equals("U", StringComparison.OrdinalIgnoreCase)) _undos.Reset(); // a manual command is on top of the stack now
+            RulesAfterCommand(name);
             if (_undoAvailable)
             {
                 // any other command (or the user's own U) makes "Hoàn tác lượt này" unsafe
@@ -92,7 +97,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("capture failed", ex);
-                Ui.AddNote("Không chụp được bản vẽ: " + ex.Message, true);
+                Ui.AddNote("Không chụp được bản vẽ: " + ErrorText.Reason(ex), true);
             }
         }
 
@@ -104,8 +109,8 @@ namespace ClaudeCAD.Plugin
             SaveTranscript();
             var name = string.IsNullOrEmpty(_transcript.DrawingName) ? "bản vẽ này" : _transcript.DrawingName;
             Ui.AddNote(on
-                ? $"🔒 Đã bật Chỉ xem cho {name}: Claude chỉ đọc, đo, hỏi đáp — mọi lệnh sửa bản vẽ đều bị chặn."
-                : $"🔓 Đã tắt Chỉ xem: Claude được sửa {name}.");
+                ? $"🔒 Đã bật Chỉ xem cho {name}: CAD chỉ đọc, đo, hỏi đáp — mọi lệnh sửa bản vẽ đều bị chặn."
+                : $"🔓 Đã tắt Chỉ xem: CAD được sửa {name}.");
         }
 
         private string DrawingPathOf(Document d)
@@ -135,7 +140,7 @@ namespace ClaudeCAD.Plugin
                 try { ProjectNotes.SaveFolder(path, folderText); }
                 catch (Exception ex)
                 {
-                    Ui.AddErrorCard($"Không ghi được ghi chú dự án cạnh bản vẽ ({ProjectNotes.FolderFile(path)}): {ex.Message}. Ghi chú riêng bản vẽ vẫn được lưu.", false);
+                    Ui.AddErrorCard($"Không ghi được ghi chú dự án cạnh bản vẽ ({ProjectNotes.FolderFile(path)}): {ErrorText.Reason(ex)}. Ghi chú riêng bản vẽ vẫn được lưu.", false);
                 }
             }
             if (_transcript != null)
@@ -144,7 +149,7 @@ namespace ClaudeCAD.Plugin
                 SaveTranscript();
             }
             UpdateNotesIndicator();
-            Ui.ShowToast("Đã lưu ghi chú — Claude nhận kèm từ tin nhắn tiếp theo.", ChatControl.ToastKind.Success);
+            Ui.ShowToast("Đã lưu ghi chú — CAD nhận kèm từ tin nhắn tiếp theo.", ChatControl.ToastKind.Success);
         }
 
         private string NotesFor(Document doc) =>
@@ -236,7 +241,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("open version failed", ex);
-                Ui.AddErrorCard("Không mở được phiên bản: " + ex.Message, false);
+                Ui.AddErrorCard("Không mở được phiên bản: " + ErrorText.Reason(ex), false);
             }
             finally
             {

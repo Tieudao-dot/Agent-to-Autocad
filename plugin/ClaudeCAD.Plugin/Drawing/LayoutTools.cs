@@ -18,15 +18,15 @@ namespace ClaudeCAD.Plugin.Drawing
         public const string DefaultPdfDevice = "DWG To PDF.pc3";
         public const string DefaultPdfMedia = "ISO_full_bleed_A3_(420.00_x_297.00_MM)";
 
-        private static void RegisterLayouts(ToolDispatcher d)
+        private static void RegisterLayouts(ToolDispatcher d, ITurnHost host)
         {
             d.Register("list_layouts", false, ListLayouts);
-            d.Register(new ToolDef("create_layout", true, CreateLayout, noTransaction: true));
+            d.Register(new ToolDef("create_layout", true, (ctx, p) => CreateLayout(ctx, p, host), noTransaction: true));
             d.Register(new ToolDef("set_current_layout", true, SetCurrentLayout, noTransaction: true));
             d.Register(new ToolDef("delete_layout", true, DeleteLayout, noTransaction: true));
             d.Register("add_viewport", true, AddViewport);
             d.Register("set_viewport", true, SetViewport);
-            d.Register(new ToolDef("plot_pdf", false, PlotPdf, noTransaction: true));
+            d.Register(new ToolDef("plot_pdf", false, (ctx, p) => PlotPdf(ctx, p, host), noTransaction: true));
             d.Register(new ToolDef("list_plot_media", false, ListPlotMedia, noTransaction: true));
         }
 
@@ -38,7 +38,7 @@ namespace ClaudeCAD.Plugin.Drawing
             foreach (DBDictionaryEntry e in dict)
                 if (e.Key.Equals(name, StringComparison.OrdinalIgnoreCase))
                     return (Layout)tr.GetObject(e.Value, mode);
-            throw ToolException.Invalid($"Layout '{name}' does not exist. Call list_layouts to see the layouts.");
+            throw ToolException.Invalid($"Không có layout '{name}'. Gọi list_layouts để xem các layout.");
         }
 
         private static object ListLayouts(ToolContext ctx, Params p)
@@ -72,35 +72,60 @@ namespace ClaudeCAD.Plugin.Drawing
             return new Dictionary<string, object> { ["current"] = current, ["layouts"] = list.OrderBy(o => (int)((Dictionary<string, object>)o)["tab_order"]).ToList() };
         }
 
-        private static object CreateLayout(ToolContext ctx, Params p)
+        public const string NoPrinter = "None";
+        private const string LayoutNote = "The new sheet has no printer. End your reply with: \"Trang mới chưa gán máy in; bảo tớ khi cần in / xuất PDF.\"";
+
+        /// <summary>
+        /// Trang mới không gán máy in (FB-16): nếu không, bấm Plot là ra ngay hộp lưu PDF. Chỉ gán khi người dùng yêu cầu in và nói máy in.
+        /// Khổ giấy chỉ đặt khi có media. Trả ghi chú khi không đặt được khổ.
+        /// </summary>
+        private static string SetUpSheet(Layout lo, string device, string media)
+        {
+            var psv = PlotSettingsValidator.Current;
+            psv.SetPlotConfigurationName(lo, device, null);
+            psv.RefreshLists(lo);
+            if (media == null) return null;
+            string match = PaperMedia.Match(psv.GetCanonicalMediaNameList(lo).Cast<string>(), media);
+            if (match == null) return $"Paper size '{media}' is not available without a printer; the sheet keeps its default size. It can be chosen when printing.";
+            psv.SetCanonicalMediaName(lo, match);
+            psv.SetPlotPaperUnits(lo, PlotPaperUnit.Millimeters);
+            return null;
+        }
+
+        private static object CreateLayout(ToolContext ctx, Params p, ITurnHost host)
         {
             string name = p.Str("name").Trim();
             ValidateSymbolName(name, "layout");
             var lm = LayoutManager.Current;
+            string device = host.PrintAsked ? p.Str("device", null) : null, paperNote = null;
+            bool copied = false;
             using (ctx.Doc.LockDocument())
             {
-                if (lm.LayoutExists(name)) throw ToolException.Invalid($"Layout '{name}' already exists.");
+                if (lm.LayoutExists(name)) throw ToolException.Invalid($"Đã có layout '{name}'.");
                 var copyFrom = p.Str("copy_from", null);
                 if (!string.IsNullOrEmpty(copyFrom))
                 {
-                    if (!lm.LayoutExists(copyFrom)) throw ToolException.Invalid($"Layout '{copyFrom}' (copy_from) does not exist.");
+                    if (!lm.LayoutExists(copyFrom)) throw ToolException.Invalid($"Không có layout '{copyFrom}' (copy_from).");
                     lm.CopyLayout(copyFrom, name);
+                    copied = true;
                 }
                 else lm.CreateLayout(name);
-                if (p.Has("media") || p.Has("device"))
+                // chép từ trang có sẵn: giữ thiết lập in của trang đó
+                if (!copied || p.Has("media") || device != null)
                 {
                     using (var tr = ctx.Doc.TransactionManager.StartTransaction())
                     {
                         var lo = FindLayout(tr, ctx.Db, name, OpenMode.ForWrite);
-                        var psv = PlotSettingsValidator.Current;
-                        psv.SetPlotConfigurationName(lo, p.Str("device", DefaultPdfDevice), p.Str("media", DefaultPdfMedia));
-                        psv.SetPlotPaperUnits(lo, PlotPaperUnit.Millimeters);
+                        paperNote = SetUpSheet(lo, device ?? NoPrinter, p.Str("media", null));
                         tr.Commit();
                     }
                 }
                 if (p.Bool("activate", false)) lm.CurrentLayout = name;
             }
-            return new Dictionary<string, object> { ["name"] = name, ["created"] = true };
+            var r = new Dictionary<string, object> { ["name"] = name, ["created"] = true };
+            if (device == null && !(copied && !p.Has("media"))) r["note"] = LayoutNote;
+            if (paperNote != null) r["paper_note"] = paperNote;
+            return r;
         }
 
         private static object SetCurrentLayout(ToolContext ctx, Params p)
@@ -108,7 +133,7 @@ namespace ClaudeCAD.Plugin.Drawing
             string name = p.Str("name").Trim();
             var lm = LayoutManager.Current;
             if (!name.Equals("Model", StringComparison.OrdinalIgnoreCase) && !lm.LayoutExists(name))
-                throw ToolException.Invalid($"Layout '{name}' does not exist. Call list_layouts.");
+                throw ToolException.Invalid($"Không có layout '{name}'. Gọi list_layouts.");
             using (ctx.Doc.LockDocument()) lm.CurrentLayout = name.Equals("model", StringComparison.OrdinalIgnoreCase) ? "Model" : name;
             return new Dictionary<string, object> { ["current"] = lm.CurrentLayout };
         }
@@ -116,9 +141,9 @@ namespace ClaudeCAD.Plugin.Drawing
         private static object DeleteLayout(ToolContext ctx, Params p)
         {
             string name = p.Str("name").Trim();
-            if (name.Equals("Model", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("The Model layout cannot be deleted.");
+            if (name.Equals("Model", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("Không xóa được layout Model.");
             var lm = LayoutManager.Current;
-            if (!lm.LayoutExists(name)) throw ToolException.Invalid($"Layout '{name}' does not exist.");
+            if (!lm.LayoutExists(name)) throw ToolException.Invalid($"Không có layout '{name}'.");
             using (ctx.Doc.LockDocument()) lm.DeleteLayout(name);
             return new Dictionary<string, object> { ["deleted"] = name };
         }
@@ -130,7 +155,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             if (v is double d)
             {
-                if (d <= 0) throw ToolException.Invalid($"'{param}' must be > 0.");
+                if (d <= 0) throw ToolException.Invalid($"'{param}' phải > 0.");
                 return d >= 1 ? 1.0 / d : d;
             }
             if (v is string s)
@@ -143,13 +168,13 @@ namespace ClaudeCAD.Plugin.Drawing
                     return a / b;
                 if (double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)) return ParseScale(n, param);
             }
-            throw ToolException.Invalid($"'{param}' must be a scale like \"1:100\" (or 100, or 0.01).");
+            throw ToolException.Invalid($"'{param}' phải là tỷ lệ như \"1:100\" (hoặc 100, hoặc 0.01).");
         }
 
         private static object AddViewport(ToolContext ctx, Params p)
         {
             string layout = p.Str("layout").Trim();
-            if (layout.Equals("Model", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("add_viewport: viewports go on a paper-space layout, not Model.");
+            if (layout.Equals("Model", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("add_viewport: viewport đặt trên layout giấy, không đặt trong Model.");
             var space = ctx.SpaceFor(layout);
             double[] center;
             double w, h;
@@ -207,7 +232,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var h = p.Handle("handle");
             var e = Acad.GetEntity(ctx, h, true);
-            if (!(e is Viewport vp)) throw ToolException.Invalid($"{h} is a {Acad.TypeName(e)}, not a viewport.");
+            if (!(e is Viewport vp)) throw ToolException.Invalid($"{h} là {Acad.TypeName(e)}, không phải viewport.");
             ApplyViewportSettings(ctx, vp, p);
             if (p.Has("width")) vp.Width = p.Positive("width");
             if (p.Has("height")) vp.Height = p.Positive("height");
@@ -244,14 +269,16 @@ namespace ClaudeCAD.Plugin.Drawing
             }
         }
 
-        private static object PlotPdf(ToolContext ctx, Params p)
+        private static object PlotPdf(ToolContext ctx, Params p, ITurnHost host)
         {
+            if (!host.PrintAsked)
+                throw ToolException.Invalid("plot_pdf: người dùng chưa yêu cầu in / xuất PDF nên không in. Nếu thấy cần, gọi request_confirmation (text ghi rõ: xuất PDF trang nào, lưu ở đâu) rồi kết thúc lượt; người dùng đồng ý mới in.");
             if (PlotFactory.ProcessPlotState != ProcessPlotState.NotPlotting)
-                throw new ToolException(ErrorCodes.AcadError, "AutoCAD is already plotting. Wait until it finishes and retry.");
+                throw new ToolException(ErrorCodes.AcadError, "AutoCAD đang in. Chờ in xong rồi thử lại.");
             var lm = LayoutManager.Current;
             string layout = p.Str("layout", lm.CurrentLayout);
             if (!layout.Equals("Model", StringComparison.OrdinalIgnoreCase) && !lm.LayoutExists(layout))
-                throw ToolException.Invalid($"Layout '{layout}' does not exist. Call list_layouts.");
+                throw ToolException.Invalid($"Không có layout '{layout}'. Gọi list_layouts.");
 
             string output = p.Str("output", null);
             if (string.IsNullOrEmpty(output))
@@ -260,12 +287,12 @@ namespace ClaudeCAD.Plugin.Drawing
                 if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 output = Path.Combine(dir, Path.GetFileNameWithoutExtension(ctx.Doc.Name) + "-" + layout + ".pdf");
             }
-            if (!output.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("plot_pdf: 'output' must end with .pdf.");
+            if (!output.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) throw ToolException.Invalid("plot_pdf: 'output' phải kết thúc bằng .pdf.");
             var outDir = Path.GetDirectoryName(Path.GetFullPath(output));
-            if (!Directory.Exists(outDir)) throw ToolException.Invalid($"plot_pdf: folder '{outDir}' does not exist.");
+            if (!Directory.Exists(outDir)) throw ToolException.Invalid($"plot_pdf: không có thư mục '{outDir}'.");
 
             string device = p.Str("device", DefaultPdfDevice);
-            string media = p.Str("media", DefaultPdfMedia);
+            string media = p.Str("media", null);
             string styleSheet = p.Str("plot_style", "monochrome.ctb");
             string area = p.Str("area", layout.Equals("Model", StringComparison.OrdinalIgnoreCase) ? "extents" : "layout").ToLowerInvariant();
             string scaleText = p.Str("scale", "fit");
@@ -285,6 +312,15 @@ namespace ClaudeCAD.Plugin.Drawing
                         {
                             ps.CopyFrom(lo);
                             var psv = PlotSettingsValidator.Current;
+                            // không nói khổ giấy: in đúng khổ của trang (trang A1 không gán máy in vẫn ra A1), không biết khổ thì A3
+                            if (media == null)
+                            {
+                                psv.SetPlotConfigurationName(ps, device, null);
+                                psv.RefreshLists(ps);
+                                double mm = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 25.4 : 1;
+                                bool turned = lo.PlotRotation == PlotRotation.Degrees090 || lo.PlotRotation == PlotRotation.Degrees270;
+                                media = (lo.ModelType || turned ? null : PaperMedia.Match(psv.GetCanonicalMediaNameList(ps).Cast<string>(), lo.PlotPaperSize.X * mm, lo.PlotPaperSize.Y * mm)) ?? DefaultPdfMedia;
+                            }
                             psv.SetPlotConfigurationName(ps, device, media);
                             psv.SetPlotPaperUnits(ps, PlotPaperUnit.Millimeters);
                             psv.RefreshLists(ps);
@@ -299,7 +335,7 @@ namespace ClaudeCAD.Plugin.Drawing
                                     psv.SetPlotWindowArea(ps, new Extents2d(Math.Min(w1[0], w2[0]), Math.Min(w1[1], w2[1]), Math.Max(w1[0], w2[0]), Math.Max(w1[1], w2[1])));
                                     psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Window);
                                     break;
-                                default: throw ToolException.Invalid("plot_pdf: area must be layout, extents, display or window.");
+                                default: throw ToolException.Invalid("plot_pdf: area phải là layout, extents, display hoặc window.");
                             }
                             if (scaleText.Equals("fit", StringComparison.OrdinalIgnoreCase))
                             {
@@ -314,7 +350,7 @@ namespace ClaudeCAD.Plugin.Drawing
                             }
                             psv.SetPlotCentered(ps, p.Bool("center", true));
                             try { psv.SetCurrentStyleSheet(ps, styleSheet); }
-                            catch (Autodesk.AutoCAD.Runtime.Exception) { throw ToolException.Invalid($"plot_pdf: plot style '{styleSheet}' not found. Use list_plot_media to see the available .ctb/.stb files."); }
+                            catch (Autodesk.AutoCAD.Runtime.Exception) { throw ToolException.Invalid($"plot_pdf: không thấy bảng nét in '{styleSheet}'. Dùng list_plot_media để xem các file .ctb/.stb hiện có."); }
                             if (p.Has("landscape")) psv.SetPlotRotation(ps, p.Bool("landscape", true) ? PlotRotation.Degrees090 : PlotRotation.Degrees000);
 
                             var pi = new PlotInfo { Layout = lo.ObjectId, OverrideSettings = ps };

@@ -159,7 +159,7 @@ namespace ClaudeCAD.Plugin
             int gen = _accountGen;
             ClaudeAuth.StatusAsync().ContinueWith(t =>
             {
-                var a = t.IsFaulted ? new AuthStatus { Error = t.Exception?.GetBaseException().Message } : t.Result;
+                var a = t.IsFaulted ? new AuthStatus { Error = ErrorText.Reason(t.Exception) } : t.Result;
                 var extra = a.Method == "api_key_saved" ? " (" + ApiKeyStore.Mask(ApiKeyStore.Load()) + ")" : "";
                 var text = "Đang dùng: " + a.Label + extra + (string.IsNullOrEmpty(_readyInfo) ? "" : " · " + _readyInfo);
                 if (gen != _accountGen) return; // signed in / out or key changed meanwhile: this answer is stale
@@ -204,7 +204,7 @@ namespace ClaudeCAD.Plugin
         private void SaveApiKey(string key)
         {
             try { ApiKeyStore.Save(key); }
-            catch (Exception ex) { Ui.AddErrorCard("Không lưu được API key: " + ex.Message, false); return; }
+            catch (Exception ex) { Ui.AddErrorCard("Không lưu được API key: " + ErrorText.Reason(ex), false); return; }
             Ui.AddNote($"✓ Đã lưu API key {ApiKeyStore.Mask(key)} (mã hóa cho tài khoản Windows này). Trợ lý khởi động lại và dùng key này thay cho tài khoản Claude.");
             Ui.ShowToast("Đã lưu API key — trợ lý đang khởi động lại.", ChatControl.ToastKind.Success);
             RestartSidecarQuietly();
@@ -225,25 +225,25 @@ namespace ClaudeCAD.Plugin
             Ui.SetToolStatus("Đang gom thông tin báo cáo lỗi...");
             ClaudeAuth.StatusAsync().ContinueWith(t =>
             {
-                var auth = t.IsFaulted ? new AuthStatus { Error = t.Exception?.GetBaseException().Message } : t.Result;
+                var auth = t.IsFaulted ? new AuthStatus { Error = ErrorText.Reason(t.Exception) } : t.Result;
                 MainThread.Post(() =>
                 {
                     string info;
                     try { info = DiagnosticsBundle.Info(this, auth); }
-                    catch (Exception ex) { info = "Không lấy được thông tin: " + ex.Message; }
+                    catch (Exception ex) { info = "Không lấy được thông tin: " + ErrorText.Reason(ex); }
                     System.Threading.Tasks.Task.Run(() =>
                     {
                         try
                         {
                             var zip = DiagnosticsBundle.Create(info);
                             Ui.AddNote($"✓ Đã tạo báo cáo lỗi: {zip}\nGửi file này cho người hỗ trợ (Zalo, email...). File gồm thông tin máy, log 3 ngày gần đây, kết quả tự kiểm tra và log cài đặt — không có lịch sử chat, bản vẽ hay API key. Muốn kèm kết quả tự kiểm tra mới nhất: gõ CLAUDECHATSELFTEST trước rồi bấm lại.");
-                            Ui.ShowToast("Đã tạo báo cáo lỗi trên Desktop.", ChatControl.ToastKind.Success, 6);
+                            Ui.ShowDone(new DoneItem { Title = "Đã tạo báo cáo lỗi", Summary = zip });
                             try { Process.Start("explorer.exe", "/select,\"" + zip + "\""); } catch { }
                         }
                         catch (Exception ex)
                         {
                             Logger.Error("bug report failed", ex);
-                            Ui.AddErrorCard("Không tạo được báo cáo lỗi: " + ex.Message + ". Gõ CLAUDECHATLOG để mở thư mục log và gửi tay.", false);
+                            Ui.AddErrorCard("Không tạo được báo cáo lỗi: " + ErrorText.Reason(ex) + ". Gõ CLAUDECHATLOG để mở thư mục log và gửi tay.", false);
                         }
                     });
                 });
@@ -264,7 +264,7 @@ namespace ClaudeCAD.Plugin
             if (!Activation.DeviceAllowed) { ShowLockedCard(); return; } // the owner locked / has not approved this machine
             ClaudeAuth.StatusAsync().ContinueWith(t =>
             {
-                var auth = t.IsFaulted ? new AuthStatus { Error = t.Exception?.GetBaseException().Message } : t.Result;
+                var auth = t.IsFaulted ? new AuthStatus { Error = ErrorText.Reason(t.Exception) } : t.Result;
                 var node = PluginPaths.NodeExecutable;
                 var checks = new List<(string, bool?, string)>
                 {

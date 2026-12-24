@@ -44,7 +44,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 else
                 {
                     var ext = ModelExtents(doc);
-                    if (!ext.HasValue) throw ToolException.Invalid("capture_view: model space is empty; there is nothing to look at.");
+                    if (!ext.HasValue) throw ToolException.Invalid("capture_view: model đang trống, không có gì để xem.");
                     min = Pad(ext.Value, out var mx); max = mx;
                     region = "extents";
                 }
@@ -206,8 +206,8 @@ namespace ClaudeCAD.Plugin.Drawing
                     }
                     tr.Commit();
                 }
-                if (found == 0) throw new ToolException(ErrorCodes.EntityNotFound, "capture_view: none of the handles exists. Call list_entities to get current handles.");
-                if (!ext.HasValue) throw ToolException.Invalid("capture_view: the objects have no extents (empty text?). Use p1/p2 instead.");
+                if (found == 0) throw new ToolException(ErrorCodes.EntityNotFound, "capture_view: không có handle nào tồn tại. Gọi list_entities để lấy handle hiện tại.");
+                if (!ext.HasValue) throw ToolException.Invalid("capture_view: các đối tượng này không có kích thước bao (chữ rỗng?). Dùng p1/p2 thay thế.");
                 var mn = ext.Value.MinPoint;
                 var mx = ext.Value.MaxPoint;
                 double pad = Math.Max(500, 0.15 * Math.Max(mx.X - mn.X, mx.Y - mn.Y));
@@ -219,7 +219,7 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 var a = p.Point("p1");
                 var b = p.Point("p2");
-                if (Math.Abs(a[0] - b[0]) < 1 || Math.Abs(a[1] - b[1]) < 1) throw ToolException.Invalid("capture_view: p1 and p2 must span a window (differ in x and y).");
+                if (Math.Abs(a[0] - b[0]) < 1 || Math.Abs(a[1] - b[1]) < 1) throw ToolException.Invalid("capture_view: p1 và p2 phải tạo thành một cửa sổ (khác nhau cả x lẫn y).");
                 min = new Point3d(Math.Min(a[0], b[0]), Math.Min(a[1], b[1]), 0);
                 max = new Point3d(Math.Max(a[0], b[0]), Math.Max(a[1], b[1]), 0);
                 region = "window";
@@ -227,7 +227,7 @@ namespace ClaudeCAD.Plugin.Drawing
             else if (p.Bool("extents", false))
             {
                 var ext = Capture.ModelExtents(ctx.Doc);
-                if (!ext.HasValue) throw ToolException.Invalid("capture_view: model space is empty; there is nothing to look at.");
+                if (!ext.HasValue) throw ToolException.Invalid("capture_view: model đang trống, không có gì để xem.");
                 min = Capture.Pad(ext.Value, out var mx);
                 max = mx;
                 region = "extents";

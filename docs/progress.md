@@ -302,6 +302,12 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
 - Test: agent 260 (+5 VM). **Máy chủ thật đã chạy bản này (04/12):** chủ dự án dán `Code.gs` + `kiemTra` + Phiên bản mới, báo chung K-33 đạt (B4 = 0.9.13, hết `#ERROR!`).
 - **Kênh thử (02/12, thread phát hành, mục 3.2 của `docs/ke-hoach-kenh-thu.md`):** máy chủ lấy "Bản mới nhất" từ `latest.json` của bản phát hành chính thức (feed GitHub có cả Pre-release); trang Phiên bản ghi "bản thử"; dưới bản tối thiểu không tự nhắc lên bản thử. Cần dán `Code.gs` (gộp chung lần dán với bản sửa dòng trùng) **trước** bản thử đầu tiên.
 
+### Bộ cài: không chặn nhầm khi AutoCAD vừa đóng ✅ code xong (04/12/2026, nhánh `claude/release`, chưa phát hành)
+
+- **Lỗi chủ dự án gặp:** đóng AutoCAD rồi bấm Retry vẫn báo "AutoCAD đang mở". `tasklist` thấy mọi `acad.exe` (tài khoản khác, AutoCAD còn chạy 10–30 giây sau khi đóng cửa sổ) và Retry không chờ.
+- **Sửa** (kế hoạch `docs/ke-hoach-bo-cai-acad-dang-mo.md`): `installer/acad-check.ps1` (giải nén tạm, không cài) liệt kê `acad.exe` kèm PID / chủ / phiên / đường dẫn và dll của plugin bị giữ. Chỉ chặn AutoCAD của tài khoản đang cài hoặc dll bị giữ; chờ tối đa 30 giây có trang "Đang chờ AutoCAD đóng…"; hộp 3 nút (Đóng AutoCAD giúp tôi / Thử lại / Hủy); đóng nhẹ (CloseMainWindow) rồi chờ 60 giây, buộc dừng chỉ khi người dùng đồng ý lần hai; cài ngầm không hỏi, không tắt AutoCAD; log chẩn đoán.
+- Test tĩnh `agent/test/installer-acad.test.ts` (9 bài). Hành vi thật chỉ thử được trên Windows: `test-log.md` AC-1 … AC-5.
+
 ### Kiểm tra cập nhật ngay ✅ code xong (nhánh `claude/device-management`, bản kế tiếp)
 
 - **Yêu cầu (07/12, thread QnA, chủ dự án chọn Cách B, duyệt kế hoạch đủ):** khách hỏi Claude "có bản cập nhật mới không"
@@ -316,3 +322,14 @@ Cần: chủ plugin dán `Code.gs` + `kiemTra` + Phiên bản mới; phát hành
 - **Lỗi khách gặp trên 0.9.14 (có từ 0.9.9):** ⚙ ▸ Model chọn đúng model dự phòng mặc định của trợ lý → SDK từ chối mở phiên, mọi tin nhắn báo thẻ đỏ.
 - **Sửa (`agent/src/agent/session.ts`):** `pickFallbackModel` không bao giờ đưa cặp model trùng: trùng thì dự phòng thành model chính đã cấu hình, vẫn trùng (hai biến môi trường giống nhau) thì bỏ dự phòng. Đổi model giữa phiên sang đúng model dự phòng: đóng tiến trình hiện tại (khi không có lượt đang chạy) để tin kế tiếp mở lại (tiếp tục đoạn chat) với cặp mới.
 - Test `agent/test/fallbackModel.test.ts` (đọc danh sách model của ⚙ và mặc định của trợ lý, không ghi cứng). Thử thật: `test-log.md` D-4.
+
+### Công tắc "Thư mục làm việc" (hạng mục E + F) ✅ code xong (13/12/2026, nhánh `claude/device-management`)
+
+- **Yêu cầu (13/12, luồng chính, plan `docs/ke-hoach-thu-muc-lam-viec.md` đã duyệt):** máy chủ / Sheet + cổng trong plugin
+  cho tính năng "Thư mục làm việc" (thread `claude/thu-muc-lam-viec` làm phần đọc file + giao diện).
+- **Máy chủ:** trang **Thư mục làm việc** (mỗi máy một dòng, Thiết bị / Phiên bản bằng công thức, ô Bật / Tắt mặc định `Tắt`),
+  `status&fd=1` → `CCF1|máy|yyyyMMddHHmmss|1/0|chữ ký`, máy không Active luôn `0`, Nhật ký khi đổi, `kiemTra` thử.
+- **Plugin:** `Core/FolderSwitch.cs` (kiểm chữ ký, tối đa 7 ngày), `Activation` (`fd=1`, `folder.txt`, `FolderEnabled`,
+  kiểm lại mỗi phút) → `FolderGate.Set` (file `FolderGate.cs` gộp từ nhánh thư mục @cf695f7).
+- Chờ: chủ dự án dán `Code.gs` sau khi có bản thử (K-35), thử trên máy (K-36).
+

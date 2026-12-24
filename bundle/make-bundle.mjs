@@ -81,6 +81,11 @@ function copyDll(src, destDir) {
   fs.copyFileSync(src, path.join(destDir, 'ClaudeCAD.Plugin.dll'));
   const pdb = src.replace(/\.dll$/i, '.pdb');
   if (fs.existsSync(pdb)) fs.copyFileSync(pdb, path.join(destDir, 'ClaudeCAD.Plugin.pdb'));
+  // libraries the plugin ships with (PdfPig for "Thư mục làm việc" and, on net48, its System.Memory family); the
+  // AutoCAD references are compile-only and never land in bin
+  for (const f of fs.readdirSync(path.dirname(src))) {
+    if (/\.dll$/i.test(f) && f.toLowerCase() !== 'claudecad.plugin.dll') fs.copyFileSync(path.join(path.dirname(src), f), path.join(destDir, f));
+  }
 }
 copyDll(dll, contents);
 if (fs.existsSync(dll2025)) copyDll(dll2025, path.join(contents, '2025'));
