@@ -137,7 +137,9 @@ namespace ClaudeCAD.Plugin.Sidecar
                 var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
                 p.OutputDataReceived += (s, e) => { if (e.Data != null) Logger.Info("[sidecar] " + e.Data); };
                 p.ErrorDataReceived += (s, e) => { if (e.Data != null) Logger.Warn("[sidecar:err] " + e.Data); };
-                p.Exited += OnExited;
+                // .NET raises Exited while holding the Process lock, and Process.Dispose() waits for that lock: OnExited must not wait for _gate
+                // there, or Stop() (which holds _gate while it disposes the process) and this event block each other for good.
+                p.Exited += (s, e) => Task.Run(() => OnExited(s, e));
                 p.Start();
                 p.BeginOutputReadLine();
                 p.BeginErrorReadLine();
