@@ -64,8 +64,6 @@ namespace ClaudeCAD.Plugin
         // drawing interaction
         private PickedSelection _selection;                 // feature 1
         private bool _undoAvailable;                        // feature 5
-        /// <summary>Chat turns at the top of the undo stack, one U each, with no manual change in between (undo_last_turn turns).</summary>
-        private int _undoableTurns;
         private bool _editing;                              // feature 20
         private ComposedMessage _afterUndo;
         private bool _foreignChangeDuringTurn;              // user ran commands while Claude worked
@@ -152,6 +150,8 @@ namespace ClaudeCAD.Plugin
             ui.StopRequested += () => Guard("stop", Cancel);
             ui.QueueCancelRequested += () => Guard("queue", ReturnQueuedToInput);
             ui.NewChatRequested += () => Guard("new chat", NewChat);
+            WindowTools.WorkArea = AcadWorkArea;
+            InitTabs(ui); // FB-17 (ChatController.Tabs.cs)
             ui.PickSelectionRequested += () => Guard("pick", () => MainThread.Post(() => Interaction.Start(Interaction.PickCommand)));
             ui.PickPointRequested += () => Guard("point", () => MainThread.Post(() => Interaction.Start(Interaction.PointCommand)));
             ui.ZoomRequested += h => Guard("zoom", () => Zoom(h));
@@ -236,6 +236,7 @@ namespace ClaudeCAD.Plugin
                 InitSkills();
                 _macroStore = new MacroStore(MacrosRoot);
                 Ui.SetMacros(_macroStore.List());
+                InitDrawingKeys();
                 foreach (Document d in AcApp.DocumentManager) WatchDoc(d);
                 LoadTranscriptFor(AcApp.DocumentManager.MdiActiveDocument);
                 _ipc.Start();
@@ -270,7 +271,7 @@ namespace ClaudeCAD.Plugin
                 if (t.Exception != null)
                 {
                     Logger.Error("update failed", t.Exception.GetBaseException());
-                    Ui.AddNote("Cập nhật thất bại: " + t.Exception.GetBaseException().Message, true);
+                    Ui.AddNote("Cập nhật thất bại: " + ErrorText.Reason(t.Exception), true);
                 }
                 else Ui.AddNote(t.Result);
             });
@@ -293,6 +294,7 @@ namespace ClaudeCAD.Plugin
         {
             if (d == null || !_watchedDocs.Add(d)) return;
             Interaction.Watch(d);
+            WatchKey(d);
             d.CommandEnded += OnCommandEnded;
             d.CommandCancelled += OnCommandEnded;
             d.CommandFailed += OnCommandEnded;
@@ -305,6 +307,7 @@ namespace ClaudeCAD.Plugin
 
         private void OnDbChangedCore(Autodesk.AutoCAD.DatabaseServices.Database db, Autodesk.AutoCAD.DatabaseServices.DBObject obj, string kind, bool erased)
         {
+            _changedSinceCheck = true;
             if (_busy)
             {
                 // "Thêm · Sửa · Xóa" card of the turn: entities of the turn's drawing only
@@ -316,7 +319,7 @@ namespace ClaudeCAD.Plugin
                 else _changes.Erased(h, erased);
                 return;
             }
-            _undoableTurns = 0;
+            _undos.Reset();
             if (!_undoAvailable) return;
             _undoAvailable = false;
             Ui.SetUndoAvailable(false);
@@ -347,8 +350,16 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("palette action failed: " + what, ex);
-                try { Ui.AddNote($"Lỗi nội bộ ({what}): {ex.Message}. Xem log bằng lệnh CLAUDECHATLOG.", true); } catch { }
+                try { Ui.AddNote($"Lỗi nội bộ: {ErrorText.Reason(ex)}. Xem log bằng lệnh CLAUDECHATLOG.", true); } catch { }
             }
+        }
+
+        /// <summary>Vùng làm việc của màn hình đang chứa cửa sổ AutoCAD, đổi từ điểm ảnh sang đơn vị WPF.</summary>
+        private System.Windows.Rect AcadWorkArea()
+        {
+            var a = System.Windows.Forms.Screen.FromHandle(AcApp.MainWindow.Handle).WorkingArea;
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(Ui);
+            return new System.Windows.Rect(a.X / dpi.DpiScaleX, a.Y / dpi.DpiScaleY, a.Width / dpi.DpiScaleX, a.Height / dpi.DpiScaleY);
         }
 
         private static string SafeDocName(Document d)
@@ -376,6 +387,7 @@ namespace ClaudeCAD.Plugin
                 {
                     try { d.CommandEnded -= OnCommandEnded; d.CommandCancelled -= OnCommandEnded; d.CommandFailed -= OnCommandEnded; } catch { }
                     Interaction.Unwatch(d);
+                    UnwatchKey(d);
                 }
                 DrawingHistory.Instance.ObjectChanged -= OnDbChanged;
                 Notifier.Dispose();

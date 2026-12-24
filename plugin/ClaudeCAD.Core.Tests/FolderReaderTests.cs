@@ -88,7 +88,10 @@ namespace ClaudeCAD.Core.Tests
             {
                 Assert.NotNull(FolderReader.CheckRoot(plug));
                 Assert.NotNull(FolderReader.CheckRoot(Path.Combine(plug, "sub")));
-                Assert.Null(FolderReader.CheckRoot(_root));
+                // 19/12: thư mục CHỨA thư mục bị chặn cũng không chọn được (vd. C:\Users chứa thư mục người dùng)
+                Assert.Contains("chứa thư mục", FolderReader.CheckRoot(_root));
+                string sibling = Path.Combine(_root, "du-an"); Directory.CreateDirectory(sibling);
+                Assert.Null(FolderReader.CheckRoot(sibling));
             }
             finally { FolderReader.ExtraBlocked.Remove(plug); }
         }
@@ -176,11 +179,14 @@ namespace ClaudeCAD.Core.Tests
         [Fact]
         public void List_DepthLimit()
         {
-            W("a/b/c/d/e/deep5.txt", "x");   // sâu 6 cấp so với gốc (gốc = cấp 1)
-            W("a/b/c/d/ok.txt", "x");        // cấp 5
+            // gốc = cấp 1, nên thư mục cấp MaxDepth nằm dưới MaxDepth - 1 tên
+            string ok = string.Join("/", Enumerable.Range(1, FolderReader.MaxDepth - 1).Select(i => "c" + i));
+            W(ok + "/ok.txt", "x");
+            W(ok + "/e/deep.txt", "x");
             var l = FolderReader.List(_root);
-            Assert.Contains(l.Files, f => f.Path == "a/b/c/d/ok.txt");
-            Assert.DoesNotContain(l.Files, f => f.Path.EndsWith("deep5.txt"));
+            Assert.Contains(l.Files, f => f.Path == ok + "/ok.txt");
+            Assert.DoesNotContain(l.Files, f => f.Path.EndsWith("deep.txt"));
+            Assert.Contains(l.SkippedItems, s => s.Path == ok + "/e/" && s.Reason.Contains("cấp"));
             Assert.True(l.Truncated);
         }
 

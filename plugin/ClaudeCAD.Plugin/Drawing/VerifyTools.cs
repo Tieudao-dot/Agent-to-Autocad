@@ -41,20 +41,23 @@ namespace ClaudeCAD.Plugin.Drawing
             var update = StandardOverrides.FromParams(p);
             bool reset = p.Bool("reset", false);
             if (!reset && update.IsEmpty)
-                throw ToolException.Invalid("set_chat_standard: pass the values the user confirmed (texts, dim_text_mm, layers, gap_mm, scale), or reset: true.");
+                throw ToolException.Invalid("set_chat_standard: đưa các giá trị người dùng đã chốt (texts, dim_text_mm, layers, gap_mm, scale), hoặc reset: true.");
             var skill = host.SkillStandard;
             foreach (var l in update.Layers)
             {
                 if (DrawingStandard.IsLayer0(l.Name))
-                    throw ToolException.Invalid($"set_chat_standard: layer {l.Name} cannot be a standard layer.");
+                    throw ToolException.Invalid($"set_chat_standard: layer {l.Name} không dùng làm layer chuẩn được.");
                 // the owner's rule for layers outside the table: only when the user names them
                 if (skill != null && skill.HasLayers && !skill.Layers.ContainsKey(l.Name) && !host.UserNamedLayerInChat(l.Name))
-                    throw ToolException.Invalid($"set_chat_standard: the user has not named layer '{l.Name}' in this chat. Record only values the user stated or accepted.");
+                    throw ToolException.Invalid($"set_chat_standard: người dùng chưa nhắc tới layer '{l.Name}' trong đoạn chat này. Chỉ ghi giá trị người dùng đã nói hoặc đã đồng ý.");
             }
             var merged = (reset || host.ChatOverrides == null ? new StandardOverrides() : host.ChatOverrides).With(update);
             var ignored = new List<string>();
-            var std = StandardOverrides.Apply(skill, merged, ignored);
+            StandardOverrides.Apply(skill, merged, ignored);
             host.SetChatOverrides(merged);
+            var std = host.Standard;   // sau khi bộ quy tắc và bản vẽ gốc đã thắng câu chat (FB-6)
+            foreach (var t in merged.Texts.Where(t => std != null && std.HasTexts && !std.Texts.Any(x => Math.Abs(x.PaperMm - t.PaperMm) < 0.01)))
+                ignored.Add($"{t.Label} {t.PaperMm.ToString("0.###", CultureInfo.InvariantCulture)} mm: bộ quy tắc / bản vẽ gốc của dự án quy định cỡ khác (xem standard); muốn khác phải hỏi bằng confirm_rule_deviation");
 
             var r = new Dictionary<string, object> { ["saved"] = merged.Summary() };
             if (ignored.Count > 0)
@@ -109,6 +112,13 @@ namespace ClaudeCAD.Plugin.Drawing
 
             var sw = Stopwatch.StartNew();
             bool truncated = false;
+            // bản vẽ nền: khối tham chiếu nền không phải "đối tượng vẽ" của lượt; phần mới phải nằm trong phạm vi nền (OUT_OF_BASE)
+            var baseRefs = BaseReferenceHandles(ctx.Tr, ctx.Db);
+            if (baseRefs.Count > 0)
+            {
+                targets = targets.Where(h => !baseRefs.Contains(h)).ToList();
+                opts.BaseExtents = BaseExtents(ctx.Tr, ctx.Db);
+            }
             var targetShapes = LoadTargets(ctx, targets.Take(MaxVerifyTargets), turn, explicitHandles != null, out var owners);
             var neighbours = LoadNeighbours(ctx, targetShapes, owners, opts.Gap, sw, ref truncated);
             var shapes = targetShapes.Concat(neighbours).ToList();
@@ -238,7 +248,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     try { dxf = id.ObjectClass.DxfName; } catch { continue; }
                     if (!NeighbourClasses.Contains(dxf)) continue;
                     if (inTargets.Contains(id.Handle.ToString())) continue;
-                    if (!(ctx.Tr.GetObject(id, OpenMode.ForRead, false) is Entity e) || e.IsErased) continue;
+                    if (!(ctx.Tr.GetObject(id, OpenMode.ForRead, false) is Entity e) || e.IsErased || e.Layer == RuleGate.MarkLayer) continue;
                     var ext = EntityInfo.Extents(e);
                     if (!ext.HasValue) continue;
                     var mn = ext.Value.MinPoint;

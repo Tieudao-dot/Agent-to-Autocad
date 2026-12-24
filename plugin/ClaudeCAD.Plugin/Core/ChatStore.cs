@@ -43,13 +43,25 @@ namespace ClaudeCAD.Plugin.Core
     /// Chat history of one drawing, persisted in %LocalAppData%\ClaudeCAD\chats (feature 17),
     /// together with the Agent SDK session id so the conversation can be resumed.
     /// </summary>
-    public sealed class ChatTranscript
+    public sealed partial class ChatTranscript
     {
         public const int MaxEntries = 400;
 
         public string DrawingKey = "";
         public string DrawingName = "";
         public string SessionId;
+        /// <summary>Đường dẫn bản vẽ (đủ chữ hoa / thường) để nói cho người dùng; null = chưa lưu.</summary>
+        public string DrawingPath;
+        /// <summary>Bản chép của Save As: tin kế tiếp phải tách phiên AI, không ghi tiếp vào phiên của bản cũ.</summary>
+        public bool Fork;
+        /// <summary>Đã hỏi "dùng lại đoạn chat cũ" và người dùng bỏ qua.</summary>
+        public bool HistoryAsked;
+        /// <summary>Vi phạm quy tắc người dùng đã chọn giữ nguyên (RuleGate.Key): không hỏi lại.</summary>
+        public List<string> KeptViolations = new List<string>();
+        /// <summary>Đối tượng người dùng xác nhận không có trong bản vẽ này: "mã bộ|đối tượng đã bỏ dấu".</summary>
+        public List<string> AbsentObjects = new List<string>();
+        /// <summary>Có gì đáng giữ khi bản vẽ đổi tên (skill mặc định của đoạn chat mới không tính).</summary>
+        public bool HasContent => Tabs.Count > 1 || Entries.Count > 0 || !string.IsNullOrEmpty(SessionId) || !string.IsNullOrEmpty(Notes) || !string.IsNullOrEmpty(ProjectId) || !string.IsNullOrEmpty(WorkFolder) || ReadOnly;
         /// <summary>"Chỉ xem": Claude may read but not change this drawing.</summary>
         public bool ReadOnly;
         /// <summary>Notes of this drawing sent with every message (project-folder notes live next to the DWG).</summary>
@@ -60,6 +72,27 @@ namespace ClaudeCAD.Plugin.Core
         public string WorkFolder;
         /// <summary>Phạm vi đọc khách tick trong thư mục làm việc (thư mục con / file, "/"); null = cả thư mục.</summary>
         public List<string> WorkScope;
+        /// <summary>Danh sách thư mục của dự án lúc tick phạm vi (ChatController.ScopeKey); khác hiện tại = phạm vi cũ không dùng.</summary>
+        public string WorkScopeKey;
+        /// <summary>Dự án (các thư mục tài liệu + bộ quy tắc) của đoạn chat; thay cho WorkFolder từ nhánh tìm kiếm & bộ quy tắc.</summary>
+        public string ProjectId;
+        /// <summary>
+        /// Bộ quy tắc người dùng bỏ tích cho đoạn chat này. Mọi bộ khác của dự án đều bật, kể cả bộ tạo sau (FB-19); lưu danh sách tắt chứ
+        /// không lưu danh sách bật vì vậy.
+        /// </summary>
+        public List<string> RulesOff = new List<string>();
+        /// <summary>Hai bộ trái nhau: chỗ trái (RuleGroup.Clash.Key) → mã bộ người dùng chọn theo.</summary>
+        public Dictionary<string, string> RuleChoices = new Dictionary<string, string>();
+        /// <summary>"Tự động làm" (FB-24): sau khi duyệt kế hoạch thì không hỏi gì nữa. Nhớ theo đoạn chat; đoạn chat mới luôn tắt.</summary>
+        public bool AutoDecide;
+        /// <summary>Đã nhắc một lần ở đoạn chat này khi tick.</summary>
+        public bool AutoWarned;
+        /// <summary>Trợ lý đang nghĩ ô tick bật: tắt thì tin kế tiếp phải nói lại.</summary>
+        public bool AutoTold;
+        /// <summary>Đối tượng CAD tự khớp với layer / block khi đang tự động: chỉ trong phiên, không ghi vào bộ quy tắc vì chưa ai xác nhận.</summary>
+        public readonly List<ObjectMap> AutoMaps = new List<ObjectMap>();
+        /// <summary>Phần AutoMaps CAD không chắc: chỉ dùng khi đang Tự động làm, tắt thì hỏi.</summary>
+        public readonly HashSet<string> UnsureMaps = new HashSet<string>();
         /// <summary>Values the user confirmed in this chat over the skill's tables (set_chat_standard); null = none.</summary>
         public StandardOverrides Confirmed;
         /// <summary>Conversation size after the last turn (tokens, from the sidecar); drives the "Nén ngay" offer.</summary>
@@ -75,8 +108,7 @@ namespace ClaudeCAD.Plugin.Core
 
         public static string KeyFor(string drawingPath)
         {
-            if (string.IsNullOrEmpty(drawingPath)) return "(none)";
-            return drawingPath.Trim().ToLowerInvariant();
+            return ChatKeys.For(drawingPath);
         }
 
         public static string FileNameFor(string key)
@@ -99,17 +131,36 @@ namespace ClaudeCAD.Plugin.Core
 
         public string ToJson()
         {
+            var d = ToDict();
+            AddOthers(d);
+            return JsonCodec.Serialize(d);
+        }
+
+        private Dictionary<string, object> ToDict()
+        {
             var d = new Dictionary<string, object>
             {
                 ["version"] = 1,
                 ["drawing_key"] = DrawingKey,
                 ["drawing_name"] = DrawingName,
                 ["session_id"] = SessionId,
+                ["drawing_path"] = string.IsNullOrEmpty(DrawingPath) ? null : DrawingPath,
+                ["fork_session"] = Fork ? (object)true : null,
+                ["history_asked"] = HistoryAsked ? (object)true : null,
+                ["kept_violations"] = KeptViolations.Count > 0 ? KeptViolations.Cast<object>().ToList() : null,
+                ["absent_objects"] = AbsentObjects.Count > 0 ? AbsentObjects.Cast<object>().ToList() : null,
                 ["read_only"] = ReadOnly,
                 ["notes"] = Notes ?? "",
                 ["skills"] = Skills?.Cast<object>().ToList(),
                 ["work_folder"] = string.IsNullOrEmpty(WorkFolder) ? null : WorkFolder,
+                ["project_id"] = string.IsNullOrEmpty(ProjectId) ? null : ProjectId,
+                ["rules_off"] = RulesOff.Count > 0 ? RulesOff.Cast<object>().ToList() : null,
+                ["rule_choices"] = RuleChoices.Count > 0 ? RuleChoices.ToDictionary(kv => kv.Key, kv => (object)kv.Value) : null,
+                ["auto_decide"] = AutoDecide ? (object)true : null,
+                ["auto_warned"] = AutoWarned ? (object)true : null,
+                ["auto_told"] = AutoTold ? (object)true : null,
                 ["work_scope"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScope.Cast<object>().ToList(),
+                ["work_scope_key"] = WorkScope == null || WorkScope.Count == 0 ? null : WorkScopeKey,
                 ["confirmed_standard"] = Confirmed == null || Confirmed.IsEmpty ? null : Confirmed.ToDict(),
                 ["context_tokens"] = ContextTokens > 0 ? (object)(double)ContextTokens : null,
                 ["images_total"] = ImageTotal > 0 ? (object)(double)ImageTotal : null,
@@ -131,12 +182,20 @@ namespace ClaudeCAD.Plugin.Core
                     }).ToList(),
                 }).ToList(),
             };
-            return JsonCodec.Serialize(d);
+            AddTabs(d);
+            return d;
         }
 
         public static ChatTranscript FromJson(string json)
         {
             var d = JsonCodec.ParseObject(json);
+            var t = FromDict(d);
+            t.ReadOthers(d);
+            return t;
+        }
+
+        private static ChatTranscript FromDict(Dictionary<string, object> d)
+        {
             string S(Dictionary<string, object> o, string k) => o.TryGetValue(k, out var v) ? v as string : null;
             double N(Dictionary<string, object> o, string k) => o.TryGetValue(k, out var v) && v is double x ? x : 0;
             var t = new ChatTranscript
@@ -144,9 +203,23 @@ namespace ClaudeCAD.Plugin.Core
                 DrawingKey = S(d, "drawing_key") ?? "",
                 DrawingName = S(d, "drawing_name") ?? "",
                 SessionId = S(d, "session_id"),
+                DrawingPath = S(d, "drawing_path"),
+                Fork = d.TryGetValue("fork_session", out var fk) && fk is bool fkb && fkb,
+                HistoryAsked = d.TryGetValue("history_asked", out var ha) && ha is bool hab && hab,
+                KeptViolations = d.TryGetValue("kept_violations", out var kv) && kv is List<object> kvl ? kvl.OfType<string>().ToList() : new List<string>(),
+                AbsentObjects = d.TryGetValue("absent_objects", out var ao) && ao is List<object> aol ? aol.OfType<string>().ToList() : new List<string>(),
+                AutoDecide = d.TryGetValue("auto_decide", out var ad) && ad is bool adb && adb,
+                AutoWarned = d.TryGetValue("auto_warned", out var aw) && aw is bool awb && awb,
+                AutoTold = d.TryGetValue("auto_told", out var at) && at is bool atb && atb,
                 ReadOnly = d.TryGetValue("read_only", out var ro) && ro is bool rb && rb,
                 Notes = S(d, "notes") ?? "",
                 WorkFolder = S(d, "work_folder"),
+                WorkScopeKey = S(d, "work_scope_key"),
+                ProjectId = S(d, "project_id"),
+                // bản trước FB-19: một bộ, bật / tắt. Bộ từng tắt thì vẫn tắt, còn lại bật hết
+                RulesOff = d.TryGetValue("rules_off", out var rof) && rof is List<object> rofl ? rofl.OfType<string>().ToList()
+                    : S(d, "rule_set_id") is string one && one.Length > 0 && !(d.TryGetValue("rules_on", out var was) && was is bool wasOn && wasOn) ? new List<string> { one } : new List<string>(),
+                RuleChoices = d.TryGetValue("rule_choices", out var rch) && rch is Dictionary<string, object> rcd ? rcd.Where(kv => kv.Value is string).ToDictionary(kv => kv.Key, kv => (string)kv.Value) : new Dictionary<string, string>(),
             };
             if (d.TryGetValue("work_scope", out var ws) && ws is List<object> wsl)
             {
@@ -180,6 +253,7 @@ namespace ClaudeCAD.Plugin.Core
                     t.Entries.Add(e);
                 }
             }
+            t.ReadTab(d);
             return t;
         }
 
@@ -192,7 +266,7 @@ namespace ClaudeCAD.Plugin.Core
             sb.AppendLine();
             foreach (var e in Entries)
             {
-                string who = e.Role == "user" ? "Người dùng" : e.Role == "assistant" ? "Claude" : e.Role == "error" ? "Lỗi" : "Ghi chú";
+                string who = e.Role == "user" ? "Người dùng" : e.Role == "assistant" ? "CAD" : e.Role == "error" ? "Lỗi" : "Ghi chú";
                 sb.Append("## ").Append(who).Append(" · ").AppendLine(e.Time.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
                 sb.AppendLine();
                 if (e.SelectionCount > 0) sb.AppendLine($"_Kèm {e.SelectionCount} đối tượng đang chọn_").AppendLine();
@@ -227,10 +301,11 @@ namespace ClaudeCAD.Plugin.Core
     }
 
     /// <summary>Reads / writes transcripts; failures never throw (history is a convenience).</summary>
-    public sealed class ChatStore
+    public sealed partial class ChatStore
     {
         private readonly string _dir;
         private readonly object _io = new object();
+        public const string BeforeTabs = ".truoc-khi-co-tab";
 
         public ChatStore(string dir)
         {
@@ -258,7 +333,8 @@ namespace ClaudeCAD.Plugin.Core
             return new ChatTranscript { DrawingKey = key, DrawingName = name };
         }
 
-        public void Save(ChatTranscript t)
+        /// <summary>false = không ghi được (đã báo qua <see cref="SaveState"/>).</summary>
+        public bool Save(ChatTranscript t)
         {
             try
             {
@@ -266,6 +342,8 @@ namespace ClaudeCAD.Plugin.Core
                 {
                     Directory.CreateDirectory(_dir);
                     var file = Path.Combine(_dir, ChatTranscript.FileNameFor(t.DrawingKey));
+                    // lần đầu bản vẽ có nhiều tab: giữ một bản sao của file một đoạn chat
+                    if (t.Tabs.Count > 1 && File.Exists(file) && !File.Exists(file + BeforeTabs)) File.Copy(file, file + BeforeTabs);
                     var tmp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
                     string json;
                     lock (t) { t.Trim(); json = t.ToJson(); } // trimmed and serialized as one step
@@ -273,10 +351,14 @@ namespace ClaudeCAD.Plugin.Core
                     if (File.Exists(file)) File.Replace(tmp, file, null, true);
                     else File.Move(tmp, file);
                 }
+                Report(null);
+                return true;
             }
             catch (Exception ex)
             {
                 Logger.Warn("chat history not saved: " + ex.Message);
+                Report(ex);
+                return false;
             }
         }
 

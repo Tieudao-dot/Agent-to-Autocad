@@ -33,7 +33,7 @@
     <RootNamespace>ClaudeCAD.Plugin</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
     <Platforms>x64</Platforms>
-    <Version>0.9.16</Version>
+    <Version>0.9.18</Version>
     <Deterministic>true</Deterministic>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -75,6 +75,13 @@
     <AcadRefDir>$(AcadDir2027)</AcadRefDir>
     <AcadNuGetVersion>26.0.0</AcadNuGetVersion>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <!-- Bộ cài thử tự bật cổng "Thư mục làm việc" (không cần công tắc Sheet): chỉ khi dựng tay với -p:FolderTrialOn=true cho máy
+       thử của chủ dự án. Mặc định TẮT: bộ cài thường để công tắc Sheet (Sidecar/Activation.cs) bật / tắt cổng. -->
+  <PropertyGroup>
+    <FolderTrialOn Condition="'$(FolderTrialOn)' == ''">false</FolderTrialOn>
+    <DefineConstants Condition="'$(FolderTrialOn)' == 'true'">$(DefineConstants);FOLDER_TRIAL_ON</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup>

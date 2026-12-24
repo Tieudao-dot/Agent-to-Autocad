@@ -10,13 +10,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { AgentSession } from './agent/session.js';
+import { answerAsk } from './agent/ask.js';
 import { connectPipe } from './ipc/connection.js';
 import { DEFAULT_TOOL_TIMEOUT_MS } from './ipc/protocol.js';
 import { ToolRpc } from './ipc/rpc.js';
 import { initLog, log, truncate } from './log.js';
 import type { ToolBridge } from './tools/common.js';
 
-export const VERSION = '0.9.16';
+export const VERSION = '0.9.18';
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
@@ -85,6 +86,8 @@ async function main(): Promise<void> {
     onCancel: () => rpc.failAll('ACAD_ERROR', 'Cancelled by the user (Stop). Do not continue this task.'),
   });
 
+  /** Pending one-shot asks (ask / ask_cancel). */
+  const asks = new Map<string, AbortController>();
   conn.on('message', (msg) => {
     if ('ok' in msg) {
       log(fullLog ? `<- ${truncate(JSON.stringify(msg))}` : msg.ok ? `<- ${msg.id} ok` : `<- ${msg.id} ${msg.error.code}: ${truncate(msg.error.message, 300)}`);
@@ -100,7 +103,7 @@ async function main(): Promise<void> {
         void session.setOptions(msg);
         break;
       case 'switch_session':
-        session.switchTo(msg.session_id);
+        session.switchTo(msg.session_id, msg.fork);
         break;
       case 'reload_skills':
         session.reloadSkills();
@@ -113,6 +116,20 @@ async function main(): Promise<void> {
         break;
       case 'compact':
         session.compact();
+        break;
+      case 'ask': {
+        // one-shot question outside the chat (search keyword phrasings, rule table): never blocks the chat
+        const ctl = new AbortController();
+        asks.set(msg.id, ctl);
+        void answerAsk(msg, { model: session.model, workDir, version: VERSION, log, signal: ctl.signal }).then((r) => {
+          asks.delete(msg.id);
+          if (!ctl.signal.aborted) conn.send(r);
+        });
+        break;
+      }
+      case 'ask_cancel':
+        asks.get(msg.id)?.abort();
+        asks.delete(msg.id);
         break;
     }
   });

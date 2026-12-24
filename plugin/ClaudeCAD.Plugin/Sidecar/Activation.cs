@@ -730,7 +730,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             }
             catch (Exception ex)
             {
-                RecordCheck(false, "không kết nối được: " + ex.GetBaseException().Message);
+                RecordCheck(false, "không kết nối được: " + ErrorText.Reason(ex));
                 return (false, "Không kết nối được máy chủ kích hoạt (kiểm tra mạng rồi thử lại).");
             }
         }

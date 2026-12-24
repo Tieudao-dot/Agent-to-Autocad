@@ -96,7 +96,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var a = p.Point("p1");
             var b = p.Point("p2");
-            if (Math.Abs(a[0] - b[0]) < Geometry.Eps && Math.Abs(a[1] - b[1]) < Geometry.Eps) throw ToolException.Invalid("zoom_window: p1 and p2 must differ.");
+            if (Math.Abs(a[0] - b[0]) < Geometry.Eps && Math.Abs(a[1] - b[1]) < Geometry.Eps) throw ToolException.Invalid("zoom_window: p1 và p2 phải khác nhau.");
             ZoomTo(ctx, new Point3d(Math.Min(a[0], b[0]), Math.Min(a[1], b[1]), 0), new Point3d(Math.Max(a[0], b[0]), Math.Max(a[1], b[1]), 0), 1.0);
             return new Dictionary<string, object> { ["ok"] = true };
         }
@@ -109,12 +109,12 @@ namespace ClaudeCAD.Plugin.Drawing
             if (!string.IsNullOrEmpty(path))
             {
                 if (!path.EndsWith(".dwg", StringComparison.OrdinalIgnoreCase))
-                    throw ToolException.Invalid("save_drawing: 'path' must end with .dwg.");
+                    throw ToolException.Invalid("save_drawing: 'path' phải kết thúc bằng .dwg.");
                 acadDoc.SaveAs(path);
                 return new Dictionary<string, object> { ["saved"] = true, ["path"] = path };
             }
             if (!named)
-                throw ToolException.Invalid("save_drawing: this drawing has never been saved. Ask the user for a full file path (…\\name.dwg) and pass it as 'path'.");
+                throw ToolException.Invalid("save_drawing: bản vẽ này chưa được lưu lần nào. Hỏi người dùng đường dẫn đầy đủ (…\\name.dwg) rồi đưa vào 'path'.");
             acadDoc.Save();
             return new Dictionary<string, object> { ["saved"] = true, ["path"] = ctx.Doc.Name };
         }
@@ -166,21 +166,22 @@ namespace ClaudeCAD.Plugin.Drawing
         private static object UndoLastTurn(ToolContext ctx, Params p, ITurnHost host)
         {
             if (host.Undo.IsOpen)
-                throw ToolException.Invalid("undo_last_turn: this turn has already changed the drawing. Call undo_last_turn first in a turn, before any drawing change, or tell the user to type U.");
+                throw ToolException.Invalid("undo_last_turn: lượt này đã sửa bản vẽ rồi. Gọi undo_last_turn ở đầu lượt, trước mọi thay đổi, hoặc nhờ người dùng gõ U.");
             int turns = p.Int("turns", 1, 1, MaxUndoTurns);
             int safe = host.UndoableTurns;
             // several turns: only when they are the top of the undo stack, with no manual change in between
             if (turns > 1 && turns > safe)
                 throw ToolException.Invalid(safe == 0
-                    ? "undo_last_turn: the drawing was changed by hand after the chat turns (or they changed nothing), so undoing several turns could undo the user's own work. Undo one turn at most, or ask the user to type U."
-                    : $"undo_last_turn: only the last {safe} turn(s) can be undone safely (a manual change comes before them). Undo {safe} turn(s), or ask the user to type U.");
+                    ? "undo_last_turn: bản vẽ đã được sửa tay sau các lượt chat (hoặc các lượt đó không đổi gì), nên hoàn tác nhiều lượt có thể mất phần người dùng tự vẽ. Hoàn tác tối đa một lượt, hoặc nhờ người dùng gõ U."
+                    : $"undo_last_turn: chỉ hoàn tác an toàn được {safe} lượt cuối (trước đó có phần sửa tay). Hoàn tác {safe} lượt, hoặc nhờ người dùng gõ U.");
             // one U per turn: each reverts one turn's undo group once AutoCAD is idle
-            for (int i = 0; i < turns; i++) ctx.Doc.SendStringToExecute("_.U ", true, false, false);
+            int steps = host.UndoSteps(turns);
+            for (int i = 0; i < steps; i++) ctx.Doc.SendStringToExecute("_.U ", true, false, false);
             return new Dictionary<string, object>
             {
                 ["queued"] = true,
                 ["turns"] = turns,
-                ["note"] = $"AutoCAD will run U {turns} time(s) right after this tool call; the last {turns} chat turn(s) are undone, each as one group. Do not draw anything else in this turn.",
+                ["note"] = $"AutoCAD will run U {steps} time(s) right after this tool call; the last {turns} chat turn(s) are undone. Do not draw anything else in this turn.",
             };
         }
     }

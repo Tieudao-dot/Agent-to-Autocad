@@ -10,7 +10,13 @@ export function snapTools(b: ToolBridge): AnyTool[] {
         'Use it when you need the numbers; to draw from such a point, pass a snap reference ({"snap": "end", "of": handle, "near": [x, y]}) ' +
         'directly as the point parameter instead. Returns {objects: [{handle, type, layer, points: {end: [[x, y], ...], mid, cen, ins}}], ' +
         'intersections?: [{of: [h1, h2], point}]}.',
-      { handles: z.array(handle).min(1).max(50).describe('Objects to read the points of (and intersect with each other).') },
+      {
+        handles: z
+          .array(z.union([handle, z.string().regex(/^[^|]{1,100}\|[0-9A-Fa-f]{1,16}$/)]))
+          .min(1)
+          .max(50)
+          .describe('Objects to read the points of (and intersect with each other); "BASE|handle" for an object of an attached base drawing.'),
+      },
       { readOnly: true }),
   ];
 }

@@ -118,7 +118,7 @@ namespace ClaudeCAD.Plugin.UI
                 catch (Exception ex)
                 {
                     e.Handled = true;
-                    AddNote("Không dán được ảnh: " + ex.Message, true);
+                    AddNote("Không dán được ảnh: " + ErrorText.Reason(ex), true);
                 }
             }
         }

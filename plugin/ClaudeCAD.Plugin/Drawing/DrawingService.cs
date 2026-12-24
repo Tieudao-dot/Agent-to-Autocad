@@ -59,7 +59,7 @@ namespace ClaudeCAD.Plugin.Drawing
             RegisterStyles(d);
             RegisterView(d, host);
             // phase 2
-            RegisterLayouts(d);
+            RegisterLayouts(d, host);
             RegisterXrefs(d);
             RegisterTrimExtend(d);
             // v0.6: Claude looks at the drawing
@@ -71,6 +71,8 @@ namespace ClaudeCAD.Plugin.Drawing
             RegisterEdit(d);
             RegisterWallGrid(d);
             RegisterAnnotateImport(d);
+            // "Bản vẽ gốc" G3: gắn nền, đọc trong nền (BaseDrawingTools.cs)
+            RegisterBaseDrawing(d);
         }
 
         private static void RegisterSystem(ToolDispatcher d, ITurnHost host)
@@ -78,13 +80,13 @@ namespace ClaudeCAD.Plugin.Drawing
             // v0.9.14: answered by ChatController.HandleToolCall off the main thread (it waits for the network); here
             // only so the name is known (catalogue, "Available tools") and refused inside batch_execute / macros
             d.Register(new ToolDef("check_updates", false, (ctx, p) =>
-                throw ToolException.Invalid("check_updates is answered by the chat, not inside batch_execute or a macro."), noDocument: true));
+                throw ToolException.Invalid("check_updates do khung chat trả lời, không dùng trong batch_execute hay macro."), noDocument: true));
 
             // "Thư mục làm việc": answered by ChatController.HandleFolderToolAsync off the main thread; here only so the names
             // are known and refused inside batch_execute / macros
             foreach (var name in FolderTools.Names)
                 d.Register(new ToolDef(name, false, (ctx, p) =>
-                    throw ToolException.Invalid(p.Tool + " is answered by the chat, not inside batch_execute or a macro."), noDocument: true));
+                    throw ToolException.Invalid(p.Tool + " do khung chat trả lời, không dùng trong batch_execute hay macro."), noDocument: true));
 
             // Phase 1a: two-way IPC check. Read-only, no document required.
             d.Register(new ToolDef("ping", false, (ctx, p) =>

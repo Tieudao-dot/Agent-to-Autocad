@@ -51,7 +51,7 @@ namespace ClaudeCAD.Core.Tests
         public void AmbiguousEndWithoutHintIsAnErrorListingTheCandidates()
         {
             var ex = Assert.Throws<ToolException>(() => Resolve(Ref("end", "2A"), Line("2A", 0, 0, 4000, 0)));
-            Assert.Contains("ambiguous", ex.Message);
+            Assert.Contains("chưa rõ là điểm nào", ex.Message);
             Assert.Contains("[4000, 0]", ex.Message);
             Assert.Contains("near", ex.Message);
         }
@@ -121,7 +121,7 @@ namespace ClaudeCAD.Core.Tests
         [Fact]
         public void InvalidReferencesAreRejectedWithClearMessages()
         {
-            Assert.Contains("\"snap\" must be one of", Assert.Throws<ToolException>(() => SnapRules.Parse(Ref("tan", "2A"), "t.p")).Message);
+            Assert.Contains("\"snap\" phải là một trong", Assert.Throws<ToolException>(() => SnapRules.Parse(Ref("tan", "2A"), "t.p")).Message);
             Assert.Contains("\"of\"", Assert.Throws<ToolException>(() => SnapRules.Parse(new Dictionary<string, object> { ["snap"] = "end" }, "t.p")).Message);
             Assert.Contains("\"of\"", Assert.Throws<ToolException>(() => SnapRules.Parse(Ref("end", "not a handle"), "t.p")).Message);
             Assert.Contains("[handle1, handle2]", Assert.Throws<ToolException>(() => SnapRules.Parse(Ref("int", "2A"), "t.p")).Message);
@@ -184,7 +184,7 @@ namespace ClaudeCAD.Core.Tests
         {
             var p = new Params("draw_line", new Dictionary<string, object> { ["start"] = J(1, 2), ["end"] = Ref("end", "2A", J(0, 0)) });
             Assert.Equal(new[] { 1.0, 2, 0 }, p.Point("start"));
-            Assert.Contains("snap references are not available", Assert.Throws<ToolException>(() => p.Point("end")).Message);
+            Assert.Contains("không dùng được bắt điểm", Assert.Throws<ToolException>(() => p.Point("end")).Message);
         }
 
         [Fact]

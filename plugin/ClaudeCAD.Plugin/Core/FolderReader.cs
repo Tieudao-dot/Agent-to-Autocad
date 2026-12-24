@@ -18,7 +18,15 @@ namespace ClaudeCAD.Plugin.Core
     {
         public string Path;   // tương đối so với thư mục gắn, dùng "/"
         public long Bytes;
-        public string Kind;   // text | docx | xlsx | pdf | image | other
+        public long Ticks;    // giờ sửa (UTC)
+        public string Kind;   // xem DocFormats.KindOf
+    }
+
+    /// <summary>File / thư mục có thật mà không được đọc, kèm lý do nói được với khách.</summary>
+    public sealed class FolderSkip
+    {
+        public string Path;
+        public string Reason;
     }
 
     public sealed class FolderListing
@@ -26,6 +34,9 @@ namespace ClaudeCAD.Plugin.Core
         public readonly List<FolderFile> Files = new List<FolderFile>();
         public bool Truncated;   // còn file chưa liệt kê (quá MaxFiles hoặc quá sâu)
         public int Skipped;      // file / thư mục bị bỏ qua (ẩn, file khóa, liên kết)
+        public readonly List<FolderSkip> SkippedItems = new List<FolderSkip>();   // từng thứ bị bỏ qua / chưa liệt kê, kèm lý do
+
+        internal void Skip(string path, string reason) { Skipped++; SkippedItems.Add(new FolderSkip { Path = path, Reason = reason }); }
     }
 
     public sealed class FolderChunk
@@ -56,8 +67,8 @@ namespace ClaudeCAD.Plugin.Core
     /// </summary>
     public static class FolderReader
     {
-        public const int MaxFiles = 300;
-        public const int MaxDepth = 5;
+        public const int MaxFiles = 2000;
+        public const int MaxDepth = 12;
         public const long MaxFileBytes = 20L * 1024 * 1024;
         public const int ChunkChars = 25000;
         public const int MaxSearchHits = 40;
@@ -66,8 +77,6 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Thư mục chặn thêm (thư mục plugin…) — đặt lúc khởi động; test thêm vào được.</summary>
         public static readonly List<string> ExtraBlocked = new List<string>();
 
-        private static readonly string[] TextExt = { ".txt", ".md", ".csv", ".tsv", ".log", ".json" };
-        private static readonly string[] ImageExt = { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff" };
         private static readonly string[] SecretExt = { ".pem", ".key", ".pfx", ".p12", ".ppk", ".kdbx" };
 
         // ------------------------------------------------------------------ kiểm thư mục được chọn
@@ -98,6 +107,8 @@ namespace ClaudeCAD.Plugin.Core
             foreach (var x in ExtraBlocked) if (!string.IsNullOrWhiteSpace(x)) inside.Add(Normalize(x));
             foreach (var b in exact) if (SamePath(full, b)) return "thư mục này quá rộng (gốc thư mục người dùng / Documents / Desktop) — hãy chọn thư mục dự án bên trong";
             foreach (var b in inside) if (IsSameOrInside(full, b)) return "thư mục hệ thống / chương trình / dữ liệu ứng dụng, không dùng làm thư mục làm việc";
+            // thư mục CHỨA thư mục người dùng / hệ thống / dữ liệu ứng dụng / plugin (vd. C:\Users): Claude sẽ với tới chúng qua thư mục con
+            foreach (var b in exact.Concat(inside)) if (IsSameOrInside(b, full)) return "thư mục này chứa thư mục người dùng / hệ thống / dữ liệu ứng dụng — hãy chọn thư mục dự án cụ thể";
             return null;
         }
 
@@ -132,9 +143,14 @@ namespace ClaudeCAD.Plugin.Core
             foreach (var seg in full.Substring(rootFull.Length).Split(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar).Where(s => s.Length > 0))
             {
                 cur = System.IO.Path.Combine(cur, seg);
+                // thư mục / file ẩn hoặc kiểu bí mật ở BẤT KỲ cấp nào (.git, .ssh, .vscode, thư mục Hidden…): folder_list không
+                // liệt kê thì đọc theo đường dẫn gõ tay cũng không được
+                if (IsSkippedName(seg)) throw new FolderException("Đường dẫn đi qua thư mục / file ẩn hoặc chứa khóa, không đọc.");
                 if (File.Exists(cur) || Directory.Exists(cur))
                 {
                     if (IsReparse(cur)) throw new FolderException("Đường dẫn đi qua liên kết (symlink / junction), không đọc.");
+                    if (IsHidden(cur)) throw new FolderException("Đường dẫn đi qua thư mục / file ẩn, không đọc.");
+                    if (IsSkippedName(LongName(cur))) throw new FolderException("File chứa khóa / mật khẩu, không đọc.");
                 }
             }
             return full;
@@ -177,28 +193,34 @@ namespace ClaudeCAD.Plugin.Core
             if (n.StartsWith(".")) return true;                       // .env, .git, .ssh, file ẩn kiểu Unix
             if (n.StartsWith("~$")) return true;                      // file khóa tạm của Office
             if (n == "thumbs.db" || n == "desktop.ini") return true;
+            if (RuleExport.IsFolderName(name)) return true;          // file quy tắc plugin tự xuất (FB-3): không đọc lại chính nó
             if (n.StartsWith("id_rsa") || n.StartsWith("id_ed25519") || n.StartsWith("id_ecdsa") || n.StartsWith("id_dsa")) return true;
             if (n.Contains(".env.") || n.EndsWith(".env")) return true;
             string ext = System.IO.Path.GetExtension(n);
             return SecretExt.Contains(ext);
         }
 
-        private static bool IsHidden(string path)
+        /// <summary>Tên dài của file / thư mục (tên ngắn kiểu 8.3 "XENV~1.TXT" → "x.env.txt"); không đổi nếu không lấy được.</summary>
+        internal static string LongName(string path)
+        {
+            string name = System.IO.Path.GetFileName(path);
+            if (name.IndexOf('~') < 0) return name;
+            try
+            {
+                var dir = new DirectoryInfo(System.IO.Path.GetDirectoryName(path) ?? ".");
+                var hit = dir.GetFileSystemInfos(name).FirstOrDefault();
+                return hit?.Name ?? name;
+            }
+            catch (Exception) { return name; }
+        }
+
+        internal static bool IsHidden(string path)
         {
             try { return (File.GetAttributes(path) & (FileAttributes.Hidden | FileAttributes.System)) != 0; }
             catch (Exception) { return true; }
         }
 
-        public static string KindOf(string name)
-        {
-            string ext = System.IO.Path.GetExtension(name).ToLowerInvariant();
-            if (TextExt.Contains(ext)) return "text";
-            if (ext == ".docx") return "docx";
-            if (ext == ".xlsx") return "xlsx";
-            if (ext == ".pdf") return "pdf";
-            if (ImageExt.Contains(ext)) return "image";
-            return "other";
-        }
+        public static string KindOf(string name) => DocFormats.KindOf(name);
 
         // ------------------------------------------------------------------ liệt kê
 
@@ -221,26 +243,53 @@ namespace ClaudeCAD.Plugin.Core
                 files = Directory.GetFiles(dir);
                 subdirs = Directory.GetDirectories(dir);
             }
-            catch (Exception) { res.Skipped++; return; }
+            catch (Exception) { res.Skip(Relative(rootFull, dir) + "/", "Windows không cho mở thư mục này, hoặc ổ mạng mất kết nối"); return; }
             Array.Sort(files, StringComparer.OrdinalIgnoreCase);
             Array.Sort(subdirs, StringComparer.OrdinalIgnoreCase);
             foreach (var f in files)
             {
                 string name = System.IO.Path.GetFileName(f);
-                if (IsSkippedName(name) || IsHidden(f) || IsReparse(f)) { res.Skipped++; continue; }
-                if (res.Files.Count >= MaxFiles) { res.Truncated = true; return; }
-                long len;
-                try { len = new FileInfo(f).Length; } catch (Exception) { res.Skipped++; continue; }
-                res.Files.Add(new FolderFile { Path = Relative(rootFull, f), Bytes = len, Kind = KindOf(name) });
+                string why = SkipReason(name, f);
+                if (why != null) { res.Skip(Relative(rootFull, f), why); continue; }
+                if (res.Files.Count >= MaxFiles)
+                {
+                    if (!res.Truncated) res.SkippedItems.Add(new FolderSkip { Path = "từ " + Relative(rootFull, f) + " trở đi", Reason = $"thư mục có hơn {MaxFiles} file, phần sau chưa được liệt kê; tách thành thư mục nhỏ hơn" });
+                    res.Truncated = true;
+                    return;
+                }
+                long len, ticks;
+                try { var fi = new FileInfo(f); len = fi.Length; ticks = fi.LastWriteTimeUtc.Ticks; }
+                catch (Exception) { res.Skip(Relative(rootFull, f), "Windows không cho đọc"); continue; }
+                res.Files.Add(new FolderFile { Path = Relative(rootFull, f), Bytes = len, Ticks = ticks, Kind = KindOf(name) });
             }
             foreach (var d in subdirs)
             {
                 string name = System.IO.Path.GetFileName(d);
-                if (IsSkippedName(name) || IsHidden(d) || IsReparse(d)) { res.Skipped++; continue; }
-                if (depth >= MaxDepth) { res.Truncated = true; continue; }
+                string why = SkipReason(name, d);
+                if (why != null) { res.Skip(Relative(rootFull, d) + "/", why); continue; }
+                if (depth >= MaxDepth)
+                {
+                    res.SkippedItems.Add(new FolderSkip { Path = Relative(rootFull, d) + "/", Reason = $"thư mục sâu hơn {MaxDepth} cấp, chưa được liệt kê" });
+                    res.Truncated = true;
+                    continue;
+                }
                 Walk(d, rootFull, depth + 1, res);
                 if (res.Files.Count >= MaxFiles && res.Truncated) return;
             }
+        }
+
+        /// <summary>Vì sao một file / thư mục không được đọc; null = đọc được.</summary>
+        private static string SkipReason(string name, string full)
+        {
+            if (IsSkippedName(name))
+            {
+                if (RuleExport.IsFolderName(name)) return "thư mục quy tắc do plugin tự tạo";
+                string n = name.ToLowerInvariant();
+                if (n.StartsWith("~$") || n == "thumbs.db" || n == "desktop.ini") return "file tạm của Office / Windows";
+                return SecretExt.Contains(System.IO.Path.GetExtension(n)) || n.Contains(".env") || n.StartsWith("id_") ? "file chứa khóa / mật khẩu, không đọc" : "file / thư mục ẩn, không đọc";
+            }
+            if (IsReparse(full)) return "là liên kết (shortcut / junction), không đi theo";
+            return IsHidden(full) ? "file / thư mục ẩn, không đọc" : null;
         }
 
         private static string Relative(string rootFull, string full) =>
@@ -264,26 +313,51 @@ namespace ClaudeCAD.Plugin.Core
         public static FolderChunk ReadFile(string full, int part = 1, string sheet = null, int? page = null)
         {
             string name = System.IO.Path.GetFileName(full);
-            if (IsSkippedName(name) || IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
+            if (IsSkippedName(name) || IsSkippedName(LongName(full)) || IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
             if (!File.Exists(full)) throw new FolderException("Không có file này (đã bị xóa hoặc dời chỗ).");
             long len = new FileInfo(full).Length;
             if (len > MaxFileBytes) throw new FolderException($"File nặng {len / 1024 / 1024} MB, quá giới hạn {MaxFileBytes / 1024 / 1024} MB nên không đọc.");
             string kind = KindOf(name);
+            if (kind == "docx" || kind == "xlsx" || kind == "pptx") DocFormats.RefuseOle(full);
             FolderChunk c;
             switch (kind)
             {
                 case "text": c = Chunk(ReadText(full), part); break;
                 case "docx": c = ReadDocx(full, part); break;
+                case "data": case "pptx": case "rtf": case "html":
+                    var notes = new List<string>();
+                    c = Chunk(PlainOf(kind, full, notes), part);
+                    c.Notes.AddRange(notes);
+                    break;
                 case "xlsx": c = ReadXlsxChunk(full, part, sheet); break;
                 case "pdf": c = ReadPdf(full, part, page); break;
                 case "image":
                     c = new FolderChunk { ImagePath = full };
                     break;
+                case "cad":
+                    throw new FolderException("Đây là bản vẽ CAD: đọc bằng folder_cad_profile (hồ sơ) / folder_cad_entities (đối tượng), không dùng folder_read.");
                 default:
-                    throw new FolderException($"Chưa đọc được loại file \"{System.IO.Path.GetExtension(name)}\" (đọc được: txt, md, csv, docx, xlsx, pdf có chữ).");
+                    string advice = DocFormats.Advice(name);
+                    throw new FolderException($"Chưa đọc được loại file \"{System.IO.Path.GetExtension(name)}\"" +
+                        (advice != null ? ". Cách chuyển: " + advice + "." : " (đọc được: " + DocFormats.SupportedList + ")."));
             }
             c.Kind = kind;
             return c;
+        }
+
+        /// <summary>Chữ của file data / pptx / rtf / html (dùng chung cho đọc và chỉ mục tìm kiếm).</summary>
+        internal static string PlainOf(string kind, string full, List<string> notes)
+        {
+            switch (kind)
+            {
+                case "pptx": return PptxText.Read(full, notes);
+                case "rtf": return RtfText.Read(full, notes);
+                case "html": return HtmlText.Read(full);
+                default:
+                    string n = DocFormats.DataNote(full);
+                    if (n != null) notes?.Add(n);
+                    return DocFormats.ReadData(full);
+            }
         }
 
         /// <summary>Chia chữ dài thành các đoạn ~ChunkChars, cắt ở cuối dòng.</summary>
@@ -408,44 +482,11 @@ namespace ClaudeCAD.Plugin.Core
                     var entry = zip.GetEntry(pick.Entry);
                     if (entry == null) throw new FolderException("Sheet \"" + pick.Name + "\" bị hỏng (thiếu dữ liệu).");
                     if (entry.Length > MaxEntryBytes) throw new FolderException("Sheet quá lớn để đọc.");
-                    var shared = new List<string>();
-                    var ss = zip.GetEntry("xl/sharedStrings.xml");
-                    if (ss != null)
-                    {
-                        if (ss.Length > MaxEntryBytes) throw new FolderException("File Excel quá lớn để đọc.");
-                        using (var s = ss.Open())
-                            shared = XDocument.Load(s).Root.Elements(Sml + "si").Select(si => string.Concat(si.Descendants(Sml + "t").Select(t => t.Value))).ToList();
-                    }
+                    var shared = SharedStrings(zip);
                     var dateStyles = XlsxDateStyles(zip);
                     var sb = new StringBuilder();
-                    int rows = 0, merged = 0;
-                    using (var s = entry.Open())
-                    {
-                        var sheetRoot = XDocument.Load(s).Root;
-                        merged = sheetRoot.Elements(Sml + "mergeCells").Elements(Sml + "mergeCell").Count();
-                        foreach (var row in sheetRoot.Descendants(Sml + "row"))
-                        {
-                            var cells = new List<string>();
-                            foreach (var c in row.Elements(Sml + "c"))
-                            {
-                                int col = ColumnIndex((string)c.Attribute("r"), cells.Count);
-                                while (cells.Count < col) cells.Add("");
-                                string v = (string)c.Element(Sml + "v") ?? string.Concat(c.Descendants(Sml + "t").Select(t => t.Value));
-                                int si;
-                                if ((string)c.Attribute("t") == "s" && int.TryParse(v, out si) && si >= 0 && si < shared.Count) v = shared[si];
-                                else if (string.IsNullOrEmpty((string)c.Attribute("t")) || (string)c.Attribute("t") == "n")
-                                {
-                                    // ô số có định dạng ngày / giờ: hiện ngày thật thay vì số serial (45000 → 15/03/2023)
-                                    int sid;
-                                    if (dateStyles.Count > 0 && int.TryParse((string)c.Attribute("s"), out sid) && dateStyles.Contains(sid)) v = SerialToDate(v);
-                                }
-                                cells.Add((v ?? "").Replace('\n', ' ').Replace('\r', ' ').Trim());
-                            }
-                            if (cells.All(x => x.Length == 0)) continue;
-                            sb.Append(string.Join(" | ", cells)).Append('\n');
-                            rows++;
-                        }
-                    }
+                    int rows = 0, merged;
+                    foreach (var r in SheetRows(entry, shared, dateStyles, out merged)) { sb.Append(r.Value).Append('\n'); rows++; }
                     var chunk = Chunk(sb.ToString(), part);
                     chunk.Sheets = sheets.Select(x => x.Name).ToList();
                     chunk.Notes.Add("Sheet \"" + pick.Name + "\", " + rows + " dòng, các ô cách nhau bằng \" | \"; công thức hiện giá trị đã lưu.");
@@ -527,6 +568,88 @@ namespace ClaudeCAD.Plugin.Core
             catch (Exception) { return v; }
         }
 
+        private static List<string> SharedStrings(ZipArchive zip)
+        {
+            var shared = new List<string>();
+            var ss = zip.GetEntry("xl/sharedStrings.xml");
+            if (ss == null) return shared;
+            if (ss.Length > MaxEntryBytes) throw new FolderException("File Excel quá lớn để đọc.");
+            using (var s = ss.Open())
+                shared = XDocument.Load(s).Root.Elements(Sml + "si").Select(si => string.Concat(si.Descendants(Sml + "t").Select(t => t.Value))).ToList();
+            return shared;
+        }
+
+        /// <summary>Các dòng có chữ của một sheet: (số dòng Excel, các ô nối bằng " | ").</summary>
+        /// <remarks>Ô ngày / giờ hiện ngày thật (dateStyles từ XlsxDateStyles); merged = số vùng ô gộp của sheet.</remarks>
+        private static IEnumerable<KeyValuePair<int, string>> SheetRows(ZipArchiveEntry entry, List<string> shared, HashSet<int> dateStyles, out int merged)
+        {
+            var list = new List<KeyValuePair<int, string>>();
+            using (var s = entry.Open())
+            {
+                var sheetRoot = XDocument.Load(s).Root;
+                merged = sheetRoot.Elements(Sml + "mergeCells").Elements(Sml + "mergeCell").Count();
+                foreach (var row in sheetRoot.Descendants(Sml + "row"))
+                {
+                    var cells = new List<string>();
+                    foreach (var c in row.Elements(Sml + "c"))
+                    {
+                        int col = ColumnIndex((string)c.Attribute("r"), cells.Count);
+                        while (cells.Count < col) cells.Add("");
+                        string v = (string)c.Element(Sml + "v") ?? string.Concat(c.Descendants(Sml + "t").Select(t => t.Value));
+                        int si;
+                        if ((string)c.Attribute("t") == "s" && int.TryParse(v, out si) && si >= 0 && si < shared.Count) v = shared[si];
+                        else if (string.IsNullOrEmpty((string)c.Attribute("t")) || (string)c.Attribute("t") == "n")
+                        {
+                            // ô số có định dạng ngày / giờ: hiện ngày thật thay vì số serial (45000 → 15/03/2023); dùng chung cho đọc, gửi file, chỉ mục
+                            int sid;
+                            if (dateStyles.Count > 0 && int.TryParse((string)c.Attribute("s"), out sid) && dateStyles.Contains(sid)) v = SerialToDate(v);
+                        }
+                        cells.Add((v ?? "").Replace('\n', ' ').Replace('\r', ' ').Trim());
+                    }
+                    if (cells.All(x => x.Length == 0)) continue;
+                    int rn;
+                    if (!int.TryParse((string)row.Attribute("r"), out rn)) rn = list.Count + 1;
+                    list.Add(new KeyValuePair<int, string>(rn, string.Join(" | ", cells)));
+                }
+            }
+            return list;
+        }
+
+        /// <summary>Mọi dòng có chữ của mọi sheet (chỉ mục tìm kiếm): (sheet, số dòng, chữ). Tối đa maxRows dòng.</summary>
+        public static List<Tuple<string, int, string>> ReadXlsxRows(string fullPath, int maxRows, List<string> gaps = null)
+        {
+            var res = new List<Tuple<string, int, string>>();
+            try
+            {
+                using (var zip = ZipFile.OpenRead(fullPath))
+                {
+                    var shared = SharedStrings(zip);
+                    var dateStyles = XlsxDateStyles(zip);
+                    int media = zip.Entries.Count(x => x.FullName.StartsWith("xl/media/", StringComparison.OrdinalIgnoreCase));
+                    int charts = zip.Entries.Count(x => x.FullName.StartsWith("xl/charts/chart", StringComparison.OrdinalIgnoreCase));
+                    if (media + charts > 0) gaps?.Add("chưa xem " + (media > 0 ? media + " ảnh" : "") + (media > 0 && charts > 0 ? ", " : "") + (charts > 0 ? charts + " biểu đồ" : "") + " trong file");
+                    foreach (var sh in XlsxSheets(zip))
+                    {
+                        var entry = zip.GetEntry(sh.Entry);
+                        if (entry == null || entry.Length > MaxEntryBytes)
+                        {
+                            gaps?.Add("sheet \"" + sh.Name + "\" " + (entry == null ? "bị hỏng" : "quá lớn") + ", chưa đọc được");
+                            continue;
+                        }
+                        int mergedCells;
+                        foreach (var r in SheetRows(entry, shared, dateStyles, out mergedCells))
+                        {
+                            if (res.Count >= maxRows) return res;
+                            res.Add(Tuple.Create(sh.Name, r.Key, r.Value));
+                        }
+                    }
+                }
+            }
+            catch (InvalidDataException) { throw new FolderException("Không đọc được file Excel (file hỏng hoặc không phải .xlsx)."); }
+            catch (System.Xml.XmlException) { throw new FolderException("Nội dung file Excel bị hỏng."); }
+            return res;
+        }
+
         private static int ColumnIndex(string r, int fallback)
         {
             if (string.IsNullOrEmpty(r)) return fallback;
@@ -550,7 +673,8 @@ namespace ClaudeCAD.Plugin.Core
             if (total == 0) throw new FolderException("File PDF không có trang nào.");
             // xét 3 trang đầu: cả 3 trống thì coi là bản scan
             var head = PdfText.Read(path, 1, Math.Min(3, total));
-            if (head.Scanned)
+            // ba trang đầu là ảnh (bìa, chữ ký…) chưa phải bản scan: xét hết các trang rồi mới kết luận
+            if (head.Scanned && (total <= 3 || PdfText.Read(path, 4, total).Scanned))
                 return new FolderChunk { Unreadable = true, Kind = "pdf", PageCount = total, Text = "File scan (ảnh chụp từng trang, không có chữ): chưa đọc được. Không suy đoán nội dung; báo khách cần bản PDF có chữ hoặc file Word / Excel." };
             int startPage = page ?? 1;
             if (startPage < 1 || startPage > total) throw new FolderException($"File PDF có {total} trang; trang {startPage} không có.");
@@ -594,6 +718,18 @@ namespace ClaudeCAD.Plugin.Core
         // ------------------------------------------------------------------ tìm chữ
 
         /// <summary>Tìm chữ (không phân biệt hoa thường) trong các file chữ / docx / xlsx / pdf có chữ; bỏ qua file không đọc được.</summary>
+        /// <summary>
+        /// Tìm không phân biệt hoa thường VÀ dấu tiếng Việt ("phong chay" khớp "phòng cháy", "d" khớp "đ"). Vị trí trả về là vị trí
+        /// trong chữ gốc (đ → d giữ nguyên độ dài) để cắt đoạn trích đúng chỗ. Dùng khi chỉ mục chưa lập xong (folder_search).
+        /// </summary>
+        public static int IndexOfLoose(string text, string query, int start)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(query) || start >= text.Length) return -1;
+            string D(string s) => s.Replace('đ', 'd').Replace('Đ', 'D');
+            return System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(D(text), D(query), start,
+                System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace);
+        }
+
         public static List<FolderHit> Search(string root, string query, out int filesSearched, Func<string, bool> allow = null)
         {
             filesSearched = 0;
@@ -604,7 +740,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 if (allow != null && !allow(f.Path)) continue;
                 if (hits.Count >= MaxSearchHits || filesSearched >= MaxSearchFiles) break;
-                if (f.Kind == "other" || f.Kind == "image" || f.Bytes > MaxFileBytes) continue;
+                if (f.Kind == "other" || f.Kind == "image" || f.Kind == "cad" || f.Bytes > MaxFileBytes) continue;
                 filesSearched++;
                 try
                 {
@@ -615,7 +751,7 @@ namespace ClaudeCAD.Plugin.Core
                         if (c.Unreadable || c.ImagePath != null) break;
                         parts = c.Parts;
                         int idx = 0;
-                        while (hits.Count < MaxSearchHits && (idx = c.Text.IndexOf(query, idx, StringComparison.OrdinalIgnoreCase)) >= 0)
+                        while (hits.Count < MaxSearchHits && (idx = IndexOfLoose(c.Text, query, idx)) >= 0)
                         {
                             int a = Math.Max(0, idx - 60), z = Math.Min(c.Text.Length, idx + query.Length + 60);
                             hits.Add(new FolderHit { Path = f.Path, Part = part, Snippet = c.Text.Substring(a, z - a).Replace('\n', ' ').Replace('\r', ' ') });

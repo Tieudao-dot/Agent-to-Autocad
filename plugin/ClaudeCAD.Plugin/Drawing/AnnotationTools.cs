@@ -45,7 +45,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             if (string.IsNullOrEmpty(s)) return def;
             if (Justify.TryGetValue(s.Trim().Replace('-', '_').Replace(' ', '_'), out var a)) return a;
-            throw ToolException.Invalid($"Unknown justify '{s}'. Use left, center, right, middle_center, top_left, top_center, top_right, middle_left, middle_right, bottom_left, bottom_center, bottom_right.");
+            throw ToolException.Invalid($"Không có kiểu canh chữ '{s}'. Dùng left, center, right, middle_center, top_left, top_center, top_right, middle_left, middle_right, bottom_left, bottom_center, bottom_right.");
         }
 
         private static double DefaultTextHeight(ToolContext ctx, ObjectId styleId)
@@ -61,7 +61,7 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             var pos = Acad.P3(p.Point("position"));
             string text = p.Str("text");
-            if (text.Contains("\n")) throw ToolException.Invalid("add_text: single-line TEXT cannot contain line breaks; use add_mtext.");
+            if (text.Contains("\n")) throw ToolException.Invalid("add_text: chữ một dòng (TEXT) không xuống dòng được; dùng add_mtext.");
             var styleName = p.Str("style", null);
             var styleId = string.IsNullOrEmpty(styleName) ? ctx.Db.Textstyle : TextStyleId(ctx, styleName);
             var t = new DBText
@@ -156,7 +156,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         bool outsideX = dl[0] > Math.Max(p1[0], p2[0]) || dl[0] < Math.Min(p1[0], p2[0]);
                         rot = !outsideY && outsideX ? Math.PI / 2 : 0;
                         break;
-                    default: throw ToolException.Invalid("orientation must be auto, horizontal or vertical.");
+                    default: throw ToolException.Invalid("orientation phải là auto, horizontal hoặc vertical.");
                 }
             }
             var dim = new RotatedDimension(rot, Acad.P3(p1), Acad.P3(p2), Acad.P3(dl), DimText(p), ObjectId.Null);
@@ -176,14 +176,14 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 var l1 = Acad.GetEntity(ctx, p.Handle("line1_handle"), false) as Line;
                 var l2 = Acad.GetEntity(ctx, p.Handle("line2_handle"), false) as Line;
-                if (l1 == null || l2 == null) throw ToolException.Invalid("add_dim_angular: line1_handle and line2_handle must be LINE entities.");
+                if (l1 == null || l2 == null) throw ToolException.Invalid("add_dim_angular: line1_handle và line2_handle phải là đường thẳng (LINE).");
                 var arc = p.PointOpt("arc_point");
                 Point3d arcPt;
                 if (arc != null) arcPt = Acad.P3(arc);
                 else
                 {
                     var c = Geometry.IntersectLines(D(l1.StartPoint), D(l1.EndPoint), D(l2.StartPoint), D(l2.EndPoint));
-                    if (c == null) throw ToolException.Invalid("add_dim_angular: the lines are parallel.");
+                    if (c == null) throw ToolException.Invalid("add_dim_angular: hai đường song song.");
                     var m1 = l1.GetPointAtDist(l1.Length / 2);
                     var m2 = l2.GetPointAtDist(l2.Length / 2);
                     arcPt = new Point3d((m1.X + m2.X) / 2, (m1.Y + m2.Y) / 2, 0);
@@ -221,7 +221,7 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 case Circle c: center = c.Center; radius = c.Radius; break;
                 case Arc a: center = a.Center; radius = a.Radius; break;
-                default: throw ToolException.Invalid($"{(diameter ? "add_dim_diameter" : "add_dim_radial")}: {h} must be a CIRCLE or ARC.");
+                default: throw ToolException.Invalid($"{(diameter ? "add_dim_diameter" : "add_dim_radial")}: {h} phải là đường tròn hoặc cung tròn.");
             }
             double ang = Geometry.DegToRad(p.Num("angle", e is Arc arc ? Geometry.RadToDeg((arc.StartAngle + Geometry.NormalizeRad(arc.EndAngle - arc.StartAngle) / 2)) : 45));
             var chord = new Point3d(center.X + radius * Math.Cos(ang), center.Y + radius * Math.Sin(ang), center.Z);
@@ -259,7 +259,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     x1 = a.XLine1Point; x2 = a.XLine2Point; dl = a.DimLinePoint; aligned = true;
                     rot = Math.Atan2(x2.Y - x1.Y, x2.X - x1.X);
                     break;
-                default: throw ToolException.Invalid($"{tool}: base_dim_handle must be a linear (rotated) or aligned dimension.");
+                default: throw ToolException.Invalid($"{tool}: base_dim_handle phải là kích thước thẳng (linear / rotated) hoặc aligned.");
             }
             var styleId = ((Dimension)baseDim).DimensionStyle;
             var style = (DimStyleTableRecord)ctx.Tr.GetObject(styleId, OpenMode.ForRead);
@@ -303,7 +303,7 @@ namespace ClaudeCAD.Plugin.Drawing
             if (!string.IsNullOrEmpty(styleName))
             {
                 var dict = (DBDictionary)ctx.Tr.GetObject(ctx.Db.MLeaderStyleDictionaryId, OpenMode.ForRead);
-                if (!dict.Contains(styleName)) throw ToolException.Invalid($"Multileader style '{styleName}' does not exist.");
+                if (!dict.Contains(styleName)) throw ToolException.Invalid($"Không có kiểu multileader '{styleName}'.");
                 ml.MLeaderStyle = dict.GetAt(styleName);
             }
             ml.ContentType = ContentType.MTextContent;
@@ -385,7 +385,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 case "center": case "middle_center": return CellAlignment.MiddleCenter;
                 case "top_left": return CellAlignment.TopLeft;
                 case "top_center": return CellAlignment.TopCenter;
-                default: throw ToolException.Invalid("table alignment must be left, center, right, top_left or top_center.");
+                default: throw ToolException.Invalid("canh chữ của bảng phải là left, center, right, top_left hoặc top_center.");
             }
         }
     }

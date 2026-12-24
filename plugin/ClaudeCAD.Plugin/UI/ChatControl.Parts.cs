@@ -144,7 +144,7 @@ namespace ClaudeCAD.Plugin.UI
             Theme.Ref(b, ForegroundProperty, string.IsNullOrEmpty(state) ? Theme.Fg : Theme.Accent);
         }
 
-        /// <summary>Small "CẬU" / "CLAUDE" label above a message block, instead of a chat bubble.</summary>
+        /// <summary>Small "CẬU" / "CAD" label above a message block, instead of a chat bubble.</summary>
         private static TextBlock SpeakerLabel(string who)
         {
             var t = MutedText(who);
@@ -233,6 +233,7 @@ namespace ClaudeCAD.Plugin.UI
             fonts.Children.Add(plus);
             Row(look, "Cỡ chữ", fonts, "Mặc định theo cỡ chữ palette của AutoCAD; chọn cỡ ở đây thì giữ cỡ của cậu");
             _notify = CheckRow(look, "Báo khi lượt xong", "Bong bóng ở icon ClaudeCAD trên thanh trạng thái khi khung chat đang đóng / tự ẩn; và thông báo Windows khi AutoCAD không phải cửa sổ trước mặt");
+            _donePopup = CheckRow(look, "Popup khi làm xong", "Vẽ xong, kiểm tra xong, lưu / xuất xong thì hiện popup tóm tắt, đứng yên tới khi cậu bấm Đóng. Popup câu hỏi luôn hiện, không tắt được");
             _hotkey = CheckRow(look, "Phím tắt Ctrl+Shift+Space", "Mở palette và đặt con trỏ vào ô nhập (lệnh tắt: CC)");
             p.Children.Add(new Category("CHUNG — GIAO DIỆN", look).Root);
 
@@ -241,9 +242,11 @@ namespace ClaudeCAD.Plugin.UI
             _model = MakeCombo(PaletteSettings.Models.Select(PaletteSettings.ModelLabel).ToArray(), double.NaN);
             Row(work, "Model", _model, "Model Claude dùng cho các lượt sau; mặc định là model của trợ lý");
             _effort = MakeCombo(new[] { "Mặc định", "low — nhanh", "medium", "high", "xhigh — kỹ nhất" }, double.NaN);
-            Row(work, "Mức suy nghĩ", _effort, "Càng cao Claude càng cân nhắc kỹ nhưng chậm và tốn token hơn");
-            _visualCheck = CheckRow(work, "Tự kiểm tra bằng ảnh", "Claude chụp vùng vừa vẽ (capture_view) để tự soát lỗi; tốn thêm ít token cho mỗi ảnh");
-            _planFirst = CheckRow(work, "Kế hoạch trước việc lớn", "Thẻ kế hoạch có nút Làm / Sửa kế hoạch trước khi Claude vẽ việc nhiều bước");
+            Row(work, "Mức suy nghĩ", _effort, "Càng cao CAD càng cân nhắc kỹ nhưng chậm và tốn token hơn");
+            _visualCheck = CheckRow(work, "Tự kiểm tra bằng ảnh", "CAD chụp vùng vừa vẽ (capture_view) để tự soát lỗi; tốn thêm ít token cho mỗi ảnh");
+            _planFirst = CheckRow(work, "Kế hoạch trước việc lớn", "Thẻ kế hoạch có nút Làm / Sửa kế hoạch trước khi CAD vẽ việc nhiều bước");
+            _askCareful = CheckRow(work, "Hỏi kỹ", "Bật: CAD hỏi cả những chỗ mức vừa (kích thước phụ, tỉ lệ…). Tắt: CAD tự quyết các chỗ đó và ghi trong báo cáo cuối; việc lớn và việc khó hoàn tác vẫn luôn hỏi", on: false);
+            _askCareful.Tag = "ask-careful";
             _suggestCheck = CheckRow(work, "Gợi ý bước tiếp theo", "2–3 nút gợi ý dưới câu trả lời; bấm là gửi");
             p.Children.Add(new Category("CÁCH CLAUDE LÀM VIỆC", work).Root);
 

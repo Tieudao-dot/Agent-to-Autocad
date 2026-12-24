@@ -39,7 +39,10 @@ namespace ClaudeCAD.Plugin
 
         private void LoadTranscriptFor(Document doc)
         {
+            FollowDrawing(_transcriptDoc, false);
+            KeepWaiting();
             SaveTranscript();
+            if (doc != null && doc != _transcriptDoc) FollowDrawing(doc, false);
             // the request waiting for the usage limit belongs to the drawing we leave: never resend it into another one
             if (doc != _transcriptDoc)
             {
@@ -52,9 +55,13 @@ namespace ClaudeCAD.Plugin
             _pendingConfirm = null;
             _pendingPlan = null;
             _transcriptDoc = doc;
-            _transcript = _store.Load(KeyFor(doc), SafeDocName(doc));
+            _transcript = LoadChat(doc);
             _undoAvailable = false;
-            _undoableTurns = 0;
+            _undos.Reset();
+            _undoHeld = _closeAfterTurn = null;
+            _places.Clear();
+            _changedSinceCheck = true;
+            _shownViolations = "";
             _selection = null;
             Ui.SetSelectionChip(null, false);
             Ui.LoadTranscript(_transcript, false);
@@ -66,8 +73,12 @@ namespace ClaudeCAD.Plugin
             UpdateNotesIndicator();
             RefreshVersions();
             if (_skillStore != null) RefreshSkills(); // this drawing's chat has its own skills
+            MigrateLegacyFolder(); // an old chat's single work folder becomes a one-folder project (here, on the UI thread)
             ShowWorkFolder(); // the work folder belongs to this chat
             SendSwitchSession();
+            ShowTabs();
+            RemindWaiting();
+            OfferOldChats(doc);
         }
 
         private void SaveTranscript()
@@ -80,6 +91,7 @@ namespace ClaudeCAD.Plugin
         {
             var m = new Dictionary<string, object> { ["type"] = "switch_session" };
             if (!string.IsNullOrEmpty(_transcript?.SessionId)) m["session_id"] = _transcript.SessionId;
+            if (_transcript?.Fork == true) m["fork"] = true;   // bản chép của Save As: tách phiên AI
             _ipc.Send(m);
         }
 
@@ -101,8 +113,8 @@ namespace ClaudeCAD.Plugin
                 : _ipc.IsConnected ? StatusTray.State.Ready : StatusTray.State.Offline, attention);
             if (!_settings.Notify || _palette.InView) return;
             string text = attention != null
-                ? "Claude " + attention + "."
-                : "Claude đã xong: " + (MarkdownLite.ToPlainText(assistant?.Text ?? "").Split('\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() ?? "xem kết quả trong khung chat.");
+                ? "CAD " + attention + "."
+                : "CAD đã xong: " + (MarkdownLite.ToPlainText(assistant?.Text ?? "").Split('\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() ?? "xem kết quả trong khung chat.");
             if (text.Length > 140) text = text.Substring(0, 140).TrimEnd() + "…";
             StatusTray.Bubble("ClaudeCAD", text);
         }
@@ -137,6 +149,19 @@ namespace ClaudeCAD.Plugin
                 }
                 if (kept < m.Images.Count)
                     Ui.AddNote($"Tin chờ đã đủ ảnh: {m.Images.Count - kept} ảnh không được kèm. Gửi tin này trước rồi thêm ảnh ở tin sau.", true);
+                // files of the later message join the queued one too, within the same per-message limits
+                int keptFiles = 0;
+                long fileBytes = _queued.Files.Sum(f => f.Bytes);
+                foreach (var f in m.Files)
+                {
+                    if (_queued.Files.Any(x => string.Equals(x.Path, f.Path, StringComparison.OrdinalIgnoreCase))) { keptFiles++; continue; }
+                    if (FileAttachments.CheckMessage(_queued.Files.Count, fileBytes, chars, f.Bytes) != null) break;
+                    _queued.Files.Add(f);
+                    fileBytes += f.Bytes;
+                    keptFiles++;
+                }
+                if (keptFiles < m.Files.Count)
+                    Ui.AddNote($"Tin chờ đã đủ file: {m.Files.Count - keptFiles} file không được kèm. Gửi tin này trước rồi đính kèm ở tin sau.", true);
             }
             Ui.SetQueued(_queued.Text);
         }
@@ -148,11 +173,12 @@ namespace ClaudeCAD.Plugin
             _queued = null;
             Ui.SetQueued(null);
             if (q != null && !string.IsNullOrWhiteSpace(q.Text)) Ui.SetInputText(q.Text);
+            if (q != null && q.Files.Count > 0) Ui.AttachFiles(q.Files.Select(f => f.Path).ToList()); // files go back to the chips too
         }
 
         private void SendComposed(ComposedMessage m)
         {
-            if (_busy) { QueueWhileBusy(m); return; }
+            if (_busy || _compacting) { QueueWhileBusy(m); return; }   // đang nén: gửi ngay khi nén xong (FB-20)
             if (!RequireActivation()) { Ui.SetInputText(m.Text); return; }
             if (DateTime.UtcNow < _restartingUntil)
             {
@@ -180,7 +206,9 @@ namespace ClaudeCAD.Plugin
                 if (_undoAvailable)
                 {
                     // feature 20: undo the previous turn first, send once AutoCAD finished the U
-                    var refused = Interaction.UndoOnce();
+                    int steps = _undos.StepsFor(1);
+                    var refused = Interaction.UndoOnce(steps);
+                    if (refused == null) _undosRunning = steps;
                     if (refused != null)
                     {
                         _editing = true;
@@ -208,16 +236,31 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>Builds and sends the user_message (main thread).</summary>
-        private void Send(ComposedMessage m, bool edited, string confirm = null, string plan = null)
+        private void Send(ComposedMessage m, bool edited, string confirm = null, string plan = null, DeviationChoice choice = null)
         {
             if (_busy) return;
-            if (_compacting) { Ui.ShowToast("Đang nén hội thoại, chờ xong rồi gửi.", ChatControl.ToastKind.Info); return; }
+            if (_compacting)
+            {
+                // trả lời popup / sửa tin đúng lúc đang nén: giữ lại, nén xong gửi
+                var fix = _fixNext;
+                _sendAfterCompact = () => SendWithFix(fix, () => Send(m, edited, confirm, plan, choice));
+                Ui.SetToolStatus("Đang nén hội thoại, nén xong sẽ gửi ngay.");
+                return;
+            }
             if (!RequireActivation()) return; // retry / edit / plan answers come here without SendComposed
             MaybeRecheckDevice();
             CancelAutoRetry(); // a new request replaces the one waiting for the limit
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
             if (RefuseOnVersionTab(doc, m.Text)) return;
             if (doc != _transcriptDoc) LoadTranscriptFor(doc);
+            // FB-6: câu chat trái bộ quy tắc / bản vẽ gốc → hỏi trước, chưa gửi, chưa vẽ
+            bool fresh = choice == null && confirm == null && plan == null;
+            if (!AutoOn && fresh && !m.Auto && HoldForRuleChoice(m, edited, doc)) return;   // FB-19
+            if (!AutoOn && fresh && HoldForDeviation(m, edited, doc)) return;
+            StartDecisions();
+            if (AutoOn && fresh && !m.Auto) choice = DecideBeforeSend(m);   // FB-24: tự quyết thay vì hỏi
+            _sentDeviation = choice;
+            if (_transcript?.Fork == true) SendSwitchSession();   // Save As trong lúc đang chat: từ tin này là phiên riêng
 
             var payload = new Dictionary<string, object> { ["type"] = "user_message", ["text"] = m.Text };
             if (doc != null) payload["drawing"] = SafeDocName(doc);
@@ -265,6 +308,7 @@ namespace ClaudeCAD.Plugin
             if (notes != null) ctx["notes"] = notes;
             if (!_settings.VisualCheck) ctx["visual_check"] = false;
             if (!_settings.PlanFirst) ctx["plan_first"] = false;
+            if (_settings.AskCareful) ctx["ask_level"] = "careful";   // FB-26
             if (!_settings.Suggestions) ctx["suggestions"] = false;
             Dictionary<string, object> manual = null;
             string manualShort = null;
@@ -275,6 +319,15 @@ namespace ClaudeCAD.Plugin
             }
             catch (Exception ex) { Logger.Warn("manual changes not collected: " + ex.Message); }
             if (manual != null) ctx["manual_changes"] = manual;
+            if (_transcript?.Stale == true) { ctx["other_chat_changed"] = true; _transcript.Stale = false; }
+            // các chỗ sửa tay chỉ báo được cho một đoạn chat: các tab kia phải tự đọc lại
+            if (manual != null || _transcript?.Entries.Any(x => x.Role == "assistant") != true) MarkOtherTabsStale();
+            AddRulesToContext(ctx, m.Text); // bộ quy tắc dự án: chỉ các quy tắc liên quan (ChatController.Rules.cs)
+            var baseText = ProjectStandard.ForPrompt(LoadProjectStandard());
+            if (baseText != null) ctx["base_standard"] = baseText;
+            AddDeviationToContext(ctx, choice);
+            AddRuleFixToContext(ctx);   // FB-15
+            AddAutoToContext(ctx);      // FB-24
             if (ctx.Count > 0) payload["context"] = ctx;
             if (edited) payload["edited"] = true;
             if (confirm != null) payload["confirm"] = confirm;
@@ -284,13 +337,12 @@ namespace ClaudeCAD.Plugin
             var entry = new ChatEntry { Role = "user", Text = m.Text, SelectionCount = selCount, ImageCount = m.Images.Count, Layers = m.Layers.ToList(), FileNames = m.Files.Select(f => f.Name).ToList() };
             _lastPayload = payload;
             _lastUserEntry = entry;
-            _settings.AddHistory(m.Text);
-            _settings.Save();
+            if (!m.Auto) { ForgetReview(); _settings.AddHistory(m.Text); _settings.Save(); }
             if (selCount > 0) { _selection = null; Ui.SetSelectionChip(null, false); }
             if (manualShort != null)
             {
                 var since = (manual.TryGetValue("since", out var sv) ? sv as string : "") == "previous" ? "từ lần chat trước" : "từ lượt chat trước";
-                var note = $"✎ Bản vẽ đã được sửa ngoài khung chat {since}: {manualShort} — Claude sẽ đọc lại các đối tượng này trước khi làm.";
+                var note = $"✎ Bản vẽ đã được sửa ngoài khung chat {since}: {manualShort} — CAD sẽ đọc lại các đối tượng này trước khi làm.";
                 Ui.AddNote(note);
                 _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = note });
             }
@@ -309,6 +361,9 @@ namespace ClaudeCAD.Plugin
         private void StartTurn(Document doc, Dictionary<string, object> payload, ChatEntry userEntry, bool toAgent = true)
         {
             if (RefuseOnVersionTab(doc, null)) return;
+            // per-turn read limits start again on every turn, also "Thử lại" / auto-resend (they reuse the last payload)
+            _folderTools?.NewTurn();
+            _attachedTools?.NewTurn();
             lock (_gate)
             {
                 // two Retry() posts in one pump cycle (auto-retry timer + "Thử lại") would start the same turn twice
@@ -329,6 +384,11 @@ namespace ClaudeCAD.Plugin
                 _turnDb = doc?.Database;
                 _turnStartDoc = doc;
                 _turnLabel = userEntry?.Text ?? "";
+                _turnAuto = AutoIn(payload);
+                _outputDecision = null;
+                _turnAgreed = _agreedNext ?? "";
+                _turnAgreedTool = _agreedToolNext;
+                _agreedNext = _agreedToolNext = null;
                 _versionChecked = false;
                 _turnSuggestions.Clear();
                 _transcript?.Entries.Add(userEntry);
@@ -337,8 +397,7 @@ namespace ClaudeCAD.Plugin
             _changes.Clear();
             _selfCheck = null;
             _turnLayers = userEntry?.Layers?.ToList() ?? new List<string>();
-            _turnSkillStandard = LoadStandard(ChatSkills());
-            _turnStandard = StandardOverrides.Apply(_turnSkillStandard, _transcript?.Confirmed);
+            ComputeTurnStandard(); // bộ quy tắc > bản vẽ gốc > chat > skill (ChatController.Deviation.cs)
             // a slow (Wblock) version copy is prepared now, before any tool call can time out waiting for it
             if (_settings.Versions && doc != null)
             {
@@ -349,15 +408,21 @@ namespace ClaudeCAD.Plugin
             Ui.ClearSuggestions();
             _undoAvailable = false;
             Ui.SetUndoAvailable(false);
+            _undoHeld = _closeAfterTurn = null;
+            StartOutputGate();
+            if (_transcript != null) _transcript.Waiting = null;
+            ShowTabs(); // tên tab lấy theo câu đầu tiên
             SaveTranscript();
             Ui.AddUserMessage(userEntry);
             Ui.SetBusy(true);
-            _turnAsked = false;
+            _turnAsked = _turnPlanned = false;
             _trayAttention = null;
             StatusTray.Set(StatusTray.State.Busy);
-            Ui.SetToolStatus(toAgent ? "Claude đang suy nghĩ..." : "Đang chạy macro...");
+            Ui.SetToolStatus(toAgent ? "CAD đang suy nghĩ..." : "Đang chạy macro...");
             Ui.BeginAssistant();
+            ShowDecisionsBefore();
             if (!toAgent) return;
+            NameTab();   // FB-25
             _ipc.SendAsync(payload).ContinueWith(t =>
             {
                 if (t.IsFaulted) Logger.Error("send user_message failed", t.Exception?.GetBaseException());
@@ -382,6 +447,12 @@ namespace ClaudeCAD.Plugin
                 _sidecar.EnsureStarted();
                 return;
             }
+            if (!RefreshAuto(_lastPayload))
+            {
+                Ui.SetInputText(copy.Text);
+                Ui.ShowToast("Cậu vừa tắt Tự động làm: gửi lại tin trong ô nhập để CAD hỏi như bình thường (đính kèm lại nếu có).", ChatControl.ToastKind.Info, 8);
+                return;
+            }
             MainThread.Post(() => StartTurn(AcApp.DocumentManager.MdiActiveDocument, _lastPayload, copy));
         }
 
@@ -400,7 +471,7 @@ namespace ClaudeCAD.Plugin
         private void AnswerConfirm(string id, bool yes)
         {
             if (_busy) { _pendingConfirm = (id, yes); return; } // the card arrived before the turn ended
-            MainThread.Post(() => Send(new ComposedMessage { Text = yes ? "Đồng ý" : "Không, hủy thao tác đó." }, false, yes ? "yes" : "no"));
+            MainThread.Post(() => { if (yes) Agreed(id); Send(new ComposedMessage { Text = yes ? "Đồng ý" : "Không, hủy thao tác đó." }, false, yes ? "yes" : "no"); });
         }
 
         private void Cancel()
@@ -415,46 +486,6 @@ namespace ClaudeCAD.Plugin
             {
                 if (_busy && seq == _turnSeq) EndTurn("Đã dừng lượt (trợ lý không phản hồi lệnh dừng).", false);
             });
-        }
-
-        private void NewChat()
-        {
-            if (_busy)
-            {
-                _ipc.Send(new Dictionary<string, object> { ["type"] = "cancel" });
-                EndTurn(null, false);
-            }
-            _chatGen++;
-            _pendingConfirm = null;
-            _pendingPlan = null;
-            ReturnQueuedToInput();
-            if (_macroRunning) { _macroCancel = true; _macroRunning = false; }
-            CancelAutoRetry();
-            _lastPayload = null; // "Thử lại" must not resend the old request into the new chat
-            _lastUserEntry = null;
-            _activationCardShown = false;
-            try { History.Reset(_transcriptDoc, KeyFor(_transcriptDoc), DrawingPathOf(_transcriptDoc)); }
-            catch (Exception ex) { Logger.Warn("snapshot reset failed: " + ex.Message); }
-            if (_transcript != null)
-            {
-                _transcript.Entries.Clear();
-                _transcript.SessionId = null;
-                _transcript.Skills = null; // a new chat starts with the skills of the most recent chat (LastSkills)
-                _transcript.Confirmed = null; // values confirmed in the old chat are asked again
-                _transcript.WorkFolder = null; // a new chat picks its work folder again
-                _transcript.ImageTotal = 0;
-                _transcript.AttachedFiles.Clear(); // files of the old chat are no longer readable by Claude
-                Ui.SetChatImageCount(0);
-                _transcript.WorkScope = null;
-                _transcript.ContextTokens = 0;
-                SaveTranscript();
-                Ui.LoadTranscript(_transcript, false);
-                OnChatShown();
-                ShowWorkFolder();
-            }
-            _undoAvailable = false;
-            if (_sidecar.State == SidecarState.Failed) { if (Activation.IsAllowed) _sidecar.Restart(); }
-            else _ipc.Send(new Dictionary<string, object> { ["type"] = "new_session" });
         }
 
         /// <summary>Ends the current turn: closes the undo group, saves the transcript, unlocks the UI. Thread-safe.</summary>
@@ -496,7 +527,7 @@ namespace ClaudeCAD.Plugin
             {
                 bool hadGroup = Undo.IsOpen;
                 bool wrote = hadGroup && !_foreignChangeDuringTurn;
-                if (hadGroup) _undoableTurns = wrote ? _undoableTurns + 1 : 0;
+                if (hadGroup) { if (wrote) _undos.AddTurn(); else _undos.Reset(); }
                 Undo.End();
                 var macroCalls = _recorder.Take();
                 var changes = BuildChangeSummary(turnDb);
@@ -527,7 +558,8 @@ namespace ClaudeCAD.Plugin
                     _turnInvalidReason = null;
                 }
                 _undoAvailable = wrote;
-                bool empty = assistant == null || (assistant.Text.Length == 0 && assistant.Tools.Count == 0);
+                if (hadGroup) MarkOtherTabsStale();
+                bool empty = assistant == null || (assistant.Text.Length == 0 && assistant.Tools.All(t => t.Tool == AutoTool));
                 if (!empty)
                 {
                     assistant.Changes = changes;
@@ -551,11 +583,26 @@ namespace ClaudeCAD.Plugin
                     Ui.AddErrorCard(errorNote, canRetry && _lastPayload != null);
                 }
                 SaveTranscript();
+                if (_turnCancelled) Ui.EndAsk(); // bấm Dừng: không hiện popup của lượt đã bỏ
+                // rà soát thư mục (FB-18): chưa hết sổ thì tự chạy lượt kế, lượt vừa rồi chưa phải là kết quả
+                bool goOn = ReviewGoesOn(_turnCancelled ? "cậu bấm Dừng" : limitHit ? "hết hạn mức tài khoản" : !string.IsNullOrEmpty(errorNote) || empty ? "lượt bị lỗi" : _turnAsked ? "CAD đang chờ cậu trả lời" : _queued != null ? "cậu vừa nhắn tin khác" : null, out var reviewed);
                 Ui.SetBusy(false);
+                if (goOn)
+                {
+                    StatusTray.Set(StatusTray.State.Busy);
+                    if (usage != null) ShowUsage(usage);
+                    Ui.Enqueue(() => MainThread.Post(() => Guard("review", ContinueReview)));
+                    return;
+                }
                 if (_settings.Suggestions && suggestions.Count > 0 && string.IsNullOrEmpty(errorNote) && !limitHit) Ui.AddSuggestions(suggestions);
                 if (usage != null) ShowUsage(usage);
                 if (!limitHit) MaybeNotify(assistant, errorNote, started); // a turn stopped by the limit is not "xong"
                 ReportTurnOnTray(assistant, errorNote, limitHit);
+                if (!empty && string.IsNullOrEmpty(errorNote) && !limitHit && !_turnCancelled && !_turnAsked) FinishTurn(assistant, hadGroup, wrote, handles, changes, turnStartDoc); // FB-14, FB-15
+                else if (!_turnPlanned && !_turnAsked) ReportDecisions();   // lượt lỗi / bị dừng: vẫn cho biết đã tự quyết gì
+                if (reviewed != null) Ui.ShowDone(new DoneItem { Turn = true, Title = "Đã rà soát hết thư mục", Summary = $"{reviewed.Total} file: đọc được {reviewed.Read}, không đọc được {reviewed.Bad} (lý do ở bảng 📋 trong khung chat).", Markdown = assistant?.Text ?? "" });
+                _decisionsKept = _turnPlanned || _turnAsked;
+                KeepProposedFix(_turnPlanned);
                 if (_pendingSwitch)
                 {
                     _pendingSwitch = false;
@@ -579,12 +626,14 @@ namespace ClaudeCAD.Plugin
                     }
                     else ReturnQueuedToInput();
                 }
-                _turnAsked = false;
+                _turnAsked = _turnPlanned = false;
+                CloseStoppedTab();
             }));
         }
 
         private void MaybeNotify(ChatEntry assistant, string error, DateTime started)
         {
+            if (_turnAsked) return; // đang chờ trả lời: đã báo riêng (OnAskShown), không phải "đã xong"
             if (!_settings.Notify || DateTime.UtcNow - started < NotifyAfter || !Notifier.AutoCadInBackground()) return;
             string text = error ?? MarkdownLite.ToPlainText(assistant?.Text ?? "").Split('\n').FirstOrDefault() ?? "Đã xong.";
             Notifier.Show(error != null ? "ClaudeCAD: lượt bị lỗi" : "ClaudeCAD đã xong", string.IsNullOrWhiteSpace(text) ? "Đã xong." : text);

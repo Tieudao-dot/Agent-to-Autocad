@@ -99,7 +99,7 @@ Nút ⌄ trên thanh công cụ co palette lại tại chỗ: chỉ còn hàng c
   AutoCAD (AutoCAD quản kích thước cột neo), ô nhập chuyển lên sát thanh công cụ.
 - Trạng thái thu gọn không lưu qua lần mở AutoCAD sau (theo lựa chọn của chủ plugin).
 
-## 8. Gửi thêm ý khi Claude đang làm
+## 8. Gửi thêm ý khi CAD đang làm
 
 Tin gõ lúc Claude bận được **xếp hàng** ở plugin và gửi khi lượt kết thúc sạch; nó không chen vào giữa lượt.
 Lý do: sidecar và cổng xác nhận tính "một tin = một lượt" (đếm đối tượng bị ảnh hưởng, câu đồng ý/từ chối,
@@ -110,7 +110,7 @@ tự trả lời hộ một câu hỏi xác nhận.
 ## 9. Hàng icon dưới ô nhập (màn A1)
 Bốn nút đính kèm dưới ô nhập dùng cùng `IconButton` với thanh công cụ: ⬚ Chọn đối tượng, ✛ Lấy điểm,
 ▨ Ảnh, ⛶ Chụp. Tooltip theo mẫu "Tên — giải thích ngắn". Nút **Gửi** vẫn là nút chữ, vì đó là hành động chính
-và nhãn của nó đổi thành "Gửi thêm" khi Claude đang làm. Các glyph có trong font Segoe UI Symbol của Windows;
+và nhãn của nó đổi thành "Gửi thêm" khi CAD đang làm. Các glyph có trong font Segoe UI Symbol của Windows;
 nếu máy nào hiện ô vuông trống thì ghi vào test-log UX-18.
 
 ## 10. Thẻ "Bắt đầu" (màn C)
@@ -215,7 +215,30 @@ phụ thuộc thứ tự.
 | Khung chat – thẻ kích hoạt, khóa máy, cập nhật, thời hạn | `ChatControl.Access.cs` | | Thẻ kích hoạt, khóa máy, cập nhật, tin chủ plugin, thời hạn ⏳ (chỉ hiển thị) |
 | Khung chat – một lượt trả lời của Claude | `ChatControl.AssistantView.cs` | | Chữ trả lời, các bước lệnh, tiến độ kế hoạch, thẻ, nút của một lượt |
 | Khung chat – số liệu cho lệnh tự kiểm tra | `ChatControl.SelfTest.cs` | | Số liệu cho `CLAUDECHATSELFTEST` |
-| Khung chat – thư mục làm việc | `ChatControl.Folder.cs` | | Nút 📁 (ẩn khi tính năng tắt), chọn thư mục, chip "📁 tên · N file", bảng tick thư mục con / file (phạm vi đọc) |
+| Khung chat – thư mục làm việc | `ChatControl.Folder.cs` | | Nút 📁 (ẩn khi tính năng tắt), menu dự án (dự án mới, thêm / bỏ thư mục, đổi tên, viết tắt), chip "📁 dự án · N thư mục · N file" + chip "🔍 Tìm trong dự án", bảng tick thư mục con / file (phạm vi đọc), chip 📏 bộ quy tắc (menu bật / sửa / đổi / kiểm tra; thay thanh riêng từ 21/12), thẻ kết quả kiểm theo quy tắc |
+| Khung chat – bản vẽ gốc | `ChatControl.BaseDrawing.cs` | | Thẻ "Chuẩn từ bản vẽ gốc" (duyệt chuẩn dự án, đưa cỡ chữ vào bộ quy tắc) |
+| Khung chat – bố cục gọn | `ChatControl.Layout.cs` | | Thêm 21/12 (FB-2): dòng trạng thái một dòng (tooltip kèm "Lượt vừa rồi"), dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat, chỗ đặt các hàng cuộn ngang |
+| Khung chat – thẻ hỏi khi trái quy tắc | `ChatControl.Deviation.cs` | | Thêm 22/12 (FB-6): thẻ yêu cầu / quy tắc / nguồn với 2 nút *Vẽ theo quy tắc*, *Vẽ theo yêu cầu* |
+| Khung chat – mở cửa sổ lớn | `ChatControl.Expand.cs` | | Thêm 22/12 (FB-9): nút ⤢ của thẻ / câu trả lời, thông báo dài |
+| Khung chat – ô Tự động làm | `ChatControl.AutoDecide.cs` | | Thêm 23/12 (FB-24): ô tick cạnh Gửi, dòng báo đang bật |
+| Khung chat – thanh tab | `ChatControl.Tabs.cs` | | Thêm 23/12 (FB-17): thanh tab đoạn chat, đổi tên, popup hỏi khi đóng |
+| Khung chat – dùng lại đoạn chat cũ | `ChatControl.OldChats.cs` | | Thêm 22/12 (FB-12): thẻ chọn đoạn chat cũ |
+| Khung chat – thẻ chọn bộ quy tắc | `ChatControl.RuleSets.cs` | | Thêm 22/12 (FB-13): mục thêm bộ quy tắc trong menu 📏, thẻ "Dự án có n bộ quy tắc" |
+| Bộ điều khiển – thêm quy tắc từ file | `ChatController.RuleImport.cs` | | Thêm 22/12 (FB-13): đọc file, quét lại, file mẫu |
+| Khung chat – popup làm xong | `ChatControl.Done.cs` | | Thêm 22/12 (FB-14): gộp các việc xong, nút Hoàn tác |
+| Bộ điều khiển – nội dung popup làm xong | `ChatController.Done.cs` | | Thêm 22/12 (FB-14): lượt xong, danh sách đối tượng của câu xác nhận |
+| Khung chat – popup vi phạm quy tắc | `ChatControl.Violations.cs` | | Thêm 22/12 (FB-15): Sửa tất cả / Chọn từng cái / Giữ nguyên |
+| Bộ điều khiển – kiểm quy tắc trước khi báo xong | `ChatController.RuleGate.cs` | | Thêm 22/12 (FB-15): đọc + đo bản vẽ, hỏi, nhờ sửa, đánh dấu |
+| Khung chat – popup đối tượng của quy tắc | `ChatControl.ObjectMatch.cs` | | Thêm 23/12 (FB-15 đợt 2): Đúng / Chọn lại / Không có trong bản vẽ |
+| Bộ điều khiển – khớp đối tượng với layer / block | `ChatController.ObjectMatch.cs` | | Thêm 23/12 (FB-15 đợt 2): nhờ AI đoán, hỏi, lưu theo dự án |
+| Khung chat – thẻ tiến độ rà soát | `ChatControl.Review.cs` | | Thêm 23/12 (FB-18): số file, lượt, ước tính, nút Dừng |
+| Bộ điều khiển – rà soát tự đọc tiếp | `ChatController.Review.cs` | | Thêm 23/12 (FB-18): tự gửi lượt kế, nén khi dài |
+| Khung chat – popup hỏi | `ChatControl.Ask.cs` | | Thêm 22/12 (FB-10): câu đang chờ, thanh mở lại popup, thẻ câu hỏi của CAD |
+| Popup hỏi | `AskWindow.cs` | | Thêm 22/12 (FB-10): nội dung một câu |
+| Cửa sổ lớn | `CardWindow.cs` | | Thêm 22/12 (FB-9): cửa sổ dùng chung, đổi cỡ chữ, nhớ vị trí |
+| Hàng cuộn ngang | `HScrollRow.cs` | | Thêm 21/12 (FB-1 / FB-2): `RowPanel` + `HScrollRow` (một hàng không xuống dòng, mũi tên ‹ › chỉ hiện khi còn bị che, lăn chuột / cảm ứng cuộn, tự ẩn khi trống); dùng cho thanh công cụ, gợi ý bước tiếp, hàng chip |
+| Cửa sổ tìm trong dự án | `FolderSearchWindow.cs` | | Ô tìm (lớp 1–2 khi ngừng gõ, lớp 3 khi Enter), kết quả theo điều / khoản nhóm theo thư mục, tích để gửi Claude / tạo quy tắc; hộp nhập một dòng `TextPrompt` |
+| Bảng duyệt quy tắc | `RuleReviewWindow.cs` | | Bảng sửa quy tắc (đối tượng, thông số, điều kiện, giá trị, đơn vị, layer, phạm vi, loại, nguồn, ⚠ khác số), gợi ý layer, lưu |
 
 ### Bộ điều khiển (`ChatController*.cs`)
 | Tên tiếng Việt | File | Mở sẵn | Chứa gì |
@@ -230,5 +253,12 @@ phụ thuộc thứ tự.
 | Bộ điều khiển – phục vụ lượt lệnh và sự kiện bản vẽ | `ChatController.TurnHost.cs` | | Phần lượt chat mà bộ điều phối lệnh dùng (`ITurnHost`), sự kiện tài liệu AutoCAD |
 | Bộ điều khiển – nhận tin từ trợ lý | `ChatController.Ipc.cs` | | Xử lý tin nhắn từ sidecar |
 | Bộ điều khiển – lệnh tự kiểm tra | `ChatController.SelfTest.cs` | | Phần cho `CLAUDECHATSELFTEST` |
-| Bộ điều khiển – thư mục làm việc | `ChatController.Folder.cs` | | Thư mục theo đoạn chat, cổng `FolderGate`, ba tool chỉ đọc `folder_*` chạy ngoài luồng chính |
+| Bộ điều khiển – thư mục làm việc | `ChatController.Folder.cs` | | Dự án (nhiều thư mục) theo đoạn chat, chuyển đoạn chat cũ một thư mục thành dự án, cổng `FolderGate` (+ cờ build bản thử), ba tool chỉ đọc `folder_*` chạy ngoài luồng chính, chỉ mục nền, mở cửa sổ tìm, mở file đúng chỗ |
+| Bộ điều khiển – bản vẽ gốc | `ChatController.BaseDrawing.cs` | | Đề xuất chuẩn từ bản vẽ gốc → thẻ → `standard.md` của dự án, nạp vào lượt sau skill |
+| Bộ điều khiển – hỏi khi trái quy tắc | `ChatController.Deviation.cs` | | Thêm 22/12 (FB-6): giữ tin trái quy tắc, nhận lựa chọn, khóa lệnh vẽ khi AI hỏi, gộp chuẩn của lượt theo thứ tự ưu tiên |
+| Bộ điều khiển – kiểm khi in / lưu | `ChatController.RuleOutput.cs` | | Thêm 23/12 (FB-15 đợt 3): hỏi trước khi CAD in / lưu hộ, báo sau khi tự lưu |
+| Bộ điều khiển – Tự động làm | `ChatController.AutoDecide.cs` | | Thêm 23/12 (FB-24): tự quyết thay các chốt hỏi, mục "CAD đã tự quyết" |
+| Bộ điều khiển – tab đoạn chat | `ChatController.Tabs.cs` | | Thêm 23/12 (FB-17): mở, chuyển, đổi tên, đóng đoạn chat |
+| Bộ điều khiển – lịch sử theo bản vẽ | `ChatController.DrawingKey.cs` | | Thêm 22/12 (FB-12): theo dõi Save / Save As, tìm lại đoạn chat |
+| Bộ điều khiển – bộ quy tắc | `ChatController.Rules.cs` | | Hỏi Claude một lần (`ask`: cách nói cùng nghĩa, đề xuất quy tắc), bảng duyệt, thanh bộ quy tắc, quy tắc gửi kèm tin, kiểm bản vẽ theo quy tắc (nút + sau lượt vẽ) |
 | Bộ điều khiển – nén hội thoại | `ChatController.Compact.cs` | | Thẻ "Nén ngay" khi hội thoại vượt 600k token (một lần mỗi lần vượt), gửi lệnh nén, khóa ô nhập, báo "Đã nén" |

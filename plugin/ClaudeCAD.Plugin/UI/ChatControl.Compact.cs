@@ -49,6 +49,7 @@ namespace ClaudeCAD.Plugin.UI
             _ctxBar.Visibility = rest;
             _leftActions.Visibility = rest;
             _suggestions.Visibility = rest;
+            _tabRow.Visibility = rest;
             if (compact)
             {
                 // the inline editors need the full palette
@@ -129,8 +130,8 @@ namespace ClaudeCAD.Plugin.UI
                 return;
             }
             var oneLine = text.Replace("\r", " ").Replace("\n", " ").Trim();
-            _queuedText.Text = "⏳ Chờ gửi khi Claude xong lượt này: " + oneLine;
-            _queuedRow.ToolTip = "Tin này tự gửi ngay khi lượt đang chạy kết thúc:\n" + text;
+            _queuedText.Text = "⏳ Chờ gửi khi CAD xong: " + oneLine;
+            _queuedRow.ToolTip = "Tin này tự gửi ngay khi CAD làm xong (lượt đang chạy hoặc đang nén):\n" + text;
             _queuedRow.Visibility = Visibility.Visible;
         });
 
@@ -155,11 +156,10 @@ namespace ClaudeCAD.Plugin.UI
             _usageMeter.Visibility = Visibility.Visible;
         });
 
-        /// <summary>"Nén ngay" running: input, send and the card's button are locked; the status line says so.</summary>
+        /// <summary>Compacting: the status line says so and the card's button is locked. Typing goes on; a message sent now waits (FB-20).</summary>
         public void SetCompacting(bool on) => Ui(() =>
         {
-            _input.IsEnabled = !on;
-            _send.IsEnabled = !on && !_viewingVersion;
+            if (!_busy) _send.Content = on ? "Gửi thêm" : "Gửi";
             if (_compactButton != null) _compactButton.IsEnabled = !on;
             if (on)
             {
@@ -175,7 +175,7 @@ namespace ClaudeCAD.Plugin.UI
             _send.IsEnabled = !_viewingVersion;
             _send.Content = busy ? "Gửi thêm" : "Gửi";
             _send.ToolTip = busy
-                ? "Gửi thêm ý — xếp hàng, tự gửi ngay khi Claude xong lượt này (Enter). Bấm ■ để dừng lượt đang chạy"
+                ? "Gửi thêm ý — xếp hàng, tự gửi ngay khi CAD xong lượt này (Enter). Bấm ■ để dừng lượt đang chạy"
                 : "Gửi (Enter). Shift+Enter xuống dòng, / để chọn mẫu lệnh, ↑↓ gọi lại tin đã gửi";
             _stop.IsEnabled = busy;
             if (busy)
@@ -191,9 +191,12 @@ namespace ClaudeCAD.Plugin.UI
                 _progressLabel = null;
             }
             _pickSel.IsEnabled = _pickPt.IsEnabled = !busy;
+            AutoBusy(busy);
             foreach (var b in _macroRows.Children.OfType<FrameworkElement>().SelectMany(r => FindButtons(r)).Where(b => (b.Tag as string) == "run")) b.IsEnabled = !busy;
             if (_lastEditButton != null) _lastEditButton.IsEnabled = !busy;
             if (!busy) _toolStatus.Text = "";
+            RefreshTabMarks();
+            if (busy) ShowWaiting(); else AskAfterTurn();   // FB-10: lượt dừng chờ trả lời thì mở popup
         });
 
         private static void SafeCopy(string text)

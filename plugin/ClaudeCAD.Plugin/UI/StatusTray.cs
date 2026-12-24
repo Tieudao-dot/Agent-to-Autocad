@@ -188,7 +188,7 @@ namespace ClaudeCAD.Plugin.UI
             string what;
             switch (state)
             {
-                case State.Busy: what = "Claude đang làm"; break;
+                case State.Busy: what = "CAD đang làm"; break;
                 case State.Attention: what = "cần cậu xem"; break;
                 case State.Ready: what = "sẵn sàng"; break;
                 default: what = "chưa kết nối"; break;

@@ -34,7 +34,7 @@ describe('ToolRpc', () => {
 
   it('ignores a late response that arrives after the timeout', async () => {
     const rpc = new ToolRpc(() => true, 20);
-    const r = await rpc.call('regen', {});
+    const r = await rpc.call('regen', {}, 20); // explicit: regen's own limit is 120 s
     assert.equal(r.ok, false);
     assert.equal(rpc.handleResponse({ id: 'req-1', ok: true, result: {} }), false);
   });

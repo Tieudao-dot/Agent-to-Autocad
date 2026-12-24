@@ -202,6 +202,10 @@ Chủ dự án duyệt **chỉ đợt 4a = T1 + T2 + T5** (qua luồng chính, 0
 
 Chủ dự án yêu cầu đích danh (qua luồng chính, 07/12). Đây là bản **bấm tay**; nén tự động (T3, đợt 4c) vẫn chưa duyệt.
 
+**Cập nhật 23/12/2026 (FB-20): nén tự động.** Vượt ngưỡng (vẫn 600k) thì plugin tự nén ngay sau lượt, không hỏi, không khóa ô nhập: tin gửi lúc đang nén được xếp hàng,
+nén xong tự gửi. Lỗi thì báo và để nút *Nén ngay*; chỉ tự thử lại sau lượt kế. Mở lại đoạn chat dài thì chưa nén, chỉ hiện nút. Các dòng dưới về "hiện thẻ một lần" và "khóa
+ô nhập" là của bản cũ.
+
 - **Trợ lý** (`agent/src/agent/session.ts`, `ipc/protocol.ts`):
   - **Kích thước hội thoại thật:** `turn_end` mang thêm `context_tokens`, tức kích thước hội thoại sau lượt: input của
     request cuối (gồm cả cache) cộng output của nó. Số `usage` cũ là tổng mọi request của lượt, nên không dùng được.

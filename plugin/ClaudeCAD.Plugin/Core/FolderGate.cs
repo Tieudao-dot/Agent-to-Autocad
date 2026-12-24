@@ -15,12 +15,30 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Phát khi giá trị đổi (có thể từ luồng nền).</summary>
         public static event Action Changed;
 
+        private static volatile bool _forcedOn;
+
+        /// <summary>Bộ cài thử dựng với -p:FolderTrialOn=true: luôn bật, công tắc Sheet không tắt được (Set(false) bị bỏ qua).</summary>
+        public static void ForceOn()
+        {
+            _forcedOn = true;
+            Set(true);
+        }
+
+        public static bool ForcedOn => _forcedOn;
+
         public static void Set(bool enabled)
         {
+            if (!enabled && _forcedOn) return;
             if (_enabled == enabled) return;
             _enabled = enabled;
             var h = Changed;
-            if (h != null) h();
+            if (h == null) return;
+            // một nơi nghe bị lỗi không được làm hỏng việc đổi cổng (bên gọi có thể coi lỗi là "tắt")
+            foreach (Action a in h.GetInvocationList())
+            {
+                try { a(); }
+                catch (Exception) { }
+            }
         }
     }
 }

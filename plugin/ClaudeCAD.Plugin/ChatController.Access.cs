@@ -70,7 +70,7 @@ namespace ClaudeCAD.Plugin
         {
             Activation.RequestAsync().ContinueWith(t =>
             {
-                var (ok, msg) = t.IsFaulted ? (false, "Không gửi được yêu cầu: " + t.Exception?.GetBaseException().Message) : t.Result;
+                var (ok, msg) = t.IsFaulted ? (false, "Không gửi được yêu cầu: " + ErrorText.Reason(t.Exception)) : t.Result;
                 Ui.SetActivationStatus(msg, !ok);
                 if (ok) Ui.ShowToast("Đã gửi yêu cầu kích hoạt", ChatControl.ToastKind.Info, 5);
             });
@@ -83,7 +83,7 @@ namespace ClaudeCAD.Plugin
             Activation.ActivateAsync(input).ContinueWith(t =>
             {
                 _activating = false;
-                var (ok, msg) = t.IsFaulted ? (false, "Kích hoạt lỗi: " + t.Exception?.GetBaseException().Message) : t.Result;
+                var (ok, msg) = t.IsFaulted ? (false, "Kích hoạt lỗi: " + ErrorText.Reason(t.Exception)) : t.Result;
                 Ui.SetActivationStatus(msg, !ok, ok);
                 if (!ok) return;
                 Ui.ShowToast("Đã kích hoạt ClaudeCAD", ChatControl.ToastKind.Success, 6);
@@ -228,7 +228,7 @@ namespace ClaudeCAD.Plugin
             {
                 System.Threading.Interlocked.Exchange(ref _deviceChecking, 0);
                 var (ok, msg) = t.IsFaulted
-                    ? (false, "Không kiểm tra được trạng thái: " + t.Exception?.GetBaseException().Message)
+                    ? (false, "Không kiểm tra được trạng thái: " + ErrorText.Reason(t.Exception))
                     : t.Result;
                 bool after = Activation.IsAllowed;
                 _uiAllowed = after;
@@ -352,7 +352,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Warn("check updates (menu) failed: " + ex.Message);
-                Ui.AddNote("Không kiểm tra được cập nhật: " + ex.Message, true);
+                Ui.AddNote("Không kiểm tra được cập nhật: " + ErrorText.Reason(ex), true);
             }
         }
 

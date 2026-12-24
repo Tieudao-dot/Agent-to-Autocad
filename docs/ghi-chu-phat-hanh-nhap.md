@@ -1,35 +1,38 @@
-# Ghi chú phát hành ClaudeCAD 0.9.16
+# Ghi chú phát hành ClaudeCAD 0.9.18
 
-*Soạn 16/12/2026 trên nhánh `claude/release`, từ gói `claude/deploy-product-build2` @ `d9c9c32` của thread Deploy
-Product (dựng từ `main` @ `d611963`, v0.9.15). Chủ dự án chọn phát hành **chính thức cho mọi máy**, không qua bước
-bản thử, khi chưa thử trên AutoCAD thật (xem cuối file).*
+*Soạn 23/12/2026 trên nhánh `claude/release`, kéo thẳng từ `claude/thu-muc-lam-viec` @ `49288bc` (đã chứa `main`
+v0.9.16, bộ cài tiếng Việt, tìm kiếm / bộ quy tắc, công tắc theo máy) rồi nâng số (0.9.17 chỉ dùng cho bản ứng viên `rc-0.9.17` dựng ở kho CI riêng, địa chỉ cập nhật trỏ nhầm về kho đó, nên không phát hành; 0.9.18 là bản dựng lại với địa chỉ trỏ về kho chính). Kế hoạch:
+`docs/ke-hoach-dua-ban-thu-len-main.md` (nhánh `claude/wizardly-heisenberg-ugup5c`). Đây là **bản thử** (Pre-release) trên `main`:
+chưa mở cho mọi máy, chưa thử trên AutoCAD thật. Các số 0.9.16.1 đến 0.9.16.9 đã dùng cho bản thử, không dùng lại.*
 
 ---
 
-## A. Điểm mới so với v0.9.15 (viết cho người dùng)
+## A. Điểm mới so với v0.9.16 (viết cho người dùng)
 
-### 1. Gửi được nhiều ảnh và ảnh lớn hơn trong khung chat
+### 1. "Dự án": thư mục làm việc, tìm kiếm, bộ quy tắc, bản vẽ gốc
 
-- Mỗi tin gửi tối đa **10 ảnh** (trước 5), mỗi ảnh tới **7 MB** (trước 3,5 MB), tổng ≤ 45 MB mỗi tin. Ảnh PNG quá
-  lớn tự chuyển JPEG giảm chất lượng dần thay vì báo lỗi.
-- Cả đoạn chat: cảnh báo khi chạm 60 ảnh, chặn ở 90 ảnh kèm gợi ý **Nén ngay**.
+- **Mặc định TẮT trên mọi máy.** Chủ plugin bật từng máy ở trang **Thư mục làm việc** của Google Sheet (cột Bật / Tắt,
+  chỉ đúng chữ `Bật` mới là bật). Cần dán `Code.gs` mới trước ([`activation/README.md`](../activation/README.md)).
+- Cài đè lên bản thử: "Dự án" tắt cho tới khi Sheet ghi `Bật` cho máy đó. Dữ liệu trong `%AppData%` giữ nguyên.
+- Khi bật: tạo / xóa dự án trong menu 📁, tìm trong tài liệu dự án (kể cả theo từ khóa), tạo bộ quy tắc, kiểm bản vẽ
+  theo quy tắc (cả block lồng nhau, bản vẽ nền, trang in).
 
-### 2. Ba skill mẫu "test lại bản vẽ"
+### 2. Chat và bộ cài
 
-- `test-ve-kien-truc`, `test-ve-mep`, `test-ve-ha-tang` (nhãn Default, không tự bật): bật cùng skill vẽ tương ứng rồi
-  gõ "test lại bản vẽ"; Claude đo lại các đối tượng vừa vẽ theo chuẩn của skill vẽ, chỉ báo cáo, không tự sửa.
+- Nhiều đoạn chat (tab) trên một bản vẽ; popup câu hỏi / đã xong tự mở rộng theo nội dung; chốt hỏi trước khi in / lưu
+  khi còn vi phạm.
+- Bộ cài hiển thị hoàn toàn bằng tiếng Việt, kể cả hộp báo và trình gỡ cài đặt; cài đè khi AutoCAD vừa đóng không còn
+  bị chặn nhầm.
 
-### 3. Lưu ý khi nâng cấp từ v0.9.15
+### 3. Lưu ý khi nâng cấp từ v0.9.16
 
-- Cập nhật như thường; không phải kích hoạt lại. Bộ cài giữ nguyên.
-- Bản sửa CI (chỉ ảnh hưởng người phát triển): `npm test` fail thì build đỏ thật.
+- Cập nhật như thường; không phải kích hoạt lại.
 
 ---
 
 ## B. Dòng "Lịch sử phiên bản" trong `bo-cai/README.md`
 
-Đã đổi dòng "Bản kế tiếp" thành `**0.9.16**` (thêm giới hạn ảnh + bản sửa CI); mục "Giới hạn ảnh khung chat" đổi
-tiêu đề thành "phát hành trong 0.9.16".
+Đã đổi dòng "Bản kế tiếp" thành `**0.9.18**` (thêm câu mở đầu về "Dự án" mặc định tắt).
 
 ---
 
@@ -37,22 +40,17 @@ tiêu đề thành "phát hành trong 0.9.16".
 
 ```markdown
 ### Điểm mới
-- **Gửi nhiều ảnh hơn, ảnh lớn hơn:** 10 ảnh mỗi tin, mỗi ảnh tới 7 MB (PNG quá lớn tự chuyển JPEG); cả đoạn chat cảnh báo ở 60 ảnh, chặn ở 90 kèm gợi ý Nén ngay.
-- **3 skill mẫu "test lại bản vẽ"** (kiến trúc, MEP, hạ tầng): đo lại các đối tượng vừa vẽ theo chuẩn của skill vẽ, chỉ báo cáo.
+- **"Dự án" (thư mục làm việc, tìm kiếm, bộ quy tắc, bản vẽ gốc):** mặc định tắt; chủ plugin bật từng máy trong Google Sheet.
+- **Nhiều đoạn chat (tab)** trên một bản vẽ; popup câu hỏi tự mở rộng theo nội dung.
+- **Bộ cài hoàn toàn bằng tiếng Việt;** cài đè khi AutoCAD vừa đóng không còn bị chặn nhầm.
 
-Nâng cấp từ 0.9.15 không phải kích hoạt lại. Phần mới chưa được thử trên AutoCAD thật; gặp lỗi xin báo lại.
+Bản thử, chưa thử trên AutoCAD thật; gặp lỗi xin báo lại.
 ```
 
 ---
 
 ## Chưa thử trên AutoCAD thật
 
-- Phần S của [`checklist-thu-that.md`](checklist-thu-that.md) (giới hạn ảnh) và gọi 3 skill test lại.
-- Số "90 ảnh chưa chạm trần 128 MB mỗi request" là số đo của thread giới hạn ảnh, chưa kiểm trên máy khách.
-- Lỗi thì bản sửa lấy số 0.9.17 (không đăng lại số đã dùng).
-
-## Bước phát hành (thread gộp nhánh & phát hành)
-
-1. Nâng 0.9.16 trên `claude/release` (từ `claude/deploy-product-build2` @ `d9c9c32`); CI `release: "false"` xanh.
-2. Chủ dự án chọn "Chính thức luôn" → PR + merge `main` → CI đăng v0.9.16 dạng bản thử → CI `promote: "0.9.16"`.
-3. Gửi thread lưu trữ bộ cài link tải + kích thước + SHA-256; báo luồng chính và thread Deploy Product.
+- Cả khối "Dự án" ở hai trạng thái Tắt và Bật; bộ cài tiếng Việt (D-5 trong [`test-log.md`](test-log.md)); cài đè khi
+  AutoCAD vừa đóng (AC-1 đến AC-5).
+- Lỗi thì bản sửa lấy số 0.9.19 (không đăng lại số đã dùng).

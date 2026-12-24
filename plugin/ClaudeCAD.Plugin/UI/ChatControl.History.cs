@@ -21,6 +21,10 @@ namespace ClaudeCAD.Plugin.UI
 
         public void ClearHistory() => Ui(() =>
         {
+            EndAsk();
+            DetachDone();   // FB-14
+            RemoveReviewCard();
+            CloseCardWindows();
             _messages.Children.Clear();
             _current = null;
             _lastAssistant = null;
@@ -44,7 +48,7 @@ namespace ClaudeCAD.Plugin.UI
                 AddNote("Chào cậu! Gõ yêu cầu bằng tiếng Việt, ví dụ \"vẽ lưới trục 5x4 bước 4000\". Gõ / để chọn mẫu lệnh, Enter để gửi.");
                 return;
             }
-            AddNote($"Lịch sử chat của {(string.IsNullOrEmpty(t.DrawingName) ? "bản vẽ này" : t.DrawingName)} — {t.Entries.Count} mục. Claude vẫn nhớ ngữ cảnh cuộc chat.");
+            AddNote($"Lịch sử chat của {(string.IsNullOrEmpty(t.DrawingName) ? "bản vẽ này" : t.DrawingName)} — {t.Entries.Count} mục. CAD vẫn nhớ ngữ cảnh cuộc chat.");
             if (from > 0) AppendMessage(MoreButton(t, from));
             foreach (var e in t.Entries.Skip(from)) RenderEntry(e);
             if (_lastAssistant != null) _lastAssistant.SetUndo(canUndoLast);
@@ -119,6 +123,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             EndAssistantCore();
             _lastUserText = e.Text ?? "";
+            if (_insertAt < 0) EndAsk();   // gõ trả lời ở ô nhập: câu đang chờ đã xong
             foreach (var b in _openConfirmButtons) b.IsEnabled = false; // answered by typing instead
             _openConfirmButtons.Clear();
             var tb = new TextBox { Text = e.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Padding = new Thickness(0) };
@@ -243,12 +248,13 @@ namespace ClaudeCAD.Plugin.UI
             if (_current != null) { _current.Flush(); _current.SettleProgress(false); _current.Settle(); _current = null; }
         }
 
-        public void SetUndoAvailable(bool available) => Ui(() => _lastAssistant?.SetUndo(available));
+        public void SetUndoAvailable(bool available) => Ui(() => { _lastAssistant?.SetUndo(available); DoneUndoChanged(available); });
 
         public void AddNote(string text, bool isError = false) => Ui(() => { AddNoteCore(text, isError); ScrollToEnd(); });
 
         private void AddNoteCore(string text, bool isError)
         {
+            if (!isError && text != null && text.Length > LongNoteChars) { AppendMessage(LongNote(text)); return; }
             var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontStyle = FontStyles.Italic, Margin = new Thickness(4) };
             Theme.Ref(t, TextBlock.ForegroundProperty, isError ? Theme.ErrorFg : Theme.MutedFg);
             AppendMessage(t);
@@ -284,7 +290,7 @@ namespace ClaudeCAD.Plugin.UI
         private Button _compactButton;
 
         /// <summary>
-        /// Long conversation (above CompactAdvice.Threshold): a notice in the chat, not a blocking dialog, with
+        /// Long conversation opened again, a failed compaction, too many pictures: a notice in the chat, not a dialog, with
         /// "Nén ngay". Only one such card at a time.
         /// </summary>
         public void AddCompactCard(string text) => Ui(() =>
@@ -293,7 +299,7 @@ namespace ClaudeCAD.Plugin.UI
             var stack = new StackPanel();
             stack.Children.Add(IconLine("ⓘ", Theme.WarnFg, text));
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            var b = SmallButton("Nén ngay", "Tóm tắt phần hội thoại cũ để mỗi tin sau tốn ít token hơn. Khung chat vẫn hiện đủ lịch sử; Claude chỉ còn nhớ bản tóm tắt (thông số đã chọn vẫn giữ).");
+            var b = SmallButton("Nén ngay", "Tóm tắt phần hội thoại cũ để mỗi tin sau tốn ít token hơn. Khung chat vẫn hiện đủ lịch sử; CAD chỉ còn nhớ bản tóm tắt (thông số đã chọn vẫn giữ).");
             b.Click += (s, e) => { b.IsEnabled = false; CompactRequested?.Invoke(); };
             row.Children.Add(b);
             stack.Children.Add(row);
@@ -331,6 +337,16 @@ namespace ClaudeCAD.Plugin.UI
             stack.Children.Add(row);
             AppendMessage(NoticeCard(stack));
             ScrollToEnd();
+        });
+
+        private (string id, List<AskRow> rows) _confirmRows;
+
+        /// <summary>Danh sách đối tượng của câu xác nhận (đọc từ bản vẽ, tới sau thẻ): thêm vào phần trên của popup.</summary>
+        public void SetConfirmDetails(string id, List<AskRow> rows) => Ui(() =>
+        {
+            if (_confirmRows.id != id || rows == null) return;
+            _confirmRows.rows.AddRange(rows);
+            if (_askWindow != null && _ask != null) _askWindow.Set(_ask.View());
         });
 
         /// <summary>Confirmation card with Đồng ý / Hủy / Xem trước (feature 11).</summary>
@@ -384,7 +400,7 @@ namespace ClaudeCAD.Plugin.UI
             }
 
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            var yes = new Button { Content = "Đồng ý", ToolTip = "Cho Claude làm việc vừa nêu; trước khi sửa plugin lưu một phiên bản (hoàn tác được bằng 1 lần U)", Padding = new Thickness(14, 3, 14, 3), Margin = new Thickness(0, 0, 6, 0), FontWeight = FontWeights.SemiBold };
+            var yes = new Button { Content = "Đồng ý", ToolTip = "Cho CAD làm việc vừa nêu; trước khi sửa plugin lưu một phiên bản (hoàn tác được bằng 1 lần U)", Padding = new Thickness(14, 3, 14, 3), Margin = new Thickness(0, 0, 6, 0), FontWeight = FontWeights.SemiBold };
             Theme.Ref(yes, BackgroundProperty, Theme.PressBg);
             Theme.Ref(yes, ForegroundProperty, Theme.AccentFg);
             Theme.Ref(yes, BorderBrushProperty, Theme.Accent);
@@ -420,9 +436,14 @@ namespace ClaudeCAD.Plugin.UI
             var b = new Border { Child = stack, BorderThickness = new Thickness(1), CornerRadius = Theme.Corner, Margin = new Thickness(0, 4, 0, 4), Tag = "confirm", Effect = Theme.Shadow() };
             Theme.Ref(b, Border.BackgroundProperty, Theme.CardBg);
             Theme.Ref(b, Border.BorderBrushProperty, Theme.Border);
+            MakeExpandable(b, CardTitles["confirm"]);
             if (_current != null) _current.AddCard(b);       // inside the turn's block: text after it continues there
             else AppendMessage(b);
             ScrollToEnd();
+            var rows = new List<AskRow>();
+            if (affected > 0) rows.Add(new AskRow(affected.ToString(CultureInfo.InvariantCulture) + " đối tượng bị ảnh hưởng", bold: true));
+            _confirmRows = (id, rows);
+            AskByCard("⚠", "Cần xác nhận", text, "thao tác này sửa / xóa nhiều đối tượng có sẵn", rows, handles, null, (yes, "Đồng ý", "Lưu một phiên bản bản vẽ rồi làm"), (no, "Không", "Không đụng tới bản vẽ"));
         });
     }
 }

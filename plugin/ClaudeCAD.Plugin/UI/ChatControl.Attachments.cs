@@ -39,7 +39,7 @@ namespace ClaudeCAD.Plugin.UI
             foreach (var f in dlg.FileNames)
             {
                 try { AddImage(ImageAttachment.FromFile(f)); }
-                catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ex.Message}", true); }
+                catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ErrorText.Reason(ex)}", true); }
             }
         }
 
@@ -47,8 +47,8 @@ namespace ClaudeCAD.Plugin.UI
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Chọn file gửi cho Claude (Word, Excel, PDF có chữ, txt)",
-                Filter = "Tài liệu (*.docx;*.xlsx;*.pdf;*.csv;*.txt;*.md)|*.docx;*.xlsx;*.pdf;*.csv;*.txt;*.md|Mọi file (*.*)|*.*",
+                Title = "Chọn file gửi cho CAD (Word, Excel, PowerPoint, PDF có chữ, file chữ)",
+                Filter = DocFormats.DialogFilter,
                 Multiselect = true,
             };
             if (dlg.ShowDialog() != true) return;
@@ -73,7 +73,7 @@ namespace ClaudeCAD.Plugin.UI
                 if (ImageAttachment.IsImageFile(f))
                 {
                     try { AddImage(ImageAttachment.FromFile(f)); }
-                    catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ex.Message}", true); }
+                    catch (Exception ex) { AddNote($"Không đọc được ảnh {System.IO.Path.GetFileName(f)}: {ErrorText.Reason(ex)}", true); }
                 }
                 else if (System.IO.Directory.Exists(f)) AddNote("Không đính kèm được thư mục. Chọn từng file, hoặc dùng nút 📁 nếu có.", true);
                 else docs.Add(f);
@@ -155,6 +155,7 @@ namespace ClaudeCAD.Plugin.UI
                 _chips.Children.Add(Chip(label, () => { ClearLayerScope(); RefreshChips(); }, "✕", () => OpenLayerPanel()));
             }
             AddFolderChip();
+            AddRuleChip();
             foreach (var img in _images.ToList())
             {
                 // many images: thumbnail + ✕ only (size in the tooltip), so ten of them wrap in two rows instead of five
@@ -170,7 +171,7 @@ namespace ClaudeCAD.Plugin.UI
                 var chip = Chip(file.ChipLabel, () => { _files.Remove(file); RefreshChips(); }, "✕", null, null,
                     file.Mode == AttachedMode.Inline
                         ? $"{file.Name} — nội dung được gửi kèm tin nhắn"
-                        : $"{file.Name} — file dài: Claude sẽ đọc từng phần khi cần");
+                        : $"{file.Name} — file dài: CAD sẽ đọc từng phần khi cần");
                 _chips.Children.Add(chip);
             }
             _chips.Visibility = _chips.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -312,7 +313,7 @@ namespace ClaudeCAD.Plugin.UI
                 var content = new StackPanel { Orientation = Orientation.Horizontal };
                 content.Children.Add(swatch);
                 content.Children.Add(label);
-                var check = new CheckBox { Content = content, ToolTip = "Chọn layer này để gửi kèm tin nhắn (Claude chỉ sửa trong phạm vi layer đã chọn)", IsChecked = _layerPicked.Contains(name), VerticalAlignment = VerticalAlignment.Center };
+                var check = new CheckBox { Content = content, ToolTip = "Chọn layer này để gửi kèm tin nhắn (CAD chỉ sửa trong phạm vi layer đã chọn)", IsChecked = _layerPicked.Contains(name), VerticalAlignment = VerticalAlignment.Center };
                 check.Checked += (s, e) => { _layerPicked.Add(name); UpdateLayerInfo(); };
                 check.Unchecked += (s, e) => { _layerPicked.Remove(name); UpdateLayerInfo(); };
                 line.Children.Add(check);

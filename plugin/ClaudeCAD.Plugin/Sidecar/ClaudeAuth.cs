@@ -64,7 +64,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             catch (Exception ex)
             {
                 Logger.Warn("claude auth status failed: " + ex.Message);
-                return new AuthStatus { Error = ex.Message };
+                return new AuthStatus { Error = ErrorText.Reason(ex) };
             }
         });
 
@@ -86,7 +86,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             }
             catch (Exception ex)
             {
-                return new AuthStatus { Error = ex.Message };
+                return new AuthStatus { Error = ErrorText.Reason(ex) };
             }
         }
 

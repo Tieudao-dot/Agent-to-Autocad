@@ -47,13 +47,13 @@ namespace ClaudeCAD.Plugin
                 if (answer != System.Windows.MessageBoxResult.Yes) { Ui.SetToolStatus("Giữ nguyên macro cũ."); return; }
             }
             try { _macroStore.Save(m); }
-            catch (Exception ex) { Ui.AddErrorCard("Không lưu được macro: " + ex.Message, false); return; }
+            catch (Exception ex) { Ui.AddErrorCard("Không lưu được macro: " + ErrorText.Reason(ex), false); return; }
             var external = MacroLogic.ExternalHandles(m);
-            Ui.AddNote($"✓ Đã lưu macro \"{m.Name}\" ({MacroLogic.Describe(m)}). Bấm Macro ▸ ▶ Chạy để vẽ lại mà không cần Claude"
+            Ui.AddNote($"✓ Đã lưu macro \"{m.Name}\" ({MacroLogic.Describe(m)}). Bấm Macro ▸ ▶ Chạy để vẽ lại mà không cần CAD"
                 + (m.BasePoint != null ? ", hoặc 📍 Tại điểm để đặt ở chỗ khác." : ".")
                 + (external.Count > 0 ? $" Lưu ý: macro dùng {external.Count} đối tượng có sẵn trong bản vẽ này; ở bản vẽ khác các lệnh đó sẽ báo lỗi." : ""));
             Ui.SetMacros(_macroStore.List());
-            Ui.ShowToast($"Đã lưu macro \"{m.Name}\".", ChatControl.ToastKind.Success);
+            Ui.ShowDone(new DoneItem { Title = "Đã lưu macro", Summary = m.Name });
         }
 
         private string UserTextBefore(ChatEntry entry)
@@ -117,7 +117,7 @@ namespace ClaudeCAD.Plugin
             if (_macroStore == null) _macroStore = new MacroStore(MacrosRoot);
             Macro m;
             try { m = _macroStore.Load(name); }
-            catch (Exception ex) { Ui.AddErrorCard($"Không đọc được macro \"{name}\": {ex.Message}", false); return; }
+            catch (Exception ex) { Ui.AddErrorCard($"Không đọc được macro \"{name}\": {ErrorText.Reason(ex)}", false); return; }
             if (m == null || m.Calls.Count == 0) { Ui.AddNote($"Macro \"{name}\" không còn hoặc trống.", true); Ui.SetMacros(_macroStore.List()); return; }
             var doc = AcApp.DocumentManager.MdiActiveDocument;
             if (doc == null) { Ui.SetToolStatus("Không có bản vẽ nào đang mở."); return; }
@@ -218,7 +218,7 @@ namespace ClaudeCAD.Plugin
                     + (failed > 0 ? $", {failed} lỗi (lỗi đầu: {firstError})" : "")
                     + moved
                     + (_macroCancel ? " — đã dừng giữa chừng" : "")
-                    + ". Không dùng Claude, không tốn token. Gõ U một lần nếu cậu muốn hoàn tác cả macro.";
+                    + ". Không dùng CAD, không tốn token. Gõ U một lần nếu cậu muốn hoàn tác cả macro.";
                 if (_busy && _turnSeq == seq)
                 {
                     lock (_gate) { _assistantText.Append(text); }
@@ -229,7 +229,7 @@ namespace ClaudeCAD.Plugin
             catch (Exception ex)
             {
                 Logger.Error("macro replay failed", ex);
-                EndTurn("Macro bị lỗi: " + ex.Message, false);
+                EndTurn("Macro bị lỗi: " + ErrorText.Reason(ex), false);
             }
             finally
             {
@@ -345,7 +345,7 @@ namespace ClaudeCAD.Plugin
             }
             catch (Exception ex)
             {
-                Ui.AddErrorCard("Không lưu được mẫu lệnh: " + ex.Message, false);
+                Ui.AddErrorCard("Không lưu được mẫu lệnh: " + ErrorText.Reason(ex), false);
             }
         }
 
@@ -356,7 +356,7 @@ namespace ClaudeCAD.Plugin
         {
             var slug = SkillStore.Slugify(name);
             if (slug.Length == 0) slug = "skill-moi";
-            if (string.IsNullOrWhiteSpace(content)) { Ui.AddNote("Claude gửi bản nháp skill trống.", true); return; }
+            if (string.IsNullOrWhiteSpace(content)) { Ui.AddNote("CAD gửi bản nháp skill trống.", true); return; }
             var dir = Path.Combine(SkillDraftsRoot, slug);
             Directory.CreateDirectory(dir);
             var file = Path.Combine(dir, "SKILL.md");
@@ -385,14 +385,17 @@ namespace ClaudeCAD.Plugin
             {
                 case "go":
                     lock (_gate) _progressSteps = _planSteps.TryGetValue(id, out var approved) ? approved : null;
-                    MainThread.Post(() => Send(new ComposedMessage { Text = "Làm theo kế hoạch." }, false, null, "approved"));
+                    MainThread.Post(() => { Agreed(id); SendPlanGo(); });
                     break;
                 case "edit":
+                    _fixDiscuss = _fixProposed != null;
                     Ui.SetInputText("Sửa kế hoạch: ");
-                    Ui.SetToolStatus("Gõ điều cần đổi trong kế hoạch rồi gửi — Claude lập lại kế hoạch.");
+                    Ui.SetToolStatus("Gõ điều cần đổi trong kế hoạch rồi gửi — CAD lập lại kế hoạch.");
                     break;
                 default:
-                    Ui.AddNote("Đã bỏ kế hoạch — Claude không làm gì thêm.");
+                    _fixProposed = null;
+                    ForgetDecisions();
+                    Ui.AddNote("Đã bỏ kế hoạch — CAD không làm gì thêm.");
                     _transcript?.Entries.Add(new ChatEntry { Role = "note", Text = "Người dùng bỏ kế hoạch." });
                     SaveTranscript();
                     break;

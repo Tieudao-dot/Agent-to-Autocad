@@ -1,10 +1,12 @@
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import type { SidecarToPlugin } from '../ipc/protocol.js';
+import { CONFIRM_THRESHOLD } from '../agent/confirmation.js';
+import { leavesDrawing, OUTPUT_TOOLS, type AutoDecide } from '../agent/autoDecide.js';
 import { handles, type AnyTool } from './common.js';
 
 /** Tools answered by the sidecar itself (not forwarded to the plugin). */
-export const LOCAL_TOOL_NAMES = ['request_confirmation', 'propose_plan', 'report_progress', 'suggest_next_steps', 'propose_skill'];
+export const LOCAL_TOOL_NAMES = ['request_confirmation', 'ask_user', 'propose_plan', 'report_progress', 'suggest_next_steps', 'propose_skill', 'record_decision'];
 
 export const SKILL_NAME_RX = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -23,7 +25,7 @@ export function skillMarkdown(name: string, description: string, body: string): 
 const textResult = (text: string) => ({ content: [{ type: 'text' as const, text }] });
 
 /** Palette-side tools: confirmation card, plan card, next-step buttons, skill draft card. */
-export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[] {
+export function interactionTools(emit: (msg: SidecarToPlugin) => void, auto?: AutoDecide): AnyTool[] {
   return [
     tool(
       'request_confirmation',
@@ -35,11 +37,63 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
         text: z.string().min(1),
         count: z.number().int().min(0).optional(),
         handles: handles.max(5000).optional(),
+        tool: z.enum(OUTPUT_TOOLS).optional().describe('Only when asking to print / save: the tool to run after the yes.'),
       },
       async (args) => {
+        if (auto?.on && !args.tool && !auto.refused && !leavesDrawing(args.text)) {
+          // more than 20 objects: counted and reported by the gate itself once they really changed
+          if ((args.handles?.length ?? 0) <= CONFIRM_THRESHOLD) {
+            emit({ type: 'auto_decision', key: auto.nextKey(), problem: args.text, choice: 'Làm luôn, không hỏi', basis: 'auto' });
+          }
+          return textResult('"Tự động làm" is on: no card is shown and this is already in the report. Go on and do it now, in this turn.');
+        }
         const id = `confirm-${++seq}`;
-        emit({ type: 'confirm_request', id, text: args.text, ...(args.count !== undefined ? { count: args.count } : {}), ...(args.handles ? { handles: args.handles } : {}) });
+        emit({ type: 'confirm_request', id, text: args.text, ...(args.count !== undefined ? { count: args.count } : {}), ...(args.handles ? { handles: args.handles } : {}), ...(args.tool ? { tool: args.tool } : {}) });
         return textResult('The confirmation card is shown to the user. End your turn now; their answer comes in the next message.');
+      },
+      { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
+    ) as unknown as AnyTool,
+
+    tool(
+      'ask_user',
+      'Ask the user what you need to know before you can go on: a popup shows the questions one at a time. Only for major and critical points ' +
+        '(main sizes nothing tells you, two really different meanings, a skill that says to ask first, two clauses that contradict each other); put ALL ' +
+        'questions of the task in one call. Small and medium points: decide yourself (record_decision). Never write a question in your reply instead. options: 2-4 short answers with real values, the one you recommend first (do not write "đề xuất" ' +
+        'yourself; the user can always type another answer). why: one short reason. handles: objects the question is about. All in Vietnamese. ' +
+        'context: optional short Markdown explanation shown above the questions (a comparison table, the two clauses quoted, a list) when the user needs it to decide. ' +
+        'Not for destructive operations (request_confirmation), plans (propose_plan), requests against a project rule (confirm_rule_deviation), ' +
+        'or polite closing questions. After calling it, END YOUR TURN; the answers arrive as the next user message.',
+      {
+        questions: z.array(z.object({
+          question: z.string().min(1).max(500),
+          why: z.string().max(300).optional(),
+          level: z.enum(['medium', 'major', 'critical']).optional(),
+          options: z.array(z.object({ label: z.string().min(1).max(120), detail: z.string().max(200).optional() })).max(4).optional(),
+          handles: handles.max(5000).optional(),
+        })).min(1).max(8),
+        context: z.string().max(6000).optional(),
+      },
+      async (args) => {
+        if (auto?.on) {
+          auto.questionSkipped(args.questions.length);
+          return textResult(
+            '"Tự động làm" is on: the user is not asked. Decide each question yourself now (project rules > base drawing > chat and approved plan > skill > ' +
+              'common practice and the drawing), call record_decision for each, and go on in this turn.',
+          );
+        }
+        // FB-26: points Claude itself calls medium are not worth a stop, unless the user chose "Hỏi kỹ"
+        const shown = args.questions.filter((x) => auto === undefined || auto.careful || x.level !== 'medium');
+        const own = args.questions.length - shown.length;
+        if (own > 0) auto?.questionSkipped(own);
+        if (shown.length === 0) {
+          return textResult('Medium points are not asked: decide each one yourself now (rules > base drawing > chat and plan > skill > common practice), call record_decision for each, and go on in this turn.');
+        }
+        const id = `ask-${++seq}`;
+        emit({ type: 'ask_request', id, questions: shown.map(({ level: _level, ...x }) => x), ...(args.context?.trim() ? { context: args.context.trim() } : {}) });
+        return textResult(
+          (own > 0 ? `${own} medium question(s) were left out: decide those yourself and call record_decision for each. ` : '') +
+            'The questions are shown to the user in a popup. End your turn now without repeating them; the answers come in the next message.',
+        );
       },
       { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
     ) as unknown as AnyTool,
@@ -114,6 +168,30 @@ export function interactionTools(emit: (msg: SidecarToPlugin) => void): AnyTool[
       async (args) => {
         emit({ type: 'skill_draft', name: args.name, description: args.description, content: skillMarkdown(args.name, args.description, args.body) });
         return textResult('The draft is shown to the user with "Xem / sửa" and "Thêm vào plugin" buttons. Tell them briefly what the skill contains and end your turn.');
+      },
+      { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
+    ) as unknown as AnyTool,
+
+    tool(
+      'record_decision',
+      'Report one medium point you decided yourself instead of asking the user (with "Tự động làm" on: any point you would have asked about); it is listed in the final report. Not for small points. All text in short Vietnamese. basis: rule / base / ' +
+        'request / skill, with source = where it says so (rule set + clause, skill name); assumption = nothing says it, you followed common practice.',
+      {
+        problem: z.string().min(1).max(200).describe('e.g. "Chưa có bề rộng cửa WC"'),
+        choice: z.string().min(1).max(200).describe('e.g. "Cửa 700 × 2200"'),
+        basis: z.enum(['rule', 'base', 'request', 'skill', 'assumption']),
+        source: z.string().max(200).optional(),
+        handles: handles.max(500).optional(),
+      },
+      async (args) => {
+        if (!auto) return textResult('ok');
+        if (auto.careful) return textResult('The user chose "Hỏi kỹ": ask this with ask_user instead of deciding it.');
+        auto.recorded();
+        emit({
+          type: 'auto_decision', key: auto.nextKey(), problem: args.problem, choice: args.choice, basis: args.basis,
+          ...(args.source?.trim() ? { source: args.source.trim() } : {}), ...(args.handles?.length ? { handles: args.handles } : {}),
+        });
+        return textResult('ok');
       },
       { annotations: { readOnlyHint: true, openWorldHint: false }, alwaysLoad: true },
     ) as unknown as AnyTool,

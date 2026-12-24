@@ -66,7 +66,7 @@ namespace ClaudeCAD.Plugin
                 catch (Exception ex)
                 {
                     st.Ok = false;
-                    st.Detail = ex.GetType().Name + ": " + ex.Message;
+                    st.Detail = ErrorText.Reason(ex) + " [" + ex.GetType().Name + "]";
                     Logger.Error("selftest: " + name, ex);
                 }
                 st.Ms = sw.ElapsedMilliseconds;
@@ -84,7 +84,7 @@ namespace ClaudeCAD.Plugin
                 catch (Exception ex)
                 {
                     Logger.Error("selftest: " + what, ex);
-                    steps.Add(new Step { Name = what, Ok = false, Detail = ex.GetType().Name + ": " + ex.Message });
+                    steps.Add(new Step { Name = what, Ok = false, Detail = ErrorText.Reason(ex) + " [" + ex.GetType().Name + "]" });
                 }
             }
 
@@ -100,7 +100,7 @@ namespace ClaudeCAD.Plugin
                 catch (Exception ex)
                 {
                     st.Ok = false;
-                    st.Detail = ex.GetType().Name + ": " + ex.Message;
+                    st.Detail = ErrorText.Reason(ex) + " [" + ex.GetType().Name + "]";
                     Logger.Error("selftest: " + name, ex);
                 }
                 st.Ms = sw.ElapsedMilliseconds;
@@ -138,7 +138,7 @@ namespace ClaudeCAD.Plugin
                     {
                         new Line(new Point3d(0, 0, 0), new Point3d(4000, 0, 0)) { Layer = "CC-SELFTEST" },
                         new Circle(new Point3d(2000, 1500, 0), Vector3d.ZAxis, 500) { Layer = "CC-SELFTEST" },
-                        new DBText { Position = new Point3d(0, 2500, 0), Height = 250, TextString = "ClaudeCAD self-test", Layer = "CC-SELFTEST" },
+                        new DBText { Position = new Point3d(0, 2500, 0), Height = 250, TextString = "ClaudeCAD tự kiểm tra", Layer = "CC-SELFTEST" },
                     };
                     foreach (var e in ents)
                     {
@@ -155,6 +155,96 @@ namespace ClaudeCAD.Plugin
             {
                 using (doc.LockDocument()) doc.Database.SaveAs(dwg, DwgVersion.Current);
                 return dwg;
+            });
+
+            // "Bản vẽ gốc": đọc lại bản vẽ thử vừa lưu bằng đúng đường của folder_cad_profile (database phụ, chỉ đọc)
+            Check("Đọc bản vẽ gốc (DWG trong thư mục dự án, chỉ đọc)", () =>
+            {
+                if (!File.Exists(dwg)) return new SelfTestRules.Verdict(false, "chưa có bản vẽ thử để đọc");
+                long before = new FileInfo(dwg).LastWriteTimeUtc.Ticks;
+                var cad = FolderCadTools.ReadCad(dwg);
+                var profile = CadProfile.Build(cad);
+                bool unchanged = new FileInfo(dwg).LastWriteTimeUtc.Ticks == before;
+                var lines = cad.Entities.FindAll(e => e.Layer == "CC-SELFTEST");
+                bool ok = lines.Count == 3
+                          && lines.Exists(e => e.Type == "LINE" && Math.Abs(e.Length - 4000) < 1e-6)
+                          && lines.Exists(e => e.Type == "CIRCLE" && Math.Abs(e.Radius - 500) < 1e-6)
+                          && lines.Exists(e => e.Type == "TEXT" && e.Text == "ClaudeCAD tự kiểm tra")
+                          && cad.Layers.Exists(l => l.Name == "CC-SELFTEST") && unchanged;
+                string detail = $"{cad.Total} đối tượng, {cad.Layers.Count} layer, đơn vị {profile["units"]}" + (unchanged ? ", file không đổi" : ", FILE BỊ ĐỔI");
+                return new SelfTestRules.Verdict(ok, ok ? detail : "đọc sai: " + detail);
+            });
+
+            // FB-3: bộ quy tắc dự án — lưu / đọc lại, kiểm một hành lang mẫu theo quy tắc, xuất bản xem .docx / .pdf / .md rồi đọc lại
+            Check("Bộ quy tắc: lưu, kiểm hành lang mẫu, xuất file .docx / .pdf / .md", () =>
+            {
+                string proj = Path.Combine(dir, "du-an-thu");
+                var set = new RuleSet { Id = RuleLogic.NewId(), Name = "Quy tắc tự kiểm" };
+                var rule = new Rule { Id = RuleLogic.NewId(), Object = "hành lang thoát nạn", Param = "chiều rộng", Op = ">=", Value = 1.4, Unit = "m", Source = "tự kiểm" };
+                rule.Layers.Add("A-WALL");
+                set.Rules.Add(rule);
+                var store = new RuleStore(proj);
+                store.Save(set);
+                bool stored = store.Get(set.Id)?.Rules.Count == 1;
+                VShape L(string h, double y) => new VShape { Handle = h, Layer = "A-WALL", Type = "LINE", Pts = { new[] { 0.0, y }, new[] { 10000.0, y } }, Min = new[] { 0.0, y }, Max = new[] { 10000.0, y } };
+                var rep = RuleCheck.Run(new[] { L("1", 0), L("2", 200), L("3", 1400), L("4", 1600) }, set.Rules);
+                bool caught = rep.Violations.Count == 1 && Math.Abs(rep.Violations[0].Measured - 1200) < 1;
+                string folder = Path.Combine(proj, RuleExport.FolderName);
+                var res = RuleExport.Write(folder, set, "Dự án thử", DateTime.Now, RuleExport.FindFont());
+                string docx = RuleExport.FileOf(folder, res.BaseName, ".docx"), pdf = RuleExport.FileOf(folder, res.BaseName, ".pdf");
+                bool docOk = docx != null && FolderReader.ReadFile(docx).Text.Contains("hành lang thoát nạn");
+                bool pdfOk = pdf != null && FolderReader.ReadFile(pdf).Text.Contains("thoát");
+                bool ok = stored && caught && docOk && pdfOk && RuleExport.FileOf(folder, res.BaseName, ".md") != null;
+                string detail = $"lưu {(stored ? "được" : "LỖI")}, hành lang 1,2 m < 1,4 m {(caught ? "bị bắt" : "KHÔNG bị bắt")}, " +
+                                $".docx {(docOk ? "đọc lại đúng" : "LỖI")}, .pdf {(pdfOk ? "đọc lại đúng tiếng Việt" : "LỖI" + (res.Note != null ? " (" + res.Note + ")" : ""))}";
+                return new SelfTestRules.Verdict(ok, detail);
+            });
+
+            // "Bản vẽ gốc" G3: nền đơn vị mét gắn vào bản vẽ thử (mm) → tỷ lệ 1000; bắt điểm vào đường trong nền ra đúng tọa độ mm
+            Check("Gắn bản vẽ gốc làm nền + bắt điểm trong nền (xref, đổi mét → mm)", () =>
+            {
+                string basePath = Path.Combine(dir, "nen-thu.dwg");
+                using (var bdb = new Database(true, true))
+                {
+                    bdb.Insunits = UnitsValue.Meters;
+                    using (var tr = bdb.TransactionManager.StartTransaction())
+                    {
+                        var bms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(bdb), OpenMode.ForWrite);
+                        var ln = new Line(new Point3d(10, 20, 0), new Point3d(110, 20, 0));
+                        bms.AppendEntity(ln);
+                        tr.AddNewlyCreatedDBObject(ln, true);
+                        tr.Commit();
+                    }
+                    bdb.SaveAs(basePath, DwgVersion.Current);
+                }
+                long baseTicks = new FileInfo(basePath).LastWriteTimeUtc.Ticks;
+                VShape shape;
+                double scale;
+                using (doc.LockDocument())
+                using (var tr = doc.TransactionManager.StartTransaction())
+                {
+                    var db = doc.Database;
+                    var xid = db.OverlayXref(basePath, "NEN-THU");
+                    var xbtr = (BlockTableRecord)tr.GetObject(xid, OpenMode.ForRead);
+                    int ins = 0;
+                    try { ins = (int)xbtr.GetXrefDatabase(false).Insunits; } catch (Exception) { }
+                    scale = BaseRef.UnitScale(ins, (int)db.Insunits, out _);
+                    var br = new BlockReference(Point3d.Origin, xid) { ScaleFactors = new Scale3d(scale) };
+                    var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
+                    ms.AppendEntity(br);
+                    tr.AddNewlyCreatedDBObject(br, true);
+                    string lineHandle = null;
+                    foreach (ObjectId id in xbtr) if (tr.GetObject(id, OpenMode.ForRead) is Line) { lineHandle = id.Handle.ToString(); break; }
+                    if (lineHandle == null) return new SelfTestRules.Verdict(false, "nền gắn vào nhưng không thấy đường bên trong (xref chưa nạp)");
+                    shape = DrawingService.BaseShape(tr, db, BaseRef.Make("NEN-THU", lineHandle), "selftest");
+                    tr.Abort();   // không giữ nền trong bản vẽ thử
+                }
+                var a = shape.Pts[0];
+                var b = shape.Pts[shape.Pts.Count - 1];
+                bool ok = Math.Abs(scale - 1000) < 1e-9 && Math.Abs(a[0] - 10000) < 1e-6 && Math.Abs(a[1] - 20000) < 1e-6 && Math.Abs(b[0] - 110000) < 1e-6
+                          && new FileInfo(basePath).LastWriteTimeUtc.Ticks == baseTicks;
+                string detail = $"tỷ lệ {scale}, đường trong nền ({a[0]:0}, {a[1]:0}) → ({b[0]:0}, {b[1]:0}) mm";
+                return new SelfTestRules.Verdict(ok, ok ? detail + ", file nền không đổi" : "sai: " + detail);
             });
 
             Do("Nhóm hoàn tác theo lượt (StartUndoMark / EndUndoMark)", () =>
@@ -231,6 +321,38 @@ namespace ClaudeCAD.Plugin
                 versionDoc = null;
                 dm.MdiActiveDocument = doc;
                 return readOnly ? "mở chỉ xem, đóng được" : "mở được nhưng không ở chế độ chỉ xem";
+            });
+
+            Do("Đọc đối tượng trong block lồng nhau và trên trang in (kiểm theo bộ quy tắc)", () =>
+            {
+                using (doc.LockDocument())
+                using (var tr = doc.TransactionManager.StartTransaction())
+                {
+                    var bt = (BlockTable)tr.GetObject(doc.Database.BlockTableId, OpenMode.ForWrite);
+                    ObjectId Def(string name, Point3d origin, Entity inside)
+                    {
+                        var b = new BlockTableRecord { Name = name, Origin = origin };
+                        var id = bt.Add(b);
+                        tr.AddNewlyCreatedDBObject(b, true);
+                        b.AppendEntity(inside);
+                        tr.AddNewlyCreatedDBObject(inside, true);
+                        return id;
+                    }
+                    // gốc block không ở 0,0; chèn tỷ lệ 2 trong block khác; block ngoài xoay 90 độ
+                    var inner = Def("CC-ST-TRONG", new Point3d(50, 0, 0), new Circle(new Point3d(50, 0, 0), Vector3d.ZAxis, 100));
+                    var outer = Def("CC-ST-NGOAI", Point3d.Origin, new BlockReference(new Point3d(1000, 0, 0), inner) { ScaleFactors = new Scale3d(2) });
+                    void Put(ObjectId owner, Entity e) { ((BlockTableRecord)tr.GetObject(owner, OpenMode.ForWrite)).AppendEntity(e); tr.AddNewlyCreatedDBObject(e, true); }
+                    Put(SymbolUtilityServices.GetBlockModelSpaceId(doc.Database), new BlockReference(new Point3d(10000, 0, 0), outer) { Rotation = Math.PI / 2 });
+                    Put(SymbolUtilityServices.GetBlockPaperSpaceId(doc.Database), new DBText { Position = new Point3d(10, 10, 0), Height = 2.5, TextString = "CC-ST-TRANG" });
+                    tr.Commit();
+                }
+                var read = DrawingReader.Read(doc, null, 1000);
+                if (read.Error != null) throw new InvalidOperationException(read.Error);
+                var c = read.Shapes.FirstOrDefault(s => s.Type == "CIRCLE" && s.Parent != null) ?? throw new InvalidOperationException("không thấy hình tròn trong block lồng nhau");
+                if (Math.Abs(c.Center[0] - 10000) > 0.01 || Math.Abs(c.Center[1] - 1000) > 0.01 || Math.Abs(c.Radius - 200) > 0.01)
+                    throw new InvalidOperationException($"hình tròn trong block ở ({c.Center[0]:0.##}, {c.Center[1]:0.##}) bán kính {c.Radius:0.##}, cần (10000, 1000) bán kính 200");
+                var t = read.Shapes.FirstOrDefault(s => s.Text == "CC-ST-TRANG" && s.Layout != null) ?? throw new InvalidOperationException("không thấy chữ trên trang in");
+                return $"{read.Shapes.Count} đối tượng, hình tròn {c.Place}, chữ trên layout {t.Layout}";
             });
 
             Do("Phím tắt Ctrl+Shift+Space", () => PluginApp.HotkeyEnabled ? "đã bật (thử bấm sau khi test xong)" : "đang tắt trong ⚙");

@@ -13,6 +13,9 @@ import type { ToolBridge } from '../tools/common.js';
 import { MCP_SERVER_NAME, createCadServer } from '../tools/index.js';
 import { InputQueue } from './inputQueue.js';
 import { SKILLS_PLUGIN_NAME, enabledSkills, librarySkills, prepareSkillsPlugin } from './skills.js';
+import { viError } from './errorText.js';
+import { FolderReviewTracker, REVIEW_TOOL } from './folderReview.js';
+import { AutoDecide } from './autoDecide.js';
 import { SelfCheckTracker } from './selfCheck.js';
 import { SYSTEM_PROMPT } from './systemPrompt.js';
 import { TOOL_SEARCH } from '../tools/core.js';
@@ -46,6 +49,7 @@ export function toolSearchEnv(env: NodeJS.ProcessEnv = process.env): string {
 /** What the summary of "Nén ngay" must keep: the work goes on in the same drawing after it. */
 export const COMPACT_INSTRUCTIONS =
   'Keep: what the user asked and any task still in progress; values the user confirmed (scale, text heights, layers, styles); ' +
+  'every note taken from the files of a folder review (file + clause / page + numbers), in full while the review goes on; ' +
   'names of layers / styles / blocks created; handles of the main objects drawn; what the user refused or corrected. ' +
   'Drop: long tool results, object lists, pictures.';
 
@@ -83,6 +87,8 @@ export class AgentSession {
   private cancelRequested = false;
   private textBlockOpen = false;
   private sessionId?: string;
+  /** Resume sessionId as a copy (Save As: two drawings must not write into one conversation). */
+  private forkNext = false;
   private initInfo = '';
   private lastUser = '';
   private lastConfirm?: 'yes' | 'no';
@@ -104,6 +110,10 @@ export class AgentSession {
   private createdThisTurn = new Set<string>();
   /** Self-check before the turn reports done: changes vs. verify_drawing of this turn (selfCheck.ts). */
   private readonly selfCheck = new SelfCheckTracker();
+  /** "Tự động làm": nothing is asked after the plan, what was decided is reported (autoDecide.ts). */
+  private readonly auto = new AutoDecide();
+  /** Thorough folder review: every file handed out by the plugin before the turn may end (folderReview.ts). */
+  private readonly review = new FolderReviewTracker();
   /** The turn produced text (a turn without any, e.g. one that hit the usage limit, answered nothing). */
   private turnHadText = false;
   private lastPlan?: 'approved';
@@ -143,6 +153,11 @@ export class AgentSession {
   /** Skills last sent per conversation: the "−" / "+" note survives a switch to another drawing and back. */
   private readonly skillsBySession = new Map<string, string[]>();
 
+  /** Model in use now (one-shot questions use the same one). */
+  get model(): string | undefined {
+    return this.cfg.model;
+  }
+
   constructor(private readonly cfg: SessionConfig) {
     this.defaultModel = cfg.model;
   }
@@ -173,7 +188,7 @@ export class AgentSession {
       touched: this.touchedThisTurn,
       created: this.createdThisTurn,
     };
-    const err = confirmationError(tool, params, g);
+    const err = this.auto.on ? undefined : confirmationError(tool, params, g);
     if (err) {
       this.turnAsked = true; // Claude now asks: the user's next "đồng ý" answers it
       return err;
@@ -185,7 +200,11 @@ export class AgentSession {
   /** After a tool call: objects it created in this turn are the user's request itself, never "existing" ones. */
   noteResult(tool: string, params: Record<string, unknown>, resp: { ok: boolean; result?: unknown }): void {
     this.selfCheck.note(tool, params, resp);
+    this.review.note(tool, resp);
+    this.auto.noteOutput(tool, resp.ok);
     if (!resp.ok) return;
+    const bulk = this.auto.noteChange(tool, params, resp.result, this.createdThisTurn);
+    if (bulk) this.cfg.emit(bulk);
     for (const h of createdHandles(tool, params, resp.result)) this.createdThisTurn.add(h);
   }
 
@@ -197,10 +216,26 @@ export class AgentSession {
     const d = this.selfCheck.stopDecision(this.cancelRequested || !this.turnActive);
     if (!d.block) {
       if (this.selfCheck.endsWithIssues) this.cfg.log(`self-check: turn ends with ${this.selfCheck.issues} issue(s) left`);
-      return {};
+      const v = this.review.stopDecision(this.cancelRequested || !this.turnActive);
+      if (!v.block) {
+        const owed = this.cancelRequested || !this.turnActive ? undefined : this.auto.stopReason();
+        return owed ? { decision: 'block', reason: owed } : {};
+      }
+      this.cfg.log(`folder review: turn held back (${this.review.state}, ${this.review.remaining} file(s) left)`);
+      return { decision: 'block', reason: v.reason };
     }
     this.cfg.log(`self-check: turn held back (${this.selfCheck.verifiedAt < this.selfCheck.writes ? 'not verified' : `${this.selfCheck.issues} issue(s)`})`);
     return { decision: 'block', reason: d.reason };
+  }
+
+  /** The Stop hook itself: when a review is left open anyway, the plugin still tells the user which files were not read. */
+  private async endTurn(): Promise<HookJSONOutput> {
+    const out = this.onStop();
+    if (!('decision' in out) && this.turnActive && !this.cancelRequested && this.review.needsReport) {
+      this.cfg.log('folder review: the turn ends before the end of the list');
+      await this.cfg.bridge.call(REVIEW_TOOL, { report: true });
+    }
+    return out;
   }
 
   /** Options handed to query(); exported for tests and documentation. */
@@ -209,7 +244,7 @@ export class AgentSession {
       if (req.type === 'suggestions') this.toolSuggested = true;
       if (req.type === 'confirm_request' || req.type === 'plan_request') this.turnAsked = true; // a card asks too
       this.cfg.emit(req);
-    }, this.folderOn, this.filesOn);
+    }, this.folderOn, this.filesOn, this.auto);
     const plugin = prepareSkillsPlugin(this.cfg.skillsDir, this.cfg.workDir, this.chatSkills);
     this.loadedSkillsKey = skillsKey(this.chatSkills);
     if (plugin) this.cfg.log(`skills loaded: ${plugin.skills.join(', ') || '(none)'}`);
@@ -239,7 +274,7 @@ export class AgentSession {
       skills: plugin ? plugin.skills.map((s) => `${SKILLS_PLUGIN_NAME}:${s}`) : [],
       includePartialMessages: true,
       // self-check before reporting done (docs/ke-hoach-tu-kiem.md)
-      hooks: { Stop: [{ hooks: [async () => this.onStop()] }] },
+      hooks: { Stop: [{ hooks: [async () => this.endTurn()] }] },
       // No SDK next-prompt prediction: Claude's own suggest_next_steps gives the buttons. The SDK version re-sent
       // the whole chat after every turn, ~1/5 of a small turn (docs/ke-hoach-giam-token-dot-4.md, T2).
       promptSuggestions: false,
@@ -250,7 +285,10 @@ export class AgentSession {
       // deferred tools (docs/ke-hoach-giam-token-tool.md, P3); CLAUDECAD_TOOL_SEARCH=0 sends every tool (diagnosis only)
       env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: `claudecad/${this.cfg.version}`, ENABLE_TOOL_SEARCH: toolSearchEnv() },
     };
-    if (resume) options.resume = resume;
+    if (resume) {
+      options.resume = resume;
+      if (this.forkNext) options.forkSession = true;
+    }
     return options;
   }
 
@@ -319,7 +357,7 @@ export class AgentSession {
     try {
       this.ensureStarted();
     } catch (err) {
-      this.cfg.emit({ type: 'turn_end', error: `Không khởi tạo được phiên Claude: ${(err as Error).message}` });
+      this.cfg.emit({ type: 'turn_end', error: `Không khởi tạo được phiên Claude: ${viError(err, this.cfg.log)}` });
       return; // the list is remembered only once Claude really started with it (the note is not lost)
     }
     if (msg.skills) {
@@ -336,6 +374,8 @@ export class AgentSession {
     this.touchedThisTurn = new Set();
     this.createdThisTurn = new Set();
     this.selfCheck.reset();
+    this.auto.start(msg.context?.auto_decide === true, msg.context?.ask_level === 'careful');
+    this.review.start(msg.text, this.folderOn);
     this.lastPlan = msg.plan;
     this.turnErrorCode = undefined;
     this.toolSuggested = false;
@@ -407,12 +447,12 @@ export class AgentSession {
    */
   compact(): void {
     const fail = (error: string) => this.cfg.emit({ type: 'compact_end', ok: false, error });
-    if (this.turnActive || this.compacting) return fail('Claude đang làm, chờ lượt xong rồi nén.');
+    if (this.turnActive || this.compacting) return fail('CAD đang làm, chờ lượt xong rồi nén.');
     if (!this.q && !this.sessionId) return fail('Chưa có hội thoại để nén.');
     try {
       this.ensureStarted();
     } catch (err) {
-      return fail(`Không khởi tạo được phiên Claude: ${(err as Error).message}`);
+      return fail(`Không khởi tạo được phiên Claude: ${viError(err, this.cfg.log)}`);
     }
     this.compacting = true;
     this.compactPre = this.compactPost = undefined;
@@ -427,7 +467,7 @@ export class AgentSession {
   }
 
   /** Per-drawing conversations: continue the given session (or a fresh one) on the next message. */
-  switchTo(sessionId: string | undefined): void {
+  switchTo(sessionId: string | undefined, fork = false): void {
     this.abortCompact('Đã chuyển sang hội thoại khác trước khi nén xong.');
     this.contextTokens = 0;
     if (this.turnActive) {
@@ -438,10 +478,12 @@ export class AgentSession {
     this.turnActive = false;
     this.turnAsked = false;
     this.answersQuestion = false; // another conversation: nothing asked there carries over
+    this.review.forget();
     this.turnHadText = true;
     // the list that conversation was last sent (its "−" / "+" note stays right); unknown → no note
     this.lastSentSkills = sessionId ? this.skillsBySession.get(sessionId) : undefined;
     this.sessionId = sessionId;
+    this.forkNext = fork && !!sessionId;
   }
 
   /** Stop button: interrupts the running turn cleanly (spec §5). */
@@ -479,6 +521,7 @@ export class AgentSession {
     this.turnActive = false;
     this.turnAsked = false;
     this.answersQuestion = false; // another conversation: nothing asked there carries over
+    this.review.forget();
     this.turnHadText = true;
     this.lastSentSkills = undefined;
     this.cfg.emit({ type: 'session_reset' });
@@ -522,7 +565,7 @@ export class AgentSession {
           this.sendMessage(msg);
           return;
         }
-        this.cfg.emit({ type: 'agent_error', message: `Phiên Claude bị lỗi: ${(err as Error).message}` });
+        this.cfg.emit({ type: 'agent_error', message: `Phiên Claude bị lỗi: ${viError(err)}` });
       }
     } finally {
       if (gen === this.generation) {
@@ -571,6 +614,7 @@ export class AgentSession {
           // emitted at the start of every turn: results of abandoned turns all came before it
           this.staleResults = 0;
           if (this.lastSentSkills && !this.skillsBySession.has(msg.session_id)) this.skillsBySession.set(msg.session_id, this.lastSentSkills);
+          if (msg.session_id !== this.sessionId) this.forkNext = false; // the copy exists: from now on resume it normally
           this.sessionId = msg.session_id;
           this.gotInit = true;
           this.initModel = msg.model;
@@ -606,7 +650,7 @@ export class AgentSession {
         }
         if (msg.error && msg.parent_tool_use_id === null) {
           this.turnErrorCode = msg.error;
-          this.cfg.emit({ type: 'agent_error', message: ERROR_TEXT[msg.error] ?? `Lỗi từ Claude: ${msg.error}`, code: msg.error });
+          this.cfg.emit({ type: 'agent_error', message: ERROR_TEXT[msg.error] ?? ERROR_TEXT.unknown!, code: msg.error });
         }
         return;
 
@@ -643,7 +687,7 @@ export class AgentSession {
             type: 'compact_end', ok,
             ...(this.compactPre !== undefined ? { pre_tokens: this.compactPre } : {}),
             ...(this.compactPost !== undefined ? { post_tokens: this.compactPost } : {}),
-            ...(ok ? {} : { error: typeof (msg as { result?: unknown }).result === 'string' && (msg as { result: string }).result.trim() ? (msg as { result: string }).result.trim().slice(0, 300) : 'Claude không nén được hội thoại; lịch sử giữ nguyên.' }),
+            ...(ok ? {} : { error: typeof (msg as { result?: unknown }).result === 'string' && (msg as { result: string }).result.trim() ? (msg as { result: string }).result.trim().slice(0, 300) : 'CAD không nén được hội thoại; lịch sử giữ nguyên.' }),
           });
           return;
         }
@@ -675,7 +719,7 @@ export class AgentSession {
           this.finishTurn({ usage });
         } else if (msg.is_error) {
           // "success" + is_error: the turn ended on an API error, its text is in result
-          const text = typeof msg.result === 'string' && msg.result.trim() ? msg.result.trim().slice(0, 300) : 'Claude trả về lỗi API.';
+          const text = typeof msg.result === 'string' && msg.result.trim() ? `Claude trả về lỗi API: ${viError(msg.result, this.cfg.log)}.` : 'Claude trả về lỗi API.';
           this.finishTurn({ error: text, usage });
         } else {
           this.finishTurn({ usage });

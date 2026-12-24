@@ -1,4 +1,5 @@
 import { createSdkMcpServer } from '@anthropic-ai/claude-agent-sdk';
+import type { AutoDecide } from '../agent/autoDecide.js';
 import type { SidecarToPlugin } from '../ipc/protocol.js';
 import { interactionTools } from './interaction.js';
 import type { AnyTool, ToolBridge } from './common.js';
@@ -59,10 +60,10 @@ export function buildTools(bridge: ToolBridge, withFolder = false, withFiles = f
 }
 
 /** emit: palette messages of the local tools (confirmation / plan / suggestion / skill draft cards). */
-export function createCadServer(bridge: ToolBridge, version: string, emit?: (msg: SidecarToPlugin) => void, withFolder = false, withFiles = false) {
+export function createCadServer(bridge: ToolBridge, version: string, emit?: (msg: SidecarToPlugin) => void, withFolder = false, withFiles = false, auto?: AutoDecide) {
   return createSdkMcpServer({
     name: MCP_SERVER_NAME,
     version,
-    tools: [...buildTools(bridge, withFolder, withFiles), ...(emit ? interactionTools(emit) : [])],
+    tools: [...buildTools(bridge, withFolder, withFiles), ...(emit ? interactionTools(emit, auto) : [])],
   });
 }

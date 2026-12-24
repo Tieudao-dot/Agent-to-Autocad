@@ -36,9 +36,9 @@ namespace ClaudeCAD.Plugin.Core
 
         private ToolException Bad(string name, string expected, object got = null)
         {
-            string gotText = got == null ? "missing" : "got " + JsonCodec.Serialize(got);
+            string gotText = got == null ? "đang thiếu" : "nhận được " + JsonCodec.Serialize(got);
             if (gotText.Length > 120) gotText = gotText.Substring(0, 120) + "...";
-            return ToolException.Invalid($"{Tool}: parameter '{name}' must be {expected} ({gotText}).");
+            return ToolException.Invalid($"{Tool}: thông số '{name}' phải là {expected} ({gotText}).");
         }
 
         // ---------------------------------------------------------------- scalars
@@ -47,7 +47,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             var v = Get(name);
             if (v is string s && s.Length > 0) return s;
-            throw Bad(name, "a non-empty string", v);
+            throw Bad(name, "chuỗi không trống", v);
         }
 
         public string Str(string name, string def)
@@ -55,7 +55,7 @@ namespace ClaudeCAD.Plugin.Core
             var v = Get(name);
             if (v == null) return def;
             if (v is string s) return s;
-            throw Bad(name, "a string", v);
+            throw Bad(name, "chuỗi", v);
         }
 
         public double Num(string name)
@@ -63,7 +63,7 @@ namespace ClaudeCAD.Plugin.Core
             var v = Get(name);
             if (v is double d && !double.IsNaN(d) && !double.IsInfinity(d)) return d;
             if (v is string s && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var p)) return p;
-            throw Bad(name, "a number", v);
+            throw Bad(name, "số", v);
         }
 
         public double Num(string name, double def) => Has(name) ? Num(name) : def;
@@ -73,7 +73,7 @@ namespace ClaudeCAD.Plugin.Core
         public double Positive(string name)
         {
             double d = Num(name);
-            if (d <= 0) throw Bad(name, "a number > 0", d);
+            if (d <= 0) throw Bad(name, "số > 0", d);
             return d;
         }
 
@@ -82,7 +82,7 @@ namespace ClaudeCAD.Plugin.Core
         public int Int(string name)
         {
             double d = Num(name);
-            if (Math.Abs(d - Math.Round(d)) > 1e-9) throw Bad(name, "an integer", d);
+            if (Math.Abs(d - Math.Round(d)) > 1e-9) throw Bad(name, "số nguyên", d);
             return (int)Math.Round(d);
         }
 
@@ -91,7 +91,7 @@ namespace ClaudeCAD.Plugin.Core
         public int Int(string name, int def, int min, int max)
         {
             int i = Int(name, def);
-            if (i < min || i > max) throw Bad(name, $"an integer between {min} and {max}", i);
+            if (i < min || i > max) throw Bad(name, $"số nguyên từ {min} đến {max}", i);
             return i;
         }
 
@@ -105,7 +105,7 @@ namespace ClaudeCAD.Plugin.Core
                 if (s.Equals("true", StringComparison.OrdinalIgnoreCase)) return true;
                 if (s.Equals("false", StringComparison.OrdinalIgnoreCase)) return false;
             }
-            throw Bad(name, "true or false", v);
+            throw Bad(name, "true hoặc false", v);
         }
 
         public bool? BoolOpt(string name) => Has(name) ? Bool(name, false) : (bool?)null;
@@ -147,12 +147,12 @@ namespace ClaudeCAD.Plugin.Core
                 _d[name] = ToJsonPoint(pt); // recorded (macros) and echoed as plain coordinates
                 return pt;
             }
-            throw Bad(name, "a point [x, y] or [x, y, z] in mm, or a snap reference {\"snap\": \"end\", \"of\": handle}", v);
+            throw Bad(name, "điểm [x, y] hoặc [x, y, z] tính bằng mm, hoặc bắt điểm {\"snap\": \"end\", \"of\": handle}", v);
         }
 
         private double[] ResolveSnap(Dictionary<string, object> d, string name)
         {
-            if (Snap == null) throw ToolException.Invalid($"{Tool}: parameter '{name}': snap references are not available here; give [x, y].");
+            if (Snap == null) throw ToolException.Invalid($"{Tool}: thông số '{name}': ở đây không dùng được bắt điểm; đưa tọa độ [x, y].");
             return Snap.Resolve(d, this, name);
         }
 
@@ -161,16 +161,16 @@ namespace ClaudeCAD.Plugin.Core
         public List<double[]> Points(string name, int min = 1, int max = int.MaxValue)
         {
             var v = Get(name);
-            if (!(v is List<object> list)) throw Bad(name, $"an array of points [[x,y],...] (at least {min})", v);
+            if (!(v is List<object> list)) throw Bad(name, $"danh sách điểm [[x,y],...] (ít nhất {min})", v);
             if (list.Count < min || list.Count > max)
-                throw Bad(name, max == int.MaxValue ? $"an array with at least {min} points" : $"an array with {min}..{max} points", v);
+                throw Bad(name, max == int.MaxValue ? $"danh sách ít nhất {min} điểm" : $"danh sách {min}..{max} điểm", v);
             var r = new List<double[]>(list.Count);
             for (int i = 0; i < list.Count; i++)
             {
                 if (!TryPoint(list[i], out var pt))
                 {
                     if (!(list[i] is Dictionary<string, object> d && SnapRules.IsReference(d)))
-                        throw Bad($"{name}[{i}]", "a point [x, y] or [x, y, z], or a snap reference", list[i]);
+                        throw Bad($"{name}[{i}]", "điểm [x, y] hoặc [x, y, z], hoặc bắt điểm", list[i]);
                     pt = ResolveSnap(d, $"{name}[{i}]");
                     list[i] = ToJsonPoint(pt);
                 }
@@ -182,11 +182,11 @@ namespace ClaudeCAD.Plugin.Core
         public List<double> Numbers(string name, int min = 0)
         {
             var v = Get(name);
-            if (!(v is List<object> list) || list.Count < min) throw Bad(name, "an array of numbers", v);
+            if (!(v is List<object> list) || list.Count < min) throw Bad(name, "danh sách số", v);
             var r = new List<double>(list.Count);
             for (int i = 0; i < list.Count; i++)
             {
-                if (!(list[i] is double d)) throw Bad($"{name}[{i}]", "a number", list[i]);
+                if (!(list[i] is double d)) throw Bad($"{name}[{i}]", "số", list[i]);
                 r.Add(d);
             }
             return r;
@@ -198,11 +198,11 @@ namespace ClaudeCAD.Plugin.Core
         {
             var v = Get(name);
             if (v is string single && min <= 1) return new List<string> { single };
-            if (!(v is List<object> list) || list.Count < min) throw Bad(name, min > 0 ? $"an array of at least {min} strings" : "an array of strings", v);
+            if (!(v is List<object> list) || list.Count < min) throw Bad(name, min > 0 ? $"danh sách ít nhất {min} chuỗi" : "danh sách chuỗi", v);
             var r = new List<string>(list.Count);
             for (int i = 0; i < list.Count; i++)
             {
-                if (!(list[i] is string s)) throw Bad($"{name}[{i}]", "a string", list[i]);
+                if (!(list[i] is string s)) throw Bad($"{name}[{i}]", "chuỗi", list[i]);
                 r.Add(s);
             }
             return r;
@@ -224,7 +224,7 @@ namespace ClaudeCAD.Plugin.Core
             }
             if (r.Count > max)
                 throw new ToolException(ErrorCodes.TooManyEntities,
-                    $"{Tool}: {r.Count} handles given, the limit is {max} per call. Split the work into several calls.");
+                    $"{Tool}: đưa vào {r.Count} đối tượng, giới hạn {max} mỗi lần gọi. Chia thành nhiều lần.");
             return r;
         }
 

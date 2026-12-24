@@ -14,6 +14,8 @@ namespace ClaudeCAD.Plugin.Core
         public string Handle;
         public string Type;
         public string Layer;
+        /// <summary>Tên block (block động: tên gốc); null = không phải block.</summary>
+        public string Block;
         /// <summary>Created or changed by the turn: checked. false = a neighbour, used only as context.</summary>
         public bool OfTurn;
         /// <summary>Created by the turn (COUNT counts these).</summary>
@@ -44,6 +46,20 @@ namespace ClaudeCAD.Plugin.Core
         public double DimScale, DimTextHeight;
         /// <summary>Largest |Z| of the object (elevation, end points, insertion point): a 2D drawing keeps it 0.</summary>
         public double Z;
+
+        // ---- kiểm theo bộ quy tắc (FB-15 đợt 3); null / false với đối tượng nằm trực tiếp trong Model
+        /// <summary>"trong block X", "trong nền KT.dwg", "trên layout A1"; ghi vào vi phạm.</summary>
+        public string Place;
+        /// <summary>Chỗ chèn block chứa đối tượng này (tọa độ bản vẽ đang mở).</summary>
+        public VShape Parent;
+        /// <summary>File nền chứa đối tượng; ReadOnly = nằm trong nền, chỉ báo, không sửa.</summary>
+        public string InXref;
+        public bool ReadOnly;
+        /// <summary>Chính là chỗ chèn bản vẽ nền: không phải một đối tượng để đếm / đo.</summary>
+        public bool XrefInsert;
+        /// <summary>Tên trang in; null = Model. PaperMm = mm giấy của một đơn vị trên trang.</summary>
+        public string Layout;
+        public double? PaperMm;
     }
 
     /// <summary>A safe automatic repair of one issue (verify_drawing auto_fix).</summary>
@@ -85,6 +101,8 @@ namespace ClaudeCAD.Plugin.Core
         public Func<string, bool> LayerAllowed;
         /// <summary>Expected count of new objects per layer (COUNT), null = no COUNT check.</summary>
         public Dictionary<string, int> Expect;
+        /// <summary>Phạm vi các bản vẽ nền gắn trong bản vẽ ([minX, minY, maxX, maxY], tọa độ bản vẽ); rỗng = không kiểm OUT_OF_BASE.</summary>
+        public List<double[]> BaseExtents;
         public int MaxIssues = 30;
     }
 
@@ -189,7 +207,7 @@ namespace ClaudeCAD.Plugin.Core
         public static readonly string[] Codes =
         {
             "GAP", "OVERSHOOT", "OPEN_POLY", "ZERO_LEN", "DUPLICATE", "ARC_MISMATCH", "LAYER_0", "TEXT_OVERLAP", "STRAY", "COUNT",
-            "LAYER_UNKNOWN", "PROP_OVERRIDE", "TEXT_HEIGHT", "DIM_STYLE", "OVERLAP", "NONZERO_Z",
+            "LAYER_UNKNOWN", "PROP_OVERRIDE", "TEXT_HEIGHT", "DIM_STYLE", "OVERLAP", "NONZERO_Z", "OUT_OF_BASE",
         };
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -399,6 +417,7 @@ namespace ClaudeCAD.Plugin.Core
             CheckLayer0(liveTurn.Where(s => !(o.LayerAllowed?.Invoke(s.Layer) ?? false)).ToList(), all);
             CheckTextOverlap(live, liveTurn, all);
             CheckStray(liveTurn, all);
+            CheckOutOfBase(liveTurn, o, all);
             CheckCount(turn, o, all);
             CheckStandard(liveTurn, o, all);
             CheckOverlap(live, all, o);
@@ -774,6 +793,23 @@ namespace ClaudeCAD.Plugin.Core
             return true;
         }
 
+        // ---- OUT_OF_BASE (bản vẽ gốc gắn làm nền: phần mới phải nằm trong phạm vi nền)
+
+        private static void CheckOutOfBase(List<VShape> liveTurn, VOptions o, List<VIssue> all)
+        {
+            if (o.BaseExtents == null || o.BaseExtents.Count == 0) return;
+            foreach (var s in liveTurn.Where(x => x.Min != null && x.Max != null))
+            {
+                if (!BaseRef.OutsideAll(s.Min, s.Max, o.BaseExtents)) continue;
+                all.Add(new VIssue
+                {
+                    Code = "OUT_OF_BASE", Handles = { s.Handle }, At = new[] { (s.Min[0] + s.Max[0]) / 2, (s.Min[1] + s.Max[1]) / 2 },
+                    Message = $"{TypeVi(s)} nằm ngoài phạm vi bản vẽ nền (layer {s.Layer})",
+                    Hint = $"{s.Handle} lies outside every attached base drawing: draw from base points (list_base_entities, snap \"of\": \"BASE|handle\") or move it.",
+                });
+            }
+        }
+
         // ---- STRAY
 
         private static void CheckStray(List<VShape> liveTurn, List<VIssue> all)
@@ -1022,6 +1058,7 @@ namespace ClaudeCAD.Plugin.Core
                 case "DIM_STYLE": return "dim sai chuẩn";
                 case "OVERLAP": return "nét chồng nhau";
                 case "NONZERO_Z": return "cao độ Z khác 0";
+                case "OUT_OF_BASE": return "ngoài phạm vi bản vẽ nền";
                 default: return code;
             }
         }

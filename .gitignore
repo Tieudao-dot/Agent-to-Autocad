@@ -11,6 +11,7 @@ agent/dist/
 
 # Bundle output
 bundle/out/
+bundle/installer-only/
 *.zip
 agent/dist-test/
 tmp-log-*/

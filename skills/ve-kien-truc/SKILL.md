@@ -12,25 +12,30 @@ Quy ước chung: đơn vị mm, WCS. Tỷ lệ in mặc định **1:100** (nế
 ## 1. Quy trình chuẩn bị (luôn làm trước khi vẽ)
 
 1. Gọi `get_drawing_info` và `list_layers` (thêm `list_styles` nếu sẽ ghi chữ/kích thước) để biết bản vẽ đang có gì.
-2. **Hỏi thông số trước lần vẽ đầu tiên trong đoạn chat (bắt buộc).** Số liệu trong file này là số mẫu, chưa được duyệt theo chuẩn công ty, nên đây là ngoại lệ của quy tắc "skill có sẵn giá trị thì cứ vẽ":
-   - Sau bước 1, **trước khi tạo layer hay vẽ bất cứ gì**, gửi một câu hỏi ngắn dạng danh sách đánh số (mẫu bên dưới), mỗi dòng một thông số kèm giá trị mẫu, rồi **kết thúc lượt, không vẽ**. Người dùng trả lời một lần: "ok" là dùng hết giá trị mẫu, hoặc chỉ ghi các dòng cần đổi (ví dụ "2: 200/100").
+2. **Hỏi thông số trước lần vẽ đầu tiên trong đoạn chat: chỉ hỏi thông số chính (bề dày tường và cột).** Số liệu trong file này là số mẫu, chưa được duyệt theo chuẩn công ty, nên thông số chính là ngoại lệ của quy tắc "skill có sẵn giá trị thì cứ vẽ". Thông số phụ thì dùng luôn giá trị mẫu, không hỏi:
+   - Sau bước 1, **trước khi tạo layer hay vẽ bất cứ gì**, gọi `ask_user` **một lần** với các thông số chính bên dưới, mỗi thông số một câu, giá trị mẫu là lựa chọn đầu tiên, rồi **kết thúc lượt, không vẽ**.
+   - Thông số phụ: dùng giá trị mẫu và gọi `record_decision` **một lần** cho cả nhóm (basis `skill`, source là tên skill này) để người dùng thấy trong báo cáo cuối. Người dùng bật "Hỏi kỹ" thì hỏi luôn cả nhóm này trong cùng lần gọi `ask_user`.
    - Chỉ hỏi thông số người dùng **chưa nêu**. Không hỏi lại giá trị đã có trong yêu cầu, trong dòng `[Tỷ lệ in người dùng chọn …]`, trong `[Ghi chú dự án …]`, hoặc đã xác nhận trước đó trong đoạn chat này. Không còn thông số nào cần hỏi thì vẽ luôn.
    - Đã xác nhận thì dùng cho cả đoạn chat, không hỏi lại mỗi lượt. Người dùng nói "vẽ theo mẫu" / "không cần hỏi" thì dùng giá trị mẫu và không hỏi nữa trong đoạn chat đó.
    - Việc lớn có thẻ kế hoạch (`propose_plan`): đưa danh sách thông số vào phần giả định của kế hoạch thay cho câu hỏi riêng; người dùng bấm *Làm* là đã xác nhận.
    - Không hỏi khi chỉ đọc, đo, xem, hoặc sửa nhỏ đối tượng đã có (dời, xóa, đổi nội dung chữ).
    - Người dùng đổi một giá trị nằm trong bảng layer hoặc bảng chữ / kích thước của file này (hoặc Ghi chú dự án khác bảng): **trước khi vẽ** gọi `set_chat_standard` với đúng các giá trị đã đổi, ví dụ `{"texts": [{"label": "Tên phòng", "paper_mm": 5}], "dim_text_mm": 3}`. Từ đó tới hết đoạn chat, công cụ vẽ và `verify_drawing` dùng giá trị này thay cho bảng, không báo lệch. Layer mới ngoài bảng chỉ ghi được khi người dùng đã gõ tên layer đó. Nhắc người dùng một lần: muốn dùng lâu dài thì bấm **Sửa** skill để cập nhật bảng.
 
-   Mẫu câu hỏi:
+   Thông số chính (hỏi):
 
    ```text
-   Trước khi vẽ, cậu xác nhận giúp tớ các thông số (trả lời "ok" để dùng hết giá trị mẫu, hoặc chỉ ghi dòng cần đổi):
-   1. Tỷ lệ in: 1:100
-   2. Tường bao / tường ngăn: 220 / 110; kích thước phòng tính theo trục tường
-   3. Cột: 220 x 220 tại giao trục
-   4. Cửa đi mặc định: rộng 900, mở vào trong phòng
-   5. Layer: bảng mẫu A-* (A-AXIS, A-WALL, A-DOOR, A-WIND, A-DIM, A-TEXT...)
-   6. Chữ trên giấy: tên phòng 3.5 mm, diện tích / ghi chú 2.5 mm, font Arial
-   7. Kích thước: dim style KT-<tỷ lệ>, mũi tên gạch xiên, chữ 2.5 mm, dim cách tường 800
+   1. Tường bao / tường ngăn: 220 / 110; kích thước phòng tính theo trục tường
+   2. Cột: 220 x 220 tại giao trục
+   ```
+
+   Thông số phụ (dùng giá trị mẫu, ghi vào báo cáo):
+
+   ```text
+   - Tỷ lệ in: 1:100
+   - Cửa đi mặc định: rộng 900, mở vào trong phòng
+   - Layer: bảng mẫu A-* (A-AXIS, A-WALL, A-DOOR, A-WIND, A-DIM, A-TEXT...)
+   - Chữ trên giấy: tên phòng 3.5 mm, diện tích / ghi chú 2.5 mm, font Arial
+   - Kích thước: dim style KT-<tỷ lệ>, mũi tên gạch xiên, chữ 2.5 mm, dim cách tường 800
    ```
 3. So với bảng layer ở mục 2: tạo **trong một `batch_execute`** mọi layer còn thiếu bằng `create_layer` đúng tên, màu, linetype, lineweight. Không đổi thuộc tính của layer đã có trừ khi người dùng yêu cầu.
 4. Nếu chưa có: tạo text style `KT-ARIAL` (`create_text_style` font "Arial", width_factor 0.85) và dim style `KT-100` theo mục 4 (`create_dim_style`), rồi `set_current_styles`.

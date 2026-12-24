@@ -26,13 +26,13 @@ namespace ClaudeCAD.Plugin
                 {
                     // one broken check must not hide the others
                     Logger.Error("selftest: " + name, ex);
-                    list.Add((name, false, ex.GetType().Name + ": " + ex.Message));
+                    list.Add((name, false, ErrorText.Reason(ex)));
                 }
             }
 
             Add("Style giao diện của khung chat (nút phẳng, màu theo theme)", StyleCheck);
             Add("Thu gọn rồi mở lại khung chat (không mất tin nhắn)", CompactCheck);
-            Add("Hàng chờ gửi (gõ thêm ý khi Claude đang làm)", QueueCheck);
+            Add("Hàng chờ gửi (gõ thêm ý khi CAD đang làm)", QueueCheck);
             Add("Skill theo đoạn chat", SkillCheck);
             return list;
         }

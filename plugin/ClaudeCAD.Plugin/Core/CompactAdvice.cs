@@ -4,35 +4,17 @@ namespace ClaudeCAD.Plugin.Core
 {
     /// <summary>
     /// "Nén ngay" (docs/ke-hoach-giam-token-dot-4.md §8): a long conversation costs more with every message, and the
-    /// SDK never compacts by itself under 967k tokens. Above <see cref="Threshold"/> the palette offers to compact,
-    /// once per crossing: not again on the next turns, again only after the size fell below and grew past it once
-    /// more (after a compaction), or when the chat is opened again (the earlier card is gone).
+    /// SDK never compacts by itself under 967k tokens. Above <see cref="Threshold"/> the plugin compacts by itself right
+    /// after the turn (FB-20). A compaction that failed is tried again only after the next turn. Opening an old long
+    /// chat does not compact (nobody asked for anything yet): the card with the button is shown instead.
     /// </summary>
     public sealed class CompactAdvice
     {
-        /// <summary>Conversation size (tokens) above which the palette offers to compact.</summary>
+        /// <summary>Conversation size (tokens) above which the plugin compacts.</summary>
         public const long Threshold = 600_000;
 
-        private bool _offered;
-
-        /// <summary>
-        /// The size after a turn (or of a chat being opened): true = show the card now. Never during a turn,
-        /// never twice for the same crossing.
-        /// </summary>
-        public bool OnSize(long contextTokens, bool turnRunning)
-        {
-            if (contextTokens <= Threshold)
-            {
-                _offered = false;
-                return false;
-            }
-            if (turnRunning || _offered) return false;
-            _offered = true;
-            return true;
-        }
-
-        /// <summary>Another chat is shown (switch / reopen / new chat): its card, if any, is gone.</summary>
-        public void Reset() => _offered = false;
+        /// <summary>Compact now? Asked once after each turn, never during one.</summary>
+        public static bool TooLong(long contextTokens, bool turnRunning) => contextTokens > Threshold && !turnRunning;
 
         public static string Kilo(long tokens) =>
             tokens >= 1000 ? (tokens / 1000.0).ToString("0", CultureInfo.InvariantCulture) + "k" : tokens.ToString(CultureInfo.InvariantCulture);

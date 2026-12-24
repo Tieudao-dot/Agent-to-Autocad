@@ -89,11 +89,11 @@ namespace ClaudeCAD.UI.Tests
                 c.AttachFiles(new[] { W("ngan.txt", "Cọc D800"), Long("dai.txt") });
                 PumpUntil(() => Field<List<AttachedFile>>(c, "_files").Count == 2);
                 files = Field<List<AttachedFile>>(c, "_files").Count;
-                var panel = Field<WrapPanel>(c, "_chips");
+                var panel = Field<StackPanel>(c, "_chips");
                 chips = panel.Children.Count;
                 var texts = FindAll<TextBlock>(panel).Select(t => t.Text ?? "").ToList();
                 shortChip = texts.Any(t => t.Contains("📄 ngan.txt") && !t.Contains("từng phần"));
-                longChip = texts.Any(t => t.Contains("📄 dai.txt") && t.Contains("Claude sẽ đọc từng phần"));
+                longChip = texts.Any(t => t.Contains("📄 dai.txt") && t.Contains("CAD sẽ đọc từng phần"));
             });
             Assert.Equal(2, files);
             Assert.Equal(2, chips);
@@ -168,7 +168,7 @@ namespace ClaudeCAD.UI.Tests
                 typeof(ChatControl).GetMethod("SubmitInput", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(c, null);   // empty text: files alone are enough
                 Pump();
                 filesAfter = Field<List<AttachedFile>>(c, "_files").Count;
-                chipsAfter = Field<WrapPanel>(c, "_chips").Children.Count;
+                chipsAfter = Field<StackPanel>(c, "_chips").Children.Count;
             });
             Assert.NotNull(sent);
             Assert.Equal(2, sent.Files.Count);

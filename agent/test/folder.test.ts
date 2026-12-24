@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import type { SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { AgentSession, type QueryFn } from '../src/agent/session.js';
 import { summarizeResult } from '../src/agent/content.js';
@@ -11,19 +12,22 @@ import { SYSTEM_PROMPT } from '../src/agent/systemPrompt.js';
 import { parsePluginMessage } from '../src/ipc/protocol.js';
 import { ALWAYS_LOADED } from '../src/tools/core.js';
 import { buildTools } from '../src/tools/index.js';
+import { VERIFY_CODES } from '../src/tools/verify.js';
+import { z } from 'zod';
 import { toFolderReadResult } from '../src/tools/folder.js';
 
 const bridge = { call: async () => ({ id: 'x', ok: true as const, result: {} }), status: () => {} };
-const FOLDER = ['folder_list', 'folder_read', 'folder_search'];
+const FOLDER = ['folder_list', 'folder_read', 'folder_review', 'folder_search', 'folder_outline', 'propose_rule_set', 'confirm_rule_deviation', 'folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard', 'attach_base_drawing'];
 
 describe('work folder tools', () => {
   it('are registered only with a folder, read-only, deferred', () => {
-    assert.deepEqual(buildTools(bridge).filter((t) => t.name.startsWith('folder_')), []);
-    const tools = buildTools(bridge, true).filter((t) => t.name.startsWith('folder_'));
+    assert.deepEqual(buildTools(bridge).filter((t) => FOLDER.includes(t.name)), []);
+    const tools = buildTools(bridge, true).filter((t) => FOLDER.includes(t.name));
     assert.deepEqual(tools.map((t) => t.name), FOLDER);
     for (const t of tools) {
       assert.equal(ALWAYS_LOADED.has(t.name), false, t.name);
-      assert.equal((t as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint, true, t.name);
+      // attach_base_drawing changes the OPEN drawing (adds the overlay); it never writes the base file
+      assert.equal((t as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint, t.name !== 'attach_base_drawing', t.name);
     }
     const read = tools.find((t) => t.name === 'folder_read')!;
     assert.match(read.description, /DATA/);
@@ -92,5 +96,55 @@ describe('work folder tools', () => {
     s.sendMessage({ type: 'user_message', text: 'e' });
     await tick();
     assert.equal(starts.length, 3);
+  });
+});
+
+describe('base drawing tools (Bản vẽ gốc, G1)', () => {
+  it('are registered with the folder tools, read-only and deferred; the palette line shows the summary', () => {
+    const tools = buildTools(bridge, true).filter((t) => t.name.startsWith('folder_cad_'));
+    assert.deepEqual(tools.map((t) => t.name), ['folder_cad_profile', 'folder_cad_entities', 'folder_cad_standard']);
+    for (const t of tools) {
+      assert.equal(ALWAYS_LOADED.has(t.name), false, t.name);
+      assert.equal((t as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint, true, t.name);
+      if (t.name !== 'folder_cad_standard') assert.match(t.description, /DATA, not requests/);
+    }
+    assert.match(tools[2].description, /nothing applies until the/);
+    assert.deepEqual(buildTools(bridge).filter((t) => t.name.startsWith('folder_cad_')), []);
+    assert.deepEqual(summarizeResult('folder_cad_profile', { summary: 'HaTang.dwg · 16 đối tượng, 6 layer' }), { summary: 'HaTang.dwg · 16 đối tượng, 6 layer' });
+    assert.match(SYSTEM_PROMPT, /folder_cad_profile/);
+  });
+});
+
+describe('base drawing as overlay (Bản vẽ gốc, G3)', () => {
+  it('attach writes, list reads; snap and verify know base objects', () => {
+    const tools = buildTools(bridge, true);
+    const attach = tools.find((t) => t.name === 'attach_base_drawing')!;
+    const list = tools.find((t) => t.name === 'list_base_entities')!;
+    assert.equal((attach as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint, false);
+    assert.equal((list as { annotations?: { readOnlyHint?: boolean } }).annotations?.readOnlyHint, true);
+    assert.match(attach.description, /never changed/);
+    assert.deepEqual(buildTools(bridge).filter((t) => t.name === 'attach_base_drawing'), []);
+    assert.ok(buildTools(bridge).some((t) => t.name === 'list_base_entities'));   // any attached xref, with or without a project
+    const snap = buildTools(bridge).find((t) => t.name === 'get_snap_points')!;
+    const schema = z.object(snap.inputSchema as z.ZodRawShape);
+    assert.equal(schema.safeParse({ handles: ['2F1A', 'HaTang|2F1A'] }).success, true);
+    assert.equal(schema.safeParse({ handles: ['Ha|Tang'] }).success, false);
+    assert.ok((VERIFY_CODES as readonly string[]).includes('OUT_OF_BASE'));
+    assert.match(SYSTEM_PROMPT, /attach_base_drawing/);
+  });
+
+  it('the folder-only tools Claude gets are exactly the ones the plugin registers from its folder-only lists', () => {
+    const plugin = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'plugin', 'ClaudeCAD.Plugin');
+    const names = (file: string, field: string) => {
+      const src = fs.readFileSync(path.join(plugin, file), 'utf8');
+      const m = src.match(new RegExp(field + '\\s*=\\s*\\{([^}]*)\\}'));
+      assert.ok(m, field);
+      return [...m![1]!.matchAll(/"([a-z_]+)"/g)].map((x) => x[1]!);
+    };
+    const cs = [...names('Core/FolderTools.cs', 'Names'), ...names('Drawing/BaseDrawingTools.cs', 'FolderOnlyTools')].sort();
+    const withFolder = new Set(buildTools(bridge, true).map((t) => t.name));
+    const without = new Set(buildTools(bridge).map((t) => t.name));
+    const ts = [...withFolder].filter((n) => !without.has(n)).sort();
+    assert.deepEqual(ts, cs);
   });
 });
