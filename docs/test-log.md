@@ -618,3 +618,6 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 
 - Linux: lõi 935/935; trợ lý 431 đạt / 12 bỏ qua / 0 lỗi; dựng được plugin net48, net8, net10. UI test và CI Windows: xem sổ `docs/sua-loi-0.9.18.md`.
 - Chưa thử trên AutoCAD thật (checklist AF, AR, AW, AX, AY, BA, BB).
+
+- CI FB-7, 8, 11, 12 của sổ 0.9.18 (run 51594546074, commit 0960e12): test XANH hết: lõi 899/899, UI 103/103, trợ lý 431 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng
+  artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
