@@ -604,6 +604,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - CI run 51575719697 (d2d43cf): test XANH hết: lõi 890/890, UI 103/103, trợ lý 431 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact. Trên Linux dựng được net48,
   net8, net10. Chưa thử trên AutoCAD thật.
 
+- CI FB-7, 8, 11, 12 của sổ 0.9.18 (run 51594546074, commit 0960e12): test XANH hết: lõi 899/899, UI 103/103, trợ lý 431 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng
+  artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
+
 ## 24/12/2026: bài tự kiểm Thư mục làm việc (nhánh `claude/feedback-0.9.18`)
 
 - `FolderSelfTest` (59 mục, 12 nhóm) chạy trong `CLAUDECHATSELFTEST` và trong test lõi `FolderSelfTestTests` (3 test: mọi mục đạt; máy tắt tính năng thì
@@ -616,8 +619,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 
 ## 24/12/2026: gộp các bản sửa feedback 0.9.18 và sửa thêm FB-1, 6, 9, 10 (nhánh `claude/fix-bug-0.9.18`)
 
-- Linux: lõi 935/935; trợ lý 431 đạt / 12 bỏ qua / 0 lỗi; dựng được plugin net48, net8, net10. UI test và CI Windows: xem sổ `docs/sua-loi-0.9.18.md`.
+- Linux: lõi 926/926; trợ lý 431 đạt / 12 bỏ qua / 0 lỗi; dựng được plugin net48, net8, net10. UI test chỉ biên dịch được; CI Windows (run 51596207460) không khởi động vì lỗi thanh toán / hạn mức của tài khoản GitHub.
 - Chưa thử trên AutoCAD thật (checklist AF, AR, AW, AX, AY, BA, BB).
-
-- CI FB-7, 8, 11, 12 của sổ 0.9.18 (run 51594546074, commit 0960e12): test XANH hết: lõi 899/899, UI 103/103, trợ lý 431 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng
-  artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
