@@ -66,6 +66,11 @@ tình hình, việc chờ quyết, thread, plugin, nhật ký; luồng chính c�
   Làm xong code thì báo nhánh + commit, kết quả test / CI, phần chưa thử trên AutoCAD thật, rồi dừng ở đó. Chỉ khi cậu
   yêu cầu bản thử hoặc hỏi ý kiến về việc dựng bản thử mới nêu ý kiến, số phiên bản và cách dựng. CI kiểm tra nhánh
   (build + test, không ra bộ cài để giao) vẫn chạy như cũ.
+- **Phiên bản mới: chỉ khi cậu yêu cầu (từ 24/12/2026).** Không đề xuất, không hỏi, không đưa lựa chọn "ra bản mới" /
+  "ra bản 0.9.x" (bản thử lẫn bản chính thức) khi cậu chưa yêu cầu, kể cả trong báo cáo, câu hỏi AskUserQuestion, nút
+  trả lời nhanh, mục "việc chờ cậu". Sửa xong thì báo nhánh + commit, kết quả test / CI, phần chưa thử trên AutoCAD thật,
+  đã lưu kho Deploy Product chưa, rồi dừng. Được ghi sự thật "bản sửa chưa tới máy khách" một lần, không kèm lời mời ra
+  bản. Chỉ khi cậu yêu cầu ra bản hoặc hỏi ý kiến về việc ra bản mới nêu ý kiến, số phiên bản và các bước.
 - Không bỏ / tắt test để CI xanh. Luôn cập nhật `bo-cai/README.md` và tài liệu trong `docs/` cùng với thay đổi.
 - Không đưa tên hay ID model vào commit, PR, code (trừ quy tắc chọn model cho thread ở mục Token và thời gian).
 - **Thành viên `truongbk` (từ 13/12/2026):** tài khoản GitHub `truongbk` được chủ dự án thêm vào repo và cho phép làm
