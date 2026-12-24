@@ -430,6 +430,8 @@ namespace ClaudeCAD.Plugin.Drawing
             var parts = new List<string> { e.GetType().Name, e.Layer, e.ColorIndex.ToString(), e.Linetype, ((int)e.LineWeight).ToString(), e.Visible ? "1" : "0" };
             void Num(params double[] v) { foreach (var x in v) parts.Add(DrawingSnapshot.N(x)); }
             void Pt(params Point3d[] v) { foreach (var p in v) Num(p.X, p.Y, p.Z); }
+            // the insertion point of centred / right-aligned text is worked out from the font: its alignment point is what is stored
+            void TextPt(DBText t) => Pt(t.Justify == AttachmentPoint.BaseLeft ? t.Position : t.AlignmentPoint);
             void Extents()
             {
                 try
@@ -445,16 +447,21 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     case DBText t:
                         parts.Add(t.TextString); Num(t.Height, t.Rotation, t.WidthFactor); parts.Add(t.TextStyleName); parts.Add(t.Justify.ToString());
-                        Pt(t.Justify == AttachmentPoint.BaseLeft ? t.Position : t.AlignmentPoint);
+                        TextPt(t);
                         break;
                     case MText m:
                         parts.Add(m.Contents); Num(m.TextHeight, m.Width, m.Rotation); parts.Add(m.Attachment.ToString()); Pt(m.Location);
                         break;
+                    case Table table: // a BlockReference too, but its content is in the cells, not in the (anonymous) block
+                        Pt(table.Position); Num(table.Rotation, table.Width, table.Rows.Count, table.Columns.Count);
+                        for (int row = 0; row < table.Rows.Count; row++)
+                            for (int col = 0; col < table.Columns.Count; col++) parts.Add(table.Cells[row, col].TextString);
+                        break;
                     case BlockReference br:
                         var def = (BlockTableRecord)tr.GetObject(br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord, OpenMode.ForRead);
-                        parts.Add(def.Name); Num(br.Rotation, br.ScaleFactors.X, br.ScaleFactors.Y, br.ScaleFactors.Z); Pt(br.Position);
+                        parts.Add(def.IsAnonymous ? "*" : def.Name); Num(br.Rotation, br.ScaleFactors.X, br.ScaleFactors.Y, br.ScaleFactors.Z); Pt(br.Position);
                         foreach (ObjectId aid in br.AttributeCollection)
-                            if (tr.GetObject(aid, OpenMode.ForRead) is AttributeReference ar) { parts.Add(ar.Tag); parts.Add(ar.TextString); Pt(ar.Position); }
+                            if (tr.GetObject(aid, OpenMode.ForRead) is AttributeReference ar) { parts.Add(ar.Tag); parts.Add(ar.TextString); TextPt(ar); }
                         if (br.IsDynamicBlock)
                             foreach (DynamicBlockReferenceProperty dp in br.DynamicBlockReferencePropertyCollection)
                             {

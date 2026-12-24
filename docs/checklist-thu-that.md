@@ -908,3 +908,4 @@ Sau khi thử xong, các mục tương ứng trong `docs/test-log.md` được �
 | BB2 | Bản vẽ có gắn nền lớn, bật bộ quy tắc, nhờ vẽ hai việc nhỏ liên tiếp; mở `CLAUDECHATLOG` | Dòng `rule read:` lần hai có `reused from xrefs` lớn hơn 0 và số ms nhỏ hơn hẳn; số vi phạm như lần một. Sửa file nền, Reload: lần sau đọc lại nền | |
 | BB3 | `CLAUDECHATSELFTEST` sau khi AutoCAD mở hơn 1 phút | Không còn ✗ ở "Biên bản (snapshot)", "Gắn bản vẽ gốc làm nền", theme, icon; chưa gửi tin nào thì "Phiên Claude" ghi – | |
 | BB4 | File có kích thước, chữ, block động: nhờ vẽ một việc, lưu, đóng AutoCAD, mở lại, gửi một tin (lần mở thứ hai sau khi cập nhật) | Không báo "sửa tay" khi không sửa gì; nếu có báo thì gửi log (dòng `snapshot compare` có số theo loại) | |
+| BB5 | Tiếp BB4: sửa tay một ô trong bảng (Table), dời một chữ, lưu, mở lại, gửi một tin | Báo đúng 2 đối tượng sửa tay | |

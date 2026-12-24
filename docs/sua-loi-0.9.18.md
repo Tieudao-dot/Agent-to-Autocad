@@ -17,7 +17,7 @@ Nhánh này gộp `claude/fix-fb-0.9.18` (FB-1, 2, 4, 5), `claude/thu-muc-lam-vi
 | FB-7 | Đếm chung lỗi trong nền | Ghi tách của bản vẽ / trong nền | `RuleScopeTests` | AF, AR10 |
 | FB-8 | Hỏi về mọi đoạn chat của bản chưa lưu | Chỉ hỏi khi trùng mã bản vẽ | `ChatKeysTests` | AF10 |
 | FB-9 | "Biên bản" đọc cỡ file sau khi đã xóa; "Phiên Claude" lỗi khi chưa gửi tin nào; theme / icon chưa dựng xong lúc AutoCAD vừa mở; gắn nền đọc trong transaction chưa ghi (suy đoán) | Đọc trước khi xóa; ghi "–" thay vì ✗ khi chưa kiểm được; ghi transaction rồi mới đọc nền | `SelfTestNotRunTests` | BB3 |
-| FB-10 | **Chưa xác định chắc.** Nghi: dấu nhận dạng đối tượng gồm khung bao AutoCAD tính lại khi mở file và tên tạm `*U…` của block động | Lấy dữ liệu gốc của chữ, block, kích thước; biên bản đổi sang phiên bản 2; log ghi số đối tượng đổi theo loại | `SnapshotVersionTests` | BB4 |
+| FB-10 | **Chưa xác định chắc.** Nghi: dấu nhận dạng đối tượng gồm khung bao AutoCAD tính lại khi mở file và tên tạm `*U…` của block động | Lấy dữ liệu gốc của chữ, block, kích thước; biên bản đổi sang phiên bản 2; log ghi số đối tượng đổi theo loại | `SnapshotVersionTests` | BB4, BB5 |
 | FB-11 | Bản vẽ tạm bị coi là đã có tên | Tên không có thư mục thì không tính là file đã lưu | `ChatKeysTests` | AF11 |
 | FB-12 | Đếm cả thư mục plugin, file ẩn, file khóa | Nêu riêng, không tính "không xem được" | `FolderReviewTests` | AR10 |
 
@@ -32,3 +32,5 @@ Nhánh này gộp `claude/fix-fb-0.9.18` (FB-1, 2, 4, 5), `claude/thu-muc-lam-vi
 - **FB-9:** riêng mục "Drawing1 bị đụng tới" (handle 244 → 245) chưa rõ nguyên nhân, vẫn ghi ✗ và nhắc chạy lại.
 - **FB-10:** lần mở đầu sau khi cập nhật, biên bản cũ chỉ so được số đối tượng theo layer (không báo sửa tay theo từng đối tượng).
 - `capture_view` trang giấy (FB-2) trùng việc với commit a8cbf73 của nhánh vẽ shop; khi gộp hai nhánh phải chọn một cách.
+- **CI:** run 51596207460 không khởi động (GitHub báo lỗi thanh toán / hết hạn mức chi của tài khoản). UI test trên Windows **chưa chạy**
+  cho nhánh này, mới biên dịch được trên Linux.
