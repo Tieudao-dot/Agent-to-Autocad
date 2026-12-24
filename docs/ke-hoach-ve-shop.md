@@ -128,6 +128,8 @@ Tám bước, không chứa số liệu (có test canh). Thêm chi tiết khi c�
 
 ## Cần chủ dự án thử trên AutoCAD thật
 
+Hướng dẫn từng bước kèm link: `docs/huong-dan-thu-shop.md`.
+
 1. DWG có chữ `.VnTime` / `VNI-Times`: hỏi "đọc các ghi chú trong bản vẽ", chữ phải đúng tiếng Việt; sửa một ghi chú, chữ trên bản vẽ không vỡ.
 2. File shop đang đóng trong thư mục dự án: hỏi "file này có những tờ nào", số tờ / tên tờ / tỷ lệ phải khớp.
 3. Rút chuẩn từ file mẫu: thẻ có kiểu kích thước, khung tên, tỷ lệ, mẫu đánh số.

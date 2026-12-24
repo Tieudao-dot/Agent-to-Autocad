@@ -152,6 +152,8 @@ trên mọi máy; chủ plugin bật từng máy (trang Sheet riêng, có chữ 
 - Không chọn được: cả ổ đĩa, thư mục Windows, Program Files, ProgramData, AppData, gốc thư mục người dùng / Documents /
   Desktop, thư mục plugin. Không đọc: file ẩn, `.env`, `*.pem`, `*.key`, `*.pfx`, `id_rsa*`, file trên 20 MB, file qua
   liên kết (symlink / junction) ra ngoài thư mục. Tối đa 2.000 file, sâu 12 cấp; tối đa 30 lần đọc lẻ mỗi lượt.
+- **Bộ bản vẽ shop (24/12, chưa phát hành, có trong bản thử 0.9.18.3):** danh sách tờ, sửa khung tên nhiều file (giữ bản sao), kích thước theo trục, ký hiệu trỏ tờ, giao cắt, khối lượng cả bộ,
+  lần sửa, sổ trình duyệt, kiểm cả bộ, in gộp PDF, đổi font cũ. Xem `docs/ke-hoach-ve-shop.md`; cách thử: `docs/huong-dan-thu-shop.md`.
 - **Bớt câu hỏi vặt (FB-26, 23/12, chưa phát hành, có trong bản thử 0.9.16.9):** việc nhỏ và vừa CAD tự quyết, ghi ở báo cáo cuối; ⚙ ▸ *Hỏi kỹ* để quay về hỏi nhiều. Xem `docs/spec-muc-do-cau-hoi.md`.
 - **Tự động làm (FB-24, 23/12, chưa phát hành, có trong bản thử 0.9.16.9):** ô tick cạnh Gửi; duyệt kế hoạch xong thì CAD không hỏi nữa, kể cả xóa / sửa
   nhiều đối tượng; các điều đã tự quyết liệt kê ở báo cáo cuối. Mặc định tắt. Xem `docs/spec-tu-dong-lam.md`.

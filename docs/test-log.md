@@ -597,3 +597,12 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   Mã nguồn = `claude/thu-muc-lam-viec` @08204ca (FB-23 đến FB-26, chốt in / lưu) + số bản thử + `FolderTrialOn=true` + bước đặt file vào Releases (chỉ trên nhánh trial). Tải:
   https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.16.9 . ClaudeCAD-Setup.exe 143377863 byte, SHA-256
   2AF26A1EBBB044C2597826ABC3760AE87DEBCDB1F56B7CAE5D5BC00CF40D747E. Chưa thử trên AutoCAD thật.
+- **Bộ cài thử vẽ shop (kho `deptraibietdesign-coder/claudecad-ci`, pre-release, chưa thử trên AutoCAD thật):**
+  - 0.9.18.1 (run 51512049835, chỉ đợt 1 và phần PDF của đợt 2): XANH. 143421602 byte, SHA-256 7829A0C17A1C8552F0863689885F67CED8A18DB3DA6DCC65AFC7040EAAC25BBD.
+  - Run 51514483076 (đợt 3, 9f379b4): ĐỎ 4 test lõi, do test đặt thư mục dự án trong AppData của Windows (plugin cấm); đã chuyển chỗ, không đổi plugin.
+  - 0.9.18.2 (run 51515677316, bf52202, đủ 5 đợt): XANH. 144038822 byte, SHA-256 A8677812F18ABB8808A2FBE52F21FFDAE59F63DBAF8B474EE61E0790D9A04D7F.
+  - **0.9.18.3** (run 51516955665, f2c2311; lượt test lại toàn bộ): XANH. Trợ lý 436 pass / 0 fail / 15 skipped, lõi 1007/1007, UI 103/103, đọc PDF net48 PASS; đủ ba bản plugin và skill `quy-trinh-shop`.
+    144030990 byte, SHA-256 50D2246F886630AA9F35AFF6D70778C5419915E8BB86F5ED3073E4266C1F1DB7 (đã tải về đối chiếu).
+    https://github.com/deptraibietdesign-coder/claudecad-ci/releases/tag/trial-0.9.18.3
+  - Cùng lượt, bản sao sạch trên Linux: lõi 1004 đạt / 3 chỉ chạy trên Windows, dựng net48, net8, net10 không lỗi.
+  - Kho CI hết dung lượng artifact nên bước tải artifact báo lỗi nhưng không chặn; bộ cài lấy ở pre-release.
