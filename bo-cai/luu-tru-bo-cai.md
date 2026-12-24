@@ -54,7 +54,8 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 
 | Bộ cài | Phiên bản | Trạng thái | Nguồn | Hạn tải |
 | --- | --- | --- | --- | --- |
-| Bản ứng viên rc-0.9.18 — 23/12/2026 | 0.9.18 | 🧪 **bản ứng viên** (pre-release ở repo CI riêng tư; chưa có Release trên kho chính) | tag `rc-0.9.18` (repo CI riêng) | không tự hết hạn |
+| **Bản thử v0.9.18 — 24/12/2026** | 0.9.18 | 🧪 **bản thử** (Pre-release trên kho chính, chưa mở cho mọi máy) | `main` @ `3a56282`, tag `v0.9.18`; dựng ở kho CI `rc/0.9.18` @ `e7effc7`, run 51341768077 | không hết hạn |
+| Bản ứng viên rc-0.9.18 — 23/12/2026 | 0.9.18 | 🔁 đã thành bản thử v0.9.18 trên kho chính (cùng tệp, cùng SHA-256) | tag `rc-0.9.18` (repo CI riêng) | không tự hết hạn |
 | Bản ứng viên rc-0.9.17 — 23/12/2026 | 0.9.17 | ⛔ **không giao đi** (địa chỉ cập nhật trỏ kho CI) | tag `rc-0.9.17` (repo CI riêng) | — |
 | Bộ cài thử 0.9.16.9 — 23/12/2026 | 0.9.16.9 | 🧪 **bản thử riêng** (trang Releases của repo CI riêng tư, không báo máy khách) | `claude/thu-muc-lam-viec` @ `08204ca`, `trial/0.9.16.9` @ `9bd3e7a` (repo CI riêng), run 51310850198 | không tự hết hạn |
 | Bộ cài thử 0.9.16.8 — 23/12/2026 | 0.9.16.8 | 🔁 thay thế bởi bộ cài thử 0.9.16.9 (vẫn còn link) | `claude/thu-muc-lam-viec` @ `171fc0e`, tag `trial-0.9.16.8` (repo CI riêng), run 51283925414 | không tự hết hạn |
@@ -117,11 +118,42 @@ khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCA
 
 ---
 
+## Bản thử v0.9.18 — 24/12/2026 (Pre-release trên kho chính, chưa mở cho mọi máy)
+
+| Mục | Giá trị |
+| --- | --- |
+| Trạng thái | 🧪 **Bản thử** — Release có nhãn **Pre-release**, tên "ClaudeCAD v0.9.18 (bản thử)", **chưa mở cho mọi máy**. Bản chính thức mới nhất vẫn là **v0.9.16** (thread lưu trữ đã kiểm 24/12) |
+| Ngày đăng | 24/12/2026 (02:27 UTC) |
+| Ngày thử / giao | Chưa thử trên AutoCAD thật / — |
+| Phiên bản | **0.9.18** (⚙ ghi 0.9.18). Số 0.9.17 chỉ dùng cho bản ứng viên rc-0.9.17 ở kho CI, không phát hành |
+| Nguồn | `main` @ `3a56282` (= `claude/release`), tag `v0.9.18`. Dựng ở kho CI riêng tư, nhánh `rc/0.9.18` @ `e7effc7` (thêm 1 commit chỉ sửa `build.yml`), CI run **51341768077** |
+| Link tải | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.18/ClaudeCAD-Setup.exe — **kho riêng tư: phải đăng nhập tài khoản GitHub có quyền mới tải được; máy khách không tải được, phải giao tệp tay** |
+| Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 143 386 994 byte · SHA-256 `FE9674F91625BBC3187582DDA9FDA8BF1D9F409AB80DF0B8DA673090417F1292`. `ClaudeCAD-0.9.18.zip`: 207 888 678 byte · SHA-256 `5DC458A0C9270D32B2E0C4E6F96F26F204BB6E9DD5BC481E6BA78DF09055F791` (cả hai khớp mã GitHub ghi cho tệp) |
+| Hạn tải | Không hết hạn |
+| AutoCAD | 2022–2027 (2027 chưa thử trên máy thật) |
+| Thay bản nào | Chưa thay bản chính thức nào. Thay bản ứng viên rc-0.9.18 (cùng tệp) và các bộ cài thử 0.9.16.x |
+
+**Gồm (so với v0.9.16):** tính năng **"Dự án"** (thư mục làm việc / dự án / bản vẽ gốc) — **mặc định TẮT**, bật cho từng
+máy ở trang Sheet "Thư mục làm việc", cần `Code.gs` mới; nhiều tab chat; bộ cài tiếng Việt. Cài đè lên bộ cài thử
+0.9.16.x thì "Dự án" tắt cho tới khi Sheet ghi Bật.
+
+**Cài đặt (từng bước):**
+
+| # | Làm gì (bấm vào đâu) | Link | Kết quả đúng | Tự kiểm |
+| --- | --- | --- | --- | --- |
+| 1 | Trên trình duyệt đã đăng nhập GitHub có quyền vào kho, bấm link để tải `ClaudeCAD-Setup.exe`; lưu vào ổ máy | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.18/ClaudeCAD-Setup.exe | Tệp ~137 MB trong Downloads (chưa đăng nhập thì gặp trang 404) | `Get-FileHash .\ClaudeCAD-Setup.exe` → `FE9674F91625BBC3187582DDA9FDA8BF1D9F409AB80DF0B8DA673090417F1292` |
+| 2 | Đóng AutoCAD, bấm đúp `ClaudeCAD-Setup.exe`, cài đè (không phải kích hoạt lại) | — (trên máy) | Bộ cài tiếng Việt chạy xong, không hỏi key | AutoCAD còn mở thì bộ cài nhắc: đóng rồi bấm **Retry** |
+| 3 | Mở AutoCAD | — (trên máy) | Khung chat tự mở | Bấm ⚙ → phiên bản ghi **0.9.18** |
+| 4 | Muốn dùng "Dự án": chủ plugin bật cho máy đó ở trang **Thư mục làm việc** của Sheet | https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B → bấm tệp **ClaudeCAD – Thiết bị** → trang **Thư mục làm việc** | Ô của máy ghi Bật | Mở lại AutoCAD: khung chat có mục Dự án |
+| 5 | Quay lại bản chính thức nếu cần | https://github.com/Tieudao-dot/Agent-to-Autocad/releases/download/v0.9.16/ClaudeCAD-Setup.exe | Cài đè xong | ⚙ ghi **0.9.16** |
+
+---
+
 ## Bản ứng viên rc-0.9.18 — 23/12/2026 (pre-release ở repo CI riêng tư)
 
 | Mục | Giá trị |
 | --- | --- |
-| Trạng thái | 🧪 **Bản ứng viên, chưa phát hành.** Pre-release trên repo CI riêng tư `truongbk/agent-to-autocad-ci`; **chưa có Release trên kho chính**; chưa thử trên AutoCAD thật. Bản cho người dùng vẫn là **v0.9.16** |
+| Trạng thái | 🔁 **Đã thành bản thử v0.9.18 trên kho chính** (24/12, cùng tệp, cùng SHA-256) — dùng mục v0.9.18 ở trên. Pre-release trên repo CI riêng tư `truongbk/agent-to-autocad-ci` |
 | Ngày ghi sổ | 23/12/2026 (ngày build chính xác, commit nguồn, CI run: **chưa có** — luồng chính chưa gửi) |
 | Phiên bản | **0.9.18** |
 | Nguồn | Tag `rc-0.9.18` trên repo CI riêng tư |
