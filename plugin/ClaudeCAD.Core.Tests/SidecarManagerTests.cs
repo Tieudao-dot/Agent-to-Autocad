@@ -107,13 +107,15 @@ namespace ClaudeCAD.Core.Tests
         {
             Assistant("process.exit(3);", "exit 3\n");
             var seen = new List<SidecarState>();
-            using (var m = new SidecarManager("test"))
+            var m = new SidecarManager("test");
+            m.StateChanged += (s, message) => { lock (seen) seen.Add(s); };
+            m.EnsureStarted();
+            bool again = SpinWait.SpinUntil(() => { lock (seen) return seen.Count(s => s == SidecarState.Running) >= 2; }, Limit);
+            Assert.Equal(0, Blocked(new[] { m }, x => x.Dispose())); // with a time limit: a block must fail the test, not hang the run
+            lock (seen)
             {
-                m.StateChanged += (s, message) => { lock (seen) seen.Add(s); };
-                m.EnsureStarted();
-                Assert.True(SpinWait.SpinUntil(() => { lock (seen) return seen.Count(s => s == SidecarState.Running) >= 2; }, Limit),
-                    "not started again: " + string.Join(" > ", seen));
-                lock (seen) Assert.Contains(SidecarState.Restarting, seen);
+                Assert.True(again, "not started again: " + string.Join(" > ", seen));
+                Assert.Contains(SidecarState.Restarting, seen);
             }
         }
     }
