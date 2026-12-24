@@ -69,6 +69,13 @@ Mẫu một mục:
 - **Cách tự kiểm:** trên AutoCAD thật: tạo tờ mới, thêm viewport, mở tab thấy đủ khung tên và hình; `list_layouts` = 1.
 - **Ước giờ:** 1–2 giờ.
 - **Thread nên nhận:** Gộp nhánh & phát hành.
+- **Đọc file DXF chủ dự án gửi 24/12 (8 tờ):**
+  - Cả 8 tờ đều đủ viewport giấy, đủ khung tên và chữ, layer không tắt / đóng băng, viewport nhìn đúng chỗ có hình trong Model. Không viewport nào
+    có cờ tắt (nhóm 90, 0x20000). Hai giả thuyết "thiếu viewport giấy" và "viewport bị lưu ở trạng thái tắt" **đều không đúng** với file này.
+  - **Lỗi chắc chắn, chưa ai sửa:** giấy nằm **dọc** (`PlotRotation` = 90, giới hạn trang 297 × 420) trong khi khung tên vẽ ngang 400 × 277, nên khoảng
+    một phần ba tờ nằm ngoài giấy. `SetUpSheet` (`Drawing/LayoutTools.cs`) đặt khổ giấy mà không đặt hướng giấy; nhánh sửa cũng chưa có.
+  - Tờ SD có một viewport thừa nhìn cả Model, có vẻ do lần thử `MVIEW`.
+  - Dữ liệu **không giải thích** được trắng cả trang: `ZOOM E` ở tờ SD đã tính đúng phạm vi khung tên. Cần ảnh màn hình; nghi phần hiển thị hoặc mở nhầm file.
 - **Trạng thái:** ĐÃ SỬA MỘT PHẦN 24/12/2026, nhánh `claude/fix-fb-0.9.18` @f2c014f. **Chưa coi là xong.**
 - **Đã sửa:** tờ mới / tờ chép luôn có viewport giấy; viewport thêm vào tờ không đang mở được kiểm và bật lên; `zoom_extents` ở tờ giấy
   lấy phạm vi của tờ; tờ mới đổi sang mm; `list_layouts` và `save_drawing` báo tờ hỏng; lệnh mới `repair_layouts`.
