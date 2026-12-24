@@ -613,3 +613,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   ghi khác nhau), nhắc trước khi in, `finish_comments`, `go_to_comment`. Phần chạy trong AutoCAD (khoanh mây, ghi khung tên, chuyển trang, phóng tới, khung đỏ) mới chỉ dựng được, chưa chạy.
 - **Gom hồ sơ trình và bảng tình trạng các tờ (24/12, chỉ test trên Linux, chưa chạy CI Windows, chưa thử trên AutoCAD thật):** gom đủ file, nền dùng chung chép một lần, in lỗi hoặc bản vẽ đổi giữa chừng thì không để lại
   hồ sơ dở, phát hiện file bị sửa sau khi gom. Đọc file đi kèm và nhận biết bản vẽ chưa lưu mới chỉ dựng được, chưa chạy.
+- **So hai lần trình và dọn lỗi an toàn nhiều file (24/12, chỉ test trên Linux, chưa chạy CI Windows, chưa thử trên AutoCAD thật):** nét xóa đi vẽ lại y như cũ không bị báo đổi, tờ không so được không bị gọi là giữ nguyên, 700 chỗ chồng nét
+  dọn xong mỗi chỗ còn đúng một nét, ghi thiếu nét thì bỏ và giữ file gốc. Phần so màu / nét và nhận biết hatch, group đang dùng nét đó chạy trong AutoCAD nên mới chỉ dựng được. Sửa kèm: hai lần sửa file trong cùng một giây không còn trùng tên thư mục bản sao.

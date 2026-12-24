@@ -421,6 +421,8 @@ Cần gắn dự án (📁). Bật skill `quy-trinh-shop` để CAD đi theo t�
 | Xong góp ý | "xong góp ý 3: đã thêm cao độ" → xem các việc trên thẻ, đồng ý một lần |
 | Xem tình trạng các tờ | Nút 📁 → **Tình trạng các tờ**, hoặc "tình trạng cả bộ" |
 | Gom hồ sơ trình | "gom hồ sơ trình ngày … gửi …" → xem thẻ, đồng ý. Xem lại: "các hồ sơ đã trình" |
+| Xem đã đổi gì từ lần trình trước | "so với lần trình trước", "so hồ sơ 2026-12-24 với 2026-12-30" |
+| Dọn nét trùng, nét dài 0 ở nhiều file | "dọn lỗi an toàn cả bộ" → xem thẻ, đồng ý. Các file phải đang đóng |
 | Kiểm trước khi trình | "kiểm cả bộ" |
 | In | "in cả bộ, gộp một PDF" |
 | Đổi chữ font cũ | "đổi chữ TCVN3 trong bản vẽ sang Unicode" (xem trước rồi mới đổi, U gỡ được) |

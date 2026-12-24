@@ -339,7 +339,11 @@ namespace ClaudeCAD.Plugin.Drawing
                 case Dimension d:
                     s.Type = "DIM";
                     s.Box = DimTextBox(d);
+                    s.Content = d.DimensionText;
                     try { s.DimScale = d.Dimscale; s.DimTextHeight = d.Dimtxt; } catch (Autodesk.AutoCAD.Runtime.Exception) { }
+                    break;
+                case MLeader ml:
+                    try { if (ml.ContentType == ContentType.MTextContent) s.Content = ml.MText?.Contents; } catch (Autodesk.AutoCAD.Runtime.Exception) { }
                     break;
                 case Hatch _:
                     s.Type = "HATCH";

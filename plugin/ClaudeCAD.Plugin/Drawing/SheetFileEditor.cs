@@ -35,6 +35,7 @@ namespace ClaudeCAD.Plugin.Drawing
                             foreach (ObjectId aid in br.AttributeCollection)
                                 if (tr.GetObject(aid, OpenMode.ForWrite, false, true) is AttributeReference ar && done.Contains(ar.Tag)) ar.AdjustAlignment(db);
                         }
+                        if (e.Erase.Count + e.Close.Count > 0) Clean(db, tr, e);
                         // đổi qua tên tạm để hoán đổi được tên hai trang
                         var tabs = new List<(Layout lo, string name)>();
                         foreach (DBDictionaryEntry entry in (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead))
@@ -47,6 +48,83 @@ namespace ClaudeCAD.Plugin.Drawing
                     db.SaveAs(target, Known(version) ? version : throw ToolException.Invalid("file lưu ở đời DWG quá cũ (" + version + "), ghi lại sẽ đổi đời file: mở ra sửa tay"));
                 }
                 finally { HostApplicationServices.WorkingDatabase = before; }
+            }
+        }
+
+        /// <summary>Dọn nét trùng, nét dài gần 0, polyline chưa đóng. Có gì khác nhau hay đang được đối tượng khác dùng thì để nguyên và ghi vào Kept.</summary>
+        private static void Clean(Database db, Transaction tr, FileEdit e)
+        {
+            e.Gone.Clear(); e.Kept.Clear();
+            foreach (var kv in e.Erase)
+            {
+                string no = null;
+                try
+                {
+                    var x = tr.GetObject(Acad.IdFromHandle(db, kv.Key), OpenMode.ForRead) as Entity;
+                    no = x == null ? "không còn" : Used(tr, x);
+                    // nét trùng: bản được giữ phải còn và giống cả màu, nét, bề rộng
+                    if (no == null && kv.Value.Length > 0)
+                        no = !(tr.GetObject(Acad.IdFromHandle(db, kv.Value), OpenMode.ForRead) is Entity y) ? "bản trùng không còn" : Same(x, y) ? null : "khác màu / nét / bề rộng với bản trùng";
+                    if (no == null)
+                    {
+                        var owner = (BlockTableRecord)tr.GetObject(x.OwnerId, OpenMode.ForRead);
+                        string where = owner.ObjectId == SymbolUtilityServices.GetBlockModelSpaceId(db) ? "" : ((Layout)tr.GetObject(owner.LayoutId, OpenMode.ForRead)).LayoutName;
+                        x.UpgradeOpen();
+                        x.Erase();
+                        e.Gone[where] = (e.Gone.TryGetValue(where, out var n) ? n : 0) + 1;
+                    }
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception ex) { no = ErrorText.Reason(ex); }
+                if (no != null) e.Kept.Add(kv.Key + " " + no);
+            }
+            foreach (var h in e.Close)
+            {
+                string no = null;
+                try
+                {
+                    var pl = tr.GetObject(Acad.IdFromHandle(db, h), OpenMode.ForRead) as Polyline;
+                    no = pl == null || pl.Closed || pl.NumberOfVertices < 4 ? "không còn như lúc soát" : Used(tr, pl);
+                    if (no == null)
+                    {
+                        pl.UpgradeOpen();
+                        pl.RemoveVertexAt(pl.NumberOfVertices - 1);
+                        pl.Closed = true;
+                    }
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception ex) { no = ErrorText.Reason(ex); }
+                if (no != null) e.Kept.Add(h + " " + no);
+            }
+        }
+
+        /// <summary>Vì sao không đụng vào đối tượng này; null = không ai dùng tới nó.</summary>
+        private static string Used(Transaction tr, Entity x)
+        {
+            if (((LayerTableRecord)tr.GetObject(x.LayerId, OpenMode.ForRead)).IsLocked) return "nằm trên layer đang khóa";
+            foreach (ObjectId id in x.GetPersistentReactorIds() ?? new ObjectIdCollection())
+                if (!id.IsNull && !id.IsErased) return "đang được hatch / kích thước / group dùng";
+            if (!x.ExtensionDictionary.IsNull) return "có gắn dữ liệu riêng";
+            using (var data = x.XData) return data == null ? null : "có gắn dữ liệu riêng";
+        }
+
+        private static bool Same(Entity a, Entity b)
+        {
+            if (a.GetType() != b.GetType() || a.OwnerId != b.OwnerId || a.LayerId != b.LayerId || !a.Color.Equals(b.Color) || a.LinetypeId != b.LinetypeId || a.LineWeight != b.LineWeight || Math.Abs(a.LinetypeScale - b.LinetypeScale) > 1e-9
+                || a.Transparency != b.Transparency || a.Visible != b.Visible) return false;
+            var p = a.GeometricExtents; var q = b.GeometricExtents;
+            if (!p.MinPoint.IsEqualTo(q.MinPoint, new Tolerance(1e-6, 0.02)) || !p.MaxPoint.IsEqualTo(q.MaxPoint, new Tolerance(1e-6, 0.02))) return false;
+            switch (a)
+            {
+                case Line l: return l.Thickness == ((Line)b).Thickness;
+                case Arc c: return c.Thickness == ((Arc)b).Thickness;
+                case Circle c: return c.Thickness == ((Circle)b).Thickness;
+                case Polyline l:
+                    var o = (Polyline)b;
+                    if (l.Thickness != o.Thickness || l.NumberOfVertices != o.NumberOfVertices || Math.Abs(l.Elevation - o.Elevation) > 1e-6) return false;
+                    // có bề rộng thì phải cùng một bề rộng đều; bề rộng đổi dọc nét thì để người dùng tự xem
+                    for (int i = 0; i < l.NumberOfVertices; i++)
+                        if (l.GetStartWidthAt(i) != l.GetStartWidthAt(0) || l.GetEndWidthAt(i) != l.GetStartWidthAt(0) || o.GetStartWidthAt(i) != l.GetStartWidthAt(0) || o.GetEndWidthAt(i) != l.GetStartWidthAt(0)) return false;
+                    return true;
+                default: return false;
             }
         }
 

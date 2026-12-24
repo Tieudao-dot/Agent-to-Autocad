@@ -31,6 +31,8 @@ namespace ClaudeCAD.Plugin.Core
             public List<SubmitCopy> Copies = new List<SubmitCopy>();
             public int Next;
             public List<object> Files = new List<object>();
+            /// <summary>File bản vẽ → bản sao trong hồ sơ (để sau này so lại).</summary>
+            public Dictionary<string, string> Where = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
 
         private SubmitJob _submit;
@@ -57,7 +59,8 @@ namespace ClaudeCAD.Plugin.Core
                 case "plan": return PlanSubmit(set, store, p, scope);
                 case "run": return RunSubmit(set, store, root, scope);
                 case "list": return ListSubmits(root);
-                default: throw ToolException.Invalid("folder_submit: action phải là plan, run hoặc list.");
+                case "compare": return CompareSubmits(set, store, root, p, scope);
+                default: throw ToolException.Invalid("folder_submit: action phải là plan, run, list hoặc compare.");
             }
         }
 
@@ -95,6 +98,7 @@ namespace ClaudeCAD.Plugin.Core
                 if (Unsaved?.Invoke(full) == true) { bad.Add(g.Key + ": còn phần chưa lưu, bản PDF và bản DWG trong hồ sơ sẽ khác nhau. Nhờ người dùng lưu trước"); continue; }
                 if (!p.Bool("dwg", true)) continue;
                 Add(full, Path.Combine("DWG", InProject(set, full) ?? Path.GetFileName(full)), false);
+                j.Where[g.Key] = dest[full].Replace('\\', '/');
                 var todo = new Queue<string>(new[] { full });
                 while (todo.Count > 0 && dest.Count < 2000)
                 {
@@ -237,7 +241,7 @@ namespace ClaudeCAD.Plugin.Core
 
             foreach (var f in Directory.GetFiles(j.Temp, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
                 j.Files.Add(new Dictionary<string, object> { ["path"] = f.Substring(j.Temp.Length + 1).Replace('\\', '/'), ["sha256"] = Hash(f) });
-            var manifest = new Dictionary<string, object> { ["version"] = 1.0, ["date"] = j.Date, ["to"] = j.To, ["text"] = j.Text, ["sheets"] = now.Select(s => (object)new Dictionary<string, object> { ["number"] = s.Number, ["name"] = s.Name, ["rev"] = Rev(s) }).ToList(), ["files"] = j.Files };
+            var manifest = new Dictionary<string, object> { ["version"] = 1.0, ["date"] = j.Date, ["to"] = j.To, ["text"] = j.Text, ["sheets"] = now.Select(s => (object)new Dictionary<string, object> { ["number"] = s.Number, ["name"] = s.Name, ["rev"] = Rev(s), ["file"] = s.File, ["copy"] = j.Where.TryGetValue(s.File, out var c) ? c : "" }).ToList(), ["files"] = j.Files };
             SafeFile.WriteAllText(Path.Combine(j.Temp, ManifestName), JsonCodec.Serialize(manifest));
             Directory.Move(j.Temp, final);
             j.Temp = null;   // từ đây là hồ sơ thật, không dọn nữa
@@ -272,7 +276,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             var rows = new List<object>();
             var sw = Stopwatch.StartNew();
-            foreach (var dir in Directory.Exists(root) ? Directory.GetDirectories(root).Where(d => !Path.GetFileName(d).StartsWith(TempPrefix, StringComparison.Ordinal)).OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase) : Enumerable.Empty<string>())
+            foreach (var dir in PackageDirs(root))
             {
                 var o = new Dictionary<string, object> { ["package"] = Path.GetFileName(dir) };
                 rows.Add(o);

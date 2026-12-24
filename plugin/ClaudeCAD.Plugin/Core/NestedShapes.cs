@@ -138,7 +138,7 @@ namespace ClaudeCAD.Plugin.Core
             string layer = Plain(s.Layer), file = c.XrefFile ?? parent.InXref;
             var t = new VShape
             {
-                Handle = parent.Handle + ">" + s.Handle, Type = s.Type, Block = Plain(s.Block), Text = s.Text, Closed = s.Closed,
+                Handle = parent.Handle + ">" + s.Handle, Type = s.Type, Block = Plain(s.Block), Text = s.Text, Content = s.Content, Closed = s.Closed,
                 Layer = layer == "0" ? parent.Layer : layer,   // layer 0 trong block theo layer của chỗ chèn
                 Parent = parent, Layout = parent.Layout, PaperMm = parent.PaperMm, InXref = file, ReadOnly = file != null,
                 Place = c.XrefFile != null ? "trong nền " + file : "trong block " + Plain(c.Name) + (file != null ? " của nền " + file : ""),

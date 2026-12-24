@@ -70,6 +70,25 @@ namespace ClaudeCAD.Plugin.Core
             if (!l.Contains(text)) l.Add(text);
         }
 
+        /// <summary>Vùng Model mà mỗi tờ nhìn thấy: qua khung nhìn, hoặc trong khung tên vẽ ở Model.</summary>
+        private static List<(ShopSheet s, double[] w)> Frames(List<ShopSheet> rows, CadDrawing d, FileShapes sh)
+        {
+            var frames = new List<(ShopSheet s, double[] w)>();
+            foreach (var r in rows)
+            {
+                if (r.Layout == "Model")
+                {
+                    var f = sh.Shapes.FirstOrDefault(x => x.Layout == null && x.Handle != null && x.Handle.Equals(r.Handle, StringComparison.OrdinalIgnoreCase) && x.Min != null && x.Max != null);
+                    if (f != null) frames.Add((r, new[] { f.Min[0], f.Min[1], f.Max[0], f.Max[1] }));
+                }
+                else foreach (var v in d.Sheets.Where(x => x.Name.Equals(r.Layout, StringComparison.OrdinalIgnoreCase)).SelectMany(x => x.Viewports).Where(v => v.Window != null)) frames.Add((r, v.Window));
+            }
+            return frames;
+        }
+
+        private static List<ShopSheet> SheetsAt(List<ShopSheet> rows, List<(ShopSheet s, double[] w)> frames, string layout, double[] at) => layout != null ? rows.Where(r => r.Layout.Equals(layout, StringComparison.OrdinalIgnoreCase)).ToList()
+            : at == null ? new List<ShopSheet>() : frames.Where(f => at[0] >= f.w[0] && at[0] <= f.w[2] && at[1] >= f.w[1] && at[1] <= f.w[3]).Select(f => f.s).Distinct().ToList();
+
         private void CheckFile(CheckJob job, string file, string full, SheetStandard std, SheetRules rules, RuleSet set)
         {
             var d = (SheetReader ?? CadReader)(full);
@@ -90,18 +109,8 @@ namespace ClaudeCAD.Plugin.Core
             if (sh.Incomplete != null) job.Unread.Add(file + ": chưa đọc hết hình (" + sh.Incomplete + "), phần đã đọc vẫn được kiểm");
 
             // tờ nào thấy điểm này: qua khung nhìn, hoặc nằm trong khung tên vẽ ở Model
-            var frames = new List<(ShopSheet s, double[] w)>();
-            foreach (var r in rows)
-            {
-                if (r.Layout == "Model")
-                {
-                    var f = sh.Shapes.FirstOrDefault(x => x.Layout == null && x.Handle != null && x.Handle.Equals(r.Handle, StringComparison.OrdinalIgnoreCase) && x.Min != null && x.Max != null);
-                    if (f != null) frames.Add((r, new[] { f.Min[0], f.Min[1], f.Max[0], f.Max[1] }));
-                }
-                else foreach (var v in d.Sheets.Where(x => x.Name.Equals(r.Layout, StringComparison.OrdinalIgnoreCase)).SelectMany(x => x.Viewports).Where(v => v.Window != null)) frames.Add((r, v.Window));
-            }
-            List<ShopSheet> At(string layout, double[] at) => layout != null ? rows.Where(r => r.Layout.Equals(layout, StringComparison.OrdinalIgnoreCase)).ToList()
-                : at == null ? new List<ShopSheet>() : frames.Where(f => at[0] >= f.w[0] && at[0] <= f.w[2] && at[1] >= f.w[1] && at[1] <= f.w[3]).Select(f => f.s).Distinct().ToList();
+            var frames = Frames(rows, d, sh);
+            List<ShopSheet> At(string layout, double[] at) => SheetsAt(rows, frames, layout, at);
             void Report(string layout, double[] at, string text)
             {
                 var on = At(layout, at);

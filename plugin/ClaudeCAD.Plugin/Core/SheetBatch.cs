@@ -24,6 +24,13 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Lấy lại từ bản sao này; "" = không.</summary>
         public string RestoreFull = "";
         public string Text = "";
+        /// <summary>Dọn lỗi vẽ: handle phải xóa → handle nét trùng được giữ lại ("" = nét dài gần 0).</summary>
+        public Dictionary<string, string> Erase = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Dọn lỗi vẽ: polyline đã khép, đặt thành đóng.</summary>
+        public List<string> Close = new List<string>();
+        /// <summary>Lúc ghi: số đã xóa theo trang ("" = Model), và những chỗ AutoCAD thấy không chắc nên để nguyên.</summary>
+        public Dictionary<string, int> Gone = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public List<string> Kept = new List<string>();
         /// <summary>Lúc lập kế hoạch: file đổi sau đó thì không sửa.</summary>
         public long Ticks;
         public bool New => Template.Length > 0;
@@ -112,6 +119,7 @@ namespace ClaudeCAD.Plugin.Core
                 else
                 {
                     Edit(e.New ? e.TemplateFull : e.Full, tmp, e);
+                    if (e.Erase.Count + e.Close.Count > 0 && e.Kept.Count == e.Erase.Count + e.Close.Count) { r.State = "kept"; r.Message = "không chỗ nào chắc chắn, file để nguyên: " + string.Join("; ", e.Kept.Take(5)); return r; }
                     string wrong = Compare(e, Read(e.New ? e.TemplateFull : e.Full), Read(tmp));
                     if (wrong != null) { r.Message = "đọc lại file vừa ghi thấy " + wrong + ", đã bỏ, file gốc còn nguyên"; return r; }
                 }
@@ -123,6 +131,7 @@ namespace ClaudeCAD.Plugin.Core
                     catch (PlatformNotSupportedException) { File.Copy(tmp, e.Full, true); }
                 }
                 r.State = "done";
+                if (e.Kept.Count > 0) r.Message = $"để nguyên {e.Kept.Count} chỗ không chắc: " + string.Join("; ", e.Kept.Take(5));
                 return r;
             }
             catch (Exception ex)
@@ -137,12 +146,13 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>So file vừa ghi với file gốc: số đối tượng, trang in, và các ô phải đổi. null = đúng.</summary>
         public static string Compare(FileEdit e, CadDrawing before, CadDrawing after)
         {
-            int extra = e.Base.Length > 0 ? 1 : 0;
+            int Lost(string layout) => e.Gone.TryGetValue(layout, out var n) ? n : 0;
+            int extra = (e.Base.Length > 0 ? 1 : 0) - Lost("");
             if (after.Total != before.Total + extra) return $"số đối tượng lệch ({before.Total} thành {after.Total})";
             if (after.Sheets.Count != before.Sheets.Count) return "số trang in lệch";
             foreach (var (b, a) in before.Sheets.OrderBy(s => s.Order).Zip(after.Sheets.OrderBy(s => s.Order), (b, a) => (b, a)))
             {
-                if (a.Total != b.Total) return $"trang \"{a.Name}\" lệch số đối tượng";
+                if (a.Total != b.Total - Lost(b.Name)) return $"trang \"{a.Name}\" lệch số đối tượng";
                 if (a.Name != (e.Tabs.TryGetValue(b.Name, out var n) ? n : b.Name)) return $"tên trang \"{a.Name}\" không đúng";
             }
             var all = after.Entities.Concat(after.Sheets.SelectMany(s => s.Entities)).Where(x => x.Attributes != null).GroupBy(x => x.Handle, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);

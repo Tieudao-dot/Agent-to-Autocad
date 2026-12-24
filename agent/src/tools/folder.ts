@@ -248,6 +248,7 @@ export function folderTools(b: ToolBridge): AnyTool[] {
           file: z.string(), template: z.string(), set: z.record(z.string(), z.string()).optional(), tab: z.string().optional(), base: z.string().optional().describe('Drawing to attach as base.'),
         })).max(50).optional(),
         restore: z.string().optional(),
+        fix_safe: z.array(z.string()).max(300).optional().describe('Clean the files of these sheets (or ["all"]): exact duplicates, zero-length lines, polylines that already meet but are not closed. Nothing else. Own plan, not with other fields.'),
       },
       { destructive: true }),
 
@@ -319,9 +320,12 @@ export function folderTools(b: ToolBridge): AnyTool[] {
 
     cadTool(b, 'folder_submit',
       'One folder for one submittal: fresh PDFs, copies of the drawings with their xrefs and images, sheet index and transmittal slip in Excel; then the submittal log is updated. Only when the user ' +
-        'asks. plan writes nothing; request_confirmation with tool = "folder_submit"; after the yes, run (state "more" = call again). list: earlier packages and files changed since.',
+        'asks. plan writes nothing; request_confirmation with tool = "folder_submit"; after the yes, run (state "more" = call again). list: earlier packages and files changed since. ' +
+        'compare: which sheets changed, and where, since a package (read-only).',
       {
-        action: z.enum(['plan', 'run', 'list']).optional(),
+        action: z.enum(['plan', 'run', 'list', 'compare']).optional(),
+        from: z.string().optional().describe('compare: package name; default the latest.'),
+        with: z.string().optional().describe('compare: a second package; default the drawings as they are now.'),
         sheets: z.array(z.string()).max(300).optional().describe('Default: every drawn sheet.'),
         date: z.string().optional().describe('plan: dd/mm/yyyy, from the user.'),
         to: z.string().optional().describe('Receiver.'),

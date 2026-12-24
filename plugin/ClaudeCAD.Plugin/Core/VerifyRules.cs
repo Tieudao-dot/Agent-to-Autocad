@@ -36,6 +36,8 @@ namespace ClaudeCAD.Plugin.Core
         public double[] Min, Max;
         /// <summary>TEXT: content (duplicate check).</summary>
         public string Text;
+        /// <summary>DIM / MLeader: chữ ghi đè hoặc nội dung ghi chú (so hai lần trình).</summary>
+        public string Content;
         /// <summary>Insertion point (text, block reference, point): the "ins" snap.</summary>
         public double[] Insert;
         /// <summary>Color / linetype / lineweight set on the object instead of ByLayer.</summary>

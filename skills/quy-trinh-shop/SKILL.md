@@ -62,7 +62,8 @@ Bộ mỗi tờ một file: tạo file mới từ file khung tên và sửa khun
 1. `verify_drawing` cho phần vừa vẽ; sửa hết lỗi.
 2. `capture_view` với `layout` cho **từng tờ vừa dựng**: hình có nằm trọn trong khung nhìn không, chữ có đọc được và đè nhau không, khung tên đã điền đủ chưa. Cần xem rõ khung tên thì phóng to bằng `p1` / `p2` (mm trên giấy).
 3. So ô khung tên với danh sách tờ: số tờ, tên tờ, tỷ lệ phải trùng với khung nhìn chính.
-4. Trước khi trình: `folder_check` cho cả bộ. Đọc lại nguyên câu `conclusion`, không tự nói là đạt. Nêu phần chưa có quy tắc và phần phải kiểm bằng mắt. Thiếu quy tắc về tờ thì đề nghị lấy từ tài liệu của dự án (`sheet_rules`), không tự đặt số.
+4. Có nhiều nét trùng, nét dài 0 ở các file đang đóng: đề nghị `folder_edit` với `fix_safe` (chỉ lỗi chắc chắn), hỏi bằng thẻ rồi mới `run`. Lỗi khác vẫn phải mở file ra sửa.
+5. Trước khi trình: `folder_check` cho cả bộ. Đọc lại nguyên câu `conclusion`, không tự nói là đạt. Nêu phần chưa có quy tắc và phần phải kiểm bằng mắt. Thiếu quy tắc về tờ thì đề nghị lấy từ tài liệu của dự án (`sheet_rules`), không tự đặt số.
 5. Quy tắc không đo được trên bản vẽ 2D thì ghi là **cần kiểm bằng mắt**, không ghi là đạt. Dự án chưa có bộ quy tắc thì nói rõ là chưa kiểm theo quy định của dự án.
 
 ## Bước 6: In
@@ -86,4 +87,5 @@ Bộ mỗi tờ một file: tạo file mới từ file khung tên và sửa khun
 1. Cần gom hồ sơ để gửi: `folder_submit` action `plan` (hỏi ngày, nơi nhận), báo mục `notes`, hỏi bằng thẻ rồi mới `run`; sổ trình duyệt được ghi luôn, không gọi `submit` thêm lần nữa. Xem lại hồ sơ cũ: `list`.
 2. Người dùng tự gửi rồi mới báo: `folder_sheets` action `submit` (tờ nào, ngày nào, gửi ai). Có trả lời: action `result`. Ngày và kết quả lấy từ người dùng, không tự đặt.
 3. Xem tình trạng cả bộ: action `board` (bảng hiện sẵn trong khung chat, không chép lại). Xem sổ đầy đủ: action `log`. Cần file thì `export_excel`.
-4. Tờ bị trả lại thì quay về bước 7.
+4. Cần biết từ lần trình trước đã đổi gì: `folder_submit` action `compare` (mặc định hồ sơ mới nhất so với bản vẽ bây giờ). Tờ trong `changed_without_revision` thì nhắc người dùng ghi lần sửa; tờ chưa so được thì nói là chưa so được.
+5. Tờ bị trả lại thì quay về bước 7.

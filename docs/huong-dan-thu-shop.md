@@ -52,3 +52,5 @@ Muốn về bản chính thức: tải lại từ https://github.com/Tieudao-dot
 6. **Bảng tình trạng**: nút 📁 → Tình trạng các tờ. Đúng: bảng hiện trong khung chat, tờ bị trả và tờ còn góp ý đứng trên; bấm số góp ý thì nhảy tới chỗ đó.
 7. **Gom hồ sơ trình**: "gom hồ sơ trình hôm nay gửi tư vấn". Đúng: thẻ liệt kê tờ và file kèm; đồng ý xong có thư mục theo ngày trong `Shop ClaudeCAD\Trình duyệt`. Mở một file trong thư mục `DWG` của hồ sơ xem nền có hiện đủ không.
 8. **Bản vẽ chưa lưu**: sửa một nét, chưa lưu, rồi gom. Đúng: CAD không gom và nhắc lưu trước.
+9. **So với lần trình trước**: gom hồ sơ xong, sửa một chữ và thêm một nét trên một tờ, lưu, rồi "so với lần trình trước". Đúng: chỉ tờ đó được báo đổi, nêu chữ cũ và chữ mới; các tờ khác giữ nguyên; CAD nhắc tờ này chưa ghi lần sửa.
+10. **Dọn lỗi an toàn** (làm trên bản chép của dự án): ở một file vẽ hai nét chồng khít, một cặp chồng khít nhưng khác màu, lưu và đóng file. "Dọn lỗi an toàn cả bộ". Đúng: cặp giống hệt còn một nét, cặp khác màu còn nguyên, hatch và kích thước không đổi.

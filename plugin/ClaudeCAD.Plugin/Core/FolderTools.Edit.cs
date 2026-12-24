@@ -36,8 +36,15 @@ namespace ClaudeCAD.Plugin.Core
             if (action != "plan") throw ToolException.Invalid("folder_edit: action phải là plan hoặc run.");
             _plan = null;
             var plan = new EditPlan { Stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss") };
+            string first = plan.Stamp;
+            for (int i = 2; Directory.Exists(Path.Combine(store.Folder, SheetBatch.BackupFolder, plan.Stamp)); i++) plan.Stamp = first + "-" + i;   // hai lần trong cùng một giây
             var skipped = new List<string>();
             if (p.Has("restore")) PlanRestore(set, store, p.Str("restore"), plan, scope);
+            else if (p.Has("fix_safe"))
+            {
+                if (!PlanSafe(set, store, p, plan, scope, skipped, out int left))
+                    return new Dictionary<string, object> { ["state"] = "more", ["left"] = left, ["next"] = "Call folder_edit plan again with the same arguments.", ["summary"] = $"đang soát, còn {left} file" };
+            }
             else
             {
                 PlanChanges(set, store, p, plan, scope, skipped);
@@ -212,7 +219,7 @@ namespace ClaudeCAD.Plugin.Core
                 var r = batch.Run(e, backup);
                 e.Done = true;
                 if (r.State == "done") ok++;
-                results.Add(r.File + ": " + (r.State == "done" ? "xong" : r.State + ", " + r.Message));
+                results.Add(r.File + ": " + (r.State == "done" ? "xong" + (r.Message.Length > 0 ? ", " + r.Message : "") : r.State + ", " + r.Message));
             }
             int left = plan.Items.Count(i => !i.Done);
             if (left == 0) _plan = null;
