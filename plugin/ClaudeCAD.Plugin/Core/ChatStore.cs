@@ -52,6 +52,8 @@ namespace ClaudeCAD.Plugin.Core
         public string SessionId;
         /// <summary>Đường dẫn bản vẽ (đủ chữ hoa / thường) để nói cho người dùng; null = chưa lưu.</summary>
         public string DrawingPath;
+        /// <summary>Mã nhận dạng ghi trong DWG (FINGERPRINTGUID), giữ nguyên khi đổi tên / chép file; null = chưa biết (đoạn chat cũ).</summary>
+        public string DrawingGuid;
         /// <summary>Bản chép của Save As: tin kế tiếp phải tách phiên AI, không ghi tiếp vào phiên của bản cũ.</summary>
         public bool Fork;
         /// <summary>Đã hỏi "dùng lại đoạn chat cũ" và người dùng bỏ qua.</summary>
@@ -143,6 +145,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["version"] = 1,
                 ["drawing_key"] = DrawingKey,
                 ["drawing_name"] = DrawingName,
+                ["drawing_guid"] = DrawingGuid,
                 ["session_id"] = SessionId,
                 ["drawing_path"] = string.IsNullOrEmpty(DrawingPath) ? null : DrawingPath,
                 ["fork_session"] = Fork ? (object)true : null,
@@ -204,6 +207,7 @@ namespace ClaudeCAD.Plugin.Core
                 DrawingName = S(d, "drawing_name") ?? "",
                 SessionId = S(d, "session_id"),
                 DrawingPath = S(d, "drawing_path"),
+                DrawingGuid = ChatKeys.CleanGuid(S(d, "drawing_guid")),
                 Fork = d.TryGetValue("fork_session", out var fk) && fk is bool fkb && fkb,
                 HistoryAsked = d.TryGetValue("history_asked", out var ha) && ha is bool hab && hab,
                 KeptViolations = d.TryGetValue("kept_violations", out var kv) && kv is List<object> kvl ? kvl.OfType<string>().ToList() : new List<string>(),

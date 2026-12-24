@@ -601,7 +601,10 @@ Ghi lại số token của AB1 (⚙ hoặc dòng trạng thái) gửi tớ.
 | AF2 | Bản vẽ mới, chat 1 câu, bấm ✕ đóng bản vẽ, chọn Yes để lưu thành C.dwg, mở lại C | Còn lịch sử |
 | AF3 | A.dwg, Save As thành B.dwg, chat thêm 1 câu ở B; mở lại A, chat 1 câu | A chỉ có lịch sử của A, CAD ở A không biết câu ở B |
 | AF4 | Đóng A, chuyển A.dwg sang thư mục khác, mở | Thẻ hỏi dùng lại lịch sử; chọn thì hiện đủ |
-| AF5 | Gõ `CLAUDECHATHISTORY` | Danh sách đoạn chat của bản vẽ chưa lưu; đoạn chat cậu từng bị mất có trong đó không? |
+| AF5 | Gõ `CLAUDECHATHISTORY` | Danh sách mọi đoạn chat gần đây; đoạn có thể là của bản vẽ đang mở đứng trước, có ghi lý do |
+| AF7 | Mở A.dwg đã chat, đóng; trong Windows đổi tên thành A-moi.dwg, mở | Thẻ hỏi dùng lại, ghi "cùng bản vẽ, file đã đổi tên hoặc dời chỗ"; chọn thì hiện đủ lịch sử |
+| AF8 | Chép A.dwg thành A-copy.dwg trong Windows, mở bản chép | Thẻ hỏi; chọn thì bản chép có lịch sử, A.dwg vẫn giữ lịch sử của nó |
+| AF9 | Tạo 5 bản vẽ mới từ cùng một file mẫu, chat ở từng bản, mở bản thứ 6 | Không bị hỏi về 5 bản kia |
 | AF6 | Mở lại bản vẽ đã chat, không đổi gì | Còn nguyên |
 
 ## AG. Thêm bộ quy tắc từ file, thẻ chọn bộ (FB-13) (~15 phút)
