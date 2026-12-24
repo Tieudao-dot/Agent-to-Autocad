@@ -32,6 +32,12 @@ chủ dự án nêu số FB.
 | FB-11 | 24/12 | Bản vẽ tạm Drawing2 / Drawing3 bị ghi chat như file đã lưu | Thư mục làm việc | 1 giờ | ĐÃ GỬI 24/12 |
 | FB-12 | 24/12 | Báo cáo rà soát đếm cả thư mục quy tắc của plugin và thư mục ẩn vào số "file không xem được" | Thư mục làm việc | 1 giờ | ĐÃ GỬI 24/12 |
 
+**Từ 24/12 (tối): toàn bộ FB-1 đến FB-12 do thread "Fix bug feedback 0.9.18" sửa** (`session_01D56HmJtZN8z8Uk3rcnAjuK`, nhánh
+`claude/fix-bug-0.9.18`, tách từ `main` 0.9.18). Chủ dự án: "mở sub-thread từ nhánh chính để Fix bug feedback version 0.9.18 đi. Gửi toàn bộ
+feedback trên sang cho thread đó fix". Cột "Thread nên nhận" và "Trạng thái" ở bảng trên là tình trạng trước lúc đó; hai thread cũ (Gộp nhánh &
+phát hành, Thư mục làm việc) đã được nhắn ngừng nhận mục FB mới và bàn giao nhánh + commit (`claude/fix-fb-0.9.18`, `claude/thu-muc-lam-viec`)
+cho thread mới.
+
 ## Chi tiết
 
 <!--
