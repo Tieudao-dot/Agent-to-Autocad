@@ -85,6 +85,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\RequestConflicts.cs" Link="Core\RequestConflicts.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSkillConflicts.cs" Link="Core\RuleSkillConflicts.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleCheck.cs" Link="Core\RuleCheck.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\SheetInfo.cs" Link="Core\SheetInfo.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\LegacyVietnamese.cs" Link="Core\LegacyVietnamese.cs" />
   </ItemGroup>
   <ItemGroup>

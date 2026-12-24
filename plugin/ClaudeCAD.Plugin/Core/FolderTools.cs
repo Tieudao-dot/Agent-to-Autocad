@@ -513,7 +513,7 @@ namespace ClaudeCAD.Plugin.Core
             Logger.Info(tool + ": " + shown);
             if (tool == "folder_cad_profile") return CadProfile.Build(d);
             if (tool == "folder_cad_standard") return Standard(d, p);
-            return CadProfile.Query(d, Strings(p.Get("layers")), Strings(p.Get("types")), Window(p.Get("window")), p.Int("limit", CadProfile.DefaultQueryLimit, 1, CadProfile.MaxQueryLimit));
+            return CadProfile.Query(d, Strings(p.Get("layers")), Strings(p.Get("types")), Window(p.Get("window")), p.Int("limit", CadProfile.DefaultQueryLimit, 1, CadProfile.MaxQueryLimit), p.Str("layout", null));
         }
 
         private Dictionary<string, object> Standard(CadDrawing d, Params p)
@@ -523,12 +523,21 @@ namespace ClaudeCAD.Plugin.Core
             var texts = Rows(p.Get("texts")).Where(r => r.TryGetValue("height", out var h) && h is double)
                 .Select(r => new KeyValuePair<double, string>((double)r["height"], r.TryGetValue("purpose", out var u) ? u as string : "")).ToList();
             double? scale = p.Has("scale") ? p.Num("scale") : (double?)null;
-            if (layers.Count == 0 && texts.Count == 0) throw ToolException.Invalid("folder_cad_standard: cần layers (tên + dùng cho) và / hoặc texts (chiều cao trong model + dùng cho).");
+            var sheet = new SheetProposal();
+            foreach (var r in Rows(p.Get("dim_styles"))) sheet.DimStyles.Add(new KeyValuePair<string, string>(r.TryGetValue("name", out var n) ? n as string : null, r.TryGetValue("purpose", out var u) ? u as string : ""));
+            foreach (var r in Rows(p.Get("symbols"))) sheet.Symbols.Add(new KeyValuePair<string, string>(r.TryGetValue("block", out var n) ? n as string : null, r.TryGetValue("purpose", out var u) ? u as string : ""));
+            if (p.Get("title_block") is Dictionary<string, object> tb)
+            {
+                sheet.TitleBlock = tb.TryGetValue("block", out var bn) ? (bn as string)?.Trim() : null;
+                if (tb.TryGetValue("tags", out var tg) && tg is Dictionary<string, object> tags)
+                    foreach (var kv in tags) if (kv.Value is string tag && tag.Trim().Length > 0) sheet.TitleTags[kv.Key] = tag.Trim();
+            }
+            if (layers.Count == 0 && texts.Count == 0 && sheet.IsEmpty) throw ToolException.Invalid("folder_cad_standard: cần layers (tên + dùng cho) và / hoặc texts (chiều cao trong model + dùng cho).");
             DrawingStandard skill = null;
             try { skill = SkillStandard?.Invoke(); } catch (Exception) { }
-            var prop = ProjectStandard.Propose(d, layers, texts, scale, skill);
+            var prop = ProjectStandard.Propose(d, layers, texts, scale, skill, sheet);
             try { prop.Differences.AddRange(ProjectStandard.RuleDifferences(prop, ActiveRules?.Invoke())); } catch (Exception) { }
-            if (prop.Layers.Count == 0 && prop.Texts.Count == 0)
+            if (prop.Layers.Count == 0 && prop.Texts.Count == 0 && !prop.HasSheetPart)
                 throw ToolException.Invalid("Không layer / cỡ chữ nào khớp bản vẽ: " + string.Join("; ", prop.Rejected.Take(8)) + ". Lấy tên và chiều cao từ folder_cad_profile.");
             StandardProposed?.Invoke(prop);
             Logger.Info($"folder_cad_standard: {d.File} → {prop.Layers.Count} layer, {prop.Texts.Count} cỡ chữ, {prop.Rejected.Count} bỏ");
@@ -540,6 +549,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["status"] = "Đã hiện thẻ cho khách duyệt. CHƯA áp dụng: chỉ khi khách bấm \"Dùng làm chuẩn dự án\" thì công cụ vẽ mới theo chuẩn này. Không vẽ theo chuẩn mới trong lượt này; báo khách xem thẻ.",
                 ["summary"] = $"{System.IO.Path.GetFileName(d.File)} · {prop.Layers.Count} layer, {prop.Texts.Count} cỡ chữ",
             };
+            if (prop.HasSheetPart) r0["sheet"] = prop.SheetLines().Cast<object>().ToList();
             if (prop.Rejected.Count > 0) r0["rejected"] = prop.Rejected.Cast<object>().ToList();
             if (prop.Differences.Count > 0) r0["differences"] = prop.Differences.Cast<object>().ToList();
             return r0;

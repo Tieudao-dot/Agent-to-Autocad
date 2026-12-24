@@ -38,7 +38,7 @@ namespace ClaudeCAD.Plugin
             Ui.AddBaseStandardCard(prop.Id, Path.GetFileName(prop.File),
                 prop.Layers.Select(l => $"{l.Name}: {l.Purpose}" + (l.Aci.HasValue ? $" · màu {l.Aci}" : "") + (string.IsNullOrEmpty(l.Linetype) ? "" : " · " + l.Linetype)).ToList(),
                 prop.Texts.Select(t => $"{t.Purpose}: {ProjectStandard.Num(t.PaperMm)} mm trên giấy (cao {ProjectStandard.Num(t.ModelHeight)} trong bản vẽ, {t.Count} chữ)").ToList(),
-                prop.Differences.ToList(), prop.Rejected.ToList());
+                prop.Differences.ToList(), prop.Rejected.ToList(), prop.SheetLines());
         }
 
         private bool TryProposal(string id, out BaseStandardProposal prop, out WorkProject project)
@@ -58,7 +58,7 @@ namespace ClaudeCAD.Plugin
             if (!TryProposal(id, out var prop, out var project)) return;
             ProjectStandard.Save(_projects.ProjectDir(project.Id), prop.Markdown);
             Logger.Info($"project standard saved: {prop.Layers.Count} layer(s), {prop.Texts.Count} text size(s) from base drawing");
-            Ui.ShowDone(new DoneItem { Title = $"Đã lưu chuẩn dự án \"{project.Name}\"", Summary = $"{prop.Layers.Count} layer, {prop.Texts.Count} cỡ chữ. Áp dụng từ lượt sau." });
+            Ui.ShowDone(new DoneItem { Title = $"Đã lưu chuẩn dự án \"{project.Name}\"", Summary = $"{prop.Layers.Count} layer, {prop.Texts.Count} cỡ chữ" + (prop.HasSheetPart ? $", {prop.SheetLines().Count} mục trình bày tờ" : "") + ". Áp dụng từ lượt sau." });
         }
 
         private void BaseStandardToRules(string id)

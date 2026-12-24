@@ -62,7 +62,7 @@ namespace ClaudeCAD.Plugin.Core
             DrawingStandard Copy()
             {
                 if (copy != null) return copy;
-                copy = new DrawingStandard { DimTextMm = std.DimTextMm, GapMm = std.GapMm };
+                copy = new DrawingStandard { DimTextMm = std.DimTextMm, GapMm = std.GapMm, Sheet = std.Sheet };
                 foreach (var kv in std.Layers) copy.Layers[kv.Key] = kv.Value;
                 copy.Texts.AddRange(std.Texts.Select(t => new TextStandard { Label = t.Label, PaperMm = t.PaperMm }));
                 copy.Sources.AddRange(std.Sources);

@@ -25,6 +25,21 @@ namespace ClaudeCAD.Plugin.Core
         public double PaperMm;
     }
 
+    /// <summary>Phần trình bày tờ của chuẩn dự án (việc 2): kiểu kích thước, khung tên, ký hiệu, tỷ lệ, cách đánh số tờ.</summary>
+    public sealed class SheetStandard
+    {
+        /// <summary>Block khung tên; ô nào là số tờ, tên tờ… (number, name, scale… → tag).</summary>
+        public string TitleBlock;
+        public readonly Dictionary<string, string> TitleTags = new Dictionary<string, string>();
+        /// <summary>Từng dòng để đọc: "tên: mô tả".</summary>
+        public readonly List<KeyValuePair<string, string>> DimStyles = new List<KeyValuePair<string, string>>();
+        public readonly List<KeyValuePair<string, string>> Symbols = new List<KeyValuePair<string, string>>();
+        public readonly List<double> Scales = new List<double>();
+        /// <summary>"KT-##": # là chữ số.</summary>
+        public readonly List<string> Numbering = new List<string>();
+        public bool IsEmpty => string.IsNullOrEmpty(TitleBlock) && DimStyles.Count + Symbols.Count + Scales.Count + Numbering.Count == 0;
+    }
+
     /// <summary>
     /// The machine-readable part of the skills of a chat (docs/ke-hoach-tu-kiem.md §9, layer B; decided: read the
     /// tables of SKILL.md, no standard.json):
@@ -41,10 +56,12 @@ namespace ClaudeCAD.Plugin.Core
         public double? DimTextMm;
         public double? GapMm;
         public readonly List<string> Sources = new List<string>();
+        /// <summary>Chỉ có ở chuẩn dự án rút từ bản vẽ mẫu; null = không có.</summary>
+        public SheetStandard Sheet;
 
         public bool HasLayers => Layers.Count > 0;
         public bool HasTexts => Texts.Count > 0;
-        public bool IsEmpty => !HasLayers && !HasTexts && DimTextMm == null && GapMm == null;
+        public bool IsEmpty => !HasLayers && !HasTexts && DimTextMm == null && GapMm == null && Sheet == null;
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static readonly Regex Heading = new Regex(@"^\s{0,3}#{1,6}\s+(.*)$");
@@ -73,8 +90,28 @@ namespace ClaudeCAD.Plugin.Core
                 string title = h.Groups[1].Value.ToLowerInvariant();
                 if (title.Contains("bảng layer chuẩn")) ReadLayers(lines, i + 1, std, problems);
                 else if (title.Contains("chữ và kích thước theo tỷ lệ in")) ReadTexts(lines, i + 1, std, problems);
+                else if (title.EndsWith(ProjectSection, StringComparison.Ordinal)) ReadSheet(title, lines, i + 1, std);
             }
+            if (std.Sheet != null && std.Sheet.IsEmpty) std.Sheet = null;
             return std;
+        }
+
+        /// <summary>Đuôi tiêu đề các mục chỉ chuẩn dự án mới có (skill có mục "Khung tên" riêng thì không bị đọc nhầm).</summary>
+        public const string ProjectSection = "(chuẩn dự án)";
+
+        private static void ReadSheet(string title, string[] lines, int from, DrawingStandard std)
+        {
+            var s = std.Sheet ?? (std.Sheet = new SheetStandard());
+            foreach (var (_, cells) in Table(lines, from).Skip(1))
+            {
+                string a = cells[0].Trim('`', ' '), b = cells.Count > 1 ? cells[1].Trim('`', ' ') : "";
+                if (a.Length == 0) continue;
+                if (title.StartsWith("kiểu kích thước", StringComparison.Ordinal)) s.DimStyles.Add(new KeyValuePair<string, string>(a, string.Join(" · ", cells.Skip(1).Where(c => c.Length > 0))));
+                else if (title.StartsWith("ký hiệu", StringComparison.Ordinal)) s.Symbols.Add(new KeyValuePair<string, string>(a, b));
+                else if (title.StartsWith("tỷ lệ", StringComparison.Ordinal)) { var d = ScaleDenominator(a); if (d.HasValue) s.Scales.Add(d.Value); }
+                else if (title.StartsWith("cách đánh số tờ", StringComparison.Ordinal)) s.Numbering.Add(a);
+                else if (title.StartsWith("khung tên", StringComparison.Ordinal)) { if (a == "block") s.TitleBlock = b; else if (b.Length > 0) s.TitleTags[a] = b; }
+            }
         }
 
         /// <summary>Rows of the first Markdown table of the section starting at line `from` (header first), with their line numbers.</summary>
@@ -174,6 +211,7 @@ namespace ClaudeCAD.Plugin.Core
                 foreach (var t in s.Texts) if (!r.Texts.Any(x => Math.Abs(x.PaperMm - t.PaperMm) < 1e-9 && x.Label == t.Label)) r.Texts.Add(t);
                 r.DimTextMm = r.DimTextMm ?? s.DimTextMm;
                 r.GapMm = r.GapMm ?? s.GapMm;
+                r.Sheet = r.Sheet ?? s.Sheet;
                 r.Sources.AddRange(s.Sources);
             }
             return r;

@@ -20,7 +20,7 @@ namespace ClaudeCAD.Plugin.UI
         public int BaseStandardCards { get; private set; }
 
         /// <summary>Thẻ "Chuẩn từ bản vẽ gốc": tóm tắt, chỗ lệch với skill, mục bị bỏ, nút duyệt. Chưa áp dụng cho tới khi bấm.</summary>
-        public void AddBaseStandardCard(string id, string file, List<string> layers, List<string> texts, List<string> differences, List<string> rejected) => Ui(() =>
+        public void AddBaseStandardCard(string id, string file, List<string> layers, List<string> texts, List<string> differences, List<string> rejected, List<string> sheet = null) => Ui(() =>
         {
             var stack = new StackPanel();
             var t = new TextBlock { Text = "Chuẩn từ bản vẽ gốc: " + file, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
@@ -47,6 +47,8 @@ namespace ClaudeCAD.Plugin.UI
             Line($"{layers.Count} layer · {texts.Count} cỡ chữ. Màu / nét lấy từ bản vẽ; \"dùng cho\" do CAD diễn giải, cậu kiểm lại.");
             Rows(layers, 8, "• ", "• … và {0} layer khác (bấm ⤢ hoặc Xem bảng)");
             Rows(texts, 6, "• ", "• … và {0} cỡ chữ khác (bấm ⤢)");
+            sheet = sheet ?? new List<string>();
+            Rows(sheet, 6, "• ", "• … và {0} mục trình bày tờ khác (bấm ⤢)");
             if (differences.Count > 0)
             {
                 Line($"Khác chuẩn của skill ({differences.Count}): khi vẽ, bản vẽ gốc thắng skill (bộ quy tắc đứng trên cả hai).", true);
@@ -80,6 +82,7 @@ namespace ClaudeCAD.Plugin.UI
             }
             Group("Layer", layers);
             Group("Cỡ chữ", texts);
+            Group("Trình bày tờ", sheet);
             Group("Khác chuẩn của skill (bản vẽ gốc thắng)", differences, true);
             Group("Bỏ vì không có trong bản vẽ", rejected);
             AskByCard("❓", "Chuẩn từ bản vẽ gốc: " + file, "Dùng bảng này làm chuẩn dự án?", "", ask, null, new[] { apply },

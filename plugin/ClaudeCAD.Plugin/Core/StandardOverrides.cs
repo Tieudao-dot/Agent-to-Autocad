@@ -159,7 +159,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             ignored = ignored ?? new List<string>();
             if (ov == null || ov.IsEmpty) return skill;
-            var r = new DrawingStandard();
+            var r = new DrawingStandard { Sheet = skill?.Sheet };
             if (skill != null)
             {
                 foreach (var kv in skill.Layers) r.Layers[kv.Key] = CopyLayer(kv.Value);

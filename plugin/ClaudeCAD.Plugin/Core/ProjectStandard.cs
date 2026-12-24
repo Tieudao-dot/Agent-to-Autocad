@@ -27,6 +27,26 @@ namespace ClaudeCAD.Plugin.Core
         public int Count;
     }
 
+    public sealed class BaseDimStyle
+    {
+        public CadDimStyle Style;
+        public string Purpose;
+        /// <summary>Cỡ chữ / mũi tên trên giấy (mm); null = chưa có tỷ lệ in nên không đổi được.</summary>
+        public double? TextMm, ArrowMm;
+    }
+
+    public sealed class BaseSymbol { public string Block, Purpose; public int Count; public string Tags = ""; }
+
+    /// <summary>Phần Claude gửi thêm cho chuẩn trình bày tờ (việc 2); plugin kiểm lại với file.</summary>
+    public sealed class SheetProposal
+    {
+        public readonly List<KeyValuePair<string, string>> DimStyles = new List<KeyValuePair<string, string>>();
+        public readonly List<KeyValuePair<string, string>> Symbols = new List<KeyValuePair<string, string>>();
+        public string TitleBlock;
+        public Dictionary<string, string> TitleTags = new Dictionary<string, string>();
+        public bool IsEmpty => DimStyles.Count + Symbols.Count == 0 && string.IsNullOrEmpty(TitleBlock);
+    }
+
     /// <summary>Đề xuất "chuẩn dự án" từ một bản vẽ gốc, chờ khách duyệt trên thẻ.</summary>
     public sealed class BaseStandardProposal
     {
@@ -36,6 +56,24 @@ namespace ClaudeCAD.Plugin.Core
         public double? Scale;
         public readonly List<BaseLayer> Layers = new List<BaseLayer>();
         public readonly List<BaseText> Texts = new List<BaseText>();
+        public readonly List<BaseDimStyle> DimStyles = new List<BaseDimStyle>();
+        public readonly List<BaseSymbol> Symbols = new List<BaseSymbol>();
+        public TitleBlock Title;
+        /// <summary>Tỷ lệ khung nhìn dùng trong các trang in (mẫu số → số khung nhìn) và mẫu đánh số tờ (mẫu → số tờ): plugin tự đọc.</summary>
+        public List<KeyValuePair<double, int>> Scales = new List<KeyValuePair<double, int>>();
+        public List<KeyValuePair<string, int>> Numbering = new List<KeyValuePair<string, int>>();
+        public bool HasSheetPart => DimStyles.Count + Symbols.Count + Scales.Count + Numbering.Count > 0 || Title != null;
+        /// <summary>Các dòng trình bày tờ để hiện trên thẻ duyệt.</summary>
+        public List<string> SheetLines()
+        {
+            var r = new List<string>();
+            foreach (var s in DimStyles) r.Add($"Kiểu kích thước {s.Style.Name}: {s.Purpose}" + (s.TextMm.HasValue ? $" · chữ {ProjectStandard.Num(s.TextMm.Value)} mm trên giấy" : "") + (s.Style.Arrow.Length > 0 ? " · mũi " + s.Style.Arrow : ""));
+            if (Title != null) r.Add($"Khung tên: block {Title.Block} (" + string.Join(", ", Title.Tags.Select(kv => ProjectStandard.FieldLabel(kv.Key) + " = ô " + kv.Value)) + ")");
+            foreach (var s in Symbols) r.Add($"Ký hiệu {s.Block}: {s.Purpose} ({s.Count} chỗ)");
+            if (Scales.Count > 0) r.Add("Tỷ lệ khung nhìn: " + string.Join(", ", Scales.Select(s => $"1:{ProjectStandard.Num(s.Key)} ({s.Value})")));
+            if (Numbering.Count > 0) r.Add("Cách đánh số tờ: " + string.Join(", ", Numbering.Select(n => $"{n.Key} ({n.Value} tờ)")));
+            return r;
+        }
         /// <summary>Tên / cỡ Claude gửi nhưng không có trong file (bị bỏ, không vào chuẩn).</summary>
         public readonly List<string> Rejected = new List<string>();
         /// <summary>Chỗ bản vẽ gốc lệch chuẩn của skill đang dùng (FB-6: bản vẽ gốc thắng skill khi áp dụng).</summary>
@@ -63,7 +101,7 @@ namespace ClaudeCAD.Plugin.Core
         /// đưa); cỡ chữ phải là một chiều cao có trong file (sai số 1 %). scale = mẫu số tỷ lệ in; không có thì không dựng bảng chữ.
         /// </summary>
         public static BaseStandardProposal Propose(CadDrawing d, IList<KeyValuePair<string, string>> layers, IList<KeyValuePair<double, string>> texts,
-                                                   double? scale, DrawingStandard skill)
+                                                   double? scale, DrawingStandard skill, SheetProposal sheet = null)
         {
             var (_, mm) = CadProfile.Units(d.InsUnits);
             var p = new BaseStandardProposal { File = d.File, MmPerUnit = mm, Scale = scale };
@@ -104,9 +142,69 @@ namespace ClaudeCAD.Plugin.Core
                     }
                 }
             }
+            ProposeSheet(p, d, scale, mm, sheet);
             p.Differences.AddRange(Differences(p, skill));
             p.Markdown = ToMarkdown(p);
             return p;
+        }
+
+        public static string FieldLabel(string field)
+        {
+            switch (field)
+            {
+                case "number": return "số tờ";
+                case "name": return "tên tờ";
+                case "scale": return "tỷ lệ";
+                case "date": return "ngày";
+                case "revision": return "lần sửa";
+                case "project": return "dự án";
+                case "drawn": return "người vẽ";
+                case "checked": return "người kiểm";
+                default: return field;
+            }
+        }
+
+        private static IEnumerable<CadEntity> Everything(CadDrawing d) => d.Entities.Concat(d.Sheets.SelectMany(s => s.Entities));
+
+        private static void ProposeSheet(BaseStandardProposal p, CadDrawing d, double? scale, double mm, SheetProposal s)
+        {
+            foreach (var kv in (s?.DimStyles ?? new List<KeyValuePair<string, string>>()).Take(10))
+            {
+                var row = d.DimStyleRows.FirstOrDefault(x => x.Name.Equals((kv.Key ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+                if (row == null) { p.Rejected.Add("kiểu kích thước " + kv.Key + " (không có trong bản vẽ)"); continue; }
+                if (p.DimStyles.Any(x => x.Style == row)) continue;
+                var b = new BaseDimStyle { Style = row, Purpose = Clean(kv.Value, 60) };
+                // DIMSCALE 0 / annotative / đúng bằng tỷ lệ in: DIMTXT đã là mm trên giấy; còn lại đổi từ cỡ trong model
+                bool paper = row.Annotative || row.Scale <= 0 || (scale.HasValue && row.Scale > 1 && Math.Abs(row.Scale * Math.Max(mm, 0) - scale.Value) <= scale.Value * 0.01);
+                double? Paper(double v) => paper ? Math.Round(v, 2) : scale > 0 && mm > 0 ? Math.Round(v * row.Scale * mm / scale.Value, 2) : (double?)null;
+                b.TextMm = Paper(row.TextHeight); b.ArrowMm = Paper(row.ArrowSize);
+                if (b.TextMm > 50 || b.TextMm <= 0) b.TextMm = b.ArrowMm = null;
+                p.DimStyles.Add(b);
+            }
+            foreach (var kv in (s?.Symbols ?? new List<KeyValuePair<string, string>>()).Take(60))
+            {
+                var on = Everything(d).Where(e => e.Type == "INSERT" && !e.Xref && string.Equals(e.Block, (kv.Key ?? "").Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+                if (on.Count == 0) { p.Rejected.Add("ký hiệu " + kv.Key + " (block không có trong bản vẽ)"); continue; }
+                if (p.Symbols.Any(x => x.Block.Equals(on[0].Block, StringComparison.OrdinalIgnoreCase))) continue;
+                p.Symbols.Add(new BaseSymbol { Block = on[0].Block, Purpose = Clean(kv.Value, 60), Count = on.Count, Tags = string.Join(", ", (on.FirstOrDefault(e => e.Attributes != null)?.Attributes ?? new List<KeyValuePair<string, string>>()).Select(a => a.Key).Take(8)) });
+            }
+            var all = Everything(d).ToList();
+            List<TitleBlock> titles;
+            if (!string.IsNullOrEmpty(s?.TitleBlock))
+            {
+                var bad = s.TitleTags.Where(kv => !SheetInfo.Fields.Contains(kv.Key) || !all.Any(e => string.Equals(e.Block, s.TitleBlock, StringComparison.OrdinalIgnoreCase) && e.Attributes != null && e.Attributes.Any(a => a.Key.Equals(kv.Value, StringComparison.OrdinalIgnoreCase)))).ToList();
+                foreach (var kv in bad) p.Rejected.Add($"ô khung tên {kv.Key} = {kv.Value} (không có trong block {s.TitleBlock})");
+                titles = SheetInfo.TitleBlocks(all, s.TitleBlock, s.TitleTags.Where(kv => !bad.Contains(kv)).ToDictionary(kv => kv.Key, kv => kv.Value))
+                    .Where(t => t.Block.Equals(s.TitleBlock, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (titles.Count == 0) p.Rejected.Add($"khung tên {s.TitleBlock} (không có block này kèm ô thuộc tính)");
+            }
+            else titles = SheetInfo.TitleBlocks(all);
+            // chỉ đưa khung tên vào chuẩn khi được chỉ ra: tự nhận chỉ dùng để rút cách đánh số
+            if (!string.IsNullOrEmpty(s?.TitleBlock) && titles.Count > 0) p.Title = titles.OrderByDescending(t => t.Tags.Count).First();
+            if (s == null || s.IsEmpty) return;
+            p.Scales = d.Sheets.SelectMany(x => x.Viewports).Where(v => v.Scale > 0).GroupBy(v => Math.Round(v.Scale, 1))
+                .Select(g => new KeyValuePair<double, int>(g.Key, g.Count())).OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).Take(12).ToList();
+            p.Numbering = SheetNumbering.Patterns(titles.Select(t => t.Number)).Take(8).ToList();
         }
 
         private static string Clean(string s, int n)
@@ -130,13 +228,32 @@ namespace ClaudeCAD.Plugin.Core
                       .Append(" | ").Append(l.Linetype ?? "").Append(" | ").Append(l.Lineweight.HasValue ? Num(l.Lineweight.Value) : "").Append(" |\n");
                 sb.Append('\n');
             }
-            if (p.Texts.Count > 0)
+            // cỡ chữ của kiểu kích thước nhiều nhất vào bảng chữ, để công cụ ghi kích thước và Tự kiểm dùng được ngay
+            var dim = p.DimStyles.Where(s => s.TextMm.HasValue).OrderByDescending(s => s.Style.Count).FirstOrDefault();
+            if (p.Texts.Any(t => t.Purpose.ToLowerInvariant().Contains("kích thước"))) dim = null;
+            if (p.Texts.Count > 0 || dim != null)
             {
                 sb.Append("### Chữ và kích thước theo tỷ lệ in\n\n| Loại | Trên giấy | 1:").Append(Num(p.Scale ?? 0)).Append(" |\n| --- | --- | --- |\n");
                 foreach (var t in p.Texts)
                     sb.Append("| ").Append(t.Purpose).Append(" | ").Append(Num(t.PaperMm)).Append(" mm | ").Append(Num(t.ModelHeight)).Append(" |\n");
+                if (dim != null) sb.Append("| Chữ kích thước | ").Append(Num(dim.TextMm.Value)).Append(" mm | |\n");
                 sb.Append('\n');
             }
+            void Section(string title, string header, IEnumerable<string> rows)
+            {
+                var list = rows.ToList();
+                if (list.Count == 0) return;
+                sb.Append("## ").Append(title).Append(' ').Append(DrawingStandard.ProjectSection).Append("\n\n").Append(header).Append('\n')
+                  .Append(string.Concat(Enumerable.Repeat("| --- ", header.Count(c => c == '|') - 1))).Append("|\n");
+                foreach (var r in list) sb.Append(r).Append('\n');
+                sb.Append('\n');
+            }
+            Section("Kiểu kích thước", "| Tên | Dùng cho | Chữ trên giấy | Mũi trên giấy | Kiểu mũi | Kiểu chữ |", p.DimStyles.Select(s =>
+                $"| `{Clean(s.Style.Name, 120)}` | {s.Purpose} | {(s.TextMm.HasValue ? "chữ " + Num(s.TextMm.Value) + " mm" : "")} | {(s.ArrowMm.HasValue ? "mũi " + Num(s.ArrowMm.Value) + " mm" : "")} | {s.Style.Arrow} | {s.Style.TextStyle} |"));
+            if (p.Title != null) Section("Khung tên", "| Trường | Giá trị |", new[] { $"| block | `{p.Title.Block}` |" }.Concat(p.Title.Tags.Select(kv => $"| {kv.Key} | `{kv.Value}` |")));
+            Section("Ký hiệu", "| Block | Dùng cho | Ô thuộc tính |", p.Symbols.Select(s => $"| `{s.Block}` | {s.Purpose} | {s.Tags} |"));
+            Section("Tỷ lệ khung nhìn", "| Tỷ lệ | Số khung nhìn trong mẫu |", p.Scales.Select(s => $"| 1:{Num(s.Key)} | {s.Value} |"));
+            Section("Cách đánh số tờ", "| Mẫu (# = chữ số) | Số tờ trong mẫu |", p.Numbering.Select(n => $"| `{n.Key}` | {n.Value} |"));
             return sb.ToString();
         }
 
@@ -195,7 +312,7 @@ namespace ClaudeCAD.Plugin.Core
             std = RuleSkillConflicts.Apply(std, rules);
             var dev = (deviation ?? Enumerable.Empty<RequestConflict>()).Where(d => d.PaperMm.HasValue || d.Layer != null).ToList();
             if (std == null || dev.Count == 0) return std;
-            var r = new DrawingStandard { DimTextMm = std.DimTextMm, GapMm = std.GapMm };
+            var r = new DrawingStandard { DimTextMm = std.DimTextMm, GapMm = std.GapMm, Sheet = std.Sheet };
             foreach (var kv in std.Layers) r.Layers[kv.Key] = kv.Value;
             r.Texts.AddRange(std.Texts);
             r.Sources.AddRange(std.Sources);
@@ -221,6 +338,15 @@ namespace ClaudeCAD.Plugin.Core
                   .Append(string.IsNullOrEmpty(l.Linetype) ? "" : " · " + RuleLogic.Clean(l.Linetype)).Append('\n');
             foreach (var t in p.Texts) sb.Append("- chữ ").Append(RuleLogic.Clean(t.Label)).Append(": ").Append(Num(t.PaperMm)).Append(" mm trên giấy\n");
             if (p.DimTextMm is double d) sb.Append("- chữ kích thước: ").Append(Num(d)).Append(" mm trên giấy\n");
+            if (p.Sheet is SheetStandard sh)
+            {
+                foreach (var kv in sh.DimStyles) sb.Append("- kiểu kích thước ").Append(RuleLogic.Clean(kv.Key)).Append(": ").Append(RuleLogic.Clean(kv.Value)).Append('\n');
+                if (!string.IsNullOrEmpty(sh.TitleBlock))
+                    sb.Append("- khung tên: block ").Append(RuleLogic.Clean(sh.TitleBlock)).Append(" (").Append(string.Join(", ", sh.TitleTags.Select(kv => FieldLabel(kv.Key) + " = ô " + RuleLogic.Clean(kv.Value)))).Append(")\n");
+                if (sh.Scales.Count > 0) sb.Append("- tỷ lệ khung nhìn: ").Append(string.Join(", ", sh.Scales.Select(x => "1:" + Num(x)))).Append('\n');
+                if (sh.Numbering.Count > 0) sb.Append("- cách đánh số tờ (# = chữ số): ").Append(string.Join(", ", sh.Numbering.Select(RuleLogic.Clean))).Append('\n');
+                foreach (var kv in sh.Symbols) sb.Append("- ký hiệu block ").Append(RuleLogic.Clean(kv.Key)).Append(": ").Append(RuleLogic.Clean(kv.Value)).Append('\n');
+            }
             string s = sb.ToString().TrimEnd();
             return s.Length <= maxChars ? s : s.Substring(0, s.LastIndexOf('\n', maxChars)) + "\n- … (bảng còn dài)";
         }
@@ -254,7 +380,7 @@ namespace ClaudeCAD.Plugin.Core
         {
             if (project == null) return skill;
             if (skill == null) return project;
-            var m = new DrawingStandard { DimTextMm = project.DimTextMm ?? skill.DimTextMm, GapMm = project.GapMm ?? skill.GapMm };
+            var m = new DrawingStandard { DimTextMm = project.DimTextMm ?? skill.DimTextMm, GapMm = project.GapMm ?? skill.GapMm, Sheet = project.Sheet ?? skill.Sheet };
             foreach (var kv in project.Layers)
             {
                 skill.Layers.TryGetValue(kv.Key, out var s);

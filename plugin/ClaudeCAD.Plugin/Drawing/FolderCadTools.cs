@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using ClaudeCAD.Plugin.Core;
@@ -62,7 +64,9 @@ namespace ClaudeCAD.Plugin.Drawing
                     foreach (ObjectId id in ds)
                     {
                         var s = (DimStyleTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                        if (!s.IsDependent) d.DimStyles.Add(s.Name);
+                        if (s.IsDependent) continue;
+                        d.DimStyles.Add(s.Name);
+                        d.DimStyleRows.Add(DimStyle(s, tr));
                     }
 
                     var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
@@ -75,14 +79,86 @@ namespace ClaudeCAD.Plugin.Drawing
                         try
                         {
                             var e = tr.GetObject(id, OpenMode.ForRead) as Entity;
-                            if (e != null) d.Entities.Add(Map(e, tr));
+                            if (e != null) d.Entities.Add(Map(e, tr, d));
                         }
                         catch (Exception) { /* một đối tượng hỏng không làm hỏng cả bản vẽ */ }
+                    }
+                    ReadSheets(db, tr, d, sw);
+                    foreach (var g in d.Entities.Concat(d.Sheets.SelectMany(s => s.Entities)).Where(e => e.Style != null).GroupBy(e => e.Style))
+                    {
+                        var row = d.DimStyleRows.FirstOrDefault(s => s.Name.Equals(g.Key, StringComparison.OrdinalIgnoreCase));
+                        if (row != null) row.Count = g.Count();
                     }
                     tr.Commit();
                 }
             }
             return d;
+        }
+
+        /// <summary>Đối tượng trên các trang in (việc 14): khung tên, ô thuộc tính, khung nhìn. Dùng chung giới hạn số đối tượng / thời gian với Model.</summary>
+        private static void ReadSheets(Database db, Transaction tr, CadDrawing d, Stopwatch sw)
+        {
+            double mm = CadProfile.Units(d.InsUnits).mm;
+            int read = d.Entities.Count;
+            foreach (DBDictionaryEntry entry in (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead))
+            {
+                if (!(tr.GetObject(entry.Value, OpenMode.ForRead) is Layout lo) || lo.ModelType) continue;
+                double pu = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 25.4 : 1;
+                var sheet = new CadSheet { Name = lo.LayoutName, Order = lo.TabOrder };
+                try
+                {
+                    // PlotPaperSize luôn theo mm, chưa tính xoay giấy
+                    bool turned = lo.PlotRotation == PlotRotation.Degrees090 || lo.PlotRotation == PlotRotation.Degrees270;
+                    sheet.PaperW = turned ? lo.PlotPaperSize.Y : lo.PlotPaperSize.X;
+                    sheet.PaperH = turned ? lo.PlotPaperSize.X : lo.PlotPaperSize.Y;
+                }
+                catch (Exception) { }
+                d.Sheets.Add(sheet);
+                bool overall = true;   // khung nhìn đầu tiên của trang là chính tờ giấy
+                foreach (ObjectId id in (BlockTableRecord)tr.GetObject(lo.BlockTableRecordId, OpenMode.ForRead))
+                {
+                    try
+                    {
+                        if (d.Truncated != null && !id.ObjectClass.IsDerivedFrom(Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(BlockReference)))) { sheet.Total++; continue; }
+                        var e = tr.GetObject(id, OpenMode.ForRead) as Entity;
+                        if (e is Viewport vp)
+                        {
+                            if (overall) { overall = false; continue; }
+                            double cs = vp.CustomScale * pu;
+                            sheet.Viewports.Add(new CadViewport { Scale = cs > 1e-12 && mm > 0 ? mm / cs : 0, Width = vp.Width * pu, Height = vp.Height * pu, Center = P(vp.CenterPoint) });
+                            continue;
+                        }
+                        sheet.Total++;
+                        if (e == null) continue;
+                        if (++read > CadProfile.MaxEntities) d.Truncated = d.Truncated ?? $"quá {CadProfile.MaxEntities} đối tượng";
+                        else if ((read & 255) == 0 && sw.Elapsed.TotalSeconds > MaxSeconds) d.Truncated = d.Truncated ?? $"đọc quá {MaxSeconds} giây";
+                        sheet.Entities.Add(Map(e, tr, d));   // hết mức vẫn đọc block (khung tên) để không sót số tờ
+                    }
+                    catch (Exception) { /* một đối tượng hỏng không làm hỏng cả trang */ }
+                }
+            }
+        }
+
+        private static CadDimStyle DimStyle(DimStyleTableRecord s, Transaction tr)
+        {
+            var r = new CadDimStyle { Name = s.Name };
+            try
+            {
+                r.TextHeight = s.Dimtxt; r.ArrowSize = s.Dimasz; r.Scale = s.Dimscale; r.ExtOffset = s.Dimexo; r.ExtBeyond = s.Dimexe; r.Decimals = s.Dimdec;
+                r.Annotative = s.Annotative == AnnotativeStates.True;
+                if (!s.Dimtxsty.IsNull) r.TextStyle = ((TextStyleTableRecord)tr.GetObject(s.Dimtxsty, OpenMode.ForRead)).Name;
+                r.Arrow = s.Dimblk.IsNull ? "ClosedFilled" : ((BlockTableRecord)tr.GetObject(s.Dimblk, OpenMode.ForRead)).Name.TrimStart('_');
+            }
+            catch (Exception) { }
+            return r;
+        }
+
+        /// <summary>Chữ đã đổi font cũ sang Unicode; đếm vào bản vẽ để báo.</summary>
+        private static string Text(VnText t, CadDrawing d)
+        {
+            if (d != null && t.Converted) d.LegacyTexts++;
+            if (d != null && t.Unsure) d.UnsureTexts++;
+            return t.Text;
         }
 
         private static double[] P(Point3d p) => new[] { p.X, p.Y };
@@ -93,7 +169,31 @@ namespace ClaudeCAD.Plugin.Drawing
             catch (Exception) { return 0; }
         }
 
-        internal static CadEntity Map(Entity e, Transaction tr)
+        private static void Attributes(BlockReference br, CadEntity r, Transaction tr, CadDrawing d)
+        {
+            Dictionary<string, string> prompts = null;
+            foreach (ObjectId id in br.AttributeCollection)
+            {
+                if (!(tr.GetObject(id, OpenMode.ForRead) is AttributeReference ar)) continue;
+                if (r.Attributes == null)
+                {
+                    r.Attributes = new List<KeyValuePair<string, string>>();
+                    r.Prompts = new List<string>();
+                    string key = br.BlockTableRecord.Handle.ToString();
+                    if (d == null || !d.PromptCache.TryGetValue(key, out prompts))
+                    {
+                        prompts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (ObjectId did in (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForRead))
+                            if (tr.GetObject(did, OpenMode.ForRead) is AttributeDefinition def) prompts[def.Tag] = LegacyVietnamese.Decode(def.Prompt, LegacyText.StyleEncoding(def.TextStyleId)).Text;
+                        if (d != null) d.PromptCache[key] = prompts;
+                    }
+                }
+                r.Attributes.Add(new KeyValuePair<string, string>(ar.Tag, Text(LegacyText.Read(ar), d)));
+                r.Prompts.Add(prompts.TryGetValue(ar.Tag, out var pr) ? pr : "");
+            }
+        }
+
+        internal static CadEntity Map(Entity e, Transaction tr, CadDrawing d = null)
         {
             var r = new CadEntity { Layer = e.Layer, Handle = e.Handle.ToString() };
             switch (e)
@@ -125,14 +225,14 @@ namespace ClaudeCAD.Plugin.Drawing
                     r.Type = "SPLINE"; r.P1 = P(sp.StartPoint); r.P2 = P(sp.EndPoint); r.Length = Len(sp); r.Closed = sp.Closed;
                     break;
                 case DBText t:
-                    r.Type = "TEXT"; r.P1 = P(t.Position); r.Text = t.TextString; r.Height = t.Height; r.Rotation = t.Rotation * 180 / Math.PI;
+                    r.Type = "TEXT"; r.P1 = P(t.Position); r.Text = Text(LegacyText.Read(t), d); r.Height = t.Height; r.Rotation = t.Rotation * 180 / Math.PI;
                     break;
                 case MText mt:
-                    r.Type = "MTEXT"; r.P1 = P(mt.Location); r.Text = mt.Text; r.Height = mt.TextHeight; r.Rotation = mt.Rotation * 180 / Math.PI;
+                    r.Type = "MTEXT"; r.P1 = P(mt.Location); r.Text = Text(LegacyText.Read(mt), d); r.Height = mt.TextHeight; r.Rotation = mt.Rotation * 180 / Math.PI;
                     break;
                 case Dimension dim:
                     r.Type = "DIMENSION"; r.P1 = P(dim.TextPosition);
-                    try { r.Text = dim.DimensionText; r.Length = dim.Measurement; } catch (Exception) { }
+                    try { r.Text = Text(LegacyText.Read(dim), d); r.Style = dim.DimensionStyleName; r.Length = dim.Measurement; } catch (Exception) { }
                     break;
                 case BlockReference br:
                     r.Type = "INSERT"; r.P1 = P(br.Position); r.Rotation = br.Rotation * 180 / Math.PI;
@@ -143,6 +243,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         r.Xref = btr.IsFromExternalReference || btr.IsFromOverlayReference;
                     }
                     catch (Exception) { r.Block = br.Name; }
+                    if (!r.Xref) Attributes(br, r, tr, d);
                     break;
                 case Hatch h:
                     r.Type = "HATCH";
