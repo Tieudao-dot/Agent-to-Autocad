@@ -412,9 +412,14 @@ namespace ClaudeCAD.Plugin.Drawing
         private static object EraseEntities(ToolContext ctx, Params p)
         {
             var hs = p.Handles("handles", MaxEraseHandles);
+            // FB-20: một handle đã xóa từ trước không làm hỏng cả lệnh; handle chưa từng có vẫn là lỗi
+            var gone = hs.Where(h => Acad.IdFromHandle(ctx.Db, h, true).IsErased).ToList();
+            if (gone.Count > 0) hs = hs.Except(gone).ToList();
             var ents = OpenForWrite(ctx, hs);
             foreach (var e in ents) e.Erase();
-            return new Dictionary<string, object> { ["erased"] = ents.Count, ["handles"] = hs.Cast<object>().ToList() };
+            var r = new Dictionary<string, object> { ["erased"] = ents.Count, ["handles"] = hs.Cast<object>().ToList() };
+            if (gone.Count > 0) r["already_erased"] = gone.Cast<object>().ToList();
+            return r;
         }
 
         // ------------------------------------------------------------------ properties / text / polyline

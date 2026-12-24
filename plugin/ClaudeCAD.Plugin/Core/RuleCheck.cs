@@ -43,7 +43,8 @@ namespace ClaudeCAD.Plugin.Core
     /// </summary>
     public static class RuleCheck
     {
-        public const int MaxSegments = 8000;
+        /// <summary>FB-23: 8.000 trước đây (so từng cặp); nay chỉ so các đường gần nhau.</summary>
+        public const int MaxSegments = 40000;
         public const int MaxFindingsPerRule = 50;
         public const double ParallelDegrees = 2.0;
 
@@ -354,7 +355,7 @@ namespace ClaudeCAD.Plugin.Core
 
         // ------------------------------------------------------------------ (4) khoảng thông thủy giữa hai đường song song
 
-        private struct Seg
+        internal struct Seg
         {
             public double Ax, Ay, Bx, By;
             public VShape Of;
@@ -393,8 +394,23 @@ namespace ClaudeCAD.Plugin.Core
             double minGap = Math.Max(0.35 * req, 300);
             double maxPass = req * 3;
             double minOverlap = Math.Min(1000, 0.5 * req);
+            var pairs = OppositePairs(segs, minGap, maxPass, minOverlap, new SegGrid(segs, maxPass).Near);
+            if (pairs.Count == 0) { rep.Unchecked.Add(Pair(r, "không tìm thấy cặp đường song song đối diện nào (khoảng " + Show(minGap, r.Unit) + " – " + Show(maxPass, r.Unit) + ")")); return; }
+            foreach (var kv in pairs.OrderBy(p => p.Value))
+            {
+                var a = segs[kv.Key.Item1]; var b = segs[kv.Key.Item2];
+                var at = new[] { (a.Ax + a.Bx + b.Ax + b.Bx) / 4 / mmPerUnit, (a.Ay + a.By + b.Ay + b.By) / 4 / mmPerUnit };
+                Add(rep, r, kv.Value, Cap(r.Object) + " thông thủy", new[] { a.Of, b.Of }.Distinct(), at, gap: true);
+            }
+            rep.Notes.Add("Khoảng thông thủy đo giữa các cặp đường song song đối diện trên " + where +
+                          "; phòng / hốc hẹp cùng layer cũng bị đo. Chọn vùng hành lang trước khi kiểm để bớt báo nhầm.");
+        }
+
+        /// <summary>Mỗi đoạn: đoạn song song đối diện gần nhất về mỗi phía (từ minGap tới maxPass, chồng lên nhau ≥ minOverlap) → một cặp.</summary>
+        /// <param name="near">các đoạn có thể đối diện với đoạn i (thừa được, thiếu thì sai); null = mọi đoạn.</param>
+        internal static Dictionary<(int, int), double> OppositePairs(List<Seg> segs, double minGap, double maxPass, double minOverlap, Func<int, IEnumerable<int>> near)
+        {
             double cosTol = Math.Cos(ParallelDegrees * Math.PI / 180);
-            // mỗi đoạn: đối diện gần nhất về mỗi phía (≥ minGap) → một cặp
             var pairs = new Dictionary<(int, int), double>();
             for (int i = 0; i < segs.Count; i++)
             {
@@ -402,7 +418,7 @@ namespace ClaudeCAD.Plugin.Core
                 double ux = a.Bx - a.Ax, uy = a.By - a.Ay, la = Math.Sqrt(ux * ux + uy * uy);
                 ux /= la; uy /= la;
                 int bestL = -1, bestR = -1; double dL = double.MaxValue, dR = double.MaxValue;
-                for (int j = 0; j < segs.Count; j++)
+                foreach (int j in near == null ? Enumerable.Range(0, segs.Count) : near(i))
                 {
                     if (j == i) continue;
                     var b = segs[j];
@@ -417,8 +433,9 @@ namespace ClaudeCAD.Plugin.Core
                     double t1 = (b.Ax - a.Ax) * ux + (b.Ay - a.Ay) * uy, t2 = (b.Bx - a.Ax) * ux + (b.By - a.Ay) * uy;
                     double lo = Math.Max(0, Math.Min(t1, t2)), hi = Math.Min(la, Math.Max(t1, t2));
                     if (hi - lo < minOverlap) continue;
-                    if (d > 0 && ad < dL) { dL = ad; bestL = j; }
-                    if (d < 0 && ad < dR) { dR = ad; bestR = j; }
+                    // bằng nhau: lấy số thứ tự nhỏ, để thứ tự duyệt không đổi kết quả
+                    if (d > 0 && (ad < dL || (ad == dL && j < bestL))) { dL = ad; bestL = j; }
+                    if (d < 0 && (ad < dR || (ad == dR && j < bestR))) { dR = ad; bestR = j; }
                 }
                 foreach (var (j, d) in new[] { (bestL, dL), (bestR, dR) })
                 {
@@ -427,15 +444,67 @@ namespace ClaudeCAD.Plugin.Core
                     if (!pairs.ContainsKey(k)) pairs[k] = d;
                 }
             }
-            if (pairs.Count == 0) { rep.Unchecked.Add(Pair(r, "không tìm thấy cặp đường song song đối diện nào (khoảng " + Show(minGap, r.Unit) + " – " + Show(maxPass, r.Unit) + ")")); return; }
-            foreach (var kv in pairs.OrderBy(p => p.Value))
+            return pairs;
+        }
+
+        /// <summary>
+        /// Lưới ô vuông tìm các đoạn ở gần nhau (FB-23). Đoạn đối diện luôn có một điểm cách đoạn a không quá maxPass cộng phần nghiêng cho
+        /// phép (<see cref="ParallelDegrees"/>) của nửa chiều dài nó, nên chỉ cần xét các ô quanh a trong khoảng đó.
+        /// </summary>
+        internal sealed class SegGrid
+        {
+            private const int LongCells = 400;   // đoạn dài hơn chừng này ô (trục, khung bao): luôn xét, không rải vào ô
+            private readonly List<Seg> _segs;
+            private readonly double _cell, _reach;
+            private readonly Dictionary<(long, long), List<int>> _cells = new Dictionary<(long, long), List<int>>();
+            private readonly List<int> _long = new List<int>();
+            private readonly int[] _seen;
+
+            public SegGrid(List<Seg> segs, double maxPass)
             {
-                var a = segs[kv.Key.Item1]; var b = segs[kv.Key.Item2];
-                var at = new[] { (a.Ax + a.Bx + b.Ax + b.Bx) / 4 / mmPerUnit, (a.Ay + a.By + b.Ay + b.By) / 4 / mmPerUnit };
-                Add(rep, r, kv.Value, Cap(r.Object) + " thông thủy", new[] { a.Of, b.Of }.Distinct(), at, gap: true);
+                _segs = segs;
+                _cell = Math.Max(maxPass, 1);
+                _seen = new int[segs.Count];
+                double longest = 0;
+                for (int i = 0; i < segs.Count; i++)
+                {
+                    if (Length(segs[i]) > LongCells * _cell) { _long.Add(i); continue; }
+                    longest = Math.Max(longest, Length(segs[i]));
+                    foreach (var c in Along(segs[i]))
+                    {
+                        if (!_cells.TryGetValue(c, out var l)) _cells[c] = l = new List<int>();
+                        if (l.Count == 0 || l[l.Count - 1] != i) l.Add(i);
+                    }
+                }
+                _reach = maxPass + longest / 2 * Math.Sin(ParallelDegrees * Math.PI / 180);
             }
-            rep.Notes.Add("Khoảng thông thủy đo giữa các cặp đường song song đối diện trên " + where +
-                          "; phòng / hốc hẹp cùng layer cũng bị đo. Chọn vùng hành lang trước khi kiểm để bớt báo nhầm.");
+
+            private static double Length(Seg s) => Math.Sqrt((s.Bx - s.Ax) * (s.Bx - s.Ax) + (s.By - s.Ay) * (s.By - s.Ay));
+
+            /// <summary>Ô của các điểm cách nhau nửa ô dọc đoạn: mọi điểm của đoạn cách một điểm lấy mẫu không quá một phần tư ô.</summary>
+            private IEnumerable<(long, long)> Along(Seg s)
+            {
+                int n = Math.Max(1, (int)Math.Ceiling(Length(s) / _cell * 2));
+                for (int k = 0; k <= n; k++)
+                    yield return ((long)Math.Floor((s.Ax + (s.Bx - s.Ax) * k / n) / _cell), (long)Math.Floor((s.Ay + (s.By - s.Ay) * k / n) / _cell));
+            }
+
+            public IEnumerable<int> Near(int i)
+            {
+                if (Length(_segs[i]) > LongCells * _cell) { for (int j = 0; j < _segs.Count; j++) yield return j; yield break; }
+                foreach (int j in _long) yield return j;
+                int stamp = i + 1;
+                // hai điểm lấy mẫu gần nhất lệch thêm tối đa nửa ô, hai điểm trong ô lệch thêm dưới một ô
+                int r = (int)Math.Ceiling(_reach / _cell + 0.5);
+                var done = new HashSet<(long, long)>();
+                foreach (var (x, y) in Along(_segs[i]))
+                    for (long cx = x - r; cx <= x + r; cx++)
+                        for (long cy = y - r; cy <= y + r; cy++)
+                        {
+                            if (!done.Add((cx, cy)) || !_cells.TryGetValue((cx, cy), out var l)) continue;
+                            foreach (int j in l) if (_seen[j] != stamp) { _seen[j] = stamp; yield return j; }
+                        }
+            }
         }
 
         // ------------------------------------------------------------------ (5) khoảng cách giữa đối tượng

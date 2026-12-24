@@ -29,6 +29,16 @@ namespace ClaudeCAD.Plugin.Core
             return char.ToLowerInvariant(c);
         }
 
+        /// <summary>Bỏ dấu tiếng Việt, giữ nguyên dấu câu, khoảng trắng và hoa / thường ("Phòng KHÁCH 1/A" → "Phong KHACH 1/A").</summary>
+        public static string Plain(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s ?? "";
+            var sb = new StringBuilder(s.Length);
+            foreach (char c in s.Normalize(NormalizationForm.FormD))
+                if (c == 'đ') sb.Append('d'); else if (c == 'Đ') sb.Append('D'); else if (!IsMark(c)) sb.Append(c);
+            return sb.ToString();
+        }
+
         private static bool IsMark(char c)
         {
             var cat = CharUnicodeInfo.GetUnicodeCategory(c);

@@ -199,6 +199,8 @@ namespace ClaudeCAD.Plugin.Drawing
             if (problem != null) r["problem"] = problem;
             if (device == null && !(copied && !p.Has("media"))) r["note"] = LayoutNote;
             if (paperNote != null) r["paper_note"] = paperNote;
+            if (device == null && p.Has("device"))
+                r["device_note"] = "device was not used: the user has not asked to print, so the sheet has no printer and its paper is the closest size AutoCAD offers without one. plot_pdf takes device and media when it is time to print.";
             return r;
         }
 

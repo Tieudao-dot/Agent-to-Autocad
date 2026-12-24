@@ -66,7 +66,7 @@ export function queryTools(b: ToolBridge): AnyTool[] {
 
     cadTool(b, 'find_text',
       'Find TEXT, MTEXT, block ATTRIBUTE values, dimension text overrides, multileader text and table cells containing a string. ' +
-        'Case-insensitive by default. Returns handle, type, full text, layer, position (and block_handle + tag for attributes, row/col for table cells). ' +
+        'Case-insensitive by default; when nothing matches, a query typed without Vietnamese accents is tried against text with them (matched_without_accents). Returns handle, type, full text, layer, position (and block_handle + tag for attributes, row/col for table cells). ' +
         'Use with edit_text (find + replace_with) to rename labels, e.g. "WC" → "VỆ SINH".',
       {
         query: z.string().min(1),

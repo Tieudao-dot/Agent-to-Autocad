@@ -18,6 +18,7 @@ export function layoutTools(b: ToolBridge): AnyTool[] {
     cadTool(b, 'create_layout',
       'Create a new layout (tab), optionally copying an existing one (copy_from keeps its page setup). The new sheet gets NO printer: pass media only when the user named a ' +
         'paper size, device only when they asked to print on a named printer. Creating or arranging a sheet is not a request to print. ' +
+        'A sheet that is not right is mended (repair_layouts, set_viewport, edit what is on it), not deleted and made again. ' +
         'To draw a title block on it, pass "layout": "<name>" to any draw/add/insert tool (coordinates in sheet mm) and keep it inside the paper_min / paper_max returned here; on a new sheet (0,0) is the lower left corner of the paper.',
       {
         name: z.string().min(1),

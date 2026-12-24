@@ -43,7 +43,9 @@ namespace ClaudeCAD.Plugin.Core
                 return 1;
             }
             double s = bmm / hmm;
-            if (Math.Abs(s - 1) > 1e-12) note = $"Nền đơn vị {bn}, bản vẽ đang mở {hn}: chèn tỷ lệ {ProjectStandard.Num(s)}.";
+            if (Math.Abs(s - 1) > 1e-12) note = $"Nền đơn vị {bn}, bản vẽ đang mở {hn}: chèn tỷ lệ {ProjectStandard.Num(s)}."
+                // FB-29: bản vẽ bắt đầu từ mẫu inch thường vẽ theo mm mà vẫn ghi đơn vị inch
+                + (baseInsUnits == 1 || hostInsUnits == 1 ? " Bản vẽ ghi đơn vị inch có thể thật ra vẽ theo mm: đo một kích thước đã biết (cửa, cột) trong nền trước khi dùng; lệch 25,4 lần thì hỏi khách." : "");
             return s;
         }
 

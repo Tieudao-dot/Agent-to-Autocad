@@ -61,8 +61,8 @@ export function verifyTools(b: ToolBridge): AnyTool[] {
       }),
     cadTool(b, CHAT_STANDARD_TOOL,
       'Save values the user confirmed in this chat (parameter answer, project notes) that differ from the skill\'s tables; drawing tools and ' +
-        'verify_drawing use them instead for the rest of the chat. Call once before drawing. Only values the user stated; a new layer must be ' +
-        'named by the user. Does not change the drawing.',
+        'verify_drawing use them instead for the rest of the chat. Call once before drawing. Only values the user stated: a layer ' +
+        'the user has not named in this chat is refused, so leave out layers you chose yourself. Does not change the drawing.',
       {
         texts: z
           .array(z.object({ label: z.string().describe('Row label, e.g. "Tên phòng"'), paper_mm: z.number().positive() }))

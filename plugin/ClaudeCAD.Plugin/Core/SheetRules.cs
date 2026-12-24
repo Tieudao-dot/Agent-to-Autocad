@@ -96,6 +96,18 @@ namespace ClaudeCAD.Plugin.Core
             }
         }
 
+        /// <summary>The margins of the media (left, bottom, right, top) as they lie on the turned page (see <see cref="Paper"/>).</summary>
+        public static (double left, double bottom, double right, double top) TurnedMargins(double left, double bottom, double right, double top, int turn)
+        {
+            switch (turn)
+            {
+                case 90: return (bottom, right, top, left);
+                case 180: return (right, top, left, bottom);
+                case 270: return (top, left, bottom, right);
+                default: return (left, bottom, right, top);
+            }
+        }
+
         /// <summary>
         /// The page to print on. The tab decides how it lies (a sheet that is wide on screen prints wide) unless the user says so;
         /// without a tab (model space) the media does. 0.9.18 turned a page that was wide already.

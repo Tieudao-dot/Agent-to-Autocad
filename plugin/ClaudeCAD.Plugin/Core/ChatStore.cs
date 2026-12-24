@@ -64,6 +64,9 @@ namespace ClaudeCAD.Plugin.Core
         public List<string> AbsentObjects = new List<string>();
         /// <summary>Có gì đáng giữ khi bản vẽ đổi tên (skill mặc định của đoạn chat mới không tính).</summary>
         public bool HasContent => Tabs.Count > 1 || Entries.Count > 0 || !string.IsNullOrEmpty(SessionId) || !string.IsNullOrEmpty(Notes) || !string.IsNullOrEmpty(ProjectId) || !string.IsNullOrEmpty(WorkFolder) || ReadOnly;
+        /// <summary>Không có gì để nhớ: chưa nhắn, chưa chọn skill / quy tắc / chế độ nào (FB-16).</summary>
+        public bool IsBlank => !HasContent && Skills == null && !AutoDecide && RulesOff.Count == 0 && RuleChoices.Count == 0 && KeptViolations.Count == 0
+            && AbsentObjects.Count == 0 && (Confirmed == null || Confirmed.IsEmpty);
         /// <summary>"Chỉ xem": Claude may read but not change this drawing.</summary>
         public bool ReadOnly;
         /// <summary>Notes of this drawing sent with every message (project-folder notes live next to the DWG).</summary>
@@ -346,6 +349,7 @@ namespace ClaudeCAD.Plugin.Core
                 {
                     Directory.CreateDirectory(_dir);
                     var file = Path.Combine(_dir, ChatTranscript.FileNameFor(t.DrawingKey));
+                    if (!File.Exists(file)) lock (t) if (t.IsBlank) { Report(null); return true; }   // chỉ mở bản vẽ: không để lại file rỗng
                     // lần đầu bản vẽ có nhiều tab: giữ một bản sao của file một đoạn chat
                     if (t.Tabs.Count > 1 && File.Exists(file) && !File.Exists(file + BeforeTabs)) File.Copy(file, file + BeforeTabs);
                     var tmp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
