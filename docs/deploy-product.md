@@ -10,7 +10,7 @@ phát hành.
   phần 5. Lần sau gộp kho vào nhánh phát hành thì phần bộ cài không bị mất im lặng nữa — đây là bẫy: nhánh build
   mang commit revert phần 5 lên `main`, nên nếu không revert lại thì mọi lần gộp `main` sẽ gỡ phần 5 đi.
 - Số phiên bản trên nhánh: không đổi so với `main`.
-- Cập nhật sổ lần cuối: 19/12/2026.
+- Cập nhật sổ lần cuối: 24/12/2026 (nhắc hằng tuần).
 
 ## Đang chờ phát hành
 
@@ -135,6 +135,7 @@ thread phát hành (chủ dự án chưa nói bàn giao).
 | --- | --- | --- |
 | 04/12/2026 | Merge `claude/device-management` @72a04e1 (6 file tài liệu, không có code) | Không xung đột; `docs/test-log.md` tự gộp được, giữ cả phần bảo mật (K-…) và phần của kho (TK-14 / TK-15, phần M). Không chạy CI / test vì chỉ tài liệu. |
 | 16/12/2026 | Merge `claude/gui-file-khung-chat` @fac9da9 (Gửi file vào khung chat; tách từ kho @d46eb24), merge commit | Gộp sạch, không xung đột; 26 file, không đụng `installer/`, `activation/`; phiên bản 0.9.15; phần bộ cài còn nguyên. **Số test ghi theo hai nơi để khỏi nhầm:** Linux tại chỗ (thread này chạy) 363 test = **351 đạt / 0 fail / 12 bỏ qua**; CI Windows (đọc từ log): run 49695342138, trợ lý 348 đạt / 3 fail / 12 bỏ qua, lõi 487/487, UI 43/43. Hai con số lệch nhau đúng 3 test CRLF đã biết. |
+| 24/12/2026 | Nhắc hằng tuần (chỉ ghi sổ, không hỏi chủ dự án theo dặn 17/12) | `main` vẫn @bcad2ce, bản chính thức vẫn v0.9.16; kho khớp `main`, không có phần mới được chuyển vào kho. **Ghi nhận ngoài kho:** nhánh `claude/release` @3a56282 đang ở số **0.9.18** (0.9.17 chỉ là bản ứng viên `rc-0.9.17` ở repo CI riêng), dựng thẳng từ `claude/thu-muc-lam-viec` @49288bc nên đã chứa cả 3 phần đang chờ của kho (bộ cài, Thư mục làm việc, gửi file) + Tìm kiếm & Bộ quy tắc + Bản vẽ gốc + các cổng lưu / in / ghi đè PDF; **chưa lên `main`, chưa có tag v0.9.17 / v0.9.18**. Kho không nằm trên đường phát hành này (release chỉ thiếu 2 commit sổ của kho). CI repo chính vẫn failure (22–23/12). Khi 0.9.18 lên `main`, thread này gộp `main` về kho và chuyển 3 phần sang "Đã xuất bản". |
 | 19/12/2026 | Nhận báo cáo G0 của thread Thư mục làm việc (nhánh @306a0eb đã gộp kho + nhánh thử) | Chỉ ghi sổ, **không gộp**. Đã kiểm: kho là tổ tiên, chứa @968b9c2, cờ thử tắt, phiên bản 0.9.16, `installer/` + `activation/` không khác kho. CI repo chính đang lỗi (thanh toán), bản này chạy CI ở repo riêng. |
 | 18/12/2026 | Lưu bản chụp nhánh tìm kiếm & bộ quy tắc để chủ dự án nghiên cứu | Nhánh `claude/deploy-product-tim-kiem` = `claude/tim-kiem-bo-quy-tac` @968b9c2, **không gộp vào kho**, không sửa code, không CI mới. Đã kiểm lại ở nguồn: đầu nhánh, 34 / 17 commit hơn `main` / kho, cờ `FolderTrialOn`, 0.9.16.1 ở 8 file, CI 49802237394 (341 = 329 đạt / 0 fail / 12 bỏ qua, lõi 475, UI 44). Mục riêng "LƯU ĐỂ NGHIÊN CỨU". |
 | 17/12/2026 | Nhắc hằng tuần | Kho @f8418ee đã khớp `main` @bcad2ce (0.9.16) và mọi nhánh nguồn (0 commit chưa gộp). Chờ phát hành: 3 phần (bản sửa bộ cài, Thư mục làm việc, gửi file). Không có phần mới từ 16/12. |
