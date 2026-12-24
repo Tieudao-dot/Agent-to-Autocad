@@ -66,6 +66,8 @@ Sửa thêm cho mục cũ:
 - **CI Windows** (kho `truongbk/agent-to-autocad-ci`, thread Gộp nhánh & phát hành chạy, luồng chính đọc log và báo lại; thread này không tự xem được):
   - run 51597211049, @849172e: dựng net48, net8, net10 0 lỗi; lõi 926/926, UI 105/105, trợ lý 431 đạt / 12 bỏ qua / 0 lỗi.
   - run 51597214421, @849172e gộp `claude/fix-sidecar-deadlock` @0589984: lõi 929/929, UI 105/105, trợ lý 431 / 12 / 0, dựng 0 lỗi.
-  - Hai run đặt `core.autocrlf false`, nên chưa chứng minh gì về test CRLF của `release-channel`.
+  - run 51602866666, @8e649cd (có FB-13 đến FB-29): lõi 950/950, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi; test trợ lý trên checkout CRLF cũng xanh.
+  - run 51602867036, @8e649cd gộp `claude/fix-sidecar-deadlock` @0589984: lõi 953/953, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - Hai run đầu đặt `core.autocrlf false`, nên chưa chứng minh gì về test CRLF của `release-channel`.
   - CI kho chính (run 51596207460) không khởi động vì lỗi thanh toán / hạn mức của tài khoản.
 - Nhánh này **không gồm** bản vá AutoCAD treo khi dừng trợ lý (`claude/fix-sidecar-deadlock`).

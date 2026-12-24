@@ -626,6 +626,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 
 ## 24/12/2026: FB-13 đến FB-29 (nhánh `claude/fix-bug-0.9.18`)
 
-- Linux: lõi 950/950; trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được plugin net48, net8, net10; UI test chỉ biên dịch được, CI Windows chưa chạy cho đợt này.
+- Linux: lõi 950/950; trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được plugin net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính, thread này không tự xem được): run 51602866666 @8e649cd XANH, lõi 950/950, UI 105/105,
+  trợ lý 433 / 0 lỗi / 12 bỏ qua, kèm test trợ lý trên checkout CRLF cũng xanh; run 51602867036 @8e649cd + `claude/fix-sidecar-deadlock` @0589984 XANH,
+  lõi 953/953, UI 105/105, trợ lý 433 / 0 / 12. Test lõi và UI chưa chạy với checkout CRLF.
 - Skill có sẵn của Claude Code: chạy thử một phiên SDK thật (không gọi mô hình), 18 skill khi không tắt, 3 khi tắt.
 - Chưa thử trên AutoCAD thật (checklist BC).
