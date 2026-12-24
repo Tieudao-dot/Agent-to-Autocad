@@ -21,6 +21,31 @@ namespace ClaudeCAD.Plugin.Core
             public Verdict(bool ok, string detail) { Ok = ok; Detail = detail ?? ""; }
         }
 
+        // ================================================================= not runnable yet (FB-9)
+
+        /// <summary>Lời giải thích bắt đầu bằng cụm này: mục chưa chạy được, báo cáo ghi "–" chứ không ghi lỗi.</summary>
+        public const string NotRun = "chưa kiểm được: ";
+
+        public static bool IsNotRun(string detail) => detail != null && detail.StartsWith(NotRun, StringComparison.Ordinal);
+
+        /// <summary>Trong khoảng này AutoCAD còn đang dựng giao diện (theme, thanh trạng thái).</summary>
+        public const double StartingSeconds = 60;
+
+        public static bool StillStarting(double uptimeSeconds) => uptimeSeconds >= 0 && uptimeSeconds < StartingSeconds;
+
+        /// <summary>Mục phụ thuộc giao diện AutoCAD: không đạt lúc AutoCAD vừa mở thì chưa kết luận được.</summary>
+        public static Verdict WhenSettled(Verdict v, double uptimeSeconds) =>
+            v.Ok || !StillStarting(uptimeSeconds) ? v
+            : new Verdict(false, NotRun + $"AutoCAD mới mở {uptimeSeconds:0} giây, chạy lại sau một phút ({v.Detail})");
+
+        /// <summary>Thông tin phiên Claude chỉ có sau tin nhắn đầu tiên; trước đó trợ lý mới báo nó đã sẵn sàng.</summary>
+        public static Verdict CheckSession(string readyInfo)
+        {
+            if (readyInfo != null && readyInfo.Contains("·")) return new Verdict(true, readyInfo);
+            return new Verdict(false, NotRun + "chưa có thông tin phiên — gửi một tin nhắn rồi chạy lại"
+                                      + (string.IsNullOrEmpty(readyInfo) ? "" : $" (trợ lý đang báo: {readyInfo})"));
+        }
+
         // ================================================================= build ↔ AutoCAD series
 
         public const string Net48 = "net48";
