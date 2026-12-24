@@ -72,6 +72,9 @@ Mẫu một mục:
 - **Trạng thái:** ĐÃ SỬA MỘT PHẦN 24/12/2026, nhánh `claude/fix-fb-0.9.18` @f2c014f. **Chưa coi là xong.**
 - **Đã sửa:** tờ mới / tờ chép luôn có viewport giấy; viewport thêm vào tờ không đang mở được kiểm và bật lên; `zoom_extents` ở tờ giấy
   lấy phạm vi của tờ; tờ mới đổi sang mm; `list_layouts` và `save_drawing` báo tờ hỏng; lệnh mới `repair_layouts`.
+- **Đọc lại log 24/12 (chủ dự án gửi lại đúng file cũ, giống từng byte):** 8 tờ được tạo lần lượt, mỗi tờ có vẻ kèm `activate`, rồi một `batch_execute`
+  duy nhất. Tờ tạo cuối (tên 13 ký tự, dài nhất) là tờ đang mở lúc đó. Nếu giả thuyết dưới đúng thì riêng tờ này phải hiện hình.
+  Giả thuyết dưới **không** giải thích được nếu cả khung tên cũng mất, vì khung tên không nằm trong viewport.
 - **Giả thuyết khớp nhất cho lần 11:18:** log có 8 lệnh tạo tờ rồi một `batch_execute` lớn sau cùng; viewport thêm vào các tờ không
   đang mở có thể bị lưu ở trạng thái tắt. Chờ chủ dự án thử `MVIEW` → `ON` → `ALL`, hoặc file DXF.
 
