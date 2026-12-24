@@ -28,7 +28,7 @@ namespace ClaudeCAD.Plugin
             if (_wasDisconnected) Ui.ShowToast("Đã kết nối lại với trợ lý.", ChatControl.ToastKind.Success);
             _wasDisconnected = false;
             Ui.SetConnection("Đã kết nối, đang khởi tạo phiên...", true);
-            if (!_busy) StatusTray.Set(StatusTray.State.Ready);
+            if (!_busy) _hub.Tray(this, StatusTray.State.Ready);
             // a (re)started sidecar knows nothing: restore this drawing's conversation and the chosen model
             SendSwitchSession();
             SendOptions();
@@ -337,10 +337,11 @@ namespace ClaudeCAD.Plugin
         /// <summary>Restart asked by the user (sign-in, API key, CLAUDECHATRESTART): no "Mất kết nối" warning for it.</summary>
         private DateTime _restartingUntil = DateTime.MinValue;
 
-        private void RestartSidecarQuietly()
+        private void RestartSidecarQuietly(bool alone = false)
         {
             ForgetAccountStatus(); // every restart follows a sign-in / sign-out / API key change
             // no assistant on a machine without a licence, or one the owner has not allowed (it starts on activation / unlock)
+            if (!alone) _hub.RestartOthers(this);   // đăng nhập / API key là của cả máy
             if (!Activation.IsAllowed) return;
             _restartExpected = true;
             _restartingUntil = DateTime.UtcNow.AddSeconds(20); // until the new assistant connects (OnConnected)
@@ -361,7 +362,7 @@ namespace ClaudeCAD.Plugin
             if (_busy && !_macroRunning) EndTurn("Mất kết nối với trợ lý giữa lượt; lượt này đã dừng. Lịch sử chat vẫn giữ nguyên.", true);
             Ui.Enqueue(() => { if (_compacting) FinishCompact(false, null, null, "mất kết nối với trợ lý."); });
             Ui.SetConnection("Mất kết nối với trợ lý...", false);
-            StatusTray.Set(StatusTray.State.Offline, "mất kết nối với trợ lý");
+            _hub.Tray(this, StatusTray.State.Offline, "mất kết nối với trợ lý");
         }
 
         private void OnSidecarState(SidecarState state, string message)

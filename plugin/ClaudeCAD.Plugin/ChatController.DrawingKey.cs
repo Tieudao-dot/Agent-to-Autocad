@@ -127,7 +127,7 @@ namespace ClaudeCAD.Plugin
 
         // ================================================================= tìm lại lịch sử
 
-        private bool IsOpenKey(string key) => _docKeys.ContainsValue(key);
+        private bool IsOpenKey(string key) => _hub.IsOpenKey(key);
 
         /// <summary>
         /// Bản vẽ chưa có lịch sử: có file cùng tên ở chỗ khác (bị dời, mở từ Zalo / email) hoặc có đoạn chat của bản chưa lưu thì HỎI,

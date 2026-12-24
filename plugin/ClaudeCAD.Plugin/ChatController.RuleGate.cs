@@ -244,7 +244,7 @@ namespace ClaudeCAD.Plugin
             {
                 List<string> picked = null;
                 string where = "cả bản vẽ";
-                var doc = AcApp.DocumentManager.MdiActiveDocument;
+                var doc = ActiveDoc;
                 try
                 {
                     var sel = doc?.Editor.SelectImplied();
@@ -287,7 +287,7 @@ namespace ClaudeCAD.Plugin
             if (_busy || _compacting) { Ui.ShowToast("CAD đang làm, chờ xong lượt rồi chọn.", ChatControl.ToastKind.Info); return false; }
             if (_transcript?.ReadOnly == true) { Ui.ShowToast("Đang bật Chỉ xem: tắt 🔒 rồi chọn sửa.", ChatControl.ToastKind.Info); return false; }
             if (!_ipc.IsConnected) { Ui.ShowToast("Chưa kết nối được với trợ lý, thử lại sau vài giây.", ChatControl.ToastKind.Warning); _sidecar.EnsureStarted(); return false; }
-            if (AcApp.DocumentManager.MdiActiveDocument != doc) { Ui.ShowToast("Mở lại đúng bản vẽ vừa kiểm rồi chọn.", ChatControl.ToastKind.Info); return false; }
+            if (ActiveDoc != doc) { Ui.ShowToast("Mở lại đúng bản vẽ vừa kiểm rồi chọn.", ChatControl.ToastKind.Info); return false; }
             var targets = items.Where(f => !f.ReadOnly).Take(RuleGate.MaxFixItems).ToList();
             string text = $"Sửa {targets.Count} vi phạm bộ quy tắc \"{set.Name}\"" + (items.Count > targets.Count ? $" (đợt đầu, còn {items.Count - targets.Count} chỗ làm sau)" : "") + ". Nêu cách sửa từng chỗ trước, tớ đồng ý rồi mới sửa:\n"
                 + string.Join("\n", targets.Take(10).Select(f => "• " + f.Message)) + (targets.Count > 10 ? $"\n• … và {targets.Count - 10} chỗ khác" : "");
@@ -331,7 +331,7 @@ namespace ClaudeCAD.Plugin
 
         private void ClearRuleMarks()
         {
-            var doc = AcApp.DocumentManager.MdiActiveDocument;
+            var doc = ActiveDoc;
             MainThread.Post(() => Guard("rule marks", () =>
             {
                 if (_busy) { Ui.ShowToast("CAD đang làm, chờ xong lượt rồi xóa đánh dấu.", ChatControl.ToastKind.Info); return; }

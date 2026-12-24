@@ -123,7 +123,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 ["ltscale"] = Acad.R(db.Ltscale),
                 ["dimscale"] = Acad.R(db.Dimscale),
                 ["textsize"] = Acad.R(db.Textsize),
-                ["modified"] = SafeBool(() => System.Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("DBMOD")) != 0),
+                ["modified"] = !ctx.Dispatcher.Host.InFront ? null : (object)SafeBool(() => System.Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("DBMOD")) != 0),
             };
             if (moreLayers != null) info["by_layer_more"] = moreLayers;
             if (insunits != 4)

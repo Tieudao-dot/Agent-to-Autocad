@@ -115,7 +115,7 @@ namespace ClaudeCAD.Plugin
         {
             bool save = SaveCommands.Contains(command);
             if ((!save && !PlotCommands.Contains(command)) || !_changedSinceCheck || _busy || _compacting) return;
-            var doc = AcApp.DocumentManager.MdiActiveDocument;
+            var doc = ActiveDoc;
             var set = doc != null && doc == _transcriptDoc && _transcript != null && !IsVersionDoc(doc) ? RulesToCheck() : null;
             if (set == null) return;
             _changedSinceCheck = false;

@@ -24,6 +24,7 @@ namespace ClaudeCAD.Plugin
         private void Zoom(List<string> handles)
         {
             if (handles == null || handles.Count == 0) return;
+            if (!InFront) { _hub.BringToFront(this, () => Zoom(handles)); return; }   // popup của file nằm sau
             MainThread.Post(() =>
             {
                 int n = Interaction.ZoomAndHighlight(handles.Where(h => !_places.ContainsKey(h)).Select(NestedShapes.Top), 4, handles.Where(_places.ContainsKey).Select(h => _places[h]).ToList());
@@ -36,6 +37,7 @@ namespace ClaudeCAD.Plugin
             // nút ở popup làm xong còn dùng được khi đã sang tab khác, miễn lượt đó vẫn là thay đổi cuối của bản vẽ
             var held = _undoAvailable ? _transcript : _undos.Turns > 0 ? _undoHeld : null;
             if (_busy || held == null) return;
+            if (!InFront) { _hub.BringToFront(this, () => Guard("undo", UndoTurn)); return; }
             _undoAvailable = false;
             _undoHeld = null;
             Ui.SetUndoAvailable(false);
@@ -85,7 +87,7 @@ namespace ClaudeCAD.Plugin
         /// <summary>"Chụp": the current view as an image attachment of the next message.</summary>
         private void CaptureScreen()
         {
-            var doc = AcApp.DocumentManager.MdiActiveDocument;
+            var doc = ActiveDoc;
             if (doc == null) { Ui.SetToolStatus("Không có bản vẽ nào đang mở."); return; }
             try
             {

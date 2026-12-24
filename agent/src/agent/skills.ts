@@ -3,6 +3,11 @@ import path from 'node:path';
 
 export const SKILLS_PLUGIN_NAME = 'claudecad-skills';
 
+/** Folder of the skills copy: one per assistant, several drawings run at once with different skills (--slot). */
+export function skillsFolder(slot?: string): string {
+  return slot && /^[1-9]\d?$/.test(slot) ? `${SKILLS_PLUGIN_NAME}-${slot}` : SKILLS_PLUGIN_NAME;
+}
+
 /** Names of skills turned off with the palette's Skill list, or hidden by the owner (skills.json next to the skills). */
 export function disabledSkills(skillsDir: string): Set<string> {
   const off = new Set<string>();
@@ -70,10 +75,10 @@ export interface SkillsPlugin {
  * sidecar's work directory at every session start, so adding or editing a skill
  * only needs a new chat (New button) — no rebuild, no symlink privileges.
  */
-export function prepareSkillsPlugin(skillsDir: string | undefined, workDir: string, only?: string[]): SkillsPlugin | undefined {
+export function prepareSkillsPlugin(skillsDir: string | undefined, workDir: string, only?: string[], folder = SKILLS_PLUGIN_NAME): SkillsPlugin | undefined {
   if (!skillsDir || !fs.existsSync(skillsDir)) return undefined;
 
-  const pluginDir = path.join(workDir, SKILLS_PLUGIN_NAME);
+  const pluginDir = path.join(workDir, folder);
   const target = path.join(pluginDir, 'skills');
   // the Claude process that used it may still hold files open for a moment (Windows: EPERM / ENOTEMPTY)
   fs.rmSync(pluginDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });

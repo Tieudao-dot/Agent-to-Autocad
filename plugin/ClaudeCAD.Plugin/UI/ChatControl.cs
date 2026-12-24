@@ -341,6 +341,7 @@ namespace ClaudeCAD.Plugin.UI
             toolbar.Children.Add(top);
             toolbar.Children.Add(_usageMeter);
             toolbar.Children.Add(ctxRow);
+            toolbar.Children.Add(BuildFilesRow());   // file khác đang chạy (ChatControl.Files.cs)
             toolbar.Children.Add(BuildTabRow());
             toolbar.Children.Add(_compactLine);
             var toolbarBorder = new Border

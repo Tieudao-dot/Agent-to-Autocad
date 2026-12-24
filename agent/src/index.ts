@@ -11,6 +11,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { AgentSession } from './agent/session.js';
 import { answerAsk } from './agent/ask.js';
+import { skillsFolder } from './agent/skills.js';
 import { connectPipe } from './ipc/connection.js';
 import { DEFAULT_TOOL_TIMEOUT_MS } from './ipc/protocol.js';
 import { ToolRpc } from './ipc/rpc.js';
@@ -27,6 +28,7 @@ async function main(): Promise<void> {
       'log-dir': { type: 'string' },
       'parent-pid': { type: 'string' },
       'work-dir': { type: 'string' },
+      slot: { type: 'string' },
     },
     allowPositionals: true,
   });
@@ -80,6 +82,7 @@ async function main(): Promise<void> {
     version: VERSION,
     workDir,
     skillsDir: values.skills,
+    skillsFolder: skillsFolder(values.slot),
     model: process.env.CLAUDECAD_MODEL || 'claude-opus-5-5',
     fallbackModel: process.env.CLAUDECAD_FALLBACK_MODEL || 'claude-sonnet-5-5',
     log,
@@ -107,6 +110,9 @@ async function main(): Promise<void> {
         break;
       case 'reload_skills':
         session.reloadSkills();
+        break;
+      case 'tool_wait':
+        rpc.hold(msg.id, msg.waiting);
         break;
       case 'cancel':
         void session.cancel();

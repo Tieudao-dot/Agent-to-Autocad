@@ -16,11 +16,23 @@ namespace ClaudeCAD.Plugin.UI
         private PaletteSet _ps;
         private Size _fullSize;
 
-        public ChatControl Control { get; } = new ChatControl();
-
-        public ChatPalette()
+        /// <summary>Khung chat đang hiện (mỗi bản vẽ một khung khi bật "mỗi file một bộ điều khiển").</summary>
+        public ChatControl Control { get; private set; }
+        private readonly System.Windows.Controls.ContentControl _host = new System.Windows.Controls.ContentControl
         {
-            Control.CompactChanged += OnCompactChanged;
+            HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch, VerticalContentAlignment = System.Windows.VerticalAlignment.Stretch, Focusable = false,
+        };
+
+        public void SetControl(ChatControl control)
+        {
+            if (control == Control) return;
+            bool compact = Control?.IsCompact == true;
+            if (Control != null) Control.CompactChanged -= OnCompactChanged;
+            Control = control;
+            // thu gọn là trạng thái của palette, không của từng bản vẽ: đổi trước khi nối sự kiện để không đổi cỡ palette lần nữa
+            if (control.IsCompact != compact) control.SetCompact(compact);
+            control.CompactChanged += OnCompactChanged;
+            _host.Content = control;
         }
 
         public void Show()
@@ -33,7 +45,7 @@ namespace ClaudeCAD.Plugin.UI
                     MinimumSize = new Size(MinWidth, FullMinHeight),
                     DockEnabled = DockSides.Left | DockSides.Right,
                 };
-                _ps.AddVisual("Chat", Control);
+                _ps.AddVisual("Chat", _host);
                 try
                 {
                     // the palette's icon (rolled-up title bar, palette tabs) in both AutoCAD themes

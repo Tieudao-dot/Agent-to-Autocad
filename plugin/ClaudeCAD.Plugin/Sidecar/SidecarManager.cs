@@ -21,6 +21,7 @@ namespace ClaudeCAD.Plugin.Sidecar
         private static readonly TimeSpan StableAfter = TimeSpan.FromMinutes(1);
 
         private readonly string _pipeName;
+        private readonly int _slot;
         private readonly object _gate = new object();
         private readonly JobObject _job = new JobObject();
         private Process _proc;
@@ -33,8 +34,10 @@ namespace ClaudeCAD.Plugin.Sidecar
         /// <summary>(state, human readable Vietnamese message). Raised on arbitrary threads.</summary>
         public event Action<SidecarState, string> StateChanged;
 
-        public SidecarManager(string pipeName)
+        /// <param name="slot">khác 0: trợ lý thứ mấy của phiên AutoCAD này (mỗi bản vẽ một trợ lý), để dùng thư mục skill riêng.</param>
+        public SidecarManager(string pipeName, int slot = 0)
         {
+            _slot = slot;
             _pipeName = pipeName;
         }
 
@@ -109,6 +112,7 @@ namespace ClaudeCAD.Plugin.Sidecar
             args.Append(Quote(entry)).Append(" --pipe ").Append(Quote(_pipeName));
             if (skills != null) args.Append(" --skills ").Append(Quote(skills));
             args.Append(" --log-dir ").Append(Quote(Logger.LogDirectory));
+            if (_slot > 0) args.Append(" --slot ").Append(_slot);
             args.Append(" --parent-pid ").Append(Process.GetCurrentProcess().Id);
 
             var psi = new ProcessStartInfo(node, args.ToString())

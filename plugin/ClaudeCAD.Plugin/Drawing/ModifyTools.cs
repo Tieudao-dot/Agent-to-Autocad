@@ -76,7 +76,7 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 targets = hs.Select(h => Acad.IdFromHandle(ctx.Db, h)).ToList();
             }
-            bool mirrText = Convert.ToInt32(Autodesk.AutoCAD.ApplicationServices.Application.GetSystemVariable("MIRRTEXT")) != 0;
+            bool mirrText = ctx.Db.Mirrtext   /* của đúng bản vẽ này, không phải bản đứng trước */;
             foreach (var id in targets)
             {
                 var e = (Entity)ctx.Tr.GetObject(id, OpenMode.ForWrite);

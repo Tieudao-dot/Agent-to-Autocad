@@ -89,6 +89,7 @@ namespace ClaudeCAD.Plugin.UI
         {
             var last = _done[0];
             var v = new AskView { Glyph = last.Glyph, Title = _done.Count == 1 ? last.Title : $"{_done.Count} việc đã xong", Text = (_done.Count > 1 ? last.Title + ": " : "") + last.Summary, ZoomRow = h => ZoomRequested?.Invoke(h) };
+            if (PopupFile != null) v.Title += " — " + PopupFile;
             foreach (var d in _done)
             {
                 var s = new AskSection { Markdown = d.Markdown };

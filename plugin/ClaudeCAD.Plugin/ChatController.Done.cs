@@ -45,10 +45,10 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>Luồng chính AutoCAD: đối tượng gom theo loại và layer, mỗi nhóm một dòng bấm được.</summary>
-        private static List<AskRow> DescribeObjects(List<string> handles)
+        private List<AskRow> DescribeObjects(List<string> handles)
         {
             var groups = new Dictionary<string, List<string>>();
-            var db = AcApp.DocumentManager.MdiActiveDocument?.Database;
+            var db = ActiveDoc?.Database;
             if (db == null) return null;
             using (var tr = db.TransactionManager.StartOpenCloseTransaction())
             {

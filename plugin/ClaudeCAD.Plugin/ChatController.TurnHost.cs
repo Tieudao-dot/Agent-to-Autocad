@@ -28,12 +28,13 @@ namespace ClaudeCAD.Plugin
                 if (!_busy)
                     throw new FatalToolException("Lượt này đã kết thúc (đã dừng, quá giờ hoặc mất kết nối). Không làm tiếp; chờ tin nhắn sau của người dùng.");
                 if (_turnInvalidReason != null) throw new FatalToolException(_turnInvalidReason);
-                var active = AcApp.DocumentManager.MdiActiveDocument;
+                var active = ActiveDoc;
                 if (_turnDoc == null) _turnDoc = active;
                 if (_turnDoc == null || _turnDoc.IsDisposed)
                     throw new FatalToolException("AutoCAD chưa mở bản vẽ nào. Dừng lại, nhờ người dùng mở hoặc tạo bản vẽ.");
                 if (active != _turnDoc)
                     throw new FatalToolException("Người dùng đã chuyển sang bản vẽ khác trong lượt này. Dừng ngay và báo người dùng; không thử lại.");
+                if (_folderTools != null) DrawingService.BasePathResolver = _folderTools.ResolveCadPath;   // chung cho mọi file: luôn là dự án của lượt này
                 return _turnDoc;
             }
         }
@@ -78,9 +79,13 @@ namespace ClaudeCAD.Plugin
         public DrawingStandard Standard => _macroRunning ? null : _turnStandard;
 
         /// <summary>The palette's Tỷ lệ box; when it is empty, the scale the user confirmed in the chat.</summary>
-        public double? PrintScale => DrawingStandard.ScaleDenominator(_settings.Scale) ?? DrawingStandard.ScaleDenominator(_transcript?.Confirmed?.Scale);
+        public double? PrintScale => DrawingStandard.ScaleDenominator(PaletteScale) ?? DrawingStandard.ScaleDenominator(_transcript?.Confirmed?.Scale);
 
-        public bool PaletteScaleSet => DrawingStandard.ScaleDenominator(_settings.Scale) != null;
+        public bool PaletteScaleSet => DrawingStandard.ScaleDenominator(PaletteScale) != null;
+
+        /// <summary>Ô Tỷ lệ dùng chung mọi file: lượt đang chạy giữ tỉ lệ lúc bắt đầu.</summary>
+        private string PaletteScale => _busy ? _turnScale : _settings.Scale;
+        private string _turnScale;
 
         public DrawingStandard SkillStandard => _macroRunning ? null : _turnSkillStandard;
 
@@ -154,26 +159,26 @@ namespace ClaudeCAD.Plugin
 
         // ================================================================= document events
 
-        private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e) => Quiet("drawing closing", () => OnDocumentToBeDestroyedCore(sender, e));
+        private void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e) => Quiet("drawing closing", () => OnDocumentToBeDestroyedCore(e.Document));
 
-        private void OnDocumentToBeDestroyedCore(object sender, DocumentCollectionEventArgs e)
+        private void OnDocumentToBeDestroyedCore(Document doc)
         {
             bool cancel = false;
             lock (_gate)
             {
-                if (_busy && e.Document == _turnDoc)
+                if (_busy && doc == _turnDoc)
                 {
                     _turnInvalidReason = "The drawing was closed during this turn. Stop now and tell the user.";
                     cancel = true;
                 }
             }
-            Undo.Abandon(e.Document);
-            Interaction.Unwatch(e.Document);
-            if (_versionDocs.Remove(e.Document) && _versionDocs.Count == 0) Ui.HideVersionBanner();
-            _watchedDocs.Remove(e.Document);
-            FollowDrawing(e.Document, true);   // lưu ngay lúc đóng: chuyển lịch sử sang tên mới trước khi bản vẽ biến mất
-            UnwatchKey(e.Document);
-            if (e.Document == _transcriptDoc) { AbandonWaiting(); SaveTranscript(); _transcriptDoc = null; }
+            Undo.Abandon(doc);
+            Interaction.Unwatch(doc);
+            if (_versionDocs.Remove(doc) && _versionDocs.Count == 0) Ui.HideVersionBanner();
+            _watchedDocs.Remove(doc);
+            FollowDrawing(doc, true);   // lưu ngay lúc đóng: chuyển lịch sử sang tên mới trước khi bản vẽ biến mất
+            UnwatchKey(doc);
+            if (doc == _transcriptDoc) { AbandonWaiting(); SaveTranscript(); _transcriptDoc = null; }
             if (cancel)
             {
                 _ipc.Send(new Dictionary<string, object> { ["type"] = "cancel" });
@@ -181,23 +186,23 @@ namespace ClaudeCAD.Plugin
             }
         }
 
-        private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e) => Quiet("drawing activated", () => OnDocumentActivatedCore(sender, e));
+        private void OnDocumentActivated(object sender, DocumentCollectionEventArgs e) => Quiet("drawing activated", () => OnDocumentActivatedCore(sender, e.Document));
 
-        private void OnDocumentActivatedCore(object sender, DocumentCollectionEventArgs e)
+        private void OnDocumentActivatedCore(object sender, Document doc)
         {
             // an old version opened from the palette: no chat of its own
-            if (_openingVersion.HasValue && e.Document != null && !_versionDocs.ContainsKey(e.Document) && e.Document != _transcriptDoc)
+            if (_openingVersion.HasValue && doc != null && !_versionDocs.ContainsKey(doc) && doc != _transcriptDoc)
             {
-                _versionDocs[e.Document] = _openingVersion.Value;
+                _versionDocs[doc] = _openingVersion.Value;
                 _openingVersion = null;
             }
-            bool isVersion = e.Document != null && _versionDocs.ContainsKey(e.Document);
-            if (isVersion) { var vd = _versionDocs[e.Document]; Ui.ShowVersionBanner(VersionBannerText(vd.original, vd.info)); }
+            bool isVersion = doc != null && _versionDocs.ContainsKey(doc);
+            if (isVersion) { var vd = _versionDocs[doc]; Ui.ShowVersionBanner(VersionBannerText(vd.original, vd.info)); }
             else if (_versionDocs.Count > 0) Ui.HideVersionBanner();
             bool cancel = false;
             lock (_gate)
             {
-                if (_busy && _turnDoc != null && e.Document != _turnDoc && _turnInvalidReason == null)
+                if (!_hub.PerFile && _busy && _turnDoc != null && doc != _turnDoc && _turnInvalidReason == null)
                 {
                     _turnInvalidReason = "The user switched to another drawing during this turn. Stop now and tell the user; do not retry.";
                     cancel = true;
@@ -210,11 +215,12 @@ namespace ClaudeCAD.Plugin
                 _pendingSwitch = true;
                 return;
             }
-            if (!isVersion && e.Document == _transcriptDoc) Drain();   // vừa đóng tab phiên bản cũ: chạy tiếp việc đang chờ
-            if (isVersion || !_started || e.Document == _transcriptDoc) return; // a version tab has no chat of its own
+            if (!isVersion && doc == _transcriptDoc) Drain();   // vừa đóng tab phiên bản cũ: chạy tiếp việc đang chờ
+            if (isVersion || !_started || doc == _transcriptDoc) return; // a version tab has no chat of its own
+            if (_hub.PerFile) return;   // bản vẽ khác có khung chat riêng
             if (_busy) { _pendingSwitch = true; return; }
-            WatchDoc(e.Document);
-            LoadTranscriptFor(e.Document);
+            WatchDoc(doc);
+            LoadTranscriptFor(doc);
         }
     }
 }

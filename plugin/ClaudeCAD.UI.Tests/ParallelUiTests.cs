@@ -253,5 +253,43 @@ namespace ClaudeCAD.UI.Tests
                 Assert.Equal("d4", got.Added.Single());
             });
         }
+
+        [Fact]
+        public void OtherFiles_ShowInAStrip_UrgentFirst_AndOpenOnClick()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                string opened = null;
+                c.SetFiles(new List<FileChip>
+                {
+                    new FileChip { Name = "KetCau.dwg", Mark = "⏳", Text = "đang chạy", Open = () => opened = "KetCau" },
+                    new FileChip { Name = "MEP.dwg", Mark = "🔔", Text = "cần cậu mở ra để làm tiếp", Urgent = true, Open = () => opened = "MEP" },
+                });
+                Pump();
+                var chips = All<Button>(c).Where(b => b.Tag as string == "file-chip").ToList();
+                Assert.StartsWith("🔔 MEP.dwg", ((TextBlock)chips[0].Content).Text);
+                Click(chips[1]);
+                Assert.Equal("KetCau", opened);
+                c.SetFiles(new List<FileChip>()); Pump();
+                Assert.Empty(All<Button>(c).Where(b => b.Tag as string == "file-chip"));
+            });
+        }
+
+        [Fact]
+        public void PopupSaysWhichFileAsks()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.PopupFile = "KetCau.dwg";
+                c.AddConfirmCard("k1", "Xóa 30 tường?", 30, new List<string>()); Pump();
+                Assert.True(Has(c.AskWindowForTest, "KetCau.dwg"));
+                Assert.True(c.AnyAsk);
+                c.Shut(); Pump();
+                Assert.Null(c.AskWindowForTest);
+                Assert.False(c.AnyAsk);
+            });
+        }
     }
 }

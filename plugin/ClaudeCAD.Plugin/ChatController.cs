@@ -28,13 +28,13 @@ namespace ClaudeCAD.Plugin
         private static readonly TimeSpan CancelGrace = TimeSpan.FromSeconds(10);
         private static readonly TimeSpan NotifyAfter = TimeSpan.FromSeconds(8);
 
-        private readonly ChatPalette _palette = new ChatPalette();
+        private ChatPalette _palette => _hub.Palette;
         private readonly IpcServer _ipc;
         private readonly SidecarManager _sidecar;
         private readonly ToolDispatcher _dispatcher;
         private readonly object _gate = new object();
         private readonly ChatStore _store = new ChatStore(ChatStore.DefaultDirectory);
-        private readonly PaletteSettings _settings = PaletteSettings.Load();
+        private PaletteSettings _settings => _hub.Settings;
         private readonly HashSet<Document> _watchedDocs = new HashSet<Document>();
         private SkillStore _skillStore;
         private FileSystemWatcher _skillWatcher;
@@ -133,10 +133,16 @@ namespace ClaudeCAD.Plugin
         public ToolDispatcher Dispatcher => _dispatcher;
         public bool Busy => _busy;
 
-        public ChatController()
+        private static int _pipes;
+
+        internal ChatController(ChatHub hub, Document home, int slot)
         {
-            _ipc = new IpcServer(IpcServer.DefaultPipeName());
-            _sidecar = new SidecarManager(_ipc.PipeName);
+            _hub = hub;
+            Home = home;
+            Slot = slot;
+            int n = _pipes++;   // tên pipe không dùng lại: pipe của bản vẽ vừa đóng có thể chưa tắt hẳn
+            _ipc = new IpcServer(IpcServer.DefaultPipeName() + (n == 0 ? "" : "-" + n));
+            _sidecar = new SidecarManager(_ipc.PipeName, slot);
             _dispatcher = new ToolDispatcher(this);
             DrawingService.RegisterAll(_dispatcher, this);
 
@@ -145,7 +151,7 @@ namespace ClaudeCAD.Plugin
             _ipc.Disconnected += OnDisconnected;
             _sidecar.StateChanged += OnSidecarState;
 
-            var ui = _palette.Control;
+            var ui = _ui;
             ui.SendRequested += m => Guard("send", () => SendComposed(m));
             ui.StopRequested += () => Guard("stop", Cancel);
             ui.QueueCancelRequested += () => Guard("queue", DropWaiting);
@@ -179,8 +185,8 @@ namespace ClaudeCAD.Plugin
             ui.SkillDraftOpenRequested += f => Guard("open draft", () => OpenFile(f));
             ui.SkillDraftAddRequested += f => Guard("add draft", () => MainThread.Post(() => ImportSkillFiles(new[] { f })));
             ui.PlanAnswered += (id, kind) => Guard("plan", () => AnswerPlan(id, kind));
-            ui.MentionSource = () => Interaction.DrawingNames(AcApp.DocumentManager.MdiActiveDocument);
-            ui.LayerSource = () => Interaction.LayerRows(AcApp.DocumentManager.MdiActiveDocument);
+            ui.MentionSource = () => Interaction.DrawingNames(ActiveDoc);
+            ui.LayerSource = () => Interaction.LayerRows(ActiveDoc);
             ui.VersionOpenRequested += id => Guard("open version", () => MainThread.Post(() => OpenVersion(id)));
             ui.VersionCloseRequested += () => Guard("close version", () => MainThread.Post(CloseVersions));
             ui.OpenVersionsFolderRequested += () => Guard("versions folder", OpenVersionsFolder);
@@ -204,10 +210,13 @@ namespace ClaudeCAD.Plugin
             Interaction.ImpliedSelectionChanged += OnImpliedSelection;
             Interaction.PointsPicked += OnPointsPicked;
 
-            var dm = AcApp.DocumentManager;
-            dm.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
-            dm.DocumentActivated += OnDocumentActivated;
-            dm.DocumentCreated += OnDocumentCreated;
+            if (!_hub.PerFile)   // mỗi file một bộ điều khiển: ChatHub gọi thẳng
+            {
+                var dm = AcApp.DocumentManager;
+                dm.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
+                dm.DocumentActivated += OnDocumentActivated;
+                dm.DocumentCreated += OnDocumentCreated;
+            }
             DrawingHistory.Instance.ObjectChanged += OnDbChanged; // one subscription to the database events for the whole plugin
             AcApp.SystemVariableChanged += OnSystemVariableChanged;
             // AutoCAD's own theme notification; COLORTHEME above still covers the versions without it.
@@ -220,14 +229,16 @@ namespace ClaudeCAD.Plugin
             Ui.Dispatcher.BeginInvoke((Action)(() => Quiet("acad theme", ApplyTheme)));
         }
 
-        private ChatControl Ui => _palette.Control;
+        private ChatControl Ui => _ui;
 
         // ================================================================= palette lifecycle
 
         /// <summary>CLAUDECHAT: show the palette, start IPC + sidecar the first time.</summary>
-        public void ShowPalette()
+        public void ShowPalette() => _hub.Show();
+
+        /// <summary>Lần đầu khung chat này hiện ra: nạp đoạn chat, chạy trợ lý.</summary>
+        internal void Start()
         {
-            _palette.Show();
             if (!_started)
             {
                 _started = true;
@@ -238,13 +249,17 @@ namespace ClaudeCAD.Plugin
                 _macroStore = new MacroStore(MacrosRoot);
                 Ui.SetMacros(_macroStore.List());
                 InitDrawingKeys();
-                foreach (Document d in AcApp.DocumentManager) WatchDoc(d);
-                LoadTranscriptFor(AcApp.DocumentManager.MdiActiveDocument);
+                if (_hub.PerFile) WatchDoc(Home); else foreach (Document d in AcApp.DocumentManager) WatchDoc(d);
+                LoadTranscriptFor(ActiveDoc);
                 _ipc.Start();
                 // v0.9.9: what the chat shows about versions follows the owner's "Kiểu thông báo" for this machine
                 Activation.NoticeReceived -= OnNoticeReceived;
                 Activation.NoticeReceived += OnNoticeReceived;
-                UpdateService.CheckInBackground(OnUpdateFound); // phase 3: daily update check
+                if (!_updateChecked)
+                {
+                    _updateChecked = true;
+                    UpdateService.CheckInBackground(m => Ui.Enqueue(() => (_hub.FrontOrNull ?? this).OnUpdateFound(m))); // phase 3: daily update check
+                }
                 Ui.Enqueue(RefreshNotices); // the kept notice / newest release: the card is back at every AutoCAD start
                 // v0.9.12: the owner's "Thời hạn" — warnings ahead, a lock right on time (also without network)
                 Activation.TermReceived -= OnTermReceived;
@@ -265,7 +280,7 @@ namespace ClaudeCAD.Plugin
         /// <summary>CLAUDECHATUPDATE: check now and stage the update if there is one.</summary>
         public void RunUpdate()
         {
-            _palette.Show();
+            ShowPalette();
             Ui.AddNote("Đang kiểm tra cập nhật...");
             UpdateService.DownloadAndStageAsync().ContinueWith(t =>
             {
@@ -308,6 +323,7 @@ namespace ClaudeCAD.Plugin
 
         private void OnDbChangedCore(Autodesk.AutoCAD.DatabaseServices.Database db, Autodesk.AutoCAD.DatabaseServices.DBObject obj, string kind, bool erased)
         {
+            if (_hub.PerFile && (Home == null || Home.IsDisposed || !ReferenceEquals(db, Home.Database))) return;
             _changedSinceCheck = true;
             if (_busy)
             {
@@ -336,9 +352,9 @@ namespace ClaudeCAD.Plugin
         }
 
         private void OnDocumentCreated(object sender, DocumentCollectionEventArgs e) => Quiet("drawing created", () => WatchDoc(e.Document));
-        private void OnSelectionPicked(PickedSelection sel) => Quiet("selection", () => { _selection = sel; Ui.SetSelectionChip(sel, true); _palette.FocusInput(); });
-        private void OnImpliedSelection(PickedSelection sel) => Quiet("implied selection", () => { if (!_busy) { _selection = sel; Ui.SetSelectionChip(sel, false); } });
-        private void OnPointsPicked(List<Autodesk.AutoCAD.Geometry.Point3d> pts) => Quiet("points", () => { Ui.InsertAtCaret(Interaction.FormatPoints(pts)); _palette.FocusInput(); });
+        private void OnSelectionPicked(PickedSelection sel) => Quiet("selection", () => { if (!_hub.IsFront(this)) return; _selection = sel; Ui.SetSelectionChip(sel, true); _palette.FocusInput(); });
+        private void OnImpliedSelection(PickedSelection sel) => Quiet("implied selection", () => { if (!_busy && _hub.IsFront(this)) { _selection = sel; Ui.SetSelectionChip(sel, false); } });
+        private void OnPointsPicked(List<Autodesk.AutoCAD.Geometry.Point3d> pts) => Quiet("points", () => { if (!_hub.IsFront(this)) return; Ui.InsertAtCaret(Interaction.FormatPoints(pts)); _palette.FocusInput(); });
 
         private void Guard(string what, Action a)
         {
@@ -373,12 +389,17 @@ namespace ClaudeCAD.Plugin
                 SaveTranscript();
                 _settings.Save();
                 DisposeFolder();
-                var dm = AcApp.DocumentManager;
-                dm.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
-                dm.DocumentActivated -= OnDocumentActivated;
-                dm.DocumentCreated -= OnDocumentCreated;
+                FailFrontWait("Khung chat đã đóng.");
+                _hub.Forget(this);
+                if (_hub.PerFile) Ui.Shut();
+                else
+                {
+                    var dm = AcApp.DocumentManager;
+                    dm.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
+                    dm.DocumentActivated -= OnDocumentActivated;
+                    dm.DocumentCreated -= OnDocumentCreated;
+                }
                 AcApp.SystemVariableChanged -= OnSystemVariableChanged;
-                AcadTheme.Unsubscribe();
                 Interaction.SelectionPicked -= OnSelectionPicked;
                 Interaction.ImpliedSelectionChanged -= OnImpliedSelection;
                 Interaction.PointsPicked -= OnPointsPicked;
@@ -389,7 +410,6 @@ namespace ClaudeCAD.Plugin
                     UnwatchKey(d);
                 }
                 DrawingHistory.Instance.ObjectChanged -= OnDbChanged;
-                Notifier.Dispose();
                 _skillWatcher?.Dispose();
                 foreach (var e in _edits.Values) { try { e.watcher.Dispose(); } catch { } }
                 _edits.Clear();
@@ -402,13 +422,27 @@ namespace ClaudeCAD.Plugin
                     _skillDebounce = null;
                 }
                 _autoRetryTimer?.Dispose();
-                _deviceTimer?.Dispose();
-                _termTimer?.Dispose();
                 Activation.TermReceived -= OnTermReceived;
             }
             catch { }
-            _sidecar.Dispose();
-            _ipc.Dispose();
+            // đóng một bản vẽ: tắt tiến trình có thể mất vài giây, không để AutoCAD đứng chờ
+            if (_hub.PerFile && !_hub.Closing) Task.Run(() => { _sidecar.Dispose(); _ipc.Dispose(); });
+            else { _sidecar.Dispose(); _ipc.Dispose(); }
+        }
+
+        private static bool _updateChecked;
+
+        internal static void DisposeShared()
+        {
+            try
+            {
+                AcadTheme.Unsubscribe();
+                Notifier.Dispose();
+                _deviceTimer?.Dispose();
+                _termTimer?.Dispose();
+                _deviceTimer = _termTimer = null;
+            }
+            catch (Exception) { }
         }
     }
 }

@@ -40,7 +40,7 @@ namespace ClaudeCAD.Plugin
                 Drawing = _transcript?.DrawingName ?? "",
                 Calls = calls.Select(c => new MacroCall { Tool = c.Tool, Params = (Dictionary<string, object>)MacroLogic.DeepCopy(c.Params), ResultHandles = c.ResultHandles.ToList() }).ToList(),
             };
-            m.BasePoint = BasePointOf(AcApp.DocumentManager.MdiActiveDocument, MacroLogic.CreatedHandles(m));
+            m.BasePoint = BasePointOf(ActiveDoc, MacroLogic.CreatedHandles(m));
             if (_macroStore.Exists(m.Name))
             {
                 var answer = System.Windows.MessageBox.Show($"Đã có macro \"{m.Name}\". Thay bằng lượt này?", "ClaudeCAD — macro", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
@@ -119,7 +119,7 @@ namespace ClaudeCAD.Plugin
             try { m = _macroStore.Load(name); }
             catch (Exception ex) { Ui.AddErrorCard($"Không đọc được macro \"{name}\": {ErrorText.Reason(ex)}", false); return; }
             if (m == null || m.Calls.Count == 0) { Ui.AddNote($"Macro \"{name}\" không còn hoặc trống.", true); Ui.SetMacros(_macroStore.List()); return; }
-            var doc = AcApp.DocumentManager.MdiActiveDocument;
+            var doc = ActiveDoc;
             if (doc == null) { Ui.SetToolStatus("Không có bản vẽ nào đang mở."); return; }
             if (doc != _transcriptDoc) LoadTranscriptFor(doc);
             if (_transcript?.ReadOnly == true)
@@ -142,7 +142,7 @@ namespace ClaudeCAD.Plugin
             try
             {
                 if (_busy) return;
-                var doc = AcApp.DocumentManager.MdiActiveDocument;
+                var doc = ActiveDoc;
                 if (doc == null) return;
                 if (doc != _transcriptDoc) LoadTranscriptFor(doc);
                 var entry = new ChatEntry { Role = "user", Text = $"▶ Chạy macro \"{m.Name}\"" + (at.HasValue ? " tại " + Interaction.FormatPoints(new[] { at.Value }) : "") };

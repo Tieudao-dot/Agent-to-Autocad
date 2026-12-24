@@ -23,7 +23,7 @@ namespace ClaudeCAD.Plugin
 
         private bool _activationCardShown;
         private bool _activating;
-        private bool _autoRequested; // the automatic request is sent once per AutoCAD session at most
+        private static bool _autoRequested; // the automatic request is sent once per AutoCAD session at most
 
         /// <summary>False (and the matching 🔒 card is shown) while this machine may not use the plugin:
         /// no valid licence, or the owner's device list says Disabled / Chờ duyệt / unreachable too long.</summary>
@@ -91,6 +91,7 @@ namespace ClaudeCAD.Plugin
                 {
                     StartDeviceWatch();
                     _uiAllowed = Activation.IsAllowed;
+                    _hub.AccessChanged(this);
                     if (Activation.IsAllowed)
                     {
                         _sidecar.EnsureStarted(); // not started while the machine had no licence
@@ -107,8 +108,9 @@ namespace ClaudeCAD.Plugin
 
         // ================================================================= v0.9.4: device list (Google Sheet of the owner)
 
-        private System.Threading.Timer _deviceTimer;
-        private int _deviceChecking;
+        // dùng chung cho mọi khung chat của phiên AutoCAD này
+        private static System.Threading.Timer _deviceTimer;
+        private static int _deviceChecking;
 
         /// <summary>🔒 card for a licensed machine the owner locked / has not approved; one live card.</summary>
         private void ShowLockedCard() => Ui.AddLockedCard(Activation.BlockedMessage);
@@ -121,7 +123,7 @@ namespace ClaudeCAD.Plugin
         private void StartDeviceWatch()
         {
             if (Activation.ServiceUrl == null || _deviceTimer != null) return;
-            _deviceTimer = new System.Threading.Timer(_ => CheckDeviceStatus(manual: false), null,
+            _deviceTimer = new System.Threading.Timer(_ => (_hub.FrontOrNull ?? this).CheckDeviceStatus(manual: false), null,
                 TimeSpan.FromSeconds(2), DeviceCheckInterval);
         }
 
@@ -129,9 +131,9 @@ namespace ClaudeCAD.Plugin
 
         // ================================================================= v0.9.9: owner notices (device management 2)
 
-        private string _updateCardKey = "";  // the update card of this AutoCAD session: the same one is not shown again
-        private bool _legacyNotePending;     // the daily check just found a newer release (old-style note)
-        private string _legacyNotes = "";
+        private static string _updateCardKey = "";  // the update card of this AutoCAD session: the same one is not shown again
+        private static bool _legacyNotePending;     // the daily check just found a newer release (old-style note)
+        private static string _legacyNotes = "";
 
         private void OnUpdateFound(UpdateManifest m)
         {
@@ -148,7 +150,7 @@ namespace ClaudeCAD.Plugin
         /// </summary>
         private void RefreshNotices()
         {
-            if (_disposed) return;
+            if (_disposed || !_hub.IsFront(this)) return;
             try
             {
                 var notice = Activation.IsAllowed ? Activation.Notice : null; // a locked machine: only the 🔒 card matters
@@ -212,7 +214,7 @@ namespace ClaudeCAD.Plugin
         /// </summary>
         private void CheckDeviceStatus(bool manual) => CheckDeviceStatusAsync(manual);
 
-        private System.Threading.Tasks.Task<(bool ok, string msg)> _deviceCheckTask;
+        private static System.Threading.Tasks.Task<(bool ok, string msg)> _deviceCheckTask;
 
         /// <summary>CheckDeviceStatus that can be awaited (v0.9.14 check now); a check already running is shared.</summary>
         private System.Threading.Tasks.Task<(bool ok, string msg)> CheckDeviceStatusAsync(bool manual)
@@ -233,6 +235,7 @@ namespace ClaudeCAD.Plugin
                 bool after = Activation.IsAllowed;
                 _uiAllowed = after;
                 Ui.Enqueue(RefreshTermWarning);
+                Ui.Enqueue(() => _hub.AccessChanged(this));
                 if (after == before)
                 {
                     if (manual) ShowGateStatus(msg, !ok);
@@ -265,9 +268,9 @@ namespace ClaudeCAD.Plugin
 
         // ================================================================= v0.9.14: check_updates / ⟳ Kiểm tra cập nhật
 
-        private DateTime? _lastCheckNow;
-        private Dictionary<string, object> _lastCheckNowResult;
-        private readonly object _checkNowGate = new object();
+        private static DateTime? _lastCheckNow;
+        private static Dictionary<string, object> _lastCheckNowResult;
+        private static readonly object _checkNowGate = new object();
 
         /// <summary>
         /// Asks the owner's server (status, notice, term) and GitHub (latest.json) now, shows the update card again
@@ -358,7 +361,7 @@ namespace ClaudeCAD.Plugin
 
         // ================================================================= v0.9.13: the owner's decision reaches a machine in use sooner
 
-        private DateTime _lastDeviceCheck = DateTime.MinValue;
+        private static DateTime _lastDeviceCheck = DateTime.MinValue;
 
         /// <summary>A machine in use asks again when the last check is older than this (besides the hourly check).</summary>
         internal static readonly TimeSpan RecheckWhenUsed = TimeSpan.FromMinutes(15);
@@ -377,7 +380,7 @@ namespace ClaudeCAD.Plugin
         // ================================================================= v0.9.12: usage term per machine
 
         private bool? _uiAllowed;                     // the palette is unlocked (true) / shows a 🔒 card (false)
-        private System.Threading.Timer _termTimer;    // fires right after the term ends
+        private static System.Threading.Timer _termTimer;    // fires right after the term ends
 
         private void OnTermReceived(TermCheck t)
         {
@@ -400,7 +403,7 @@ namespace ClaudeCAD.Plugin
                 if (_disposed || t == null || !t.Limited) return;
                 var due = t.ExpiresUtc.Value - DateTime.UtcNow + TimeSpan.FromSeconds(2);
                 if (due <= TimeSpan.Zero || due > TimeSpan.FromDays(40)) return;
-                _termTimer = new System.Threading.Timer(_ => CheckDeviceStatus(manual: false), null, due, System.Threading.Timeout.InfiniteTimeSpan);
+                _termTimer = new System.Threading.Timer(_ => (_hub.FrontOrNull ?? this).CheckDeviceStatus(manual: false), null, due, System.Threading.Timeout.InfiniteTimeSpan);
             }
             catch (Exception ex) { Logger.Warn("term timer: " + ex.Message); }
         }
@@ -408,7 +411,7 @@ namespace ClaudeCAD.Plugin
         /// <summary>"Còn N ngày…": one ⏳ card per step (15 / 7 / 3 / 1 days left, below the term's length), on the UI thread.</summary>
         private void RefreshTermWarning()
         {
-            if (_disposed || !Activation.IsAllowed) return; // an expired / locked machine shows the 🔒 card instead
+            if (_disposed || !_hub.IsFront(this) || !Activation.IsAllowed) return; // an expired / locked machine shows the 🔒 card instead
             try
             {
                 var t = Activation.Term;

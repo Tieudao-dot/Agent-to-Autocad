@@ -161,7 +161,7 @@ namespace ClaudeCAD.Plugin
             if (!set.Rules.Any(r => r.Enabled && r.Measurable)) { Ui.ShowToast("Bộ này không có quy tắc nào đo được.", ChatControl.ToastKind.Info); return; }
             MainThread.Post(() => Guard("object match", () =>
             {
-                var read = ReadShapes(AcApp.DocumentManager.MdiActiveDocument, null);
+                var read = ReadShapes(ActiveDoc, null);
                 if (read.Error != null || read.Shapes.Count == 0) { Ui.ShowToast(read.Error != null ? "Không đọc được bản vẽ: " + read.Error : "Bản vẽ chưa có đối tượng nào.", ChatControl.ToastKind.Info); return; }
                 int seq = _turnSeq, gen = _chatGen;
                 MatchObjects(set, read, true, () => !_busy && seq == _turnSeq && gen == _chatGen, s => Ui.ShowToast("Đã lưu phần khớp đối tượng của bộ \"" + s.Name + "\".", ChatControl.ToastKind.Success));

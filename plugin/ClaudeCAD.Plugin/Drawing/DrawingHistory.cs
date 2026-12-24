@@ -48,7 +48,9 @@ namespace ClaudeCAD.Plugin.Drawing
         private bool _started;
 
         /// <summary>Database of the running chat turn: its changes are Claude's, not manual.</summary>
-        public Database TurnDb { get; set; }
+        private readonly HashSet<Database> _turnDbs = new HashSet<Database>();
+        public void BeginTurn(Database db) { if (db != null) _turnDbs.Add(db); }
+        public void EndTurn(Database db) { if (db != null) _turnDbs.Remove(db); }
 
         /// <summary>Drawings in which the user is running an AutoCAD command (their changes stay manual during a turn).</summary>
         private readonly HashSet<Database> _userCommand = new HashSet<Database>();
@@ -114,8 +116,8 @@ namespace ClaudeCAD.Plugin.Drawing
 
         private void Forget(Document doc)
         {
-            try { if (doc?.Database != null) { _states.Remove(doc.Database); _userCommand.Remove(doc.Database); } } catch { }
-            if (_pending.HasValue && _pending.Value.doc == doc) DiscardPendingVersion();
+            try { if (doc?.Database != null) { _states.Remove(doc.Database); _turnDbs.Remove(doc.Database); _userCommand.Remove(doc.Database); } } catch { }
+            DiscardPendingVersion(doc);
         }
 
         /// <summary>Plugin đang đánh dấu vi phạm (RuleMarker): không tính là thay đổi của ai.</summary>
@@ -140,7 +142,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 string h = obj.Handle.ToString();
                 if (st.Dirty.Count < MaxDirty) st.Dirty.Add(h);
                 TrackLayerCount(st, ent, h, kind, erased);
-                if (ReferenceEquals(db, TurnDb) && !_userCommand.Contains(db)) return; // Claude's own change
+                if (_turnDbs.Contains(db) && !_userCommand.Contains(db)) return; // Claude's own change
                 if (kind == "added") st.Manual.Appended(h);
                 else if (kind == "modified") st.Manual.Modified(h);
                 else st.Manual.Erased(h, erased);
@@ -509,7 +511,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 try
                 {
                     var st = Get(doc);
-                    if (!st.Compared && !ReferenceEquals(doc.Database, TurnDb)) EnsureCompared(doc, st, KeyOf(doc), doc.Name);
+                    if (!st.Compared && !_turnDbs.Contains(doc.Database)) EnsureCompared(doc, st, KeyOf(doc), doc.Name);
                 }
                 catch (Exception ex) { Logger.Warn("idle snapshot compare failed (retried on the next message): " + ex.Message); }
             }
@@ -639,7 +641,7 @@ namespace ClaudeCAD.Plugin.Drawing
 
         public VersionStore Versions(string key) => new VersionStore(VersionsRoot, key);
 
-        private (Document doc, string file)? _pending;
+        private readonly Dictionary<Document, string> _pending = new Dictionary<Document, string>();
 
         private static bool Versionable(string key) => key != null && key != "(none)" && !key.StartsWith("unsaved:", StringComparison.Ordinal);
 
@@ -650,7 +652,7 @@ namespace ClaudeCAD.Plugin.Drawing
         /// </summary>
         public void PrepareVersion(Document doc, string key)
         {
-            DiscardPendingVersion();
+            DiscardPendingVersion(doc);
             if (doc == null || !Versionable(key)) return;
             var store = Versions(key);
             if (!store.IsDue(DateTime.Now) || CanCopySavedFile(doc)) return;
@@ -659,15 +661,15 @@ namespace ClaudeCAD.Plugin.Drawing
             using (doc.LockDocument())
             using (var copy = doc.Database.Wblock())
                 copy.SaveAs(file, DwgVersion.Current);
-            _pending = (doc, file);
+            _pending[doc] = file;
         }
 
         /// <summary>End of a turn (or a turn that wrote nothing): drop the prepared copy.</summary>
-        public void DiscardPendingVersion()
+        public void DiscardPendingVersion(Document doc)
         {
-            var p = _pending;
-            _pending = null;
-            if (p.HasValue) try { File.Delete(p.Value.file); } catch { }
+            if (doc == null || !_pending.TryGetValue(doc, out var file)) return;
+            _pending.Remove(doc);
+            try { File.Delete(file); } catch { }
         }
 
         private static bool CanCopySavedFile(Document doc)
@@ -709,16 +711,15 @@ namespace ClaudeCAD.Plugin.Drawing
         public VersionInfo MaybeSaveVersion(Document doc, string key, string label)
         {
             // unsaved drawings ("Drawing1") get a new key every session: no history to keep
-            if (doc == null || !Versionable(key)) { DiscardPendingVersion(); return null; }
+            if (doc == null || !Versionable(key)) { DiscardPendingVersion(doc); return null; }
             var store = Versions(key);
             var now = DateTime.Now;
-            if (!store.IsDue(now)) { DiscardPendingVersion(); return null; }
+            if (!store.IsDue(now)) { DiscardPendingVersion(doc); return null; }
             var file = store.NewFile(now, out var id);
-            var pending = _pending;
-            _pending = null;
-            if (pending.HasValue && pending.Value.doc == doc && File.Exists(pending.Value.file))
+            if (_pending.TryGetValue(doc, out var pending)) _pending.Remove(doc);
+            if (pending != null && File.Exists(pending))
             {
-                File.Move(pending.Value.file, file); // copied before the turn, when nothing could time out
+                File.Move(pending, file); // copied before the turn, when nothing could time out
             }
             else if (!TryCopySavedFile(doc, file))
             {

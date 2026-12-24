@@ -16,7 +16,7 @@ namespace ClaudeCAD.Plugin
     /// <summary>Entry point loaded by NETLOAD or the autoloader bundle.</summary>
     public sealed class PluginApp : IExtensionApplication
     {
-        private static ChatController _controller;
+        private static ChatHub _hub;
 
         /// <summary>Ctrl+Shift+Space opens the palette (setting "Phím tắt").</summary>
         internal static bool HotkeyEnabled = true;
@@ -25,8 +25,8 @@ namespace ClaudeCAD.Plugin
         {
             get
             {
-                if (_controller == null) _controller = new ChatController();
-                return _controller;
+                if (_hub == null) _hub = new ChatHub();
+                return _hub.Front;
             }
         }
 
@@ -166,8 +166,8 @@ namespace ClaudeCAD.Plugin
             {
                 try { AcApp.PreTranslateMessage -= OnPreTranslateMessage; } catch { }
                 try { StatusTray.Clicked -= OnTrayClicked; StatusTray.Remove(); } catch { }
-                _controller?.Dispose();
-                _controller = null;
+                _hub?.Dispose();
+                _hub = null;
             }
             catch (System.Exception ex)
             {
@@ -243,7 +243,10 @@ namespace ClaudeCAD.Plugin
             try
             {
                 ed?.WriteMessage("\nClaudeCAD: đang tự kiểm tra trên một bản vẽ tạm (bản vẽ của cậu không bị đụng tới)...\n");
-                var summary = SelfTest.Run();
+                string summary;
+                ChatHub.Suspended = true;
+                try { summary = SelfTest.Run(); }
+                finally { ChatHub.Suspended = false; }
                 AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nClaudeCAD tự kiểm tra: " + summary + "\n");
             }
             catch (System.Exception ex)

@@ -19,6 +19,8 @@ namespace ClaudeCAD.Plugin
         {
             public ComposedMessage Message;
             public Action Run, Drop;
+            /// <summary>Chữ hiện ở dòng đang chờ khi không phải tin (trống = câu trả lời popup).</summary>
+            public string Text;
         }
 
         /// <summary>Việc dở của một tab, giữ lại khi tab khác chạy xen vào.</summary>
@@ -60,6 +62,7 @@ namespace ClaudeCAD.Plugin
                 WaitingChanged();
                 Drain(true);
             });
+            ui.AskEnded += _ => _hub.StateChanged();
             ui.AskEnded += tab => MainThread.Post(() => Guard("ask ended", () =>
             {
                 var x = TabOf(tab);
@@ -124,7 +127,7 @@ namespace ClaudeCAD.Plugin
         {
             if (_transcript == null || EngineHeld) return;
             if (!_waiting.Any) { _queuePauseTold = false; Settle(); return; }
-            if (_transcriptDoc == null || AcApp.DocumentManager.MdiActiveDocument != _transcriptDoc) return;   // đang xem phiên bản cũ
+            if (!_hub.PerFile && (_transcriptDoc == null || AcApp.DocumentManager.MdiActiveDocument != _transcriptDoc)) return;   // đang xem phiên bản cũ
             string pause = !_ipc.IsConnected || DateTime.UtcNow < _restartingUntil ? "chưa kết nối được với trợ lý"
                 : !Activation.IsAllowed ? "máy chưa được phép dùng"
                 : !byUser && _limitHitTurn == _turnSeq ? "hết hạn mức tài khoản" : null;
@@ -136,21 +139,25 @@ namespace ClaudeCAD.Plugin
                 return;
             }
             _queuePauseTold = false;
+            if (!_hub.CanStart(this)) { WaitingChanged(); return; }   // đủ 3 file đang chạy: có chỗ thì ChatHub gọi lại
             if (_queued != null)
             {
                 _waiting.Add(_transcript.TabId, new WaitingItem { Message = _queued }, _queuedAt);
                 _queued = null;
             }
             // tin chuyển không được thay câu trả lời của người dùng: chờ luồng nhận hết câu hỏi
-            if (!_waiting.TryNext(out var tab, out var item, (t, i) => i.Message?.From != null && Unanswered(t))) { Settle(); return; }
+            if (!_waiting.TryNext(out var tab, out var item, HeldItem)) { Settle(); return; }
             var x = TabOf(tab);
             if (x == null) { Drain(byUser); return; }
             if (x != _transcript) OpenTab(x, true);
             if (item.Message != null) SendComposed(item.Message);
             else { x.Waiting = null; item.Run(); }
+            _waitingSince = null;
             WaitingChanged();
             Drain();   // việc vừa rồi không mở lượt nào (vd. "Giữ nguyên"): sang việc kế; đang chạy thì lệnh này không làm gì
         }
+
+        private bool HeldItem(string tab, WaitingItem i) => i.Message?.From != null && Unanswered(tab);
 
         private bool Unanswered(string tab) => Ui.HasAsk(tab) || !string.IsNullOrEmpty(TabOf(tab)?.Waiting) || _waiting.Of(tab).Any(i => i.Run != null);
 
@@ -158,19 +165,21 @@ namespace ClaudeCAD.Plugin
         private void WaitingChanged()
         {
             ShowTabs();
+            _hub.StateChanged();
             var v = View;
             if (v == null) return;
-            var lines = _waiting.Of(v.TabId).Select(i => i.Message == null ? "câu trả lời của cậu" : (i.Message.From != null ? "✉ từ " + i.Message.From + ": " : "") + i.Message.Text).ToList();
+            var lines = _waiting.Of(v.TabId).Select(i => i.Message == null ? i.Text ?? "câu trả lời của cậu" : (i.Message.From != null ? "✉ từ " + i.Message.From + ": " : "") + i.Message.Text).ToList();
+            string full = _hub.PerFile && !EngineHeld && !_hub.CanStart(this) ? $"Đang chờ · đủ {FileSlots.Max} file đang chạy" : null;
             if (v == _transcript)
             {
                 if (_queued != null) lines.Add(_queued.Text);
-                Ui.SetQueued(lines.Count == 0 ? null : string.Join("\n", lines));
+                Ui.SetQueued(lines.Count == 0 ? null : string.Join("\n", lines), full);
                 return;
             }
             var ahead = new List<ChatTranscript>();
             if (EngineHeld) ahead.Add(_transcript);
             ahead.AddRange(_waiting.Ahead(v.TabId).Select(TabOf).Where(x => x != null));
-            Ui.SetQueued(lines.Count == 0 ? null : string.Join("\n", lines), TabQueueText.After(ahead.Select(x => x.Number)));
+            Ui.SetQueued(lines.Count == 0 ? null : string.Join("\n", lines), full ?? TabQueueText.After(ahead.Select(x => x.Number)));
         }
 
         /// <summary>Nút "Bỏ" ở dòng đang chờ: bỏ việc chờ của tab đang xem; chữ quay lại ô nhập, câu hỏi hiện lại.</summary>

@@ -28,6 +28,8 @@ export interface SessionConfig {
   bridge: ToolBridge;
   version: string;
   workDir: string;
+  /** Folder of the skills copy under workDir (skillsFolder). */
+  skillsFolder?: string;
   skillsDir?: string;
   model?: string;
   fallbackModel?: string;
@@ -247,7 +249,7 @@ export class AgentSession {
       if (req.type === 'confirm_request' || req.type === 'plan_request') this.turnAsked = true; // a card asks too
       this.cfg.emit(req);
     }, this.folderOn, this.filesOn, this.auto, this.tabsOn);
-    const plugin = prepareSkillsPlugin(this.cfg.skillsDir, this.cfg.workDir, this.chatSkills);
+    const plugin = prepareSkillsPlugin(this.cfg.skillsDir, this.cfg.workDir, this.chatSkills, this.cfg.skillsFolder);
     this.loadedSkillsKey = skillsKey(this.chatSkills);
     if (plugin) this.cfg.log(`skills loaded: ${plugin.skills.join(', ') || '(none)'}`);
 
@@ -266,7 +268,7 @@ export class AgentSession {
       // Auto-allow our tools; Read ONLY inside the generated skills plugin (relative to cwd = workDir).
       // Anything else is denied without prompting (dontAsk): text inside a received drawing cannot make
       // Claude read credentials or other files of this PC.
-      allowedTools: [`mcp__${MCP_SERVER_NAME}`, `mcp__${MCP_SERVER_NAME}__*`, `Read(./${SKILLS_PLUGIN_NAME}/**)`, 'Skill', TOOL_SEARCH],
+      allowedTools: [`mcp__${MCP_SERVER_NAME}`, `mcp__${MCP_SERVER_NAME}__*`, `Read(./${this.cfg.skillsFolder ?? SKILLS_PLUGIN_NAME}/**)`, 'Skill', TOOL_SEARCH],
       permissionMode: 'dontAsk',
       permissionPrompts: 'none',
       // Isolation: ignore ~/.claude settings, CLAUDE.md, project MCP configs.

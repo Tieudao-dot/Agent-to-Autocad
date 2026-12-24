@@ -70,9 +70,15 @@ namespace ClaudeCAD.Plugin
         /// <summary>AutoCAD ở nền: nháy taskbar; khung chat đang mở thì thêm thông báo Windows (khung chat đóng đã có bóng báo ở khay).</summary>
         private void OnAskShown(string title, string text)
         {
+            _hub.StateChanged();
+            if (!InFront && _hub.FrontOrNull != null)
+            {
+                System.Media.SystemSounds.Asterisk.Play();
+                _hub.FrontOrNull.Ui.ShowToast($"⏸ {SafeDocName(Home)} chờ cậu trả lời: {title}.", ChatControl.ToastKind.Warning, 8);
+            }
             if (!Notifier.AutoCadInBackground()) return;
             Notifier.Flash(AcApp.MainWindow.Handle);
-            if (_settings.Notify && _palette.InView) Notifier.Show("ClaudeCAD: " + title, text);
+            if (_settings.Notify && Shown) Notifier.Show("ClaudeCAD: " + title, text);
         }
 
         /// <summary>Tin trái quy tắc / bản vẽ gốc: giữ lại, hiện thẻ, chưa gửi gì cho AI. true = đã giữ.</summary>
@@ -137,7 +143,7 @@ namespace ClaudeCAD.Plugin
             }
             if (_busy || _compacting) { Ui.ShowToast("CAD đang làm, chờ xong lượt rồi chọn.", ChatControl.ToastKind.Info); return false; }
             if (!_ipc.IsConnected) { Ui.ShowToast("Chưa kết nối được với trợ lý, thử lại sau vài giây.", ChatControl.ToastKind.Warning); _sidecar.EnsureStarted(); return false; }
-            if (p.Doc != null && AcApp.DocumentManager.MdiActiveDocument != p.Doc)
+            if (p.Doc != null && ActiveDoc != p.Doc)
             {
                 Ui.ShowToast("Mở lại đúng bản vẽ lúc cậu gửi yêu cầu rồi chọn.", ChatControl.ToastKind.Info);
                 return false;

@@ -450,7 +450,15 @@ export interface AskCancelMessage {
   id: string;
 }
 
+/** A tool call waits for the user to bring its drawing to the front (true), or goes on now (false). */
+export interface ToolWaitMessage {
+  type: 'tool_wait';
+  id: string;
+  waiting: boolean;
+}
+
 export type PluginToSidecar =
+  | ToolWaitMessage
   | UserMessage
   | AskMessage
   | AskCancelMessage
@@ -650,6 +658,9 @@ export function parsePluginMessage(value: unknown): PluginToSidecar {
       return { type: 'new_session' };
     case 'compact':
       return { type: 'compact' };
+    case 'tool_wait':
+      if (typeof m.id !== 'string' || typeof m.waiting !== 'boolean') throw new ProtocolError('tool_wait needs id and waiting');
+      return { type: 'tool_wait', id: m.id, waiting: m.waiting };
     case 'ask_cancel':
       if (typeof m.id !== 'string' || !m.id || m.id.length > 64) throw new ProtocolError('ask_cancel.id must be a short string');
       return { type: 'ask_cancel', id: m.id };

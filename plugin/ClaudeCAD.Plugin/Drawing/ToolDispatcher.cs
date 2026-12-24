@@ -42,6 +42,12 @@ namespace ClaudeCAD.Plugin.Drawing
     {
         /// <summary>Returns the drawing of the current turn or throws ToolException (ACAD_ERROR).</summary>
         Document ResolveDocument();
+        /// <summary>The turn's drawing is the one in front (always true unless every drawing has its own chat).</summary>
+        bool InFront { get; }
+        /// <summary>Waits until the turn's drawing is in front (the user is told); throws when the turn ends first. Any thread.</summary>
+        Task WaitForFront(string callId, string tool);
+        /// <summary>The screen of the drawing behind is refreshed when it comes to the front.</summary>
+        void RefreshLater();
         UndoScope Undo { get; }
         /// <summary>"Chỉ xem" is on for the drawing of the turn: every write is refused.</summary>
         bool ReadOnly { get; }
@@ -138,7 +144,15 @@ namespace ClaudeCAD.Plugin.Drawing
                     throw ToolException.Invalid($"{tool}: 'params' phải là đối tượng JSON.");
                 var p = new Params(tool, paramsObj as Dictionary<string, object>);
 
-                var result = await MainThread.InvokeAsync(() => ExecuteOnMain(def, p)).ConfigureAwait(false);
+                bool front = !def.NoDocument && FrontTools.Needs(tool, p.Raw);
+                object result;
+                while (true)
+                {
+                    // the user may switch away again between the wait and the call: checked on the main thread, right before it runs
+                    var (ran, r) = await MainThread.InvokeAsync(() => front && !_host.InFront ? (false, null) : (true, ExecuteOnMain(def, p))).ConfigureAwait(false);
+                    if (ran) { result = r; break; }
+                    await _host.WaitForFront(id, tool).ConfigureAwait(false);
+                }
                 Logger.Info($"tool {tool} ok in {sw.ElapsedMilliseconds} ms");
                 return Ok(id, result);
             }
@@ -219,6 +233,17 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             if (def.NoDocument) return def.Handler(null, p);
             var doc = _host.ResolveDocument();
+            if (_host.InFront) return ExecuteOn(doc, def, p);
+            // drawing behind another one: text alignment, dimension blocks and hatches are computed in the "working" database
+            if (FrontTools.Needs(def.Name, p.Raw)) throw new ToolException(ErrorCodes.AcadError, $"{def.Name}: bản vẽ của lượt này không đứng trước. Thử lại lệnh này.");
+            var before = HostApplicationServices.WorkingDatabase;
+            HostApplicationServices.WorkingDatabase = doc.Database;
+            try { return ExecuteOn(doc, def, p); }
+            finally { HostApplicationServices.WorkingDatabase = before; }
+        }
+
+        private object ExecuteOn(Document doc, ToolDef def, Params p)
+        {
             bool writes = def.Writes || (def.Name == "batch_execute" && BatchWrites(p)) || (def.Name == DrawingService.VerifyTool && DrawingService.VerifyWrites(p, _host));
             // undo_last_turn is registered as a read (it only queues U) but it changes the drawing
             // save_drawing writes the DWG on disk (with a path it also renames the drawing): a change too, even
@@ -276,7 +301,8 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     tr.Abort();
                 }
-                if (writable)
+                if (writable && !_host.InFront) _host.RefreshLater();
+                else if (writable)
                 {
                     try
                     {

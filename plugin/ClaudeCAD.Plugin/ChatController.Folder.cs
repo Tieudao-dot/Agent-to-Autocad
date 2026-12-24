@@ -18,7 +18,7 @@ namespace ClaudeCAD.Plugin
     public sealed partial class ChatController
     {
         private FolderTools _folderTools;
-        private readonly ProjectStore _projects = new ProjectStore(ProjectStore.DefaultDirectory);
+        private static readonly ProjectStore _projects = new ProjectStore(ProjectStore.DefaultDirectory);
         private FolderSearchWindow _searchWindow;
         private string _searchProject;
 
@@ -37,7 +37,7 @@ namespace ClaudeCAD.Plugin
             // "Bản vẽ gốc": .dwg / .dxf trong dự án đọc chỉ đọc ở database phụ, trên luồng chính AutoCAD
             _folderTools.CadReader = FolderCadTools.ReadCad;
             InitBaseDrawing(ui); // chuẩn từ bản vẽ gốc (ChatController.BaseDrawing.cs)
-            DrawingService.BasePathResolver = _folderTools.ResolveCadPath; // G3: gắn bản vẽ gốc làm nền
+            DrawingService.BasePathResolver = _folderTools.ResolveCadPath; // G3: gắn bản vẽ gốc làm nền (ResolveDocument đặt lại trước mỗi lệnh)
             FolderTools.AbbreviationsProvider = () => Abbreviations.Load(AbbreviationsFile);
             try
             {

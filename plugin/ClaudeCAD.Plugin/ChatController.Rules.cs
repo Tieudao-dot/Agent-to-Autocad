@@ -158,7 +158,7 @@ namespace ClaudeCAD.Plugin
                     ShowRuleBar(CurrentProject());
                     MainThread.Post(() => Guard("rule choice", () =>
                     {
-                        if (AcApp.DocumentManager.MdiActiveDocument != doc) { Ui.SetInputText(m.Text); Ui.ShowToast("Cậu đã chuyển bản vẽ. Mở lại đúng bản vẽ rồi gửi lại tin.", ChatControl.ToastKind.Info); return; }
+                        if (ActiveDoc != doc) { Ui.SetInputText(m.Text); Ui.ShowToast("Cậu đã chuyển bản vẽ. Mở lại đúng bản vẽ rồi gửi lại tin.", ChatControl.ToastKind.Info); return; }
                         Send(m, edited);
                     }));
                 });
@@ -345,7 +345,7 @@ namespace ClaudeCAD.Plugin
             MainThread.Post(() =>
             {
                 List<string> layers;
-                try { layers = Interaction.LayerRows(AcApp.DocumentManager.MdiActiveDocument).Select(l => l.Name).ToList(); }
+                try { layers = Interaction.LayerRows(ActiveDoc).Select(l => l.Name).ToList(); }
                 catch (Exception) { layers = new List<string>(); }
                 Ui.Enqueue(() =>
                 {

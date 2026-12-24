@@ -41,6 +41,8 @@ namespace ClaudeCAD.Plugin.Core
             return true;
         }
 
+        public bool AllHeld(Func<string, T, bool> held) => _items.All(x => held(x.tab, x.item));
+
         public List<T> Remove(string tab)
         {
             var gone = Of(tab);

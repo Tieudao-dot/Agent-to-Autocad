@@ -42,6 +42,7 @@ namespace ClaudeCAD.Plugin
             _settings.Save();
             if (oldModel != s.Model || oldEffort != s.Effort) SendOptions();
             if (oldTheme != s.Theme) ApplyTheme();
+            _hub.SettingsChanged(this);
         }
 
         private void SendOptions()
@@ -81,13 +82,18 @@ namespace ClaudeCAD.Plugin
         /// <summary>Skill folder of the plugin (Contents\skills in the bundle, repo\skills in dev).</summary>
         private string SkillsRoot => PluginPaths.SkillsDirectory ?? Path.Combine(PluginPaths.DllDirectory, "skills");
 
+        private static bool _skillsTidied;
+
         private void InitSkills()
         {
             _skillStore = new SkillStore(SkillsRoot);
-            try
+            string pristineDir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SkillsRoot)) ?? "", SampleSkills.PristineFolderName);
+            if (_skillsTidied) _skillStore.PristineDir = pristineDir;   // dọn dẹp một lần mỗi phiên: khung chat khác có thể đang mở bản sửa
+            else try
             {
+                _skillsTidied = true;
                 // after an update: newer sample skills replace the installed ones the user never edited
-                string pristine = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SkillsRoot)) ?? "", SampleSkills.PristineFolderName);
+                string pristine = pristineDir;
                 var samples = _skillStore.RefreshSamples(pristine);
                 _skillStore.PristineDir = pristine; // an edited Default skill is put back from here (its edit moves to <name>-sua)
                 var cleaned = SkillEditSession.CleanWorkRoot(SkillEditRoot); // "Sửa" working copies older than 7 days

@@ -71,7 +71,7 @@ namespace ClaudeCAD.Plugin
             if (run == null) return;
             if (_reviewGen != _chatGen) { ForgetReview(); return; }
             if (_busy || _compacting) return;   // người dùng vừa gửi tin khác
-            string stop = run.StopAsked ? "cậu bấm Dừng" : !_ipc.IsConnected ? "mất kết nối với trợ lý" : AcApp.DocumentManager.MdiActiveDocument != _transcriptDoc ? "cậu đã chuyển sang bản vẽ khác" : null;
+            string stop = run.StopAsked ? "cậu bấm Dừng" : !_ipc.IsConnected ? "mất kết nối với trợ lý" : ActiveDoc != _transcriptDoc ? "cậu đã chuyển sang bản vẽ khác" : null;
             if (stop == null && !_reviewCompacted && _transcript != null && (_transcript.ContextTokens > ReviewRun.CompactAt || _transcript.ImageTotal >= ReviewRun.CompactAtImages))
             {
                 _reviewCompacted = true;        // nén lỗi thì vẫn đọc tiếp, không nén lại mãi

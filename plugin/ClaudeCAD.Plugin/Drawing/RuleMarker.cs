@@ -47,7 +47,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     }
                     tr.Commit();
                 }
-                try { doc.Editor.UpdateScreen(); } catch (Autodesk.AutoCAD.Runtime.Exception) { }
+                try { if (doc == Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument) doc.Editor.UpdateScreen(); } catch (Autodesk.AutoCAD.Runtime.Exception) { }
                 return true;
             }
             finally { DrawingHistory.Muted = false; }

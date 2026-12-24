@@ -11,6 +11,7 @@ interface Pending {
   tool: string;
   resolve: (r: ToolResponse) => void;
   timer: NodeJS.Timeout;
+  arm: () => NodeJS.Timeout;
 }
 
 /**
@@ -39,7 +40,7 @@ export class ToolRpc {
   call(tool: string, params: Record<string, unknown>, timeoutMs = timeoutFor(tool, params, this.timeoutMs)): Promise<ToolResponse> {
     const id = this.nextId();
     return new Promise<ToolResponse>((resolve) => {
-      const timer = setTimeout(() => {
+      const arm = () => setTimeout(() => {
         if (this.pending.delete(id)) {
           resolve(errorResponse(id, 'TIMEOUT',
             `${tool} did not answer within ${Math.round(timeoutMs / 1000)} s. AutoCAD may be busy (a command or dialog is open), ` +
@@ -48,13 +49,21 @@ export class ToolRpc {
               'If nothing happened, ask the user to press Esc in AutoCAD and retry once with smaller batches.'));
         }
       }, timeoutMs);
-      this.pending.set(id, { tool, resolve, timer });
+      this.pending.set(id, { tool, resolve, timer: arm(), arm });
 
       const sent = this.send({ id, type: 'tool_call', tool, params });
       if (!sent) {
         this.settle(id, errorResponse(id, 'ACAD_ERROR', 'Not connected to the AutoCAD plugin. Stop and tell the user the connection was lost.'));
       }
     });
+  }
+
+  /** The plugin waits for the user to bring the drawing to the front (tool_wait): no timeout meanwhile, a full one afterwards. */
+  hold(id: string, waiting: boolean): void {
+    const p = this.pending.get(id);
+    if (!p) return;
+    clearTimeout(p.timer);
+    if (!waiting) p.timer = p.arm();
   }
 
   /** Routes a response from the plugin. Returns false for unknown / late ids. */

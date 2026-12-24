@@ -150,6 +150,7 @@ namespace ClaudeCAD.Plugin.UI
             if (tab != null) v.Title += " — luồng " + tab.Title;
             int more = AllAsks.Count(x => x != p && x.Live && !Held(x) && x.Tab != p.Tab);
             if (more > 0) v.Counter = (v.Counter.Length > 0 ? v.Counter + " · " : "") + $"còn {more} câu của luồng khác";
+            if (PopupFile != null) v.Title += " — " + PopupFile;
             if (p.Stale) v.Top.Insert(0, new AskSection { Rows = { new AskRow("⚠ Bản vẽ đã được luồng khác sửa trong lúc câu này chờ. Xem lại bản vẽ trước khi trả lời.", warn: true) } });
             return v;
         }
