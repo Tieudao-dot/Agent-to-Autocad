@@ -27,14 +27,28 @@ namespace ClaudeCAD.Core.Tests
         public void A_snapshot_of_the_previous_version_reports_no_edited_objects()
         {
             var old = DrawingSnapshot.FromBytes(Zip("{\"version\":1,\"full\":true,\"layers\":{\"W\":1},\"entries\":[[\"A1\",\"Line\",\"W\",\"old\"]]}"));
-            Assert.True(SnapshotDiff.Compare(old, Now()).IsEmpty);
+            Assert.True(old.Outdated);   // DrawingHistory.LoadBaseline không dùng: dấu nhận dạng khác, lại có đối tượng của trang đã xóa
+            Assert.False(DrawingSnapshot.FromBytes(Now().ToBytes()).Outdated);
         }
 
         [Fact]
-        public void The_previous_version_still_shows_layer_counts()
+        public void Objects_that_went_with_a_deleted_sheet_leave_the_snapshot()
         {
-            var old = DrawingSnapshot.FromBytes(Zip("{\"version\":1,\"layers\":{\"W\":3},\"entries\":[]}"));
-            Assert.Single(SnapshotDiff.Compare(old, Now()).LayerCountChanges);
+            // máy chủ dự án 24/12: biên bản 739 mục, bản vẽ 618 đối tượng, 121 mục của 8 trang in đã xóa
+            var s = new DrawingSnapshot { Full = true };
+            for (int i = 0; i < 739; i++) s.Entries[(0x1000 + i).ToString("X")] = new SnapshotEntry { Type = i < 618 ? "Line" : "DBText", Layer = "0", Sig = "s" + i };
+            var alive = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < 618; i++) alive.Add((0x1000 + i).ToString("x"));
+            var now = new DrawingSnapshot { Full = true };
+            foreach (var h in alive) now.Entries[h] = s.Entries[h];
+            Assert.Equal(121, SnapshotDiff.Compare(s, now).Items.Count);   // 0.9.18: 121 đối tượng "xóa tay"
+
+            Assert.Empty(s.Reconcile(alive));
+            Assert.Equal(618, s.Entries.Count);
+            Assert.True(SnapshotDiff.Compare(DrawingSnapshot.FromBytes(s.ToBytes()), now).IsEmpty);
+
+            alive.Add("FFFF");   // có trong bản vẽ mà biên bản chưa có (hoàn tác việc xóa trang)
+            Assert.Equal(new[] { "FFFF" }, s.Reconcile(alive));
         }
 
         [Fact]

@@ -934,3 +934,13 @@ Chạy `CLAUDECHATSELFTEST` trước: các dòng *"Tô hatch"* và *"Gắn bản
 | BD1 | Mở AutoCAD hơn 1 phút, `CLAUDECHATSELFTEST` | ✓ ở *"Tờ mới…"* (có chữ *"trong giấy: ok, giấy dọc như 0.9.18: turn_paper, sửa xong: ok"*, không có *"KHÁC chỗ plugin tính"*), *"Tô hatch"* (32/32), *"Lưu, mở lại không sửa gì"* (0 sửa tay), *"Bản vẽ của cậu"*. Dòng nào ✗ thì gửi cả báo cáo | |
 | BD2 | In một trang ra PDF rồi mở `CLAUDECHATLOG` | Dòng `plot_pdf '…'` có thời gian từng bước; gửi dòng đó để biết bước nào giữ 28 giây | |
 | BD3 | Xem `%LocalAppData%\ClaudeCAD\chats` trước và sau khi mở AutoCAD | File chat rỗng cũ hơn một ngày biến mất, chat có nội dung còn đủ (`CLAUDECHATHISTORY`) | |
+
+## BE. FB-1, FB-9, FB-10 sau khi có nguyên nhân thật (25/12) (~10 phút)
+
+Trong `CLAUDECHATSELFTEST`: *"Xóa trang in rồi ghi biên bản"*, *"Tờ mới…"*, *"Bản vẽ của cậu"* phải ✓.
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| BE1 | Nhờ CAD tạo 3 trang in có khung tên, xóa cả 3, tạo lại; lưu, đóng, mở lại, gửi một tin | Không báo "sửa tay"; log `snapshot compare … 0 changed objects` | |
+| BE2 | Bản vẽ mới theo mẫu inch: "tạo trang A3 ngang có khung tên 400×277" | Giấy nằm ngang, khung tên trọn trong giấy | |
+| BE3 | Mở bản sao file ngày 24/12: "sửa giấy của các trang in", đồng ý khi CAD hỏi | Cả 8 trang nằm ngang, khung tên và hình không tràn mép | |

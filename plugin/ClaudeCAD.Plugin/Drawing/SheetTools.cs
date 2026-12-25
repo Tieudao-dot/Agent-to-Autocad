@@ -398,10 +398,17 @@ namespace ClaudeCAD.Plugin.Drawing
                     using (var tr = doc.TransactionManager.StartTransaction())
                     {
                         var lo = FindLayout(tr, doc.Database, name, OpenMode.ForWrite);
+                        // như trang mới của mẫu inch (acad.dwt), nơi 0.9.18 làm ra giấy dọc
+                        try
+                        {
+                            PlotSettingsValidator.Current.SetPlotPaperUnits(lo, PlotPaperUnit.Inches);
+                            PlotSettingsValidator.Current.SetPlotRotation(lo, PlotRotation.Degrees090);
+                        }
+                        catch (Autodesk.AutoCAD.Runtime.Exception ex) { Logger.Warn("self-test: inch sheet not imitated: " + ex.Message); }
                         string noMedia = SetUpSheet(lo, NoPrinter, "ISO_full_bleed_A3_(420.00_x_297.00_MM)", false);
                         added.Add((name, Put(tr, name, true), new Dictionary<string, object>()));
                         var paper = Capture.Paper(lo);
-                        landscape = noMedia != null || (paper.HasValue && paper.Value.Width > paper.Value.Height);
+                        landscape = noMedia != null || (lo.PlotRotation == PlotRotation.Degrees000 && lo.PlotPaperUnits == PlotPaperUnit.Millimeters && paper.HasValue && paper.Value.Width > paper.Value.Height);
                         paperOf = noMedia == null ? paper : null;
                         page = noMedia != null ? "không có khổ A3" : paper.HasValue
                             ? $"A3 ngang ra {paper.Value.Width:0}×{paper.Value.Height:0}, góc giấy {paper.Value.MinX:0.#};{paper.Value.MinY:0.#}" : "không đọc được khổ giấy";
@@ -431,9 +438,9 @@ namespace ClaudeCAD.Plugin.Drawing
                             var a = (Point2d)AcApp.GetSystemVariable("LIMMIN");
                             var b = (Point2d)AcApp.GetSystemVariable("LIMMAX");
                             page += $" (AutoCAD báo {a.X:0.#};{a.Y:0.#} đến {b.X:0.#};{b.Y:0.#})";
-                            if (paperOf is Box2 q)
-                                limitsAgree = Math.Abs(q.MinX - a.X) < 1 && Math.Abs(q.MinY - a.Y) < 1 && Math.Abs(q.MaxX - b.X) < 1 && Math.Abs(q.MaxY - b.Y) < 1;
-                            if (!limitsAgree) page += " ← KHÁC chỗ plugin tính";
+                            var agree = paperOf is Box2 q ? SheetRules.LimitsAgree(q, new Box2(a.X, a.Y, b.X, b.Y)) : null;
+                            limitsAgree = agree != false;
+                            page += agree == null ? " chưa cập nhật" : agree.Value ? " khớp" : " ← KHÁC chỗ plugin tính";
                         });
                     }
                     catch (Exception ex) { Logger.Warn("self-test: limits not read: " + ex.Message); }

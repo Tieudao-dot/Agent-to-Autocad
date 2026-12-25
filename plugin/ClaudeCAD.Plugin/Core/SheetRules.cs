@@ -96,6 +96,19 @@ namespace ClaudeCAD.Plugin.Core
             }
         }
 
+        /// <summary>
+        /// AutoCAD's own LIMMIN / LIMMAX of a sheet against <see cref="Paper"/>. null = AutoCAD has not worked them out yet: a sheet
+        /// just made keeps those of its template (0,0 to 12,9 of an inch one) for a while.
+        /// </summary>
+        public static bool? LimitsAgree(Box2 paper, Box2 limits)
+        {
+            bool Near(double a, double b) => Math.Abs(a - b) < 1;
+            bool sameSize = Near(paper.Width, limits.Width) && Near(paper.Height, limits.Height);
+            bool turned = Near(paper.Width, limits.Height) && Near(paper.Height, limits.Width);
+            if (!sameSize && !turned) return null;
+            return sameSize && Near(paper.MinX, limits.MinX) && Near(paper.MinY, limits.MinY);
+        }
+
         /// <summary>The margins of the media (left, bottom, right, top) as they lie on the turned page (see <see cref="Paper"/>).</summary>
         public static (double left, double bottom, double right, double top) TurnedMargins(double left, double bottom, double right, double top, int turn)
         {

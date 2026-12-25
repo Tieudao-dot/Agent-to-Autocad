@@ -194,6 +194,10 @@ namespace ClaudeCAD.Core.Tests
             Assert.False(bad.Ok);
             Assert.Contains("AcDbXrecord", bad.Detail);
             Assert.False(SelfTestRules.CheckUntouched("Drawing1.dwg", "244", "245", 0, 0, 0, 5, new List<string>()).Ok);   // DBMOD đổi
+            var own = SelfTestRules.CheckUntouched("Drawing1.dwg", "244", "245", 0, 0, 0, 0, new List<string>(), new List<string> { "MARKUPASSISTMODE" });
+            Assert.True(own.Ok);   // thấy thật trên AutoCAD 2024: AutoCAD tự ghi khi đổi bản vẽ
+            Assert.Contains("MARKUPASSISTMODE", own.Detail);
+            Assert.False(SelfTestRules.CheckUntouched("a.dwg", "244", "246", 0, 0, 0, 0, new List<string> { "245 AcDbXrecord" }, new List<string> { "MARKUPASSISTMODE" }).Ok);
             Assert.False(SelfTestRules.CheckUntouched("Drawing1.dwg", "244", "245", 0, 0, 0, 0).Ok);                       // không tra được
         }
 

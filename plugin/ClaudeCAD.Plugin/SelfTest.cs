@@ -328,6 +328,47 @@ namespace ClaudeCAD.Plugin
                 return $"{snap.Entries.Count} đối tượng, {bytes / 1024.0:0.0} KB trước khi xóa, {sw.ElapsedMilliseconds} ms";
             });
 
+            // FB-10: đúng cảnh làm ra 137 đối tượng "sửa tay": tạo trang có hình, xóa trang, ghi biên bản
+            Check("Xóa trang in rồi ghi biên bản: không sót đối tượng của trang đã xóa (FB-10)", () =>
+            {
+                var key = DrawingHistory.KeyOf(doc) ?? ChatTranscript.KeyFor(dwg);
+                const string sheetName = "CC-SELFTEST-XOA";
+                var lm = LayoutManager.Current;
+                try
+                {
+                    DrawingHistory.Instance.AfterTurn(doc, key, dwg);
+                    using (doc.LockDocument())
+                    {
+                        lm.CreateLayout(sheetName);
+                        using (var tr = doc.TransactionManager.StartTransaction())
+                        {
+                            var lo = (Layout)tr.GetObject(lm.GetLayoutId(sheetName), OpenMode.ForRead);
+                            var sheet = (BlockTableRecord)tr.GetObject(lo.BlockTableRecordId, OpenMode.ForWrite);
+                            foreach (var e in new Entity[] { new Line(Point3d.Origin, new Point3d(400, 0, 0)), new DBText { Height = 5, TextString = "Tên trang", Position = new Point3d(10, 10, 0) }, new Circle(new Point3d(50, 50, 0), Vector3d.ZAxis, 10) })
+                            {
+                                sheet.AppendEntity(e);
+                                tr.AddNewlyCreatedDBObject(e, true);
+                            }
+                            tr.Commit();
+                        }
+                    }
+                    DrawingHistory.Instance.AfterTurn(doc, key, dwg);
+                    int with = DrawingSnapshot.FromBytes(File.ReadAllBytes(DrawingHistory.LocalFile(key))).Entries.Count;
+                    using (doc.LockDocument()) lm.DeleteLayout(sheetName);
+                    DrawingHistory.Instance.AfterTurn(doc, key, dwg);
+                    var kept = DrawingSnapshot.FromBytes(File.ReadAllBytes(DrawingHistory.LocalFile(key)));
+                    var now = DrawingHistory.Build(doc.Database, key, null);
+                    var diff = SnapshotDiff.Compare(kept, now);
+                    return new SelfTestRules.Verdict(diff.IsEmpty && with == kept.Entries.Count + 3,
+                        $"có trang: {with} đối tượng, xóa trang: {kept.Entries.Count}, bản vẽ có {now.Entries.Count}" + (diff.IsEmpty ? "" : $"; lệch {diff.Items.Count} ({diff.Breakdown(kept, now)})"));
+                }
+                finally
+                {
+                    using (doc.LockDocument()) if (lm.LayoutExists(sheetName)) lm.DeleteLayout(sheetName);
+                    DrawingHistory.Instance.Reset(doc, key, dwg);
+                }
+            });
+
             Do("Chụp ảnh bản vẽ ẩn (capture_view)", () =>
             {
                 var r = Capture.Render(doc, new Point3d(-500, -500, 0), new Point3d(5500, 3500, 0), 800, "window");
@@ -456,11 +497,14 @@ namespace ClaudeCAD.Plugin
                 {
                     if (testDoc != null && !testDoc.IsDisposed)
                         return new SelfTestRules.Verdict(false, "bản vẽ tạm chưa đóng được — đóng tab đó, chọn không lưu");
+                    if ((original == null || original.IsDisposed) && before.Count == 0 && before.Dbmod == 0)
+                        return new SelfTestRules.Verdict(true, "bản vẽ trống chưa đụng tới: AutoCAD tự đóng khi mở bản vẽ khác, không mất gì");
                     if (original == null || original.IsDisposed)
                         return new SelfTestRules.Verdict(false, "bản vẽ đang mở lúc bắt đầu đã bị đóng trong lúc kiểm tra");
                     var after = DrawingState.Of(original);
+                    var created = NewObjects(original.Database, before.Seed, after.Seed, out var variables);
                     var v = SelfTestRules.CheckUntouched(before.Name, before.Handseed, after.Handseed, before.Count, after.Count, before.Dbmod, after.Dbmod,
-                        NewObjects(original.Database, before.Seed, after.Seed));
+                        created, variables);
                     // lỗi thật vẫn là lỗi: chỉ nhắc chạy lại, vì lúc mới mở AutoCAD còn tự tạo đối tượng
                     if (!v.Ok && SelfTestRules.StillStarting(Uptime())) v.Detail += " — AutoCAD vừa mở, chạy lại sau một phút để chắc";
                     return v;
@@ -552,8 +596,9 @@ namespace ClaudeCAD.Plugin
         }
 
         /// <summary>FB-9: handle mới trong bản vẽ của người dùng thuộc về cái gì. null = không tra được.</summary>
-        private static List<string> NewObjects(Database db, long from, long to)
+        private static List<string> NewObjects(Database db, long from, long to, out List<string> variables)
         {
+            variables = new List<string>();
             try
             {
                 var res = new List<string>();
@@ -561,10 +606,17 @@ namespace ClaudeCAD.Plugin
                 if (to - from > 1000) return null;
                 using (var tr = db.TransactionManager.StartOpenCloseTransaction())
                 {
+                    var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
+                    var vars = nod.Contains("AcDbVariableDictionary") ? nod.GetAt("AcDbVariableDictionary") : ObjectId.Null;
                     for (long h = from; h < to; h++)
                     {
                         if (!db.TryGetObjectId(new Handle(h), out var id) || id.IsNull || id.IsErased) continue;
                         var o = tr.GetObject(id, OpenMode.ForRead);
+                        if (o.GetRXClass().Name == "AcDbDictionaryVar" && !vars.IsNull && o.OwnerId == vars)
+                        {
+                            variables.Add(((DBDictionary)tr.GetObject(vars, OpenMode.ForRead)).NameAt(id));
+                            continue;
+                        }
                         string name = o is SymbolTableRecord rec ? " \"" + rec.Name + "\"" : "";
                         string owner = o.OwnerId.IsNull ? "" : " trong " + tr.GetObject(o.OwnerId, OpenMode.ForRead).GetRXClass().Name;
                         res.Add($"{h:X} {o.GetRXClass().Name}{name}{owner}");
