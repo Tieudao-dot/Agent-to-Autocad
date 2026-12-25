@@ -48,11 +48,14 @@ chủ dự án nêu số FB.
 | FB-27 | 24/12 | `find_text` phân biệt dấu: gõ "phong khach" không ra "Phòng khách" | Fix bug feedback 0.9.18 | 1 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
 | FB-28 | 24/12 | Trang in: `create_layout` nhận máy in / khổ giấy nhưng không dùng; `list_layouts` không cho biết hướng giấy, lề | Fix bug feedback 0.9.18 | 2 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
 | FB-29 | 24/12 | Bản vẽ mới từ mẫu inch: plugin chỉ cảnh báo cho Claude, không đề nghị đổi sang mm | Cần nghiên cứu | 2–3 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
-| FB-30 | 25/12 | Bản vẽ chưa lưu: gắn cùng một file nền lần hai thì bị gắn trùng (hai nền chồng nhau) | Chưa chuyển | 1–2 giờ | CHỜ CẬU QUYẾT |
-| FB-31 | 25/12 | Hồ sơ bản vẽ gốc báo phạm vi nhỏ hơn thật khi có polyline kín, block, chữ | Chưa chuyển | 1–2 giờ | CHỜ CẬU QUYẾT |
-| FB-32 | 25/12 | File không tồn tại nhưng plugin báo "file ẩn hoặc file chứa khóa / mật khẩu" | Chưa chuyển | 0,5 giờ | CHỜ CẬU QUYẾT |
-| FB-33 | 25/12 | Câu "in đậm chữ tiêu đề" bị hiểu là yêu cầu in ra giấy / PDF | Chưa chuyển | 0,5 giờ | CHỜ CẬU QUYẾT |
-| FB-34 | 25/12 | Vi phạm nằm trong nền: quy tắc mật độ vẫn tính cho bản vẽ đang mở, mây đánh dấu khoanh cả vi phạm trong nền | Chưa chuyển | 1–2 giờ | CHỜ CẬU QUYẾT (chọn cách xử lý) |
+| FB-30 | 25/12 | Bản vẽ chưa lưu: gắn cùng một file nền lần hai thì bị gắn trùng (hai nền chồng nhau) | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18) |
+| FB-31 | 25/12 | Hồ sơ bản vẽ gốc báo phạm vi nhỏ hơn thật khi có polyline kín, block, chữ | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18) |
+| FB-32 | 25/12 | File không tồn tại nhưng plugin báo "file ẩn hoặc file chứa khóa / mật khẩu" | Fix bug feedback 0.9.18 | 0,5 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18) |
+| FB-33 | 25/12 | Câu "in đậm chữ tiêu đề" bị hiểu là yêu cầu in ra giấy / PDF | Fix bug feedback 0.9.18 | 0,5 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18) |
+| FB-34 | 25/12 | Vi phạm nằm trong nền: quy tắc mật độ vẫn tính cho bản vẽ đang mở, mây đánh dấu khoanh cả vi phạm trong nền | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 25/12, chủ dự án chọn "Tách hẳn phần nền" |
+
+**25/12: đã gửi FB-30 đến FB-34 cho thread "Fix bug feedback 0.9.18"** theo lời chủ dự án "chuyển hết đến nhánh sửa đi"; thread đó báo kết quả về
+thread này. Lúc gửi, nhánh sửa đang ở `c569bfc` và chưa có mục nào trong năm mục được sửa.
 
 **25/12: chủ dự án yêu cầu "sửa hoàn thiện các phần này đi"** cho 8 mục còn hở một phần (FB-1, 9, 10, 13, 15, 16, 25, 26). Đã gửi thread "Fix
 bug feedback 0.9.18" kèm bằng chứng và việc cần làm của từng mục; chờ thread đó báo về. FB-19 (chưa sửa) và FB-24 (không sửa có chủ ý) không nằm
@@ -629,13 +632,16 @@ Lưu ý khi đọc số liệu: ca 10-05 lần đầu hỏng vì trang in của 
 - **Ảnh hưởng:** nhẹ. Lượt đó `plot_pdf` không còn bị chặn; chỉ in thật nếu Claude tự gọi lệnh in.
 - **Hướng sửa:** loại "in đậm", "in nghiêng", "in hoa", "in thường" (cần thêm test cho cả câu không dấu "in dam").
 
-### FB-34 — Vi phạm nằm trong nền: hai chỗ cần cậu quyết
+### FB-34 — Vi phạm nằm trong nền
 
 1. **Quy tắc mật độ** (ví dụ 1 bình / 50 m²): phòng và bình đều nằm trong nền nhưng vẫn tính là vi phạm của bản vẽ đang mở. Code cố ý làm vậy vì người dùng
    có thể thêm thiết bị vào bản vẽ này; nhưng bản vẽ trống vừa gắn nền đã bị báo 1 vi phạm.
 2. **Mây đánh dấu** khoanh cả vi phạm trong nền: kịch bản D có 6 mây, 4 mây thuộc nền, là chỗ không sửa được ở bản vẽ này.
 
 Nhánh sửa đã tách riêng số đếm (FB-7) nhưng hai chỗ này chưa đổi.
+
+**Chủ dự án chọn 25/12: "Tách hẳn phần nền".** Mây chỉ khoanh vi phạm của bản vẽ đang mở. Quy tắc mật độ: phòng nằm trong nền và bản vẽ đang mở chưa có
+thiết bị nào của loại đó thì xếp vào "trong nền", chỉ liệt kê; đã đặt thêm thiết bị loại đó, hoặc phòng vẽ ở bản vẽ đang mở, thì vẫn tính cho bản vẽ.
 
 ### Chưa kiểm được trong đợt này
 
