@@ -100,7 +100,7 @@ Có ba cách:
 - nhấn **Ctrl+Shift+Space** khi đang ở bản vẽ;
 - bấm icon ClaudeCAD trên thanh trạng thái (góc dưới bên phải cửa sổ AutoCAD).
 
-Từ bản sau 0.9.18: lần trước khung chat đang mở thì lần sau AutoCAD khởi động (kể cả khi bấm đúp file .dwg trong thư mục),
+Từ bản 0.9.19: lần trước khung chat đang mở thì lần sau AutoCAD khởi động (kể cả khi bấm đúp file .dwg trong thư mục),
 khung chat tự mở lại. Đã đóng khung chat bằng ✕ thì lần sau không tự mở. Tắt hẳn ở ⚙ ▸ *Tự mở khi mở AutoCAD*.
 
 Con trỏ được đặt sẵn ở ô nhập. Khung chat là một palette giống Properties: neo trái / phải, tự ẩn (auto-hide), đổi cỡ như
