@@ -636,5 +636,7 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 ## 25/12/2026: hoàn thiện FB-1, 9, 10, 13, 15, 16, 25, 26 (nhánh `claude/fix-bug-0.9.18`)
 
 - Linux: lõi 954/954 (gồm bài tự kiểm Thư mục làm việc: mọi mục đạt, trừ thuộc tính ẩn của Windows không chạy trên Linux); trợ lý 433 đạt / 12 bỏ qua / 0 lỗi,
-  gồm một phiên SDK thật chỉ nạp skill của plugin; dựng được net48, net8, net10; UI test chỉ biên dịch được, CI Windows chưa chạy cho đợt này.
+  gồm một phiên SDK thật chỉ nạp skill của plugin; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51697837167 @f332ffc XANH, lõi 954/954, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua,
+  test trợ lý trên checkout CRLF cũng xanh; run 51697837113 @f332ffc + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 957/957, UI 105/105, trợ lý 433 / 0 / 12.
 - Chỉ mục 500 file: 2.256 KB → 632 KB. Chưa thử trên AutoCAD thật (checklist BD).
