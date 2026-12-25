@@ -675,5 +675,5 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 ## 25/12/2026: bỏ thẻ tự hỏi đoạn chat của bản vẽ chưa lưu (nhánh `claude/fix-bug-0.9.18`)
 
 - Linux: lõi 1030/1030, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
-- CI Windows: chưa có kết quả cho đợt này.
+- CI Windows @cf69a9f XANH (theo thread Gộp nhánh & phát hành): run 51767455879 (lõi 1030/1030, UI 108/108, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51767456346 (gộp bản vá treo: lõi 1033/1033).
 - Chưa thử trên AutoCAD thật (checklist BI).

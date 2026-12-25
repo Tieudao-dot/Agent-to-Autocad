@@ -156,6 +156,8 @@ Nguồn: chủ dự án báo qua thread QnA: khách thấy phiền vì plugin c�
   - run 51716793497, @5bab44a, test lõi trên .NET Framework 4.8 (test sửa nhỏ ở kho CI để biên dịch được): 1029/1029.
   - run 51766881182, @7671876 (nút "⤢ Mở rộng"): lõi 1029/1029, UI 108/108, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
   - run 51766880943, @7671876 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 1032/1032, UI 108/108, trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - run 51767455879, @cf69a9f (bỏ thẻ tự hỏi đoạn chat chưa lưu): lõi 1030/1030, UI 108/108, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
+  - run 51767456346, @cf69a9f gộp `claude/fix-sidecar-deadlock` @0589984: lõi 1033/1033, UI 108/108, trợ lý 433 / 12 / 0, dựng 0 lỗi.
   - Hai run đầu đặt `core.autocrlf false`, nên chưa chứng minh gì về test CRLF của `release-channel`.
   - CI kho chính (run 51596207460) không khởi động vì lỗi thanh toán / hạn mức của tài khoản.
 - Nhánh này **không gồm** bản vá AutoCAD treo khi dừng trợ lý (`claude/fix-sidecar-deadlock`).
