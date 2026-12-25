@@ -632,3 +632,6 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 25/12 (09:33–09:39): **luồng đầy đủ "Thư mục dự án"** trên máy Windows của chủ dự án, plugin 0.9.18.0, AutoCAD 2024 riêng, dự án mẫu "Khu A", gọi thẳng lệnh
 (không bấm giao diện, không chat). Đợt A 4/4 ✅; đợt B 5 mục số liệu thật; đợt C 41 ca: 35 ✅, 5 ❌, 1 ⚠️; đợt D 25 điểm dừng kiểm: 21 ✅, 2 ❌, 1 bỏ, 1 ghi
 nhận. Lỗi đã biết gặp lại: FB-14, FB-23. Mới: FB-30 đến FB-34. Bản sửa chưa thử. Chi tiết: [`feedback-0.9.18.md`](feedback-0.9.18.md) mục "Đợt thử thứ tư".
+
+25/12 (10:01): **đợt E, phần lõi của "Thư mục dự án"** trên máy Windows của chủ dự án, plugin 0.9.18.0, ngoài AutoCAD, 5 giây. 41 ca: 35 ✅, 4 ❌, 2 ghi nhận; dữ
+liệu thật không đổi. Mới: FB-35 (khoảng thập phân nhập sai 10 lần), FB-36 (PDF nối thành một dòng), FB-37 đến FB-39 nhẹ. Chi tiết: [`feedback-0.9.18.md`](feedback-0.9.18.md) mục "Đợt E".

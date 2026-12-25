@@ -53,6 +53,14 @@ chủ dự án nêu số FB.
 | FB-32 | 25/12 | File không tồn tại nhưng plugin báo "file ẩn hoặc file chứa khóa / mật khẩu" | Fix bug feedback 0.9.18 | 0,5 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18) |
 | FB-33 | 25/12 | Câu "in đậm chữ tiêu đề" bị hiểu là yêu cầu in ra giấy / PDF | Fix bug feedback 0.9.18 | 0,5 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18) |
 | FB-34 | 25/12 | Vi phạm nằm trong nền: quy tắc mật độ vẫn tính cho bản vẽ đang mở, mây đánh dấu khoanh cả vi phạm trong nền | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 25/12, chủ dự án chọn "Tách hẳn phần nền" |
+| FB-35 | 25/12 | Nhập bộ quy tắc: "từ 0,9 đến 1,2 m" thành **9–12 m** (số thập phân trong khoảng bị nhân 10) | Chưa chuyển | 0,5–1 giờ | CHỜ CẬU QUYẾT, **nặng** |
+| FB-36 | 25/12 | PDF: cả trang bị nối thành một dòng, mất điều khoản, mục lục; chữ cuối dòng dính chữ đầu dòng sau | Chưa chuyển | 3–5 giờ | CHỜ CẬU QUYẾT, **nặng** |
+| FB-37 | 25/12 | Mục lục: tiêu đề "3." xếp ngang cấp với "3.2" | Chưa chuyển | 0,5 giờ | CHỜ CẬU QUYẾT, nhẹ |
+| FB-38 | 25/12 | Tìm số: tài liệu ghi "1,4 m" thì gõ "1,4m", "1400 mm" không ra | Chưa chuyển | 1–2 giờ | CHỜ CẬU QUYẾT, cải thiện |
+| FB-39 | 25/12 | "thêm cửa thoát nạn 700x2100" trái quy tắc ≥ 0,8 m nhưng không bị hỏi lại | Chưa chuyển | 1 giờ | CHỜ CẬU QUYẾT, cải thiện |
+
+**25/12: FB-30 đến FB-34 đã sửa trên nhánh `claude/fix-bug-0.9.18` @ `71eb410`** (đọc từ sổ của nhánh đó, thread chưa nhắn báo cáo): CI Windows
+lõi 979/979, giao diện 105/105, trợ lý 433 đạt / 12 bỏ qua. Chưa thử trên AutoCAD thật. FB-33 còn hở câu "tạo trang in A3" (xem Đợt E).
 
 **25/12: đã gửi FB-30 đến FB-34 cho thread "Fix bug feedback 0.9.18"** theo lời chủ dự án "chuyển hết đến nhánh sửa đi"; thread đó báo kết quả về
 thread này. Lúc gửi, nhánh sửa đang ở `c569bfc` và chưa có mục nào trong năm mục được sửa.
@@ -655,6 +663,61 @@ thiết bị nào của loại đó thì xếp vào "trong nền", chỉ liệt 
 - Thư mục tin cậy đã trả lại, không còn AutoCAD chạy, bản vẽ gốc của chủ dự án không bị mở. File thử nằm trong `Claudetest\probe5` và `Claudetest\tu-kiem`.
 - Plugin 0.9.18 tự ghi **16 file chat rỗng** (0 tin) vào thư mục chat thật vì các bản vẽ tạm (FB-16); nhiều hơn mức kế hoạch đã báo.
 - `folder.txt` (công tắc) được plugin tự làm mới lúc 09:38 khi AutoCAD thử hỏi máy chủ như mọi lần khởi động; trạng thái vẫn là bật. Bộ thử không ghi file này.
+
+## Đợt E: phần lõi của "Thư mục dự án" (25/12/2026, 10:01) — FB-35 đến FB-39
+
+Chạy trên máy Windows của chủ dự án với plugin 0.9.18.0 đang cài, **ngoài AutoCAD**, chỉ ghi trong `Claudetest`. Công tắc, chỉ mục, file chat, dự án thật
+trước và sau y nguyên. Kế hoạch có 48 ca; 4 ca đã có kết quả từ đợt D, 3 ca (11-03, 11-04, 11-05) nằm trong khung chat phải bấm tay, còn **41 ca: 35 đạt, 4 hỏng,
+2 chỉ ghi nhận**. Thêm 3 ca ngoài kế hoạch: 3-08b đạt, 6-08b hỏng, 4-11b ghi nhận.
+
+| Ca hỏng | Chuyện gì | Mục |
+| --- | --- | --- |
+| 6-08, 6-08b | Khoảng "từ 0,9 đến 1,2 m" nhập thành 9–12 m | **FB-35** |
+| 4-11 | PDF có 4 tiêu đề, chỉ nhận 2 tiêu đề đứng đầu trang | **FB-36** |
+| 4-10 | "3." và "3.2" cùng cấp trong mục lục | **FB-37** |
+| 11-01 | "in đậm chữ tiêu đề" và "tạo trang in A3" bị coi là yêu cầu in | FB-33 |
+
+Cùng bộ thử này chạy với lõi mới nhất của nhánh sửa (`7a95575`, ở máy tạm Linux): "in đậm" đã đúng, còn lại vẫn hỏng như trên.
+
+### FB-35 — Số thập phân trong khoảng giá trị bị nhân 10 khi nhập (nặng)
+
+- **Bằng chứng:** bảng Word có ô điều kiện "từ 0,9 đến 1,2 m" nhập ra `9–12 m`. Bản xem `.md` và `.docx` do chính plugin ghi cũng viết kiểu này, nên khôi phục
+  bộ quy tắc từ bản xem cũng sai y như vậy. Khoảng số nguyên ("15 đến 18 cm") thì đúng, và test hiện có chỉ thử số nguyên.
+- **Nguyên nhân:** `Core/RuleImport.cs`, hàm `Condition`, dò khoảng trên chữ đã qua `TextMatch.Fold`. Hàm đó bỏ dấu phẩy: "0,9" thành "0 9" rồi bị đọc là 9.
+- **Ảnh hưởng:** số sai âm thầm, không cảnh báo, sau đó dùng để kiểm bản vẽ. Không ảnh hưởng: quy tắc một giá trị ("≥ 1,4 m"), bảng tách cột *Giá trị* / *Đến*
+  (file Excel mẫu), quy tắc do Claude đề xuất, file dữ liệu `.quytac.json`.
+- **Hướng sửa:** dò khoảng trên chữ gốc (chỉ hạ chữ thường, bỏ dấu tiếng Việt, giữ `,` và `.`); thêm test khoảng thập phân và test xuất rồi nhập lại.
+
+### FB-36 — PDF bị nối thành một dòng mỗi trang (nặng)
+
+- **Bằng chứng:** PDF tự dựng có 4 tiêu đề, nhận 2. Thử thêm ở máy tạm hai PDF tiếng Việt in từ trình duyệt và từ LibreOffice: cả "Điều 4", "Điều 5" đều mất, mọi
+  kết quả tìm chỉ về "Chương 2"; tìm "Phần mở đầu" ra 0 dù có trong file; chữ dính nhau ("công trình cóhành lang", "1,4 mtrên").
+- **Dữ liệu thật:** 20 file PDF đọc được trên máy chủ dự án, 188 đoạn, **không đoạn nào** có nhãn điều khoản hay tiêu đề. Số này chỉ đếm nhãn, không mở nội dung,
+  nên chưa loại trừ khả năng các file đó vốn không có điều khoản.
+- **Nguyên nhân:** `Core/PdfText.cs` lấy `GetPage(n).Text` của PdfPig; thuộc tính này nối chữ theo thứ tự trong file, không có xuống dòng. Bộ cắt đoạn thì chỉ
+  nhận "Điều N", "3.2.1" ở đầu dòng.
+- **Ảnh hưởng:** quy chuẩn thường ở dạng PDF. Mất tìm theo điều khoản, mất mục lục, nguồn của quy tắc chỉ tới trang; Claude cũng đọc phải chữ dính.
+- **Hướng sửa:** ghép chữ theo dòng (PdfPig có sẵn bộ tách chữ theo bố cục, thư viện đó đã nằm trong bản cài). Để ý PDF nhiều cột, bảng, và phải lập lại chỉ mục cũ.
+
+### FB-37 — Mục lục: "3." ngang cấp "3.2"
+
+`Core/DocOutline.cs`, `LevelOf`: tiêu đề Word đánh số một cấp ("3. Quy định trình bày") rơi vào nhánh "tiêu đề khác", cấp 2, bằng cấp của "3.2".
+
+### FB-38 — Tìm số phải gõ đúng cách viết
+
+Tài liệu ghi "1,4 m": gõ "1,4 m", "1.4 m" ra; "1,4m", "1.4m", "1400 mm", "140 cm" không ra. Gợi ý: tách số và đơn vị khi dò, và thử thêm cách viết quy đổi m / cm / mm.
+
+### FB-39 — Kích thước viết "700x2100" không được so với quy tắc
+
+"vẽ cửa thoát nạn rộng 700", "0.7m", "70 cm" đều bị hỏi lại đúng; "thêm cửa thoát nạn 700x2100" thì không, dù rộng 700 < 800. Lỗi vẫn được bắt khi kiểm bản vẽ sau lượt vẽ.
+
+### Phần chạy tốt
+
+- Công tắc: sửa một ký tự, đổi máy, dòng cũ, quá 7 ngày, lùi đồng hồ đều bị từ chối.
+- Chỉ mục: 1.990 file lập trong khoảng 1 giây, tìm dưới 0,05 giây; sửa file giữa lúc lập vẫn đúng; không lọt nội dung file bí mật; quá 2.000 file thì báo chưa tìm đủ.
+- Bộ quy tắc: trùng tên, thiếu đơn vị, "1.200" mơ hồ, thư mục không ghi được, 60 quy tắc, dạng khoảng và dạng bằng đều đúng.
+- Thứ tự ưu tiên đúng: bộ quy tắc > bản vẽ gốc > câu chat > skill.
+- Lưu bản vẽ sang tên khác, hai bản vẽ chung dự án, hai máy sửa cùng bộ, ngắt rồi rà soát tiếp, xóa dự án đều giữ đủ dữ liệu.
 
 ## Bài tự kiểm "Thư mục làm việc" (24/12/2026)
 
