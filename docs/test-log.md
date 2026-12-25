@@ -640,3 +640,8 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51697837167 @f332ffc XANH, lõi 954/954, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua,
   test trợ lý trên checkout CRLF cũng xanh; run 51697837113 @f332ffc + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 957/957, UI 105/105, trợ lý 433 / 0 / 12.
 - Chỉ mục 500 file: 2.256 KB → 632 KB. Chưa thử trên AutoCAD thật (checklist BD).
+
+## 25/12/2026: FB-1, 9, 10 theo nguyên nhân thật (nhánh `claude/fix-bug-0.9.18`)
+
+- Nguyên nhân do thread Feedback tìm ra trên AutoCAD 2024 của chủ dự án với plugin 0.9.18; bản sửa thì **chưa chạy trên AutoCAD** (checklist BE).
+- Linux: lõi 955/955, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được, CI Windows chưa chạy cho đợt này.

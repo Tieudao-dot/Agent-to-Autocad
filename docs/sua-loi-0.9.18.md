@@ -16,8 +16,8 @@ Nhánh này gộp `claude/fix-fb-0.9.18` (FB-1, 2, 4, 5), `claude/thu-muc-lam-vi
 | FB-6 | Mỗi lần kiểm quy tắc mở lại từng đối tượng của bản vẽ nền | Nhớ phần đã đọc của nền; đọc lại khi danh sách đối tượng hoặc file nền đổi | `XrefReadCacheTests` | BB2 |
 | FB-7 | Đếm chung lỗi trong nền | Ghi tách của bản vẽ / trong nền | `RuleScopeTests` | AF, AR10 |
 | FB-8 | Hỏi về mọi đoạn chat của bản chưa lưu | Chỉ hỏi khi trùng mã bản vẽ | `ChatKeysTests` | AF10 |
-| FB-9 | "Biên bản" đọc cỡ file sau khi đã xóa; "Phiên Claude" lỗi khi chưa gửi tin nào; theme / icon chưa dựng xong lúc AutoCAD vừa mở; gắn nền cùng lỗi với FB-14 | Đọc trước khi xóa; ghi "–" thay vì ✗ khi chưa kiểm được; ghi transaction rồi mới đọc nền | `SelfTestNotRunTests` | BB3 |
-| FB-10 | **Chưa xác định chắc.** Nghi: dấu nhận dạng đối tượng gồm khung bao AutoCAD tính lại khi mở file và tên tạm `*U…` của block động | Lấy dữ liệu gốc của chữ, block, kích thước; biên bản đổi sang phiên bản 2; log ghi số đối tượng đổi theo loại | `SnapshotVersionTests` | BB4, BB5 |
+| FB-9 | "Biên bản" đọc cỡ file sau khi đã xóa; "Phiên Claude" lỗi khi chưa gửi tin nào; theme / icon chưa dựng xong lúc AutoCAD vừa mở; gắn nền cùng lỗi với FB-14; "Drawing1" (244 → 245): AutoCAD tự ghi biến `MARKUPASSISTMODE` | Đọc trước khi xóa; ghi "–" thay vì ✗ khi chưa kiểm được; ghi transaction rồi mới đọc nền | `SelfTestNotRunTests` | BB3 |
+| FB-10 | **Đã xác định (25/12, trên máy chủ dự án).** Xóa một trang in, AutoCAD không báo xóa từng đối tượng trên trang; biên bản cập nhật theo sự kiện nên giữ lại chúng, lần mở sau báo là "xóa tay" | Cuối mỗi lượt đối chiếu biên bản với bản vẽ, bỏ đối tượng không còn; bỏ `BlockBegin` / `BlockEnd`; biên bản của bản trước không dùng nữa | `SnapshotVersionTests` | BB4, BB5, BE1 |
 | FB-11 | Bản vẽ tạm bị coi là đã có tên | Tên không có thư mục thì không tính là file đã lưu | `ChatKeysTests` | AF11 |
 | FB-12 | Đếm cả thư mục plugin, file ẩn, file khóa | Nêu riêng, không tính "không xem được" | `FolderReviewTests`; bài tự kiểm "Rà soát cả thư mục" đã siết theo cách đếm mới | AR10, BA1 |
 
@@ -58,10 +58,11 @@ Sửa thêm cho mục cũ:
 
 ## Ghi chú và điểm còn hở
 
-- **FB-1, 8 trang trắng ngày 24/12:** theo bằng chứng của thread Feedback (file DXF đủ khung nhìn, khung tên; trên bản sao trong AutoCAD 2024 chỉ đổi
-  máy in, khổ và hướng giấy thì 5 trang đã xem hiện đủ), nguyên nhân khớp nhất là **giấy dọc + lề**, không cần giả thuyết khác. Chưa ai làm lại được đúng
-  cảnh trắng cả trang trên màn hình. Test lõi dùng đúng số của file đó: khung tên 400 × 277 trên giấy 0.9.18 bị báo xoay sai, trên giấy sau khi sửa thì
-  nằm trọn. `CLAUDECHATSELFTEST` làm lại cả hai cảnh trong AutoCAD (tạo đúng → làm hỏng như 0.9.18 → sửa) và so vị trí giấy với LIMMIN / LIMMAX; khác nhau là ✗.
+- **FB-1, 8 trang ngày 24/12 (đã làm lại được 25/12 trên máy chủ dự án, plugin 0.9.18):** `create_layout` khổ A3 trên bản vẽ mẫu inch ra giấy 420 × 297 với
+  `PlotRotation` 90, lề 7,5 / 20. Trên màn hình tờ giấy đứng dọc, khung tên và hình tràn ra ngoài mép phải, nửa trên trống: **không phải trắng cả trang**. Đúng hai lỗi đã
+  sửa (hướng giấy, lề). LIMMIN / LIMMAX của trang thật (−20; −7,5 đến 277; 412,5) khớp công thức vị trí giấy của plugin; số này nằm trong test lõi.
+  `CLAUDECHATSELFTEST` làm lại trong AutoCAD: trang kiểu mẫu inch (đơn vị inch, xoay 90) → tạo đúng → làm hỏng như 0.9.18 → sửa. Trang vừa tạo có thể còn giữ
+  LIMMIN / LIMMAX của mẫu, nên số cũ của mẫu (0;0 đến 12;9) ghi "chưa cập nhật", không tính là lỗi.
   Phần lề và hướng PDF lấy từ commit 1020980 của thread Gộp nhánh & phát hành.
 - **FB-1, bảng đè mặt bằng (tờ 01, 02), cắt bóng trục (tờ 02):** không do lề: đổi lề hay hướng giấy dời cả trang, không dời bảng so với khung nhìn. Đây là
   cách CAD xếp trang. Bóng trục bị cắt có vẻ do mép khung nhìn (suy luận, chưa xem được file). CAD nay được dặn nhìn lại hai điểm này sau khi làm trang.
@@ -69,13 +70,13 @@ Sửa thêm cho mục cũ:
   không tự gọi lại. Trên máy tự gọi lại, ô "Tự mở khi mở AutoCAD" tắt đi nhiều khả năng không chặn được: lệnh `CLAUDECHAT` mở
   thẳng khung chat, không xem ô đó (đọc code, AY3 sẽ cho biết).
 - **FB-6:** lần kiểm đầu của mỗi bản vẽ vẫn đọc đủ. Log `rule read: … reused from xrefs, … ms` cho biết có nhanh hơn không.
-- **FB-9, "Drawing1 bị đụng tới" (244 → 245):** đã rà mọi chỗ ghi vào bản vẽ: mở khung chat và chạy tự kiểm **không ghi gì** vào bản vẽ đang mở (không layer,
-  RegApp, dictionary hay xrecord; mã nhận dạng của FB-3 chỉ đọc `FINGERPRINTGUID` có sẵn, không ghi). Vậy nhiều khả năng AutoCAD tự lấy một handle, **chưa xác nhận**.
-  Mục tự kiểm nay tra handle mới thuộc về cái gì: không có đối tượng nào ở đó và DBMOD không đổi thì đạt (có ghi chú); có đối tượng thì ✗ kèm tên loại và nơi chứa.
-- **FB-10:** `CLAUDECHATSELFTEST` có mục "Lưu, mở lại không sửa gì": chữ canh giữa / phải, chữ nhiều dòng, 3 loại kích thước, bảng, đối tượng trên trang chưa
-  mở; phải ra 0 đối tượng sửa tay, và nêu khung bao của loại nào bị AutoCAD tính lại khác đi (cho biết nghi ngờ ban đầu đúng hay sai). Phần tính dấu nhận dạng
-  cần AutoCAD nên không tái hiện được bằng test lõi. Số tính toán lệch 1e-9 không còn bị làm tròn sang số khác.
-- **FB-10:** lần mở đầu sau khi cập nhật, biên bản cũ chỉ so được số đối tượng theo layer (không báo sửa tay theo từng đối tượng).
+- **FB-9, "Drawing1 bị đụng tới" (244 → 245):** không phải plugin. Thử thật 25/12: AutoCAD tự ghi biến hệ thống `MARKUPASSISTMODE` vào bản vẽ mới khi chuyển sang bản
+  vẽ khác rồi quay lại, DBMOD vẫn 0. Mục tự kiểm nay coi biến hệ thống AutoCAD tự ghi là đạt và nêu tên biến; đối tượng khác thì vẫn ✗ kèm tên loại. Bản vẽ trống bị
+  AutoCAD tự đóng khi mở bản vẽ khác cũng không còn tính là lỗi.
+- **FB-10:** bằng chứng: biên bản thật 739 mục, bản vẽ 618 đối tượng, 121 mục thừa đúng là nội dung của 8 trang in đã xóa. Nghi ngờ ban đầu của tớ (khung bao tính lại khi
+  mở file) **sai**: mở lại, đi qua 8 trang, regen đều ra 0 đối tượng lệch. Phần đổi dấu nhận dạng sang dữ liệu gốc vẫn giữ, không phải thứ chữa lỗi này. Tự kiểm có mục
+  "Xóa trang in rồi ghi biên bản" và "Lưu, mở lại không sửa gì".
+- **FB-10:** lần mở đầu sau khi cập nhật không so với biên bản cũ (có thể chứa đối tượng của trang đã xóa), nên sửa tay trước lúc cập nhật không được báo một lần đó.
 - **Test CRLF `release-channel`:** nhánh có kèm d2d43cf (1 dòng trong file test, từ thread Thư mục làm việc), dù chủ dự án từng chọn để sau.
 - `capture_view` trang giấy (FB-2) trùng việc với commit a8cbf73 của nhánh vẽ shop; khi gộp hai nhánh phải chọn một cách.
 - **CI Windows** (kho `truongbk/agent-to-autocad-ci`, thread Gộp nhánh & phát hành chạy, luồng chính đọc log và báo lại; thread này không tự xem được):

@@ -129,6 +129,7 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 if (obj is Entity mark && mark.Layer == RuleGate.MarkLayer) return; // đánh dấu bị U / người dùng xóa
                 if (obj is ViewportTableRecord || obj is Viewport) return; // pan / zoom
+                if (obj is BlockBegin || obj is BlockEnd) return; // the ends of a block, not objects of the drawing (FB-10)
                 var listeners = ObjectChanged;
                 if (listeners != null)
                     foreach (Action<Database, DBObject, string, bool> l in listeners.GetInvocationList())
@@ -303,6 +304,12 @@ namespace ClaudeCAD.Plugin.Drawing
                 st.Snapshot = Build(doc.Database, key, tracked);
                 st.LayoutIds = LayoutIds(doc.Database);
             }
+            else if (!st.Snapshot.Full && !LayoutIds(doc.Database).SetEquals(st.LayoutIds))
+            {
+                // a sheet was added or deleted: the layer counts kept by the events miss what went with it (FB-10)
+                st.Snapshot = Build(doc.Database, key, new HashSet<string>(st.Snapshot.Entries.Keys.Concat(st.Dirty), StringComparer.OrdinalIgnoreCase));
+                st.LayoutIds = LayoutIds(doc.Database);
+            }
             else if (st.Snapshot.Full) Refresh(doc.Database, st.Snapshot, st.Dirty);
             else RefreshLarge(doc.Database, st.Snapshot, st.Dirty); // only the changed objects; counts kept by the events
             st.PreLayer.Clear();
@@ -327,6 +334,18 @@ namespace ClaudeCAD.Plugin.Drawing
             try { var f = SideFile(path); if (f != null && File.Exists(f)) File.Delete(f); } catch { }
         }
 
+        private static bool Listed(Entity e) => !(e is Viewport || e is BlockBegin || e is BlockEnd);
+
+        /// <summary>Handles of everything in model space and on the sheets that exist now; nothing but the blocks is opened.</summary>
+        private static HashSet<string> Alive(Transaction tr, Database db)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId btrId in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+                if (tr.GetObject(btrId, OpenMode.ForRead) is BlockTableRecord btr && btr.IsLayout)
+                    foreach (ObjectId id in btr) set.Add(id.Handle.ToString());
+            return set;
+        }
+
         public static DrawingSnapshot Build(Database db, string key, IEnumerable<string> tracked)
         {
             var s = new DrawingSnapshot { DrawingKey = key, Time = DateTime.Now };
@@ -344,7 +363,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 s.Full = ids.Count <= DrawingSnapshot.FullLimit;
                 foreach (var id in ids)
                 {
-                    if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport || e is BlockBegin || e is BlockEnd) continue;
+                    if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || !Listed(e)) continue;
                     var layer = e.Layer;
                     if (layer == RuleGate.MarkLayer) { s.EntityCount--; continue; }
                     s.LayerCounts[layer] = s.LayerCounts.TryGetValue(layer, out var n) ? n + 1 : 1;
@@ -367,7 +386,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     try
                     {
                         if (!db.TryGetObjectId(new Handle(Convert.ToInt64(h, 16)), out var id) || id.IsNull || id.IsErased) { s.Entries.Remove(h); continue; }
-                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport) continue;
+                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || !Listed(e)) continue;
                         if (!layoutOwner.TryGetValue(e.OwnerId, out var isLayout))
                         {
                             isLayout = tr.GetObject(e.OwnerId, OpenMode.ForRead) is BlockTableRecord btr && btr.IsLayout;
@@ -379,6 +398,13 @@ namespace ClaudeCAD.Plugin.Drawing
                     }
                     catch { s.Entries.Remove(h); }
                 }
+                foreach (var h in s.Reconcile(Alive(tr, db)))
+                    try
+                    {
+                        if (db.TryGetObjectId(new Handle(Convert.ToInt64(h, 16)), out var id) && tr.GetObject(id, OpenMode.ForRead) is Entity e && Listed(e) && e.Layer != RuleGate.MarkLayer)
+                            s.Entries[h] = Entry(tr, e);
+                    }
+                    catch { }
                 tr.Commit();
             }
             s.LayerCounts.Clear();
@@ -397,7 +423,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     try
                     {
                         if (!db.TryGetObjectId(new Handle(Convert.ToInt64(h, 16)), out var id) || id.IsNull || id.IsErased) { s.Entries.Remove(h); continue; }
-                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport) continue;
+                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || !Listed(e)) continue;
                         if (!layoutOwner.TryGetValue(e.OwnerId, out var isLayout))
                         {
                             isLayout = tr.GetObject(e.OwnerId, OpenMode.ForRead) is BlockTableRecord btr && btr.IsLayout;
@@ -587,7 +613,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var f = LocalFile(from);
             if (!File.Exists(f)) return;
             var s = DrawingSnapshot.FromBytes(File.ReadAllBytes(f));
-            if (!string.Equals(s.DrawingKey, from, StringComparison.OrdinalIgnoreCase)) return;
+            if (s.Outdated || !string.Equals(s.DrawingKey, from, StringComparison.OrdinalIgnoreCase)) return;   // ghi lại sẽ mang số phiên bản mới
             s.DrawingKey = to;
             WriteAtomic(LocalFile(to), s.ToBytes());
         }
@@ -629,6 +655,9 @@ namespace ClaudeCAD.Plugin.Drawing
                 try { side = DrawingSnapshot.FromBytes(File.ReadAllBytes(sf)); }
                 catch (Exception ex) { Logger.Warn("shared snapshot unreadable: " + ex.Message); }
             }
+            // the first turn after an update writes a new one; what was edited by hand before that is not reported once
+            if (local?.Outdated == true) local = null;
+            if (side?.Outdated == true) side = null;
             if (local == null) return side;
             if (side == null) return local;
             return side.Time > local.Time ? side : local; // the newest chat turn wins (another computer may be newer)

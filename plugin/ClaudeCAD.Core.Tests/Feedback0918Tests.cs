@@ -109,6 +109,16 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
+        public void The_paper_is_where_autocad_says_it_is()
+        {
+            // read from the owner's drawing in AutoCAD 2024: a sheet made by 0.9.18, turned 90 degrees, LIMMIN -20,-7.5 LIMMAX 277,412.5
+            var limits = new Box2(-20, -7.5, 277, 412.5);
+            Assert.True(SheetRules.LimitsAgree(SheetRules.Paper(420, 297, 7.5, 20, 7.5, 20, 90), limits));
+            Assert.False(SheetRules.LimitsAgree(SheetRules.Paper(420, 297, 7.5, 20, 7.5, 20, 0, -7.5, -20), limits));
+            Assert.Null(SheetRules.LimitsAgree(SheetRules.Paper(420, 297, 7.5, 20, 7.5, 20, 0, -7.5, -20), new Box2(0, 0, 12, 9)));   // sheet just made
+        }
+
+        [Fact]
         public void A_frame_wider_than_the_page_is_reported()
         {
             var portrait = new Box2(0, 0, 297, 420);                         // the file of 24/12: page 297 x 420, frame 400 x 277

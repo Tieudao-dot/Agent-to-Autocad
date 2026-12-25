@@ -274,10 +274,11 @@ namespace ClaudeCAD.Plugin.Core
         /// The drawing that was open when the test started must be exactly as it was: no new handle, same
         /// number of objects, same "modified" flag (DBMOD; -1 = could not be read, not compared).
         /// <paramref name="created"/> = what the new handles belong to (null = not looked up). A handle used up with no object
-        /// behind it (AutoCAD takes one for something it drops again) changes nothing in the drawing (FB-9).
+        /// behind it (AutoCAD takes one for something it drops again) changes nothing in the drawing (FB-9). <paramref name="variables"/> = system variables AutoCAD itself stored in the drawing
+        /// meanwhile: it writes MARKUPASSISTMODE into a new drawing when another one comes to the front; the plugin sets none there.
         /// </summary>
         public static Verdict CheckUntouched(string name, string handseedBefore, string handseedAfter,
-            long countBefore, long countAfter, int dbmodBefore, int dbmodAfter, IReadOnlyList<string> created = null)
+            long countBefore, long countAfter, int dbmodBefore, int dbmodAfter, IReadOnlyList<string> created = null, IReadOnlyList<string> variables = null)
         {
             string file = string.IsNullOrEmpty(name) ? "bản vẽ" : Path.GetFileName(name.Replace('\\', '/'));
             string spent = "";
@@ -285,7 +286,9 @@ namespace ClaudeCAD.Plugin.Core
             {
                 if (created == null || created.Count > 0)
                     return new Verdict(false, $"{file}: có đối tượng mới được tạo trong lúc kiểm tra (handle kế tiếp {handseedBefore} → {handseedAfter}{(created == null ? "" : ": " + string.Join(", ", created))}) — đừng lưu, gõ U rồi báo lại");
-                spent = $" (handle kế tiếp {handseedBefore} → {handseedAfter} nhưng không có đối tượng nào ở đó)";
+                spent = variables?.Count > 0
+                    ? $" (AutoCAD tự ghi biến hệ thống {string.Join(", ", variables)} vào bản vẽ, handle kế tiếp {handseedBefore} → {handseedAfter})"
+                    : $" (handle kế tiếp {handseedBefore} → {handseedAfter} nhưng không có đối tượng nào ở đó)";
             }
             if (countBefore != countAfter)
                 return new Verdict(false, $"{file}: số đối tượng đổi {countBefore} → {countAfter} — đừng lưu, gõ U rồi báo lại");

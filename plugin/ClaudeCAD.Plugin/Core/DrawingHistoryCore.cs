@@ -32,6 +32,8 @@ namespace ClaudeCAD.Plugin.Core
 
         public string DrawingKey = "";
         public DateTime Time = DateTime.Now;
+        /// <summary>Read from a file of another <see cref="Version"/>: cannot be compared (FB-10: those also hold objects of deleted sheets).</summary>
+        public bool Outdated;
         /// <summary>true = every entity of model/paper space is listed; false = large drawing (counts + tracked only).</summary>
         public bool Full = true;
         public int EntityCount;
@@ -79,13 +81,20 @@ namespace ClaudeCAD.Plugin.Core
                 foreach (var row in el.OfType<List<object>>())
                     if (row.Count >= 4 && row[0] is string h)
                         s.Entries[h] = new SnapshotEntry { Type = row[1] as string ?? "", Layer = row[2] as string ?? "0", Sig = row[3] as string ?? "" };
-            // written another way: the checksums cannot be compared (every object would look edited), the layer counts still can
-            if (!(d.TryGetValue("version", out var vv) && vv is double vn && (int)vn == Version))
-            {
-                s.Entries.Clear();
-                s.Full = false;
-            }
+            s.Outdated = !(d.TryGetValue("version", out var vv) && vv is double vn && (int)vn == Version);
             return s;
+        }
+
+        /// <summary>
+        /// FB-10: AutoCAD deletes a sheet with everything on it without an event for each object, so a snapshot kept up to date
+        /// from the events went on listing them, and the next session reported them as erased by hand. Drops what is not in the
+        /// drawing any more. <paramref name="alive"/> = handles of everything in model space and on the sheets.
+        /// </summary>
+        /// <returns>Handles that are in the drawing but not listed here.</returns>
+        public List<string> Reconcile(ISet<string> alive)
+        {
+            foreach (var h in Entries.Keys.Where(k => !alive.Contains(k)).ToList()) Entries.Remove(h);
+            return alive.Where(h => !Entries.ContainsKey(h)).ToList();
         }
 
         /// <summary>64-bit FNV-1a of the parts → 16 hex characters.</summary>
