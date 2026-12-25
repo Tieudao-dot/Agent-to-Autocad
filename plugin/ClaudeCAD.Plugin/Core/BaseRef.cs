@@ -69,7 +69,11 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Tên xref từ tên file: bỏ ký tự AutoCAD không cho trong tên block; trùng thì thêm -2, -3…</summary>
         public static string XrefName(string fileName, Func<string, bool> taken)
         {
-            string n = System.IO.Path.GetFileNameWithoutExtension(fileName ?? "");
+            // không dùng Path.GetFileNameWithoutExtension: .NET Framework (AutoCAD 2022–2024) ném lỗi khi tên có ký tự như "|"
+            string n = fileName ?? "";
+            n = n.Substring(n.LastIndexOfAny(new[] { '/', '\\' }) + 1);
+            int dot = n.LastIndexOf('.');
+            if (dot >= 0) n = n.Substring(0, dot);
             n = Regex.Replace(n, @"[<>/\\"":;?*|,=`]", "_").Trim();
             if (n.Length == 0) n = "NEN";
             if (n.Length > 60) n = n.Substring(0, 60);

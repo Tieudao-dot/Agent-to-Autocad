@@ -13,7 +13,7 @@ namespace ClaudeCAD.Core.Tests
     /// <summary>FB-35 đến FB-39 của docs/sua-loi-0.9.18.md.</summary>
     public class Feedback0918ThirdTests : IDisposable
     {
-        private readonly string _dir = Directory.CreateTempSubdirectory("cc-fb3").FullName;
+        private readonly string _dir = Directory.CreateDirectory(FolderReaderTests.TestRoot("cc-fb3-")).FullName;   // thư mục Temp của Windows nằm trong vùng plugin cấm đọc
         public void Dispose() => Directory.Delete(_dir, true);
 
         // ------------------------------------------------------------ FB-35

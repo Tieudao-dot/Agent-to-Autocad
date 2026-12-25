@@ -122,6 +122,10 @@ Bằng chứng: `docs/feedback-0.9.18.md` @c8a489c (nhánh `claude/feedback-0.9.
   - run 51703611699, @408b135 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 958/958, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
   - run 51712034975, @71eb410 (FB-30 đến FB-34): lõi 979/979, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
   - run 51712034966, @71eb410 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 982/982, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - run 51715620373 và 51715620482, @4ebd73f (FB-35 đến FB-39; run sau gộp `claude/fix-sidecar-deadlock`): **đỏ 1 test lõi**, `Pdf_LinesAreKept…`. Lỗi ở test: dùng thư mục
+    Temp, trên Windows nằm trong vùng plugin cấm đọc; đã đổi chỗ thư mục test. Đối chứng của thread Gộp nhánh (run 51716112998, chỉ đổi dòng đó): lõi 1029/1029, UI 105/105.
+    Phần còn lại xanh: trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - run 51716232494: test lõi chạy thêm trên .NET Framework 4.8: 1028/1029, test PDF đạt hết. Hỏng `XrefName_CleanAndUnique` (tên file có "|" gây lỗi trên .NET 4.8; tên file thật trên Windows không có ký tự này), đã sửa.
   - Hai run đầu đặt `core.autocrlf false`, nên chưa chứng minh gì về test CRLF của `release-channel`.
   - CI kho chính (run 51596207460) không khởi động vì lỗi thanh toán / hạn mức của tài khoản.
 - Nhánh này **không gồm** bản vá AutoCAD treo khi dừng trợ lý (`claude/fix-sidecar-deadlock`).
