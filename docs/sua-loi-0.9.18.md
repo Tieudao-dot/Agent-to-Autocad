@@ -103,6 +103,8 @@ Bằng chứng: `docs/feedback-0.9.18.md` @46c6c02 (nhánh `claude/feedback-0.9.
   - run 51697837113, @f332ffc gộp `claude/fix-sidecar-deadlock` @0589984: lõi 957/957, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
   - run 51703611611, @408b135 (FB-1, 9, 10 theo nguyên nhân thật): lõi 955/955, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
   - run 51703611699, @408b135 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 958/958, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - run 51712034975, @71eb410 (FB-30 đến FB-34): lõi 979/979, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
+  - run 51712034966, @71eb410 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 982/982, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
   - Hai run đầu đặt `core.autocrlf false`, nên chưa chứng minh gì về test CRLF của `release-channel`.
   - CI kho chính (run 51596207460) không khởi động vì lỗi thanh toán / hạn mức của tài khoản.
 - Nhánh này **không gồm** bản vá AutoCAD treo khi dừng trợ lý (`claude/fix-sidecar-deadlock`).
