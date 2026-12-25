@@ -44,6 +44,8 @@ namespace ClaudeCAD.Plugin.Core
             for (int i = 0, at = 0; i < w.Length; at += w[i].Length + 1, i++)
             {
                 if (w[i] != "in" || (i > 0 && NotBefore.Contains(w[i - 1]))) continue;
+                // "tạo trang in A3": trang in là danh từ; "chọn trang, in A3" thì có dấu phẩy ngăn
+                if (i > 0 && w[i - 1] == "trang" && text.IndexOf(',', map[at - 2], map[at] - map[at - 2]) < 0) continue;
                 if (i + 1 < w.Length)
                 {
                     int a = at + w[i].Length + 1;

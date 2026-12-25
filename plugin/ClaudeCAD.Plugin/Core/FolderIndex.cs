@@ -293,13 +293,13 @@ namespace ClaudeCAD.Plugin.Core
         public int Page;
         public string Snippet;
         public string Matched;    // cụm trong chữ gốc đã khớp (chép vào clipboard để Ctrl+F)
-        public string Kind;       // exact | abbr | words | meaning
+        public string Kind;       // exact | number | abbr | words | meaning
         public string Variant;    // cách viết đã khớp
         public string Text;       // cả đoạn (gửi Claude / tạo quy tắc)
         public double Score;
         public int Order;
 
-        public string KindText => Kind == "exact" ? "đúng chữ" : Kind == "abbr" ? "viết tắt" : Kind == "words" ? "đủ các từ" : Kind == "outline" ? "mục lục" : Kind == "keyword" ? "từ khóa" : "theo nghĩa";
+        public string KindText => Kind == "exact" ? "đúng chữ" : Kind == "abbr" ? "viết tắt" : Kind == "number" ? "cùng số đo" : Kind == "words" ? "đủ các từ" : Kind == "outline" ? "mục lục" : Kind == "keyword" ? "từ khóa" : "theo nghĩa";
         public string Where => Label + (Page > 0 && !Label.StartsWith("Trang ") ? " · trang " + Page : "");
     }
 
@@ -309,7 +309,8 @@ namespace ClaudeCAD.Plugin.Core
     /// </summary>
     public sealed class FolderIndex
     {
-        public const int Version = 1;
+        /// <summary>2 (FB-36): PDF có xuống dòng nên cắt lại được theo điều khoản; chỉ mục cũ tự lập lại.</summary>
+        public const int Version = 2;
         public const int MaxXlsxRows = 5000;
 
         private static readonly Dictionary<string, FolderIndex> Cache = new Dictionary<string, FolderIndex>(StringComparer.OrdinalIgnoreCase);
@@ -781,14 +782,15 @@ namespace ClaudeCAD.Plugin.Core
         {
             var fc = s.Fold();
             string folded = fc.Folded, titleF = fc.TitleFolded;
-            foreach (var kind in new[] { "exact", "abbr", "meaning" })
+            foreach (var kind in new[] { "exact", "number", "abbr", "meaning" })
                 foreach (var v in vs.Where(x => x.Kind == kind))
                 {
-                    int i = TextMatch.IndexOfWords(folded, v.Folded);
+                    int At(int from) => NumberVariants.Find(folded, fc.Map, s.Text, v.Folded, v.Kind == "number", v.NumberAt, from);
+                    int i = At(0);
                     if (i < 0) continue;
                     int count = 0;
-                    for (int j = i; j >= 0 && count < 20; j = TextMatch.IndexOfWords(folded, v.Folded, j + 1)) count++;
-                    double score = (kind == "exact" ? 3 : kind == "abbr" ? 2.5 : 1.5) + Math.Min(count, 5) * 0.2 + (TextMatch.IndexOfWords(titleF, v.Folded) >= 0 ? 1 : 0);
+                    for (int j = i; j >= 0 && count < 20; j = At(j + 1)) count++;
+                    double score = (kind == "exact" ? 3 : kind == "abbr" || kind == "number" ? 2.5 : 1.5) + Math.Min(count, 5) * 0.2 + (TextMatch.IndexOfWords(titleF, v.Folded) >= 0 ? 1 : 0);
                     return Make(s, fc, i, v.Folded.Length, kind, v.Text, score);
                 }
             // đủ các từ của từ khóa (không liền nhau): yếu hơn
