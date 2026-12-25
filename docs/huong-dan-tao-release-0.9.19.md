@@ -1,7 +1,8 @@
 # Tạo Release v0.9.19 (cậu tự làm, khoảng 10 phút)
 
-Chỉ làm khi `main` đã lên 0.9.19: mở
-<https://raw.githubusercontent.com/Tieudao-dot/Agent-to-Autocad/main/agent/package.json>, dòng 3 phải ghi `"version": "0.9.19"`. Còn ghi 0.9.18 thì dừng.
+`main` đã lên 0.9.19 lúc 25/12/2026 (commit `3929565`). Tự kiểm: <https://raw.githubusercontent.com/Tieudao-dot/Agent-to-Autocad/main/agent/package.json>, dòng 3 ghi `"version": "0.9.19"`.
+
+**Trước khi đăng xong, đừng bấm chạy lại CI ở kho chính và đừng đẩy thêm gì vào `main`:** CI kho chính đã chạy lại được, thấy số 0.9.19 chưa có Release thì nó tự đăng một bản thử, trùng việc với cậu.
 
 ## Bước 1. Tải 4 file
 
@@ -87,6 +88,7 @@ chạy. **Đừng bấm đăng khi còn file đang tải.**
 
 ## Sau khi đăng
 
-- Trang <https://github.com/Tieudao-dot/Agent-to-Autocad/actions> có thể hiện một lượt chạy màu đỏ của `v0.9.19`: bình thường, do Actions của kho chính đang bị chặn thanh toán. Không cần chạy lại.
+- Trang <https://github.com/Tieudao-dot/Agent-to-Autocad/actions> tự hiện một lượt chạy cho `v0.9.19`: bình thường. Lượt đó chỉ build và test; thấy Release đã có thì không đăng hay sửa gì. Lượt `main` ghi
+  *Cancelled* là do thread phát hành chủ động dừng, cứ để yên.
 - Nhắn "đã đăng 0.9.19" ở thread Gộp nhánh & phát hành (<https://claude.ai/code/session_01D56HmErdvF4wWAbxpf9F5t>) để được kiểm file và link.
 - Đăng nhầm cách: sửa ở <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/edit/v0.9.19>. Đừng xóa rồi tạo lại Release hay tag.
