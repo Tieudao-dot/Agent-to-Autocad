@@ -721,6 +721,18 @@ Tài liệu ghi "1,4 m": gõ "1,4 m", "1.4 m" ra; "1,4m", "1.4m", "1400 mm", "14
 - Thứ tự ưu tiên đúng: bộ quy tắc > bản vẽ gốc > câu chat > skill.
 - Lưu bản vẽ sang tên khác, hai bản vẽ chung dự án, hai máy sửa cùng bộ, ngắt rồi rà soát tiếp, xóa dự án đều giữ đủ dữ liệu.
 
+## Đợt F: chạy lại các ca đã đạt (25/12/2026, 10:10)
+
+Máy Windows của chủ dự án, plugin 0.9.18.0 đang cài, ngoài AutoCAD. Kế hoạch có 44 ca, 11 ca đã chạy lại trong đợt C và D, còn 33 ca: **33/33 đạt**, không có mục mới.
+
+- Bài 59 mục có sẵn trên máy (phủ cả 44 ca): 59/59 đạt, 1,2 giây.
+- 13 ca chính chạy thêm trên dự án mẫu "Khu A" mới: 13/13 đạt. Gồm PDF 60 trang ra đúng trang 37, 12 kiểu đường dẫn thoát ra ngoài, 6 cách gõ tên file bí mật, giới hạn
+  30 lần đọc, phạm vi của đoạn chat, hai bộ quy tắc trái nhau.
+- Cùng hai bộ thử này với lõi của nhánh sửa (`7a95575`, máy tạm Linux): bài 59 mục 58 đạt, 1 mục chỉ chạy trên Windows; 13/13 đạt. Chưa thấy bản sửa làm hỏng ca nào.
+- Dữ liệu thật không đổi: 59 file chat, 7 dự án, không mở AutoCAD.
+
+Còn lại của kế hoạch: 8 bước bấm tay ở mục 6 (gồm việc giữ lệnh in / lưu khi còn vi phạm) và thử bản đã sửa trên AutoCAD thật.
+
 ## Bài tự kiểm "Thư mục làm việc" (24/12/2026)
 
 Chủ dự án yêu cầu: "viết thêm selftest test chi tiết tính năng thư mục làm việc đi, trong đó có tìm kiếm, quy tắc và luồng làm việc".

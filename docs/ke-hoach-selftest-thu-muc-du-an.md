@@ -2,7 +2,7 @@
 
 Ngày lập: 25/12/2026 (bản 2, thay bản 1 cùng ngày) · Thread: Feedback 0.9.18 · Nhánh: `claude/feedback-0.9.18` · Trạng thái: **đợt A, B, C, D ĐÃ CHẠY
 25/12** (chủ dự án duyệt), kết quả ở `docs/feedback-0.9.18.md` mục "Đợt thử thứ tư"; **đợt E đã chạy 25/12** (41 ca, mục "Đợt E" của
-sổ); đợt F và mục 6 chưa chạy, trong đó 11-03, 11-04, 11-05 chuyển sang phần bấm tay.
+sổ); **đợt F đã chạy 25/12**, 33/33 đạt; còn mục 6 (bấm tay) chưa làm, gồm cả 11-03, 11-04, 11-05 chuyển sang phần này.
 
 Chủ dự án yêu cầu: "break nhỏ tính năng test full flow. lên plan chi tiết theo yêu cầu việc test".
 
