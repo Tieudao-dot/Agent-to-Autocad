@@ -3,7 +3,7 @@
 *Soạn 23/12/2026 trên nhánh `claude/release`, kéo thẳng từ `claude/thu-muc-lam-viec` @ `49288bc` (đã chứa `main`
 v0.9.16, bộ cài tiếng Việt, tìm kiếm / bộ quy tắc, công tắc theo máy) rồi nâng số (0.9.17 chỉ dùng cho bản ứng viên `rc-0.9.17` dựng ở kho CI riêng, địa chỉ cập nhật trỏ nhầm về kho đó, nên không phát hành; 0.9.18 là bản dựng lại với địa chỉ trỏ về kho chính). Kế hoạch:
 `docs/ke-hoach-dua-ban-thu-len-main.md` (nhánh `claude/wizardly-heisenberg-ugup5c`). Đây là **bản thử** (Pre-release) trên `main`:
-chưa mở cho mọi máy, chưa thử trên AutoCAD thật. Các số 0.9.16.1 đến 0.9.16.9 và 0.9.18.1 đã dùng cho bản thử, không dùng lại.*
+chưa mở cho mọi máy, chưa thử trên AutoCAD thật. Các số 0.9.16.1 đến 0.9.16.9 và 0.9.18.1 đến 0.9.18.4 đã dùng cho bản thử, không dùng lại.*
 
 ---
 
