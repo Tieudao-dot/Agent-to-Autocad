@@ -48,6 +48,11 @@ chủ dự án nêu số FB.
 | FB-27 | 24/12 | `find_text` phân biệt dấu: gõ "phong khach" không ra "Phòng khách" | Fix bug feedback 0.9.18 | 1 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
 | FB-28 | 24/12 | Trang in: `create_layout` nhận máy in / khổ giấy nhưng không dùng; `list_layouts` không cho biết hướng giấy, lề | Fix bug feedback 0.9.18 | 2 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
 | FB-29 | 24/12 | Bản vẽ mới từ mẫu inch: plugin chỉ cảnh báo cho Claude, không đề nghị đổi sang mm | Cần nghiên cứu | 2–3 giờ | ĐÃ GỬI 24/12 (Fix bug feedback 0.9.18) |
+| FB-30 | 25/12 | Bản vẽ chưa lưu: gắn cùng một file nền lần hai thì bị gắn trùng (hai nền chồng nhau) | Chưa chuyển | 1–2 giờ | CHỜ CẬU QUYẾT |
+| FB-31 | 25/12 | Hồ sơ bản vẽ gốc báo phạm vi nhỏ hơn thật khi có polyline kín, block, chữ | Chưa chuyển | 1–2 giờ | CHỜ CẬU QUYẾT |
+| FB-32 | 25/12 | File không tồn tại nhưng plugin báo "file ẩn hoặc file chứa khóa / mật khẩu" | Chưa chuyển | 0,5 giờ | CHỜ CẬU QUYẾT |
+| FB-33 | 25/12 | Câu "in đậm chữ tiêu đề" bị hiểu là yêu cầu in ra giấy / PDF | Chưa chuyển | 0,5 giờ | CHỜ CẬU QUYẾT |
+| FB-34 | 25/12 | Vi phạm nằm trong nền: quy tắc mật độ vẫn tính cho bản vẽ đang mở, mây đánh dấu khoanh cả vi phạm trong nền | Chưa chuyển | 1–2 giờ | CHỜ CẬU QUYẾT (chọn cách xử lý) |
 
 **25/12: chủ dự án yêu cầu "sửa hoàn thiện các phần này đi"** cho 8 mục còn hở một phần (FB-1, 9, 10, 13, 15, 16, 25, 26). Đã gửi thread "Fix
 bug feedback 0.9.18" kèm bằng chứng và việc cần làm của từng mục; chờ thread đó báo về. FB-19 (chưa sửa) và FB-24 (không sửa có chủ ý) không nằm
@@ -547,6 +552,103 @@ bản vẽ thật. AutoCAD của chủ dự án lúc đó không mở; thư mụ
 
 Đã gửi cả ba kết quả cho thread "Fix bug feedback 0.9.18" (25/12) kèm việc cần sửa: gỡ mục của trang đã xóa khỏi biên bản và đối chiếu lại trước khi
 ghi (FB-10); coi bản ghi biến hệ thống của AutoCAD là đạt (FB-9); kiểm hướng giấy sau khi tạo trang và việc chữa 8 trang cũ (FB-1).
+
+## Đợt thử thứ tư: luồng đầy đủ "Thư mục dự án" (25/12/2026, 09:33–09:39) — FB-30 đến FB-34
+
+Chạy theo `docs/ke-hoach-selftest-thu-muc-du-an.md`, bốn đợt A, B, C, D, trên plugin **0.9.18.0 đang cài**, trong AutoCAD 2024 riêng, dự án mẫu
+"Khu A". Bộ thử gọi thẳng các lệnh Claude dùng; **không bấm giao diện, không chat với Claude, không thử bản đã sửa**.
+
+### Kết quả
+
+| Đợt | Nội dung | Kết quả |
+| --- | --- | --- |
+| A | Dựng dự án mẫu, kiểm dữ liệu mẫu | 4/4 đạt |
+| B | Số liệu thật của plugin, chỉ đếm | 5 mục đọc được |
+| C | 41 ca trong AutoCAD (kế hoạch ghi nhầm là 40) | 35 đạt · 5 hỏng · 1 không kiểm được |
+| D | Kịch bản xuyên suốt, 25 điểm dừng kiểm | 21 đạt · 2 hỏng · 1 bỏ (phụ thuộc) · 1 chỉ ghi nhận |
+
+Ca không đạt:
+
+| Mã | Chuyện gì | Thuộc |
+| --- | --- | --- |
+| 8-03, 8-04, ĐK 11 (kéo theo ĐK 12 bỏ) | Không bắt điểm được vào nét của nền: `KT\|7E không thuộc nền KT` | FB-14 (đã sửa trên nhánh sửa, chưa thử) |
+| 7-01 | Hồ sơ báo phạm vi 65 × 52 m, hình thật rộng khoảng 70 × 52,5 m | **FB-31** |
+| 8-08 | Gắn `KT.dwg` lần hai ra thêm nền `KT-2` | **FB-30** |
+| 10-10, ĐK 16 | Vi phạm "thiếu bình chữa cháy" nằm hẳn trong nền vẫn tính cho bản vẽ | **FB-34** |
+| 10-15 | 9.000 đoạn tường: không kiểm được vì quá 8.000 | FB-23 (đã sửa trên nhánh sửa, chưa thử) |
+
+Lưu ý khi đọc số liệu: ca 10-05 lần đầu hỏng vì trang in của bản vẽ mẫu dùng inch (lỗi dữ liệu thử); đổi trang in sang mm chạy lại thì đạt. File
+`GhiChu.pptx` mẫu thiếu một phần, cũng do bộ thử.
+
+### Phần chạy tốt
+
+- Đọc bản vẽ gốc: file gốc không đổi, không bị khóa; file rác bị từ chối sau 7 ms, không hộp thoại; 60.000 đối tượng đọc trong 0,2 giây; bản sao bản vẽ
+  thật đọc trong 0,3 giây.
+- Gắn nền: mét vào mm đúng tỷ lệ 1000, inch vào mm đúng 25,4; vẽ ngoài nền thì Tự kiểm báo; vẽ lên layer nền bị từ chối; nền 60.000 đối tượng gắn 0,14
+  giây, chụp hình 1,1 giây.
+- Kiểm quy tắc: hành lang, cửa (cả trong block lồng nhau), đầu báo, bình chữa cháy, chữ đều đo đúng; 1,399 m bị bắt với quy tắc ≥ 1,4 m; mây đánh dấu
+  không in, không nhân đôi, xóa sạch được; 60.000 đối tượng đọc 0,23 giây và đo 0,04 giây (nét đơn giản, bản vẽ thật có thể lâu hơn).
+- Luồng nối nhau: tìm → đọc → đề xuất → lưu bộ quy tắc (4 file) → chuẩn dự án → gắn nền → vẽ → kiểm → mây → sửa → in → lưu → mở lại còn đủ dự án, phạm
+  vi, bộ quy tắc → xóa dự án, tài liệu còn nguyên, chỉ mục được dọn.
+
+### Số liệu thật (đợt B)
+
+- Công tắc: hợp lệ, đang bật. 7 dự án, không thư mục nào mất; 2 dự án không có thư mục nào.
+- 4 file chỉ mục, tổng khoảng 5,1 MB cho 1,35 GB tài liệu. 143 file: 68 đọc được chữ, 75 bỏ qua (phần lớn là bản vẽ và loại file khác). Tỷ lệ 2,7 lần
+  của FB-25 chỉ gặp ở file chữ thuần, dữ liệu thật dưới 0,02 lần: FB-25 không gấp.
+- 43 file chat, 11 file có dự án, dự án nào cũng còn. Thư mục quy tắc: không file nào hỏng.
+
+### FB-30 — Bản vẽ chưa lưu: gắn cùng file nền hai lần thì bị trùng
+
+- **Bằng chứng:** bản vẽ mới chưa lưu, `attach_base_drawing` `KT.dwg` hai lần ra `KT` và `KT-2` chồng khít. Bản vẽ đã lưu, hoặc lưu rồi đóng mở lại:
+  lần hai trả lại nền cũ, đúng.
+- **Nguyên nhân:** AutoCAD (REFPATHTYPE = 1) ghi đường dẫn nền dạng tương đối `.\tu-kiem\khu-a\BanVe\KT.dwg`, tính từ thư mục làm việc. Với bản vẽ chưa
+  lưu, `Database.Filename` là file mẫu `acadiso.dwt`, nên `XrefFullPath` (`Drawing/BaseDrawingTools.cs`) ghép ra đường dẫn sai và không nhận ra nền cũ.
+- **Ảnh hưởng:** hay gặp, vì luồng thường là mở bản vẽ trống rồi gắn nền. Hai nền chồng nhau làm số vi phạm trong nền nhân đôi và lệnh đọc nền phải nói tên.
+- **Hướng sửa:** so theo đường dẫn thật của cơ sở dữ liệu nền (`GetXrefDatabase(false).Filename`), chỉ ghép tay khi nền chưa nạp.
+
+### FB-31 — Hồ sơ bản vẽ gốc báo phạm vi nhỏ hơn thật
+
+- **Bằng chứng:** phòng là polyline kín từ (60, 10) tới (70, 20), hồ sơ báo x lớn nhất là 65 (điểm chèn của bình chữa cháy).
+- **Nguyên nhân:** `CadProfile.Bounds` chỉ lấy điểm đầu và điểm cuối. Polyline kín có hai điểm trùng nhau; block và chữ chỉ có điểm chèn.
+- **Ảnh hưởng:** Claude hiểu sai kích thước mặt bằng khi bản vẽ dùng polyline kín cho tường / ranh giới. Phạm vi lúc gắn nền thì đúng (tính cách khác).
+- **Hướng sửa:** lấy khung bao thật của từng đối tượng lúc đọc (`GeometricExtents`), vẫn bỏ qua xref và đối tượng lỗi.
+
+### FB-32 — File không tồn tại báo thành "file chứa khóa / mật khẩu"
+
+- **Bằng chứng:** `folder_read`, `folder_cad_profile`, `attach_base_drawing` với tên file không có đều trả "File này không được đọc (file ẩn hoặc file chứa
+  khóa / mật khẩu)".
+- **Nguyên nhân:** `FolderReader.IsHidden` coi mọi lỗi đọc thuộc tính, kể cả file không có, là "ẩn".
+- **Ảnh hưởng:** Claude gõ sai tên sẽ báo khách một lý do sai thay vì xem lại danh sách.
+- **Hướng sửa:** kiểm file có tồn tại trước, báo "không có file này, xem lại folder_list". File bị chặn thật vẫn giữ câu cũ để không lộ tên.
+
+### FB-33 — "in đậm" bị hiểu là yêu cầu in
+
+- **Bằng chứng:** `PrintIntent.Asked("in đậm chữ tiêu đề")` trả về có.
+- **Nguyên nhân:** chữ "in" đứng đầu câu luôn được coi là lệnh in; chỉ xét từ đứng trước, không xét từ đứng sau.
+- **Ảnh hưởng:** nhẹ. Lượt đó `plot_pdf` không còn bị chặn; chỉ in thật nếu Claude tự gọi lệnh in.
+- **Hướng sửa:** loại "in đậm", "in nghiêng", "in hoa", "in thường" (cần thêm test cho cả câu không dấu "in dam").
+
+### FB-34 — Vi phạm nằm trong nền: hai chỗ cần cậu quyết
+
+1. **Quy tắc mật độ** (ví dụ 1 bình / 50 m²): phòng và bình đều nằm trong nền nhưng vẫn tính là vi phạm của bản vẽ đang mở. Code cố ý làm vậy vì người dùng
+   có thể thêm thiết bị vào bản vẽ này; nhưng bản vẽ trống vừa gắn nền đã bị báo 1 vi phạm.
+2. **Mây đánh dấu** khoanh cả vi phạm trong nền: kịch bản D có 6 mây, 4 mây thuộc nền, là chỗ không sửa được ở bản vẽ này.
+
+Nhánh sửa đã tách riêng số đếm (FB-7) nhưng hai chỗ này chưa đổi.
+
+### Chưa kiểm được trong đợt này
+
+- Nút bấm và thẻ của khung chat, việc giữ lệnh in / lưu lại để hỏi (8 bước tay ở mục 6 của kế hoạch).
+- 10-12: chỉ xác nhận mây không lọt vào lần kiểm sau; chưa kiểm mây có bị ghi vào biên bản sửa tay không.
+- ĐK 12, vẽ ống bám tim đường: đường vòng theo tọa độ không chạy vì bộ thử đọc sai tên trường. ĐK 14 chưa kiểm hoàn tác một lần; ĐK 22 chưa kiểm báo "sửa tay".
+- Đợt E và F (92 ca ngoài AutoCAD) chưa duyệt, chưa chạy. Bản đã sửa trên nhánh `claude/fix-bug-0.9.18` chưa thử.
+
+### Dấu vết để lại trên máy
+
+- Thư mục tin cậy đã trả lại, không còn AutoCAD chạy, bản vẽ gốc của chủ dự án không bị mở. File thử nằm trong `Claudetest\probe5` và `Claudetest\tu-kiem`.
+- Plugin 0.9.18 tự ghi **16 file chat rỗng** (0 tin) vào thư mục chat thật vì các bản vẽ tạm (FB-16); nhiều hơn mức kế hoạch đã báo.
+- `folder.txt` (công tắc) được plugin tự làm mới lúc 09:38 khi AutoCAD thử hỏi máy chủ như mọi lần khởi động; trạng thái vẫn là bật. Bộ thử không ghi file này.
 
 ## Bài tự kiểm "Thư mục làm việc" (24/12/2026)
 

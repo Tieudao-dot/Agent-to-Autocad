@@ -1,7 +1,7 @@
 # Kế hoạch tự kiểm luồng đầy đủ của "Thư mục dự án" trên máy remote control
 
-Ngày lập: 25/12/2026 (bản 2, thay bản 1 cùng ngày) · Thread: Feedback 0.9.18 · Nhánh: `claude/feedback-0.9.18` · Trạng thái: **CHỜ CHỦ DỰ ÁN
-DUYỆT, chưa chạy gì**.
+Ngày lập: 25/12/2026 (bản 2, thay bản 1 cùng ngày) · Thread: Feedback 0.9.18 · Nhánh: `claude/feedback-0.9.18` · Trạng thái: **đợt A, B, C, D ĐÃ CHẠY
+25/12** (chủ dự án duyệt), kết quả ở `docs/feedback-0.9.18.md` mục "Đợt thử thứ tư"; đợt E, F và mục 6 chưa chạy.
 
 Chủ dự án yêu cầu: "break nhỏ tính năng test full flow. lên plan chi tiết theo yêu cầu việc test".
 
@@ -306,7 +306,7 @@ chat đang gắn về "chưa gắn", lịch sử còn · YC14.4 chỉ mục củ
 | 14-04 | File chỉ mục của `TaiLieu`, `BanVe` sau khi xóa (YC14.4) | Không còn | K1 | Mới |
 | 14-05 | Dọn dẹp cuối bài | Không còn thư mục mẫu, chỉ mục thử, bản vẽ tạm đang mở; cổng tính năng trong tiến trình thử về như cũ | K1 + K2 | Có rồi (K1) |
 
-**Tổng: 137 ca.** K1 92 ca (44 có rồi), K2 40 ca, K3 5 ca. Chưa từng kiểm: 84 ca; dự kiến hỏng vì lỗi đã biết (⚑): 8 ca.
+**Tổng: 137 ca.** K1 91 ca (44 có rồi), K2 41 ca, K3 5 ca. Chưa từng kiểm: 84 ca; dự kiến hỏng vì lỗi đã biết (⚑): 8 ca.
 
 ---
 
@@ -384,7 +384,7 @@ Bước 4–7 tốn token của cậu (ước 4 lượt chat nhỏ).
 | --- | --- | --- | --- | --- |
 | A | Chuẩn bị: dựng dự án mẫu, vẽ `KT.dwg` / `MEP.dwg` trong AutoCAD thử, kiểm dữ liệu mẫu đúng bảng mục 2 | – | 1 giờ | 5–8 lần |
 | B | K3: dữ liệu thật chỉ đọc (1-01, 2-09, 3-10, 12-09, 13-06) | 5 | 20 phút | 3–4 lần |
-| C | K2: chặng 7, 8, 10 và các ca K2 lẻ (1-07, 11-02, 13-05) | 40 | 3–4 giờ | 15–20 lần |
+| C | K2: chặng 7, 8, 10 và các ca K2 lẻ (1-07, 11-02, 13-05) | 41 | 3–4 giờ | 15–20 lần |
 | D | K2: kịch bản xuyên suốt 25 điểm dừng kiểm | 25 ĐK | 2 giờ | 8–12 lần |
 | E | K1: các ca mới của chặng 1–6, 9, 11–14 | 48 | 2–3 giờ | 6–10 lần |
 | F | Chạy lại 44 ca "có rồi" cùng dự án mẫu mới | 44 | 20 phút | 2–3 lần |
@@ -401,7 +401,8 @@ Bước 4–7 tốn token của cậu (ước 4 lượt chat nhỏ).
 - Kho dự án, nhật ký, chỉ mục của bài thử đặt trong `Claudetest\tu-kiem`, không ghi vào `%AppData%\ClaudeCAD\projects`, nhật ký hay chỉ mục thật.
 - Không chạy AutoCAD thử khi AutoCAD của cậu đang mở bản vẽ chưa lưu, trừ khi cậu bảo cứ chạy.
 - Sau mỗi lượt K2: kiểm AutoCAD thử đã thoát và thư mục tin cậy của AutoCAD đúng như cũ.
-- Điểm chưa tránh được: mỗi lần mở AutoCAD thử, plugin 0.9.18 tự tạo thêm một file chat rỗng cho bản vẽ tạm (lỗi FB-16).
+- Điểm chưa tránh được: plugin 0.9.18 tự tạo một file chat rỗng cho **mỗi bản vẽ tạm** được mở (lỗi FB-16; đợt A–D sinh 16 file), và tự làm mới
+  `folder.txt` khi khởi động như bình thường.
 
 ## 9. Kết quả giao
 
