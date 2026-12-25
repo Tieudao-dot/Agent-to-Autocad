@@ -677,3 +677,12 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Số thứ tư: plugin so phiên bản theo 3 số đầu nên 0.9.18.1 không bị báo "có bản mới" 0.9.18; cột **Phiên bản** trong Sheet ghi `0.9.18` cho máy cài bản này (`Activation.cs` gửi 3 số đầu).
 - Tải: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.18.1 , 143933353 byte, SHA-256 0053E0D1166A314BEF3DAC2CBCDF8B551B63EFC3221D78BC113D4F0ABEBA654E (đã tải về đối chiếu).
   Chưa thử trên AutoCAD thật: checklist AW, AX, AY, BA đến BG.
+
+## 25/12/2026: bộ cài thử 0.9.18.4 thay 0.9.18.1 (nhánh `claude/ban-thu-0.9.18.4`)
+
+- Số 0.9.18.1 ở mục trên trùng với bộ cài thử vẽ shop ngày 24/12 (kho CI khác, đã dùng 0.9.18.1 đến 0.9.18.3); lúc chọn số chưa kiểm kho đó. Chủ dự án chọn dựng lại dưới số 0.9.18.4.
+  Cùng mã nguồn, chỉ đổi số phiên bản. Trước khi lấy số bản thử: kiểm sổ `bo-cai/luu-tru-bo-cai.md` (nhánh `claude/luu-tru-bo-cai`) và mọi kho CI.
+- Run 51739583550 XANH (kho CI, `trial/0.9.18.4` @a000017): lõi 1032/1032, UI 105/105, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng đủ 3 bản plugin, đọc PDF net48 PASS.
+  Cài đè 0.9.18.4 lên 0.9.18 trên Windows của CI: 3 DLL đều 0.9.18.4, Windows Settings còn 1 mục, 5863 file trùng hết.
+- Tải: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.18.4 , 143939184 byte, SHA-256 BAFBC5AD42DAAFCAC4538E733E16579DA0CCABDC18A752E6BE59DB9E33009B52 (đã tải về đối chiếu).
+  Release `trial-0.9.18.1` giữ nguyên file, đã đổi tên thành "đã thay bằng 0.9.18.4, không dùng". Chưa thử trên AutoCAD thật: checklist AW, AX, AY, BA đến BG.
