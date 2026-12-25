@@ -53,11 +53,13 @@ chủ dự án nêu số FB.
 | FB-32 | 25/12 | File không tồn tại nhưng plugin báo "file ẩn hoặc file chứa khóa / mật khẩu" | Fix bug feedback 0.9.18 | 0,5 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18) |
 | FB-33 | 25/12 | Câu "in đậm chữ tiêu đề" bị hiểu là yêu cầu in ra giấy / PDF | Fix bug feedback 0.9.18 | 0,5 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18) |
 | FB-34 | 25/12 | Vi phạm nằm trong nền: quy tắc mật độ vẫn tính cho bản vẽ đang mở, mây đánh dấu khoanh cả vi phạm trong nền | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 25/12, chủ dự án chọn "Tách hẳn phần nền" |
-| FB-35 | 25/12 | Nhập bộ quy tắc: "từ 0,9 đến 1,2 m" thành **9–12 m** (số thập phân trong khoảng bị nhân 10) | Chưa chuyển | 0,5–1 giờ | CHỜ CẬU QUYẾT, **nặng** |
-| FB-36 | 25/12 | PDF: cả trang bị nối thành một dòng, mất điều khoản, mục lục; chữ cuối dòng dính chữ đầu dòng sau | Chưa chuyển | 3–5 giờ | CHỜ CẬU QUYẾT, **nặng** |
-| FB-37 | 25/12 | Mục lục: tiêu đề "3." xếp ngang cấp với "3.2" | Chưa chuyển | 0,5 giờ | CHỜ CẬU QUYẾT, nhẹ |
-| FB-38 | 25/12 | Tìm số: tài liệu ghi "1,4 m" thì gõ "1,4m", "1400 mm" không ra | Chưa chuyển | 1–2 giờ | CHỜ CẬU QUYẾT, cải thiện |
-| FB-39 | 25/12 | "thêm cửa thoát nạn 700x2100" trái quy tắc ≥ 0,8 m nhưng không bị hỏi lại | Chưa chuyển | 1 giờ | CHỜ CẬU QUYẾT, cải thiện |
+| FB-35 | 25/12 | Nhập bộ quy tắc: "từ 0,9 đến 1,2 m" thành **9–12 m** (số thập phân trong khoảng bị nhân 10) | Fix bug feedback 0.9.18 | 0,5–1 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18), **nặng** |
+| FB-36 | 25/12 | PDF: cả trang bị nối thành một dòng, mất điều khoản, mục lục; chữ cuối dòng dính chữ đầu dòng sau | Fix bug feedback 0.9.18 | 3–5 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18), **nặng** |
+| FB-37 | 25/12 | Mục lục: tiêu đề "3." xếp ngang cấp với "3.2" | Fix bug feedback 0.9.18 | 0,5 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18), nhẹ |
+| FB-38 | 25/12 | Tìm số: tài liệu ghi "1,4 m" thì gõ "1,4m", "1400 mm" không ra | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18), cải thiện |
+| FB-39 | 25/12 | "thêm cửa thoát nạn 700x2100" trái quy tắc ≥ 0,8 m nhưng không bị hỏi lại | Fix bug feedback 0.9.18 | 1 giờ | ĐÃ GỬI 25/12 (Fix bug feedback 0.9.18), cải thiện |
+
+**25/12: đã gửi FB-35 đến FB-39 và phần còn hở của FB-33 cho thread "Fix bug feedback 0.9.18"** theo lời chủ dự án "Chuyển cả năm mục".
 
 **25/12: FB-30 đến FB-34 đã sửa trên nhánh `claude/fix-bug-0.9.18` @ `71eb410`** (đọc từ sổ của nhánh đó, thread chưa nhắn báo cáo): CI Windows
 lõi 979/979, giao diện 105/105, trợ lý 433 đạt / 12 bỏ qua. Chưa thử trên AutoCAD thật. FB-33 còn hở câu "tạo trang in A3" (xem Đợt E).
