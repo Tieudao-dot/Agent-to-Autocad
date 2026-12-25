@@ -54,6 +54,7 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 
 | Bộ cài | Phiên bản | Trạng thái | Nguồn | Hạn tải |
 | --- | --- | --- | --- | --- |
+| Bộ cài thử 0.9.18.1 — 25/12/2026 (bản vá + FB-1…39) | 0.9.18.1 ⚠️ trùng số với bản thử vẽ shop 24/12 | 🧪 **bản thử riêng** (pre-release ở kho CI riêng tư `truongbk`, không phát hành) | `claude/ban-thu-0.9.18.1` @ `ab30160`; `trial/0.9.18.1` @ `98a6cdc` (repo CI riêng), run 51726577870 | không tự hết hạn |
 | Bộ cài thử 0.9.18.3 — 24/12/2026 (vẽ shop) | 0.9.18.3 | 🧪 **bản thử riêng** (pre-release ở kho CI riêng tư, không phát hành) — bản thử nên dùng | `claude/optimistic-brown-4npdn8` @ `f2c2311`, run 51516955665 | không tự hết hạn |
 | Bộ cài thử 0.9.18.2 — 24/12/2026 (vẽ shop) | 0.9.18.2 | 🔁 thay thế bởi bộ cài thử 0.9.18.3 | run 51515677316 | không tự hết hạn |
 | Bộ cài thử 0.9.18.1 — 24/12/2026 (vẽ shop) | 0.9.18.1 | 🔁 thay thế bởi bộ cài thử 0.9.18.3 (chỉ đợt 1 + phần PDF) | run 51512049835 | không tự hết hạn |
@@ -128,6 +129,38 @@ khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCA
 **Tính năng "Dự án" (mới ở 0.9.18):** mặc định TẮT. Chủ plugin bật cho từng máy ở trang **Thư mục làm việc** của Sheet
 (https://drive.google.com/drive/search?q=ClaudeCAD%20Thi%E1%BA%BFt%20b%E1%BB%8B → bấm tệp **ClaudeCAD – Thiết bị** → trang **Thư mục làm việc**; cần `Code.gs` mới).
 Kết quả đúng: mở lại AutoCAD, khung chat có mục Dự án.
+---
+
+## Bộ cài thử 0.9.18.1 — 25/12/2026 (bản vá treo AutoCAD + FB-1…FB-39, bản thử riêng)
+
+> ⚠️ **Trùng số phiên bản:** đã có một bộ cài thử **khác** cũng mang số 0.9.18.1 — bản thử vẽ shop ngày 24/12 ở kho CI
+> `deptraibietdesign-coder/claudecad-ci` (mục ngay dưới). Hai tệp khác nhau, **phân biệt bằng SHA-256**: bản 25/12 này là
+> `0053E0D1…BEBA654E`, bản vẽ shop 24/12 là `7829A0C1…AAC25BBD`. Thread lưu trữ đã báo luồng chính và thread phát hành.
+
+| Mục | Giá trị |
+| --- | --- |
+| Trạng thái | 🧪 **Bản thử — KHÔNG phải bản phát hành.** Pre-release ở kho CI riêng tư `truongbk/agent-to-autocad-ci`, không báo máy khách. Bản cho người dùng vẫn là **v0.9.18** |
+| Ngày build | 25/12/2026 (04:52 UTC) |
+| Ngày thử / giao | Đã thử cài đè 0.9.18 → 0.9.18.1 trên Windows của CI: đạt. **Chưa thử trên AutoCAD thật** / — (không giao client) |
+| Phiên bản | **0.9.18.1** |
+| Nguồn | `claude/ban-thu-0.9.18.1` @ `ab30160` của kho chính (= `claude/deploy-product` @ `d1d983c` + số phiên bản); nhánh dựng `trial/0.9.18.1` @ `98a6cdc` ở kho CI riêng. CI run **51726577870** |
+| Link tải | Trang tải: `https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.18.1` → mục **Assets** → bấm `ClaudeCAD-Setup.exe`. **Kho riêng tư: phải đăng nhập tài khoản GitHub có quyền** (chỉ dùng cho chủ dự án, không đưa client) |
+| Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 143 933 353 byte · SHA-256 `0053E0D1166A314BEF3DAC2CBCDF8B551B63EFC3221D78BC113D4F0ABEBA654E` (số thread phát hành gửi, thread lưu trữ chưa tự tải kiểm) |
+| Hạn tải | Không tự hết hạn (tệp trên Releases của kho CI) |
+| Thay bản nào | Không thay bản phát hành nào |
+
+**Gồm (so với v0.9.18):** bản vá lỗi AutoCAD treo khi dừng trợ lý; FB-1 đến FB-39 (trừ FB-19). "Dự án" vẫn theo công tắc
+trong Sheet như 0.9.18.
+
+**Cài đặt (từng bước):**
+
+| # | Làm gì (bấm vào đâu) | Link | Kết quả đúng | Tự kiểm |
+| --- | --- | --- | --- | --- |
+| 1 | Đăng nhập tài khoản GitHub có quyền vào kho CI riêng | https://github.com/login | Góc phải trang hiện ảnh đại diện | — |
+| 2 | Mở trang tải, mục **Assets**, bấm **ClaudeCAD-Setup.exe** | `https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.18.1` | Tải tệp 143 933 353 byte (trang 404 = chưa đăng nhập đúng tài khoản) | `Get-FileHash .\ClaudeCAD-Setup.exe` → `0053E0D1166A314BEF3DAC2CBCDF8B551B63EFC3221D78BC113D4F0ABEBA654E` |
+| 3 | Đóng hết AutoCAD, chạy tệp (Windows cảnh báo thì bấm **More info → Run anyway**), cài đè lên 0.9.18 | — (trên máy) | Cài xong, không phải kích hoạt lại | Win+R → `ms-settings:appsfeatures` → dòng "ClaudeCAD cho AutoCAD" ghi **0.9.18.1** |
+| 4 | Mở AutoCAD, gõ `CLAUDECHATSELFTEST` | — (trong AutoCAD) | Notepad mở báo cáo | Dòng cuối "Tất cả đều đạt." |
+
 ---
 
 ## Bộ cài thử 0.9.18.1 – 0.9.18.3 — 24/12/2026 (tính năng vẽ shop drawing, bản thử riêng)
