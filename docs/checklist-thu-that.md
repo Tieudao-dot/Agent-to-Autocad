@@ -926,3 +926,11 @@ Chạy `CLAUDECHATSELFTEST` trước: các dòng *"Tô hatch"* và *"Gắn bản
 | BC4 | "tô hatch ANSI31 tỷ lệ 20 cho hình chữ nhật này"; làm lại với SOLID, với đường tròn; thử cả bản vẽ mm và bản vẽ mẫu inch | Tô được cả bốn | |
 | BC5 | Bản vẽ trống theo mẫu inch, nhờ vẽ một phòng; sau đó "tìm chữ phong khach" | CAD hỏi đổi đơn vị sang mm trước khi vẽ; tìm ra "Phòng khách" | |
 | BC6 | Mở rồi đóng một bản vẽ mà không nhắn gì | `%LocalAppData%\ClaudeCAD\chats` không thêm file | |
+
+## BD. Hoàn thiện các mục còn hở (25/12) (~10 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| BD1 | Mở AutoCAD hơn 1 phút, `CLAUDECHATSELFTEST` | ✓ ở *"Tờ mới…"* (có chữ *"trong giấy: ok, giấy dọc như 0.9.18: turn_paper, sửa xong: ok"*, không có *"KHÁC chỗ plugin tính"*), *"Tô hatch"* (32/32), *"Lưu, mở lại không sửa gì"* (0 sửa tay), *"Bản vẽ của cậu"*. Dòng nào ✗ thì gửi cả báo cáo | |
+| BD2 | In một trang ra PDF rồi mở `CLAUDECHATLOG` | Dòng `plot_pdf '…'` có thời gian từng bước; gửi dòng đó để biết bước nào giữ 28 giây | |
+| BD3 | Xem `%LocalAppData%\ClaudeCAD\chats` trước và sau khi mở AutoCAD | File chat rỗng cũ hơn một ngày biến mất, chat có nội dung còn đủ (`CLAUDECHATHISTORY`) | |

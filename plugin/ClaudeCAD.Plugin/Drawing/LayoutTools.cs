@@ -379,6 +379,11 @@ namespace ClaudeCAD.Plugin.Drawing
             string scaleText = p.Get("scale") is double sn ? sn.ToString(CultureInfo.InvariantCulture) : p.Str("scale", "fit");
 
             string step = "đặt máy in và khổ giấy";   // FB-13: lỗi in phải nói hỏng ở đâu
+            // FB-13: một trang mất khoảng 28 giây dù bản vẽ gần trống; log chỉ ra bước nào giữ
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var times = new List<string>();
+            long last = 0;
+            void Lap(string what) { long now = clock.ElapsedMilliseconds; times.Add($"{what} {now - last}"); last = now; }
             double pageW = 0, pageH = 0;
             string problem = null;
             string previousLayout = lm.CurrentLayout;
@@ -389,6 +394,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     AcApp.SetSystemVariable("BACKGROUNDPLOT", (short)0);
                     if (!previousLayout.Equals(layout, StringComparison.OrdinalIgnoreCase)) lm.CurrentLayout = layout;
+                    Lap("switch tab");
                     using (var tr = ctx.Doc.TransactionManager.StartTransaction())
                     {
                         var lo = FindLayout(tr, ctx.Db, layout);
@@ -452,25 +458,36 @@ namespace ClaudeCAD.Plugin.Drawing
                             try { psv.SetCurrentStyleSheet(ps, styleSheet); }
                             catch (Autodesk.AutoCAD.Runtime.Exception) { throw ToolException.Invalid($"plot_pdf: không thấy bảng nét in '{styleSheet}'. Dùng list_plot_media để xem các file .ctb/.stb hiện có."); }
                             step = "in ra file";
+                            Lap("printer and page");
                             pageW = Math.Round(page.w); pageH = Math.Round(page.h);
                             if (!lo.ModelType) problem = SheetProblem(tr, lo);
 
                             var pi = new PlotInfo { Layout = lo.ObjectId, OverrideSettings = ps };
                             var piv = new PlotInfoValidator { MediaMatchingPolicy = MatchingPolicy.MatchEnabled };
                             piv.Validate(pi);
+                            Lap("validate");
 
                             using (var pe = PlotFactory.CreatePublishEngine())
                             using (var ppi = new PlotPageInfo())
                             {
+                                Lap("engine");
                                 pe.BeginPlot(null, null);
+                                Lap("begin plot");
                                 pe.BeginDocument(pi, ctx.Doc.Name, null, 1, true, output);
+                                Lap("begin document");
                                 pe.BeginPage(ppi, pi, true, null);
+                                Lap("begin page");
                                 pe.BeginGenerateGraphics(null);
                                 pe.EndGenerateGraphics(null);
+                                Lap("graphics");
                                 pe.EndPage(null);
+                                Lap("end page");
                                 pe.EndDocument(null);
+                                Lap("end document");
                                 pe.EndPlot(null);
+                                Lap("end plot");
                             }
+                            Lap("close engine");
                         }
                         tr.Commit();
                     }
@@ -482,6 +499,8 @@ namespace ClaudeCAD.Plugin.Drawing
                 }
                 finally
                 {
+                    Lap("rest");
+                    Logger.Info($"plot_pdf '{layout}' on {device}: {clock.ElapsedMilliseconds} ms ({string.Join(", ", times)})");
                     try { AcApp.SetSystemVariable("BACKGROUNDPLOT", oldBackground); } catch { }
                     try { if (!lm.CurrentLayout.Equals(previousLayout, StringComparison.OrdinalIgnoreCase)) lm.CurrentLayout = previousLayout; } catch { }
                 }

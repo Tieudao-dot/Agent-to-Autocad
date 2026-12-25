@@ -36,7 +36,11 @@ namespace ClaudeCAD.Plugin
             {
                 MainThread.Initialize();
                 Logger.Info("loaded: " + DrawingService.BuildInfo);
-                System.Threading.Tasks.Task.Run(() => { int n = Logger.CleanOld(DateTime.Now); if (n > 0) Logger.Info($"{n} old log file(s) removed"); });
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    int logs = Logger.CleanOld(DateTime.Now), chats = new ChatStore(ChatStore.DefaultDirectory).CleanBlank(DateTime.Now);
+                    if (logs + chats > 0) Logger.Info($"{logs} old log file(s) and {chats} empty chat file(s) removed");
+                });
                 AcApp.QuitWillStart += (s, e) => Shutdown();
                 var settings = PaletteSettings.Load();
                 HotkeyEnabled = settings.Hotkey;

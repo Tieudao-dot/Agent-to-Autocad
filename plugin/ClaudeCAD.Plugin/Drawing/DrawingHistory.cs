@@ -420,6 +420,28 @@ namespace ClaudeCAD.Plugin.Drawing
             Sig = DrawingSnapshot.Sig(Parts(tr, e)),
         };
 
+        /// <summary>For CLAUDECHATSELFTEST: type and extents of every object, to see what AutoCAD works out anew when a file is opened.</summary>
+        internal static Dictionary<string, (string type, string box)> ExtentsOf(Database db)
+        {
+            var res = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
+            using (var tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                foreach (ObjectId btrId in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+                {
+                    if (!(tr.GetObject(btrId, OpenMode.ForRead) is BlockTableRecord btr) || !btr.IsLayout) continue;
+                    foreach (ObjectId id in btr)
+                    {
+                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport) continue;
+                        Extents3d? x = null;
+                        try { x = EntityInfo.Extents(e); } catch { }
+                        res[e.Handle.ToString()] = (e.GetType().Name, x.HasValue ? string.Join(";", new[] { x.Value.MinPoint.X, x.Value.MinPoint.Y, x.Value.MaxPoint.X, x.Value.MaxPoint.Y }.Select(DrawingSnapshot.N)) : "-");
+                    }
+                }
+                tr.Commit();
+            }
+            return res;
+        }
+
         /// <summary>
         /// Properties whose change counts as "modified". FB-10: only what the drawing stores for the object —
         /// what AutoCAD works out again when a file is opened (extents of text, blocks, dimensions; the

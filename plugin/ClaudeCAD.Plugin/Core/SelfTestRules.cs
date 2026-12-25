@@ -273,18 +273,25 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>
         /// The drawing that was open when the test started must be exactly as it was: no new handle, same
         /// number of objects, same "modified" flag (DBMOD; -1 = could not be read, not compared).
+        /// <paramref name="created"/> = what the new handles belong to (null = not looked up). A handle used up with no object
+        /// behind it (AutoCAD takes one for something it drops again) changes nothing in the drawing (FB-9).
         /// </summary>
         public static Verdict CheckUntouched(string name, string handseedBefore, string handseedAfter,
-            long countBefore, long countAfter, int dbmodBefore, int dbmodAfter)
+            long countBefore, long countAfter, int dbmodBefore, int dbmodAfter, IReadOnlyList<string> created = null)
         {
             string file = string.IsNullOrEmpty(name) ? "bản vẽ" : Path.GetFileName(name.Replace('\\', '/'));
+            string spent = "";
             if (!string.Equals(handseedBefore, handseedAfter, StringComparison.OrdinalIgnoreCase))
-                return new Verdict(false, $"{file}: có đối tượng mới được tạo trong lúc kiểm tra (handle kế tiếp {handseedBefore} → {handseedAfter}) — đừng lưu, gõ U rồi báo lại");
+            {
+                if (created == null || created.Count > 0)
+                    return new Verdict(false, $"{file}: có đối tượng mới được tạo trong lúc kiểm tra (handle kế tiếp {handseedBefore} → {handseedAfter}{(created == null ? "" : ": " + string.Join(", ", created))}) — đừng lưu, gõ U rồi báo lại");
+                spent = $" (handle kế tiếp {handseedBefore} → {handseedAfter} nhưng không có đối tượng nào ở đó)";
+            }
             if (countBefore != countAfter)
                 return new Verdict(false, $"{file}: số đối tượng đổi {countBefore} → {countAfter} — đừng lưu, gõ U rồi báo lại");
             if (dbmodBefore >= 0 && dbmodAfter >= 0 && dbmodBefore != dbmodAfter)
                 return new Verdict(false, $"{file}: trạng thái «đã sửa» đổi (DBMOD {dbmodBefore} → {dbmodAfter}) dù không thêm / bớt đối tượng nào");
-            return new Verdict(true, $"{file}: {countAfter} đối tượng, không thêm / bớt / sửa gì" + (dbmodBefore < 0 || dbmodAfter < 0 ? " (không đọc được DBMOD, chỉ so số đối tượng)" : ""));
+            return new Verdict(true, $"{file}: {countAfter} đối tượng, không thêm / bớt / sửa gì" + spent + (dbmodBefore < 0 || dbmodAfter < 0 ? " (không đọc được DBMOD, chỉ so số đối tượng)" : ""));
         }
     }
 }

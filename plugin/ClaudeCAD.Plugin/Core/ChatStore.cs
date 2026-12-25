@@ -66,7 +66,7 @@ namespace ClaudeCAD.Plugin.Core
         public bool HasContent => Tabs.Count > 1 || Entries.Count > 0 || !string.IsNullOrEmpty(SessionId) || !string.IsNullOrEmpty(Notes) || !string.IsNullOrEmpty(ProjectId) || !string.IsNullOrEmpty(WorkFolder) || ReadOnly;
         /// <summary>Không có gì để nhớ: chưa nhắn, chưa chọn skill / quy tắc / chế độ nào (FB-16).</summary>
         public bool IsBlank => !HasContent && Skills == null && !AutoDecide && RulesOff.Count == 0 && RuleChoices.Count == 0 && KeptViolations.Count == 0
-            && AbsentObjects.Count == 0 && (Confirmed == null || Confirmed.IsEmpty);
+            && AbsentObjects.Count == 0 && !HistoryAsked && (Confirmed == null || Confirmed.IsEmpty);
         /// <summary>"Chỉ xem": Claude may read but not change this drawing.</summary>
         public bool ReadOnly;
         /// <summary>Notes of this drawing sent with every message (project-folder notes live next to the DWG).</summary>
@@ -368,6 +368,34 @@ namespace ClaudeCAD.Plugin.Core
                 Report(ex);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// FB-16: xóa file chat rỗng các bản trước để lại (chỉ mở bản vẽ là đã ghi). Chỉ xóa khi đọc được trọn file và trong đó không có gì
+        /// đáng giữ; file mới hơn một ngày để yên (có thể thuộc cửa sổ AutoCAD khác đang mở).
+        /// </summary>
+        public int CleanBlank(DateTime now)
+        {
+            int n = 0;
+            try
+            {
+                if (!Directory.Exists(_dir)) return 0;
+                foreach (var file in Directory.GetFiles(_dir, "chat-*.json"))
+                    try
+                    {
+                        if (!file.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || (now - File.GetLastWriteTime(file)).TotalDays < 1) continue;
+                        lock (_io)
+                        {
+                            var t = ChatTranscript.FromJson(File.ReadAllText(file, Encoding.UTF8));
+                            if (!t.IsBlank || string.IsNullOrEmpty(t.DrawingKey) || Path.GetFileName(file) != ChatTranscript.FileNameFor(t.DrawingKey)) continue;
+                            File.Delete(file);
+                            n++;
+                        }
+                    }
+                    catch (Exception) { }   // không đọc được / đang mở: giữ nguyên
+            }
+            catch (Exception ex) { Logger.Warn("empty chats not cleaned: " + ex.Message); }
+            return n;
         }
 
         public void Delete(string key)

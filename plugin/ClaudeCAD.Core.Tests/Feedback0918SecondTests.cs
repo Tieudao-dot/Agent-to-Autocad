@@ -115,6 +115,88 @@ namespace ClaudeCAD.Core.Tests
             Assert.True(store.Load("k2", "").AutoDecide);
         }
 
+        [Fact]
+        public void Empty_chats_left_by_earlier_versions_are_removed_and_nothing_else()
+        {
+            var now = DateTime.Now;
+            string F(ChatTranscript t, double days = 5)
+            {
+                var f = Path.Combine(_dir, ChatTranscript.FileNameFor(t.DrawingKey));
+                File.WriteAllText(f, t.ToJson());
+                File.SetLastWriteTime(f, now.AddDays(-days));
+                return f;
+            }
+            string empty = F(new ChatTranscript { DrawingKey = "unsaved:1", DrawingName = "Drawing1" });
+            string selfTest = F(new ChatTranscript { DrawingKey = "c:/tmp/selftest.dwg", DrawingName = "selftest.dwg" });
+            var said = new ChatTranscript { DrawingKey = "unsaved:2", DrawingName = "Drawing1" };
+            said.Entries.Add(new ChatEntry { Role = "user", Text = "vẽ phòng" });
+            var twoTabs = new ChatTranscript { DrawingKey = "tabs" };
+            twoTabs.Tabs.Add(new ChatTranscript { DrawingKey = "tabs" });
+            var keep = new List<string>
+            {
+                F(said),
+                F(twoTabs),
+                F(new ChatTranscript { DrawingKey = "notes", Notes = "nhà 3 tầng" }),
+                F(new ChatTranscript { DrawingKey = "project", ProjectId = "p1" }),
+                F(new ChatTranscript { DrawingKey = "folder", WorkFolder = "D:/A" }),
+                F(new ChatTranscript { DrawingKey = "skills", Skills = new List<string>() }),
+                F(new ChatTranscript { DrawingKey = "readonly", ReadOnly = true }),
+                F(new ChatTranscript { DrawingKey = "auto", AutoDecide = true }),
+                F(new ChatTranscript { DrawingKey = "asked", HistoryAsked = true }),
+                F(new ChatTranscript { DrawingKey = "today" }, 0.1),
+            };
+            string broken = Path.Combine(_dir, "chat-hong.json"), backup = Path.Combine(_dir, "chat-1.json" + ChatStore.BeforeTabs), other = Path.Combine(_dir, "khac.json");
+            foreach (var f in new[] { broken, backup, other }) { File.WriteAllText(f, "{}"); File.SetLastWriteTime(f, now.AddDays(-9)); keep.Add(f); }
+
+            Assert.Equal(2, new ChatStore(_dir).CleanBlank(now));
+            Assert.False(File.Exists(empty));
+            Assert.False(File.Exists(selfTest));
+            foreach (var f in keep) Assert.True(File.Exists(f), f);
+            Assert.Equal(0, new ChatStore(Path.Combine(_dir, "khong-co")).CleanBlank(now));
+        }
+
+        // ---- FB-25
+
+        [Fact]
+        public void The_index_is_packed_and_an_old_plain_one_is_still_read()
+        {
+            string json = "{\"v\":1,\"t\":\"" + string.Concat(Enumerable.Range(0, 2000).Select(i => "Điều " + i + ". Hành lang thoát nạn rộng tối thiểu 1,4 m. ")) + "\"}";
+            var data = FolderIndex.Pack(json);
+            Assert.Equal(json, FolderIndex.Unpack(data, out bool packed));
+            Assert.True(packed);
+            Assert.True(data.Length * 4 < System.Text.Encoding.UTF8.GetByteCount(json));
+            Assert.Equal(json, FolderIndex.Unpack(System.Text.Encoding.UTF8.GetBytes(json), out packed));
+            Assert.False(packed);
+        }
+
+        // ---- FB-10
+
+        [Fact]
+        public void A_computed_number_that_comes_back_a_hair_off_is_the_same_number()
+        {
+            foreach (double v in new[] { 12.345, 33333.335, 0.005, -7.125, 1e6 + 0.015 })
+            {
+                Assert.Equal(DrawingSnapshot.N(v), DrawingSnapshot.N(v + 1e-9));
+                Assert.Equal(DrawingSnapshot.N(v), DrawingSnapshot.N(v - 1e-9));
+            }
+            Assert.NotEqual(DrawingSnapshot.N(10), DrawingSnapshot.N(10.02));
+        }
+
+        // ---- FB-9
+
+        [Fact]
+        public void A_handle_used_up_with_nothing_behind_it_is_not_a_change_an_object_is()
+        {
+            var ok = SelfTestRules.CheckUntouched("Drawing1.dwg", "244", "245", 0, 0, 0, 0, new List<string>());
+            Assert.True(ok.Ok);
+            Assert.Contains("244 → 245", ok.Detail);
+            var bad = SelfTestRules.CheckUntouched("Drawing1.dwg", "244", "245", 0, 0, 0, 0, new List<string> { "244 AcDbXrecord trong AcDbDictionary" });
+            Assert.False(bad.Ok);
+            Assert.Contains("AcDbXrecord", bad.Detail);
+            Assert.False(SelfTestRules.CheckUntouched("Drawing1.dwg", "244", "245", 0, 0, 0, 5, new List<string>()).Ok);   // DBMOD đổi
+            Assert.False(SelfTestRules.CheckUntouched("Drawing1.dwg", "244", "245", 0, 0, 0, 0).Ok);                       // không tra được
+        }
+
         // ---- FB-27, FB-28, FB-29
 
         [Fact]

@@ -610,7 +610,7 @@ namespace ClaudeCAD.Plugin.Core
                 {
                     if (_gone) return;
                     Directory.CreateDirectory(StoreDirectory);
-                    SafeFile.WriteAllText(StoreFile, json);
+                    SafeFile.WriteAllBytes(StoreFile, Pack(json));
                 }
             }
             catch (Exception ex) { Logger.Warn("index save: " + ex.Message); }
@@ -621,7 +621,7 @@ namespace ClaudeCAD.Plugin.Core
             try
             {
                 if (!File.Exists(StoreFile)) return;
-                var d = JsonCodec.ParseObject(File.ReadAllText(StoreFile, Encoding.UTF8));
+                var d = JsonCodec.ParseObject(Unpack(File.ReadAllBytes(StoreFile), out bool packed));
                 if (!(d.TryGetValue("v", out var v) && v is double vd && (int)vd == Version)) return;
                 if (!(d.TryGetValue("root", out var r) && r is string rs && string.Equals(rs, Root, StringComparison.OrdinalIgnoreCase))) return;
                 if (!(d.TryGetValue("files", out var fl) && fl is List<object> files)) return;
@@ -645,8 +645,29 @@ namespace ClaudeCAD.Plugin.Core
                                     f.Segments.Add(new IndexSegment { Label = so[0] as string ?? "", Title = so[1] as string ?? "", Text = so[2] as string ?? "", Page = so[3] is double pg ? (int)pg : 0, Order = f.Segments.Count });
                         _files[f.Path] = f;
                     }
+                if (!packed) Save();   // file của bản trước: ghi lại dạng nén ngay, khỏi chờ tài liệu đổi
             }
             catch (Exception ex) { Logger.Warn("index load: " + ex.Message); }
+        }
+
+        /// <summary>FB-25: chữ tài liệu lặp nhiều, nén gzip còn một phần nhỏ. Nội dung và kết quả tìm không đổi.</summary>
+        internal static byte[] Pack(string json)
+        {
+            var raw = new UTF8Encoding(false).GetBytes(json);
+            using (var ms = new MemoryStream())
+            {
+                using (var gz = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionLevel.Fastest, true)) gz.Write(raw, 0, raw.Length);
+                return ms.ToArray();
+            }
+        }
+
+        /// <summary>Đọc cả file nén và file chữ thường của bản trước.</summary>
+        internal static string Unpack(byte[] data, out bool packed)
+        {
+            packed = data.Length > 2 && data[0] == 0x1F && data[1] == 0x8B;
+            if (!packed) return new UTF8Encoding(false).GetString(data).TrimStart('\uFEFF');
+            using (var gz = new System.IO.Compression.GZipStream(new MemoryStream(data), System.IO.Compression.CompressionMode.Decompress))
+            using (var r = new StreamReader(gz, Encoding.UTF8)) return r.ReadToEnd();
         }
     }
 
