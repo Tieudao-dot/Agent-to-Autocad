@@ -665,3 +665,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - CI Windows @5bab44a XANH: run 51716780694 (lõi 1029/1029, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51716780577 (gộp bản vá treo: lõi 1032/1032),
   run 51716793497 (lõi trên .NET Framework 4.8: 1029/1029).
 - Chưa thử trên AutoCAD thật (checklist BG).
+
+## 25/12/2026: nút "⤢ Mở rộng" (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 1029/1029, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10. Ba UI test mới chỉ biên dịch được trên Linux.
+- CI Windows: chưa có kết quả cho đợt này.
+- Chưa thử trên AutoCAD thật (checklist BH).

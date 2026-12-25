@@ -88,6 +88,18 @@ Bằng chứng: `docs/feedback-0.9.18.md` @c8a489c (nhánh `claude/feedback-0.9.
   Bộ quy tắc cũ có câu gốc chép từ chữ dính vẫn dò ra trong file (có test).
 - **FB-39:** chỉ áp cho cửa. Kích thước "700x2100" của vật khác không rõ số nào là chiều rộng nên không hỏi; kiểm bản vẽ sau lượt vẽ vẫn bắt.
 
+## Nút "⤢ Mở rộng" (25/12, chưa có số FB)
+
+Nguồn: chủ dự án báo qua thread QnA: tin dài thì nút mở cửa sổ lớn nằm tít trên cùng, khó dùng; icon phải đi kèm chữ. **Chưa thử trên AutoCAD thật.**
+
+| Nguyên nhân | Cách sửa | Test đã thêm | Thử thật |
+| --- | --- | --- | --- |
+| Nút chỉ có ở dòng tên "CAD" đầu tin / góc trên của thẻ; trả lời xong khung chat đứng ở cuối tin | Nút ghi "⤢ Mở rộng". Đầu tin cuộn khuất thì nút theo ở góc phải trên vùng đang xem; có thêm nút ở hàng nút cuối tin và cuối thẻ dài. Vùng chat hẹp dưới 320 thì chỉ còn icon, có tooltip | `CardWindowUiTests`: tin dài, khung hẹp, thẻ dài (chạy trên CI Windows) | BH |
+
+- Điều kiện hiện như cũ: tin có bảng hoặc dài quá nửa vùng chat. Thẻ vẫn luôn có nút ở góc; nút theo và nút cuối chỉ có khi thẻ dài quá nửa vùng chat.
+- Nút theo có nền đặc, nằm trên phần chữ của dòng đầu đang thấy; khung hẹp thì icon nằm gọn trong lề.
+- Bấm đúp vào lề trống quanh tin cũng mở. Bấm đúp vào phần chữ vẫn là chọn từ để chép.
+
 ## Ghi chú và điểm còn hở
 
 - **FB-1, 8 trang ngày 24/12 (đã làm lại được 25/12 trên máy chủ dự án, plugin 0.9.18):** `create_layout` khổ A3 trên bản vẽ mẫu inch ra giấy 420 × 297 với

@@ -459,6 +459,8 @@ Muốn được hỏi cả việc vừa: ⚙ ▸ **Cách CAD làm việc** ▸ *
 ### 5.11 Tiện ích khác
 
 - **Sửa** trên tin nhắn cuối: sửa câu rồi gửi lại. Nếu lượt trước đã sửa bản vẽ, plugin tự hoàn tác lượt đó trước.
+- **⤢ Mở rộng:** tin có bảng hoặc dài quá nửa khung chat, và các thẻ dài, mở được trong cửa sổ lớn. Nút ở đầu tin, ở cuối tin và theo ở góc phải
+  trên khi cuộn; khung chat hẹp thì chỉ còn icon ⤢.
 - **Copy** từng tin; ⤓ **Xuất** cuộc chat ra file `.md`. Thẻ lỗi có nút **Thử lại** gửi lại đúng yêu cầu vừa rồi.
 - Cỡ chữ: **A− / A+** trong ⚙, hoặc Ctrl + lăn chuột.
 

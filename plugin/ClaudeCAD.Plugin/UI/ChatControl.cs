@@ -117,6 +117,7 @@ namespace ClaudeCAD.Plugin.UI
         // ------------------------------------------------------------ layout
         private readonly StackPanel _messages = new StackPanel { Margin = new Thickness(6) };
         private readonly ScrollViewer _scroll;
+        private readonly Button _sticky;
         private readonly TextBox _input;
         private readonly Button _send, _stop, _new, _export, _settingsBtn, _pickSel, _pickPt, _addImg, _addFile;
         private readonly TextBlock _connection, _usage, _toolStatus;
@@ -588,6 +589,7 @@ namespace ClaudeCAD.Plugin.UI
             middle.Children.Add(_contextStrip);
             Grid.SetRow(_scroll, 1);
             middle.Children.Add(_scroll);
+            middle.Children.Add(_sticky = StickyExpand());   // "⤢ Mở rộng" theo tin dài đang xem (ChatControl.Expand.cs)
             Grid.SetRowSpan(_toasts, 2);
             middle.Children.Add(_toasts);
             root.Children.Add(middle);

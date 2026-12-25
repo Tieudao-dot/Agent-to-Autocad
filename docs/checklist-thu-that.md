@@ -963,3 +963,14 @@ Trong `CLAUDECHATSELFTEST`: *"Xóa trang in rồi ghi biên bản"*, *"Tờ mớ
 | BG3 | File Word có tiêu đề "3. …" và "3.2 …", bấm 🗂 | "3.2" thụt vào dưới "3." | |
 | BG4 | Tài liệu ghi "1,4 m": tìm lần lượt "1,4m", "1400 mm", "140 cm" | Cả ba đều ra đoạn đó | |
 | BG5 | Bật quy tắc cửa thoát nạn rộng ≥ 0,8 m, gõ "thêm cửa thoát nạn 700x2100"; rồi "tạo trang in A3" | Câu đầu hiện thẻ hỏi trái quy tắc; câu sau CAD tạo trang, không coi là đã được phép in | |
+
+## BH. Nút "⤢ Mở rộng" (~5 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| BH1 | Nhờ CAD trả lời dài hơn 2 màn hình, đứng yên ở cuối tin | Thấy và bấm được "⤢ Mở rộng" mà không phải cuộn lên đầu | |
+| BH2 | Cuộn lên giữa tin | Nút ở góc phải trên vùng đang xem, không đè thanh cuộn | |
+| BH3 | Tin ngắn | Không có nút | |
+| BH4 | Thu hẹp khung chat hết cỡ | Nút chỉ còn ⤢, rê chuột thấy "Mở trong cửa sổ lớn", không che chữ | |
+| BH5 | *Kiểm tra bản vẽ* ra nhiều vi phạm, cuộn thẻ | Nút theo như tin dài, có thêm nút ở cuối thẻ; dòng đầu của thẻ không bị nút đè | |
+| BH6 | Bấm đúp vào lề trống quanh tin dài; bấm đúp vào một chữ | Lề: mở cửa sổ lớn. Chữ: chọn từ đó | |
