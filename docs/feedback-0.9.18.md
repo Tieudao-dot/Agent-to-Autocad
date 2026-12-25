@@ -501,6 +501,36 @@ và Claude thật.
   kết thúc; nhiều khả năng AutoCAD đang hiện hộp thoại báo file chỉ đọc). Trong khung chat thì lượt sẽ treo cho tới khi người dùng thấy hộp thoại.
 - **FB-16:** mỗi lần mở AutoCAD thử lại sinh thêm file chat rỗng cho `Drawing1`, `t1.dwg`, `t2.dwg`.
 
+## FB-1, FB-9, FB-10: nghiên cứu tiếp (25/12/2026)
+
+Chủ dự án yêu cầu: "nghiên cứu sửa tiếp các fb1, fb9, fb10".
+
+**Tình trạng code:** thread "Fix bug feedback 0.9.18" đã đẩy `f332ffc` (25/12, 07:54) cho cả ba mục: test lõi dùng đúng số của bản vẽ ngày 24/12
+(khung tên 400 × 277), `CLAUDECHATSELFTEST` làm lại cảnh giấy hỏng rồi sửa (FB-1); mục tự kiểm tra xem handle mới thuộc về đối tượng nào (FB-9); mục
+"Lưu, mở lại không sửa gì" (FB-10). Phần còn hở của cả ba là **nguyên nhân gốc chưa được xác nhận trên AutoCAD**, không phải thiếu code.
+
+**Tìm thêm được từ dữ liệu đang có:**
+
+- **FB-10:** trong file DXF chủ dự án gửi, **125 / 239 chữ một dòng được canh giữa hoặc canh phải** (đều dùng phông TrueType). Con số này sát với 137 đối
+  tượng bị báo "sửa tay" (bản vẽ lúc đó nhiều chữ hơn lúc xuất DXF). Khớp với nghi ngờ của thread sửa: hộp bao của chữ canh lề được AutoCAD tính lại
+  khi mở file. Không nhóm nào khác (layer, loại, trang in) cho đúng 137.
+- **FB-9:** trong hai lần tớ chạy lệnh ở AutoCAD riêng, đối tượng đầu tiên tạo trên `Drawing1` đều nhận handle **244**, dù plugin đã nạp, khung chat đã
+  mở và đã có lệnh đọc bản vẽ. Tức là mở khung chat và đọc bản vẽ **không** lấy handle; handle 244 → 245 chỉ mất trong lúc chạy bài tự kiểm (bài này
+  tạo bản vẽ khác, đổi qua lại giữa các bản vẽ, mở bản sao ở tab chỉ xem). Thu hẹp nghi vấn về việc đổi bản vẽ hiện hành hoặc một bước của bài tự kiểm.
+- **FB-1:** chưa có gì mới. Cảnh "trắng cả trang trên màn hình" chưa ai làm lại được.
+
+**Ba phép thử sẽ cho câu trả lời dứt khoát** (chạy trên plugin 0.9.18 đang cài, trong một AutoCAD riêng, không cần bản sửa):
+
+1. FB-9: ghi số handle kế tiếp của `Drawing1` trước và sau từng việc (tạo bản vẽ mới rồi quay lại; mở và đóng một bản vẽ chỉ xem; chạy
+   `CLAUDECHATSELFTEST`), rồi tra đối tượng mang handle 244 là loại gì, nằm ở đâu.
+2. FB-10: mở bản sao bản vẽ của chủ dự án, lấy biên bản ngay khi vừa mở; đi qua mọi trang in và regen; lấy biên bản lần hai rồi so; lưu, mở lại, so lần
+   ba. In ra số đối tượng lệch theo loại và hộp bao trước / sau của vài đối tượng mẫu.
+3. FB-1: trên bản vẽ mới, tạo trang đúng như 0.9.18 làm (khung tên 400 × 277, khung nhìn), rồi cho AutoCAD chụp chính tab trang in thành ảnh để
+   xem có trắng thật không; đọc hướng giấy, giới hạn giấy.
+
+**Đang kẹt:** thư mục `Claudetest` không còn nằm trong danh sách thư mục chia sẻ của máy chủ dự án (máy đang chia sẻ một thư mục khác, tớ không
+dùng), nên tớ chưa chạy được ba phép thử này.
+
 ## Bài tự kiểm "Thư mục làm việc" (24/12/2026)
 
 Chủ dự án yêu cầu: "viết thêm selftest test chi tiết tính năng thư mục làm việc đi, trong đó có tìm kiếm, quy tắc và luồng làm việc".
