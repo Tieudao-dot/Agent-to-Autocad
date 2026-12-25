@@ -216,6 +216,23 @@ namespace ClaudeCAD.Plugin.Core
             catch (Exception) { return name; }
         }
 
+        /// <summary>
+        /// Ném FolderException khi file không được đọc hoặc không có (FB-32). Tên thuộc loại bị chặn (.env, khóa…) luôn nhận cùng một câu dù file có
+        /// hay không, để không lộ file bí mật có tồn tại; chỉ khi chắc chắn không có file mới nói là không có.
+        /// </summary>
+        internal static void CheckReadable(string full)
+        {
+            const string blocked = "File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).";
+            const string missing = "Không có file này (sai tên, hoặc đã bị xóa / dời chỗ): lấy đúng tên từ folder_list.";
+            if (IsSkippedName(System.IO.Path.GetFileName(full)) || IsSkippedName(LongName(full))) throw new FolderException(blocked);
+            try { File.GetAttributes(full); }
+            catch (FileNotFoundException) { throw new FolderException(missing); }
+            catch (DirectoryNotFoundException) { throw new FolderException(missing); }
+            catch (Exception) { throw new FolderException(blocked); }   // không đủ quyền, mất ổ mạng…: không đọc được
+            if (IsHidden(full)) throw new FolderException(blocked);
+            if (!File.Exists(full)) throw new FolderException(missing);   // là thư mục
+        }
+
         internal static bool IsHidden(string path)
         {
             try { return (File.GetAttributes(path) & (FileAttributes.Hidden | FileAttributes.System)) != 0; }
@@ -317,8 +334,7 @@ namespace ClaudeCAD.Plugin.Core
         public static FolderChunk ReadFile(string full, int part = 1, string sheet = null, int? page = null)
         {
             string name = System.IO.Path.GetFileName(full);
-            if (IsSkippedName(name) || IsSkippedName(LongName(full)) || IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
-            if (!File.Exists(full)) throw new FolderException("Không có file này (đã bị xóa hoặc dời chỗ).");
+            CheckReadable(full);
             long len = new FileInfo(full).Length;
             if (len > MaxFileBytes) throw new FolderException($"File nặng {len / 1024 / 1024} MB, quá giới hạn {MaxFileBytes / 1024 / 1024} MB nên không đọc.");
             string kind = KindOf(name);

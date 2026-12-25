@@ -47,7 +47,8 @@ namespace ClaudeCAD.Plugin.Drawing
                 sb.Append(btr.Name).Append('|').Append(btr.PathName);
                 try
                 {
-                    var path = HostApplicationServices.Current.FindFile(btr.PathName, db, FindFileHint.Default);
+                    var path = DrawingService.XrefFile(btr);
+                    if (string.IsNullOrEmpty(path) || !File.Exists(path)) path = HostApplicationServices.Current.FindFile(btr.PathName, db, FindFileHint.Default);
                     var f = new FileInfo(path);
                     sb.Append('|').Append(f.LastWriteTimeUtc.Ticks).Append('|').Append(f.Length);
                 }

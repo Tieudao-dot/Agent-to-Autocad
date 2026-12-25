@@ -264,6 +264,9 @@ namespace ClaudeCAD.Plugin
                     using (var tr = doc.TransactionManager.StartTransaction())
                     {
                         var xbtr = (BlockTableRecord)tr.GetObject(xid, OpenMode.ForRead);
+                        // FB-30: gắn lại cùng file phải nhận ra nền này (bản vẽ thử chưa lưu qua AutoCAD, như bản vẽ mới của người dùng)
+                        if (DrawingService.AttachedAs(tr, doc, db, basePath)?.Name != "NEN-THU")
+                            problem = $"không nhận ra nền đã gắn (nạp từ {DrawingService.XrefFile(xbtr) ?? "?"}, ghi {xbtr.PathName})";
                         string lineHandle = null;
                         foreach (ObjectId id in xbtr) if (tr.GetObject(id, OpenMode.ForRead) is Line) { lineHandle = id.Handle.ToString(); break; }
                         if (lineHandle == null) problem = $"nền gắn vào nhưng không thấy đường bên trong (đã nạp: {!xbtr.IsUnloaded && xbtr.IsResolved})";

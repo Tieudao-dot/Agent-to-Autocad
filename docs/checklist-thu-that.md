@@ -944,3 +944,11 @@ Trong `CLAUDECHATSELFTEST`: *"Xóa trang in rồi ghi biên bản"*, *"Tờ mớ
 | BE1 | Nhờ CAD tạo 3 trang in có khung tên, xóa cả 3, tạo lại; lưu, đóng, mở lại, gửi một tin | Không báo "sửa tay"; log `snapshot compare … 0 changed objects` | |
 | BE2 | Bản vẽ mới theo mẫu inch: "tạo trang A3 ngang có khung tên 400×277" | Giấy nằm ngang, khung tên trọn trong giấy | |
 | BE3 | Mở bản sao file ngày 24/12: "sửa giấy của các trang in", đồng ý khi CAD hỏi | Cả 8 trang nằm ngang, khung tên và hình không tràn mép | |
+
+## BF. FB-30 đến FB-32 (~10 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| BF1 | Bản vẽ mới CHƯA LƯU: nhờ CAD gắn `KT.dwg` làm nền, rồi nhờ gắn lại lần nữa. Làm lại sau khi lưu, sau khi đóng mở lại | Lần hai CAD nói đã gắn rồi; `XREF` chỉ có một nền | |
+| BF2 | Nhờ CAD đọc hồ sơ một bản vẽ gốc có tường là polyline kín, có block và chữ ở mép; thử cả file lớn (trên 50.000 đối tượng) | Phạm vi trùng với đo tay; file lớn vẫn đọc xong trong vài giây (`CLAUDECHATLOG`, dòng `read drawing:`) | |
+| BF3 | "đọc file abc-khong-co.docx trong dự án" | CAD nói không có file này, không nói là file chứa khóa / mật khẩu | |

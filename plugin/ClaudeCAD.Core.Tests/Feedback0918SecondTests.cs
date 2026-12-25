@@ -201,6 +201,63 @@ namespace ClaudeCAD.Core.Tests
             Assert.False(SelfTestRules.CheckUntouched("Drawing1.dwg", "244", "245", 0, 0, 0, 0).Ok);                       // không tra được
         }
 
+        // ---- FB-30
+
+        [Fact]
+        public void The_base_already_attached_is_recognised_in_an_unsaved_drawing_too()
+        {
+            string file = Path.Combine(_dir, "khu-a", "KT.dwg"), other = Path.Combine(_dir, "khu-b", "KT.dwg"), template = Path.Combine(_dir, "mau", "acadiso.dwt");
+            string rel = Path.Combine(".", "khu-a", "KT.dwg");
+            Assert.True(BaseRef.IsSameFile(file, file, rel, template, null));       // đo thật: chưa lưu, Filename là file mẫu
+            Assert.False(BaseRef.IsSameFile(file, other, file, null, _dir));        // đã nạp: chỉ tin file thật sự nạp
+            Assert.True(BaseRef.IsSameFile(file, null, rel, null, _dir));           // chưa nạp, bản vẽ chưa lưu
+            Assert.True(BaseRef.IsSameFile(file, null, rel, Path.Combine(_dir, "a.dwg"), "/khac"));   // chưa nạp, bản vẽ đã lưu
+            Assert.True(BaseRef.IsSameFile(file, "", file, null, null));
+            Assert.False(BaseRef.IsSameFile(other, null, rel, null, _dir));
+            Assert.False(BaseRef.IsSameFile(file, null, null, null, _dir));
+        }
+
+        // ---- FB-31
+
+        [Fact]
+        public void The_extents_of_a_drawing_hold_the_whole_of_every_object()
+        {
+            var ents = new List<CadEntity>
+            {
+                new CadEntity { Type = "POLYLINE", Closed = true, P1 = new[] { 60.0, 10 }, P2 = new[] { 60.0, 10 }, Min = new[] { 60.0, 10 }, Max = new[] { 70.0, 20 } },
+                new CadEntity { Type = "INSERT", P1 = new[] { 65.0, 15 }, Min = new[] { 64.5, 14.5 }, Max = new[] { 65.5, 52.5 } },
+                new CadEntity { Type = "TEXT", P1 = new[] { 0.0, 0 }, Min = new[] { 0.0, -0.5 }, Max = new[] { 3.0, 0.5 } },
+                new CadEntity { Type = "ARC", P1 = new[] { 1.0, 0 }, P2 = new[] { 0.0, 1 }, Min = new[] { -1.0, -1 }, Max = new[] { 1.0, 1 }, Radius = 1 },
+                new CadEntity { Type = "CIRCLE", P1 = new[] { 5.0, 5 }, Radius = 7 },
+                new CadEntity { Type = "INSERT", Xref = true, P1 = new[] { -500.0, 0 }, Min = new[] { -900.0, 0 }, Max = new[] { 0.0, 0 } },
+                new CadEntity { Type = "PROXY", Min = new[] { -900.0, 0 }, Max = new[] { 0.0, 0 } },
+                new CadEntity { Type = "MTEXT", P1 = new[] { 2.0, 2 }, Min = new[] { 1e20, 1e20 }, Max = new[] { -1e20, -1e20 } },   // khung bao rỗng của AutoCAD
+                new CadEntity { Type = "OTHER", P1 = new[] { double.NaN, 0 } },
+            };
+            var (min, max) = CadProfile.Bounds(ents);
+            Assert.Equal(new[] { -2.0, -2 }, min);
+            Assert.Equal(new[] { 70.0, 52.5 }, max);
+            Assert.Equal((null, null), CadProfile.Bounds(new List<CadEntity>()));
+        }
+
+        // ---- FB-32
+
+        [Fact]
+        public void A_file_that_is_not_there_is_not_called_secret_and_a_secret_name_tells_nothing()
+        {
+            string Why(string name) => Assert.Throws<FolderException>(() => FolderReader.ReadFile(Path.Combine(_dir, name))).Message;
+            Assert.Contains("Không có file này", Why("khong-co.docx"));
+            Assert.Contains("Không có file này", Why(Path.Combine("khong-co", "a.docx")));
+            Directory.CreateDirectory(Path.Combine(_dir, "thu-muc.docx"));
+            Assert.Contains("Không có file này", Why("thu-muc.docx"));
+            string absent = Why("khoa.pem"), env = Why(".env");
+            File.WriteAllText(Path.Combine(_dir, "khoa.pem"), "x");
+            File.WriteAllText(Path.Combine(_dir, ".env"), "x");
+            Assert.Contains("không được đọc", absent);
+            Assert.Equal(absent, Why("khoa.pem"));   // có hay không cũng cùng một câu
+            Assert.Equal(env, Why(".env"));
+        }
+
         // ---- FB-27, FB-28, FB-29
 
         [Fact]

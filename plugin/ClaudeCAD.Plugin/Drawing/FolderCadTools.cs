@@ -138,7 +138,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 if ((d.Total & 255) == 0 && _held.Elapsed.TotalSeconds > MaxSeconds) { d.Truncated = $"đọc quá {MaxSeconds} giây"; return; }
                 try
                 {
-                    if (_tr.GetObject(id, OpenMode.ForRead) is Entity e) d.Entities.Add(Map(e, _tr));
+                    if (_tr.GetObject(id, OpenMode.ForRead) is Entity e) { var c = Map(e, _tr); Box(e, c); d.Entities.Add(c); }
                 }
                 catch (Exception) { /* một đối tượng hỏng không làm hỏng cả bản vẽ */ }
             }
@@ -159,6 +159,22 @@ namespace ClaudeCAD.Plugin.Drawing
         {
             try { return c.GetDistanceAtParameter(c.EndParam) - c.GetDistanceAtParameter(c.StartParam); }
             catch (Exception) { return 0; }
+        }
+
+        /// <summary>
+        /// FB-31: khung bao thật cho phạm vi bản vẽ. Đường thẳng, đường tròn, điểm đã đủ từ P1 / P2 / bán kính (phần lớn đối tượng, khỏi hỏi AutoCAD);
+        /// đường dài vô hạn (XLINE, RAY) không có phạm vi.
+        /// </summary>
+        private static void Box(Entity e, CadEntity r)
+        {
+            if (r.Xref || r.Type == "PROXY" || e is Line || e is Circle || e is DBPoint || e is Xline || e is Ray) return;
+            try
+            {
+                var x = e.GeometricExtents;
+                r.Min = P(x.MinPoint);
+                r.Max = P(x.MaxPoint);
+            }
+            catch (Exception) { }   // không có khung bao (chữ rỗng, block trống…): dùng P1 / P2
         }
 
         internal static CadEntity Map(Entity e, Transaction tr)

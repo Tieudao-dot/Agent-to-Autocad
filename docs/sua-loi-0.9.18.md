@@ -56,6 +56,21 @@ Sửa thêm cho mục cũ:
 
 **25/12:** chủ dự án yêu cầu hoàn thiện 8 mục còn hở (FB-1, 9, 10, 13, 15, 16, 25, 26); bảng và ghi chú đã cập nhật theo đợt này.
 
+## FB-30 đến FB-34 (25/12)
+
+Bằng chứng: `docs/feedback-0.9.18.md` @46c6c02 (nhánh `claude/feedback-0.9.18`), mục "Đợt thử thứ tư", chạy trên plugin 0.9.18. **Bản sửa chưa thử trên AutoCAD thật.**
+
+| Số | Nguyên nhân | Cách sửa | Test đã thêm | Thử thật |
+| --- | --- | --- | --- | --- |
+| FB-30 | Bản vẽ chưa lưu có `Database.Filename` là file mẫu, nên ghép sai đường dẫn nền và không nhận ra nền đã gắn | So theo file AutoCAD thật sự nạp cho nền; nền chưa nạp mới ghép đường dẫn | `Feedback0918SecondTests`; mục "Gắn bản vẽ gốc làm nền" của `CLAUDECHATSELFTEST` | BF1 |
+| FB-31 | Phạm vi chỉ tính từ điểm đầu / cuối / điểm chèn | Lấy khung bao thật khi đọc file, trừ đường thẳng, đường tròn, điểm (đã đủ số); bỏ xref, proxy, XLINE / RAY, khung bao rỗng | `Feedback0918SecondTests` | BF2 |
+| FB-32 | Mọi lỗi đọc thuộc tính, kể cả file không có, bị coi là "ẩn" | Chắc chắn không có file thì báo không có; tên thuộc loại bị chặn vẫn nhận cùng một câu dù có hay không; không đủ quyền vẫn là không đọc được | `Feedback0918SecondTests` | BF3 |
+| FB-33 | "in" đứng đầu câu luôn là lệnh in | Xét chữ đứng sau: in đậm / nghiêng / hoa / thường là kiểu chữ, có dấu lẫn không dấu. "in dầm", "in hoá đơn", "in thường ngày" vẫn là lệnh in | `PrintIntentTests` | – |
+| FB-34 | Vi phạm trong nền: quy tắc mật độ và mây đánh dấu | **Chưa sửa, chờ chủ dự án chọn cách xử lý** | – | – |
+
+- **FB-31, thời gian đọc:** 0.9.18 đọc 60.000 nét trong 0,2 giây. Nay polyline, chữ, block phải hỏi thêm khung bao, **chưa đo** trên AutoCAD (BF2); giới hạn thời gian đọc có sẵn vẫn giữ.
+- **FB-33, "in dam" gõ không dấu:** có thể là "in đậm" hoặc "in dầm"; coi là kiểu chữ, CAD sẽ hỏi lại nếu người dùng thật sự muốn in.
+
 ## Ghi chú và điểm còn hở
 
 - **FB-1, 8 trang ngày 24/12 (đã làm lại được 25/12 trên máy chủ dự án, plugin 0.9.18):** `create_layout` khổ A3 trên bản vẽ mẫu inch ra giấy 420 × 297 với
