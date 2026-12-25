@@ -43,6 +43,27 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal("F", NestedShapes.Top(leaf.Handle));
         }
 
+        [Fact]
+        public void ViolationsInXref_AreCountedApart_AndDoNotCrowdOutTheDrawing()
+        {
+            VShape Door(string h, bool xref) { var s = Dev(h, "CUA", 0, 0, "A-DOOR", 800); s.ReadOnly = xref; return s; }
+            var rule = R("cửa", "chiều rộng", ">=", 900, "mm", "A-DOOR");
+            var shapes = Enumerable.Range(0, 60).Select(i => Door("X" + i, true)).Concat(new[] { Door("A1", false), Door("A2", false) }).ToList();
+            var rep = RuleCheck.Run(shapes, new[] { rule });
+            Assert.Equal((2, 60), (rep.Own, rep.InXref));                                     // gồm cả phần không liệt kê
+            Assert.Equal((10, 10), (rep.Omitted, rep.OmittedInXref));
+            Assert.Equal(2, rep.Violations.Count(v => !v.ReadOnly));                          // nền nhiều lỗi vẫn thấy đủ lỗi của bản vẽ
+            string sum = RuleCheck.Summary(rep, "PCCC", "cả bản vẽ");
+            Assert.Contains("2 vi phạm của bản vẽ, 60 trong bản vẽ nền", sum);
+            Assert.Equal("2 vi phạm quy tắc (thêm 50 trong bản vẽ nền)", RuleCheck.Title(rep.Violations));
+            Assert.Equal("50 vi phạm quy tắc trong bản vẽ nền", RuleCheck.Title(rep.Violations.Where(v => v.ReadOnly).ToList()));
+            Assert.Equal("2 vi phạm quy tắc", RuleCheck.Title(rep.Violations.Where(v => !v.ReadOnly).ToList()));
+            var ai = RuleGate.ForClaude(rep, "PCCC", null, null, new[] { "A1" }, false);
+            Assert.Equal((2, 50), ((int)ai["violations_left"], (int)ai["in_attached_drawings"]));
+            var first = (Dictionary<string, object>)((List<object>)ai["violations"])[0];
+            Assert.Null(first["read_only"]);                                                  // lỗi của bản vẽ đứng trước
+        }
+
         [Theory]
         [InlineData(899, 1)]
         [InlineData(900, 0)]
@@ -308,6 +329,64 @@ namespace ClaudeCAD.Core.Tests
             var v = RuleCheck.Run(shapes, new[] { R("bình", "mật độ", "<=", 50, "m2") }, maps: new[] { Map("bình", "BINH"), Map("phòng", null, "PHONG") }).Violations.Single();
             Assert.False(v.ReadOnly);
             Assert.Contains("trong nền KT.dwg", v.Message);
+        }
+
+        // FB-34: phòng 100 m² và một bình trong nền; "ở đây" = vẽ trong bản vẽ đang mở
+        private static (RuleCheckReport rep, List<VShape> shapes) RoomAndOneInXref(params VShape[] here)
+        {
+            var nen = Block("KT", Item(Room("p", 0, 0, 10000, 10000, "KT|PHONG")), Item(Dev("n", "BINH", 5000, 5000, "KT|TB")));
+            nen.XrefFile = "KT.dwg";
+            var items = new List<BlockItem> { Item(Dev("X", "KT", 0, 0), nen) };
+            items.AddRange(here.Select(s => Item(s)));
+            var shapes = NestedShapes.Expand(items, 200).Shapes;
+            return (RuleCheck.Run(shapes, new[] { R("bình", "mật độ", "<=", 30, "m2") }, maps: new[] { Map("bình", "BINH"), Map("phòng", null, "PHONG") }), shapes);   // cần 4
+        }
+
+        [Fact]
+        public void Density_AllInXref_BelongsToTheXref_AndGetsNoMark()
+        {
+            var (rep, shapes) = RoomAndOneInXref();
+            Assert.Equal((0, 1), (rep.Own, rep.InXref));
+            Assert.True(Assert.Single(rep.Violations).ReadOnly);
+            Assert.Empty(RuleGate.Marks(rep.Violations, shapes, 1, 100));
+        }
+
+        [Fact]
+        public void Density_OneDevicePlacedHere_TheRoomCountsForThisDrawing()
+        {
+            var (rep, shapes) = RoomAndOneInXref(Dev("b", "BINH", 2000, 2000));
+            Assert.Equal((1, 0), (rep.Own, rep.InXref));
+            Assert.Contains("có 2 bình", rep.Violations.Single().Message);
+            Assert.Single(RuleGate.Marks(rep.Violations, shapes, 1, 100));
+        }
+
+        [Fact]
+        public void Density_RoomDrawnHere_AlwaysCountsForThisDrawing()
+        {
+            var (rep, shapes) = RoomAndOneInXref(Room("q", 20000, 0, 10000, 10000));   // phòng ở đây chưa có bình nào
+            Assert.Equal((1, 1), (rep.Own, rep.InXref));
+            Assert.Contains("có 0 bình", rep.Violations.Single(v => !v.ReadOnly).Message);
+            Assert.Single(RuleGate.Marks(rep.Violations, shapes, 1, 100));   // chỉ phòng của bản vẽ này
+        }
+
+        [Fact]
+        public void Density_ManyRoomsInXref_DoNotPushOutTheRoomsDrawnHere()
+        {
+            var nen = Block("KT", Enumerable.Range(0, 70).Select(i => Item(Room("p" + i, i * 20000, 50000, 10000, 10000, "KT|PHONG"))).Concat(new[] { Item(Dev("n", "BINH", 5000, 55000)) }).ToArray());
+            nen.XrefFile = "KT.dwg";
+            var shapes = NestedShapes.Expand(new[] { Item(Dev("X", "KT", 0, 0), nen), Item(Room("q", 0, 0, 10000, 10000)) }, 500).Shapes;
+            var rep = RuleCheck.Run(shapes, new[] { R("bình", "mật độ", "<=", 30, "m2") }, maps: new[] { Map("bình", "BINH"), Map("phòng", null, "PHONG") });
+            Assert.Equal((1, 70), (rep.Own, rep.InXref));
+        }
+
+        [Fact]
+        public void Marks_OnlyWhatThisDrawingCanFix()
+        {
+            var rule = R("hành lang", "chiều rộng", ">=", 1400, "mm", "A-WALL");
+            var inXref = WithXref(1300, false);
+            Assert.Empty(RuleGate.Marks(RuleCheck.Run(inXref, new[] { rule }).Violations, inXref, 1, 100));
+            var shared = WithXref(1300, true);   // một bên là tường của bản vẽ này
+            Assert.Single(RuleGate.Marks(RuleCheck.Run(shared, new[] { rule }).Violations, shared, 1, 100));
         }
 
         [Fact]

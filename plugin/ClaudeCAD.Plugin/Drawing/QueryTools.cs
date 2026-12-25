@@ -197,10 +197,12 @@ namespace ClaudeCAD.Plugin.Drawing
             var cmp = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
             var hits = new List<object>();
             int total = 0;
+            bool plain = false;
 
             bool Matches(string s)
             {
                 if (string.IsNullOrEmpty(s)) return false;
+                if (plain) s = TextMatch.Plain(s);
                 int i = s.IndexOf(query, cmp);
                 if (!wholeWord) return i >= 0;
                 while (i >= 0)
@@ -230,56 +232,64 @@ namespace ClaudeCAD.Plugin.Drawing
                 hits.Add(d);
             }
 
-            foreach (ObjectId id in ctx.ModelSpace)
+            void Scan()
             {
-                if (!(ctx.Tr.GetObject(id, OpenMode.ForRead) is Entity e)) continue;
-                if (layers != null && !layers.Any(l => WildcardMatch(e.Layer, l))) continue;
-                switch (e)
+                foreach (ObjectId id in ctx.ModelSpace)
                 {
-                    case DBText t when Matches(t.TextString):
-                        Hit(t, "TEXT", t.TextString, t.Position);
-                        break;
-                    case MText mt when Matches(mt.Text):
-                        Hit(mt, "MTEXT", mt.Text, mt.Location);
-                        break;
-                    case MLeader ml when ml.ContentType == ContentType.MTextContent:
-                        using (var mt = ml.MText)
-                        {
-                            if (mt != null && Matches(mt.Text)) Hit(ml, "MULTILEADER", mt.Text, mt.Location);
-                        }
-                        break;
-                    case Dimension dim when Matches(dim.DimensionText):
-                        Hit(dim, "DIMENSION", dim.DimensionText, dim.TextPosition);
-                        break;
-                    case Table tb:
-                        for (int r = 0; r < tb.Rows.Count; r++)
-                            for (int c = 0; c < tb.Columns.Count; c++)
+                    if (!(ctx.Tr.GetObject(id, OpenMode.ForRead) is Entity e)) continue;
+                    if (layers != null && !layers.Any(l => WildcardMatch(e.Layer, l))) continue;
+                    switch (e)
+                    {
+                        case DBText t when Matches(t.TextString):
+                            Hit(t, "TEXT", t.TextString, t.Position);
+                            break;
+                        case MText mt when Matches(mt.Text):
+                            Hit(mt, "MTEXT", mt.Text, mt.Location);
+                            break;
+                        case MLeader ml when ml.ContentType == ContentType.MTextContent:
+                            using (var mt = ml.MText)
                             {
-                                string s = SafeCellText(tb, r, c);
-                                if (Matches(s))
+                                if (mt != null && Matches(mt.Text)) Hit(ml, "MULTILEADER", mt.Text, mt.Location);
+                            }
+                            break;
+                        case Dimension dim when Matches(dim.DimensionText):
+                            Hit(dim, "DIMENSION", dim.DimensionText, dim.TextPosition);
+                            break;
+                        case Table tb:
+                            for (int r = 0; r < tb.Rows.Count; r++)
+                                for (int c = 0; c < tb.Columns.Count; c++)
                                 {
-                                    Hit(tb, "TABLE_CELL", s, tb.Position);
-                                    if (hits.Count > 0 && hits[hits.Count - 1] is Dictionary<string, object> last && (string)last["handle"] == tb.Handle.ToString())
+                                    string s = SafeCellText(tb, r, c);
+                                    if (Matches(s))
                                     {
-                                        last["row"] = r;
-                                        last["col"] = c;
+                                        Hit(tb, "TABLE_CELL", s, tb.Position);
+                                        if (hits.Count > 0 && hits[hits.Count - 1] is Dictionary<string, object> last && (string)last["handle"] == tb.Handle.ToString())
+                                        {
+                                            last["row"] = r;
+                                            last["col"] = c;
+                                        }
                                     }
                                 }
+                            break;
+                        case BlockReference br:
+                            foreach (ObjectId aid in br.AttributeCollection)
+                            {
+                                if (!(ctx.Tr.GetObject(aid, OpenMode.ForRead) is AttributeReference ar)) continue;
+                                string s;
+                                if (ar.IsMTextAttribute) { using (var m = ar.MTextAttribute) s = m.Text; }
+                                else s = ar.TextString;
+                                if (Matches(s)) Hit(ar, "ATTRIBUTE", s, ar.Position, br.Handle.ToString(), ar.Tag);
                             }
-                        break;
-                    case BlockReference br:
-                        foreach (ObjectId aid in br.AttributeCollection)
-                        {
-                            if (!(ctx.Tr.GetObject(aid, OpenMode.ForRead) is AttributeReference ar)) continue;
-                            string s;
-                            if (ar.IsMTextAttribute) { using (var m = ar.MTextAttribute) s = m.Text; }
-                            else s = ar.TextString;
-                            if (Matches(s)) Hit(ar, "ATTRIBUTE", s, ar.Position, br.Handle.ToString(), ar.Tag);
-                        }
-                        break;
+                            break;
+                    }
                 }
             }
+
+            Scan();
+            // FB-27: gõ không dấu ("phong khach") vẫn tìm ra "Phòng khách"; chỉ khi tìm đúng chữ không thấy gì
+            if (total == 0 && !matchCase && TextMatch.Plain(query) == query) { plain = true; Scan(); }
             var res = new Dictionary<string, object> { ["total"] = total, ["matches"] = hits };
+            if (plain && total > 0) res["matched_without_accents"] = true;   // edit_text "find" cần đúng chữ có dấu trong "text"
             if (total > hits.Count) res["note"] = $"Only the first {hits.Count} of {total} matches returned; narrow with 'layers'.";
             return res;
         }

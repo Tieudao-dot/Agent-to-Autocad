@@ -91,6 +91,12 @@ namespace ClaudeCAD.Core.Tests
         [InlineData("a.ppt", ".pptx")]
         [InlineData("a.edb", ".e2k")]
         [InlineData("a.rvt", ".dwg")]
+        [InlineData("a.dwg", "thư mục dự án")]
+        [InlineData("a.DXF", "thư mục dự án")]
+        [InlineData("a.heic", ".jpg")]
+        [InlineData("a.webp", ".png")]
+        [InlineData("a.msg", "PDF")]
+        [InlineData("khong-duoi", "không có đuôi")]
         public void OldOfficeFormats_RejectedWithHowToFix(string file, string fix)
         {
             string why = FileAttachments.RejectByExtension(file);

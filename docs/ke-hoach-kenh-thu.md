@@ -180,6 +180,11 @@ và phần mô tả có dòng **BẢN THỬ**.
 **Riêng v0.9.18:** tag nằm trên `3a56282`, commit chưa có bước hỏi trước. **Đừng xóa rồi tạo lại tag / Release này**, vì
 sẽ sinh run mới theo CI cũ. Run cũ của tag (`51491563253`) đã xóa ngày 24/12.
 
+### 8.2. Plugin so số phiên bản thế nào
+
+Plugin chỉ so ba số đầu (`UpdateLogic.IsNewer`): máy đang chạy 0.9.18 **không** thấy 0.9.18.1 là bản mới, và 0.9.19-beta được coi như
+0.9.19. Vì vậy bản sửa luôn lấy số kế tiếp (0.9.19), không thêm số thứ tư.
+
 ## 9. Bản thử đầu tiên (chủ dự án chọn 02/12)
 
 Phần giảm token P1: nhánh `claude/tu-kiem-tra` @ `6bd47ec` (CI xanh run 46845303672; lõi 345, trợ lý 238; kế hoạch

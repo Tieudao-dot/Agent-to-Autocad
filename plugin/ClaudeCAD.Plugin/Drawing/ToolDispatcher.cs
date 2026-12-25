@@ -126,6 +126,8 @@ namespace ClaudeCAD.Plugin.Drawing
             string id = msg.TryGetValue("id", out var idv) ? idv as string : null;
             string tool = msg.TryGetValue("tool", out var tv) ? tv as string : null;
             var sw = Stopwatch.StartNew();
+            long waited = -1;   // until AutoCAD's main thread took the call: the user can work during it, not during the rest
+            string Time() => waited < 0 ? $"{sw.ElapsedMilliseconds} ms" : $"{sw.ElapsedMilliseconds} ms (wait {waited}, held {sw.ElapsedMilliseconds - waited})";
             try
             {
                 if (string.IsNullOrEmpty(id)) throw ToolException.Invalid("tool_call thiếu 'id'.");
@@ -138,14 +140,14 @@ namespace ClaudeCAD.Plugin.Drawing
                     throw ToolException.Invalid($"{tool}: 'params' phải là đối tượng JSON.");
                 var p = new Params(tool, paramsObj as Dictionary<string, object>);
 
-                var result = await MainThread.InvokeAsync(() => ExecuteOnMain(def, p)).ConfigureAwait(false);
-                Logger.Info($"tool {tool} ok in {sw.ElapsedMilliseconds} ms");
+                var result = await MainThread.InvokeAsync(() => { waited = sw.ElapsedMilliseconds; return ExecuteOnMain(def, p); }).ConfigureAwait(false);
+                Logger.Info($"tool {tool} ok in {Time()}");
                 return Ok(id, result);
             }
             catch (Exception ex)
             {
                 var env = ErrorEnvelope(id, tool, ex);
-                Logger.Info($"tool {tool} failed in {sw.ElapsedMilliseconds} ms: {JsonCodec.Serialize(env["error"])}");
+                Logger.Info($"tool {tool} failed in {Time()}: {JsonCodec.Serialize(env["error"])}");
                 return env;
             }
         }
@@ -262,11 +264,13 @@ namespace ClaudeCAD.Plugin.Drawing
         private object RunInTransaction(Document doc, ToolDef def, Params p, bool writable)
         {
             var tm = doc.TransactionManager;
+            object result;
+            ToolContext ctx;
             using (var tr = tm.StartTransaction())
             {
-                var ctx = new ToolContext(doc, tr, writable, this);
+                ctx = new ToolContext(doc, tr, writable, this);
                 p.Snap = new SnapResolver(ctx);
-                var result = def.Handler(ctx, p);
+                result = def.Handler(ctx, p);
                 if (writable)
                 {
                     tm.QueueForGraphicsFlush();
@@ -276,18 +280,22 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     tr.Abort();
                 }
-                if (writable)
-                {
-                    try
-                    {
-                        if (ctx.NeedsRegen) doc.Editor.Regen();
-                        doc.Editor.UpdateScreen();
-                    }
-                    catch (Exception ex) { Logger.Warn("screen update failed: " + ex.Message); }
-                }
-                return result;
             }
             // Dispose without Commit == rollback when the handler threw.
+            if (!writable) return result;
+            // opens tabs, so only now that the transaction is closed; the changes are committed: never fail the call
+            if (ctx.NewViewports.Count > 0)
+            {
+                try { DrawingService.SwitchOnViewports(doc, ctx.NewViewports); }
+                catch (Exception ex) { Logger.Warn("viewports not checked: " + ex.Message); }
+            }
+            try
+            {
+                if (ctx.NeedsRegen) RegenQueue.Request(doc);
+                doc.Editor.UpdateScreen();
+            }
+            catch (Exception ex) { Logger.Warn("screen update failed: " + ex.Message); }
+            return result;
         }
 
         private bool BatchWrites(Params p)

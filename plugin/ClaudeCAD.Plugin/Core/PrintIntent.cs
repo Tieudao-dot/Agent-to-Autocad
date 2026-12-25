@@ -36,13 +36,42 @@ namespace ClaudeCAD.Plugin.Core
 
         private static bool Sentence(string s)
         {
-            string f = TextMatch.Fold(s);
+            string text = (s ?? "").Normalize(System.Text.NormalizationForm.FormC);
+            string f = TextMatch.Fold(text, out int[] map);
             if (f.Length == 0 || No.IsMatch(f)) return false;
             if (MakePdf.IsMatch(f) || Export.IsMatch(f) || Plot.IsMatch(f)) return true;
             var w = f.Split(' ');
-            for (int i = 0; i < w.Length; i++)
-                if (w[i] == "in" && (i == 0 || !NotBefore.Contains(w[i - 1]))) return true;
+            for (int i = 0, at = 0; i < w.Length; at += w[i].Length + 1, i++)
+            {
+                if (w[i] != "in" || (i > 0 && NotBefore.Contains(w[i - 1]))) continue;
+                // "tạo trang in A3": trang in là danh từ; "chọn trang, in A3" thì có dấu phẩy ngăn
+                if (i > 0 && w[i - 1] == "trang" && text.IndexOf(',', map[at - 2], map[at] - map[at - 2]) < 0) continue;
+                if (i + 1 < w.Length)
+                {
+                    int a = at + w[i].Length + 1;
+                    string typed = text.Substring(map[a], map[a + w[i + 1].Length - 1] - map[a] + 1).ToLowerInvariant();
+                    if (IsStyle(w[i + 1], typed, i + 2 < w.Length ? w[i + 2] : "")) continue;
+                }
+                return true;
+            }
             return false;
+        }
+
+        /// <summary>
+        /// FB-33: "in đậm / nghiêng / hoa / thường" là kiểu chữ, không phải lệnh in. Gõ có dấu thì theo đúng dấu ("in dầm D1" là in bản vẽ dầm); gõ không dấu
+        /// mà có thể là kiểu chữ thì coi là kiểu chữ, trừ "in hoa don", "in thuong ngay".
+        /// </summary>
+        private static bool IsStyle(string word, string typed, string next)
+        {
+            bool Is(string full) => typed == full || typed == word;   // đúng dấu, hoặc gõ không dấu
+            switch (word)
+            {
+                case "dam": return Is("đậm") || typed == "đam";
+                case "nghieng": return Is("nghiêng");
+                case "hoa": return typed == "hoa" && next != "don";
+                case "thuong": return Is("thường") && next != "ngay" && next != "xuyen" && next != "le" && next != "ky";
+                default: return false;
+            }
         }
     }
 

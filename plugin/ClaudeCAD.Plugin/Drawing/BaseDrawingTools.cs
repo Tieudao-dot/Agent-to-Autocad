@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using ClaudeCAD.Plugin.Core;
@@ -42,18 +43,13 @@ namespace ClaudeCAD.Plugin.Drawing
             var bt = (BlockTable)ctx.Tr.GetObject(ctx.Db.BlockTableId, OpenMode.ForRead);
 
             // đã gắn file này rồi: trả lại nền cũ, không gắn trùng
-            foreach (ObjectId id in bt)
+            var old = AttachedAs(ctx.Tr, ctx.Doc, ctx.Db, full);
+            if (old != null)
             {
-                var b = (BlockTableRecord)ctx.Tr.GetObject(id, OpenMode.ForRead);
-                if (!b.IsFromExternalReference) continue;
-                string path = XrefFullPath(ctx.Db, b.PathName);
-                if (path != null && string.Equals(path, full, StringComparison.OrdinalIgnoreCase))
-                {
-                    var r0 = BaseInfo(ctx, b);
-                    r0["already"] = true;
-                    r0["summary"] = "đã gắn " + b.Name;
-                    return r0;
-                }
+                var r0 = BaseInfo(ctx, old);
+                r0["already"] = true;
+                r0["summary"] = "đã gắn " + old.Name;
+                return r0;
             }
 
             string name = BaseRef.XrefName(full, n => bt.Has(n));
@@ -87,15 +83,24 @@ namespace ClaudeCAD.Plugin.Drawing
             return r;
         }
 
-        private static string XrefFullPath(Database db, string pathName)
+        /// <summary>
+        /// Nền đang gắn của file này; null = chưa gắn. FB-30: với bản vẽ chưa lưu, Database.Filename là file mẫu (acadiso.dwt) còn đường dẫn nền
+        /// ghi theo thư mục làm việc, nên hỏi thẳng nền nó được nạp từ file nào.
+        /// </summary>
+        internal static BlockTableRecord AttachedAs(Transaction tr, Document doc, Database db, string full)
         {
-            try
+            foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
             {
-                if (string.IsNullOrEmpty(pathName)) return null;
-                if (Path.IsPathRooted(pathName)) return Path.GetFullPath(pathName);
-                var host = db.Filename;
-                return string.IsNullOrEmpty(host) ? null : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(host) ?? "", pathName));
+                var b = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (b.IsFromExternalReference && BaseRef.IsSameFile(full, XrefFile(b), b.PathName, doc.IsNamedDrawing ? db.Filename : null, Environment.CurrentDirectory)) return b;
             }
+            return null;
+        }
+
+        /// <summary>File AutoCAD đã nạp cho nền này; null = chưa nạp.</summary>
+        internal static string XrefFile(BlockTableRecord xref)
+        {
+            try { return xref.GetXrefDatabase(false)?.Filename; }
             catch (Exception) { return null; }
         }
 
@@ -249,12 +254,13 @@ namespace ClaudeCAD.Plugin.Drawing
             if (!BaseRef.TrySplit(reference, out var name, out var handle)) throw ToolException.Invalid($"{where}: \"{reference}\" không phải tham chiếu nền.");
             RequireGate(where);
             var (xbtr, br) = FindBase(tr, db, name, where);
-            ObjectId id;
-            try { id = Acad.IdFromHandle(db, handle); }
-            catch (ToolException) { throw new ToolException(ErrorCodes.EntityNotFound, $"{where}: nền {name} không có đối tượng {handle} (lấy từ list_base_entities; handle đổi khi nạp lại nền)."); }
-            var e = tr.GetObject(id, OpenMode.ForRead, false) as Entity;
-            if (e == null || e.OwnerId != xbtr.ObjectId)
-                throw new ToolException(ErrorCodes.EntityNotFound, $"{where}: {reference} không thuộc nền {name} (lấy từ list_base_entities).");
+            // FB-14: đối tượng trong nền thuộc cơ sở dữ liệu của file nền, tra handle trong bản vẽ đang mở thì không thấy (hoặc trúng đối tượng
+            // khác). Tìm đúng chỗ list_base_entities đã đọc.
+            long hv = Convert.ToInt64(handle, 16);
+            var id = xbtr.Cast<ObjectId>().FirstOrDefault(x => x.Handle.Value == hv);
+            var e = id.IsNull ? null : tr.GetObject(id, OpenMode.ForRead, false) as Entity;
+            if (e == null)
+                throw new ToolException(ErrorCodes.EntityNotFound, $"{where}: nền {name} không có đối tượng {handle} (lấy từ list_base_entities).");
             using (var copy = e.GetTransformedCopy(br.BlockTransform))
             {
                 var s = ToShape(copy);

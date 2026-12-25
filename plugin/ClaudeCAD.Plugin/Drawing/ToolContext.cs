@@ -27,6 +27,9 @@ namespace ClaudeCAD.Plugin.Drawing
         /// <summary>Set by handlers that changed the display; the dispatcher regens once at the end.</summary>
         public bool NeedsRegen { get; set; }
 
+        /// <summary>Viewports added by the request; after the commit the dispatcher makes sure they are switched on (FB-1).</summary>
+        internal List<(string layout, ObjectId id, Dictionary<string, object> result)> NewViewports { get; } = new List<(string, ObjectId, Dictionary<string, object>)>();
+
         /// <summary>True while executing inside batch_execute.</summary>
         public bool InBatch { get; internal set; }
 

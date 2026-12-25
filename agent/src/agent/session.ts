@@ -269,6 +269,8 @@ export class AgentSession {
       permissionPrompts: 'none',
       // Isolation: ignore ~/.claude settings, CLAUDE.md, project MCP configs.
       settingSources: [],
+      // FB-15: the skills of Claude Code that stay after CLAUDE_CODE_DISABLE_BUNDLED_SKILLS (below)
+      settings: { skillOverrides: { design: 'off', doctor: 'off', 'plugin-authoring': 'off' } },
       plugins: plugin ? [{ type: 'local', path: plugin.pluginDir, skipMcpDiscovery: true }] : [],
       // Only the ClaudeCAD skills — not whatever else is installed for Claude Code on this machine.
       skills: plugin ? plugin.skills.map((s) => `${SKILLS_PLUGIN_NAME}:${s}`) : [],
@@ -283,7 +285,10 @@ export class AgentSession {
       persistSession: true,
       stderr: (data) => this.cfg.log(`[claude] ${data.trimEnd()}`),
       // deferred tools (docs/ke-hoach-giam-token-tool.md, P3); CLAUDECAD_TOOL_SEARCH=0 sends every tool (diagnosis only)
-      env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: `claudecad/${this.cfg.version}`, ENABLE_TOOL_SEARCH: toolSearchEnv() },
+      env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: `claudecad/${this.cfg.version}`, ENABLE_TOOL_SEARCH: toolSearchEnv(),
+        // FB-15: "skills" above does not hold back the ones shipped inside Claude Code (code review, design, loops…): their
+        // descriptions went with every request
+        CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: '1' },
     };
     if (resume) {
       options.resume = resume;

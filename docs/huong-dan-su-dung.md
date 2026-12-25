@@ -80,6 +80,9 @@ vào ô nhập; bạn xem rồi nhấn Enter. Xem lại thẻ này: ⚙ ▸ **H�
 
 Sau khi cài, nên gõ lệnh `CLAUDECHATSELFTEST`. Plugin tự kiểm tra trên một bản vẽ tạm (bản vẽ của bạn không bị đụng tới)
 rồi mở báo cáo ✓ / ✗ trong Notepad. Dòng cuối *"Tất cả đều đạt."* là ổn.
+Lệnh này cũng tự kiểm **Thư mục làm việc** (đọc file, tìm kiếm, bộ quy tắc, rà soát) trên một dự án mẫu tạo tạm trong thư mục
+`C:\Users\<tên>\ClaudeCAD-tu-kiem` rồi xóa đi; dự án thật của bạn không bị đụng tới. Dòng có dấu **–** là mục không chạy được trên máy
+này (ví dụ máy chưa bật Thư mục làm việc), không phải lỗi.
 
 ### 2.5 Cài cho nhiều máy (dành cho IT)
 
@@ -96,6 +99,9 @@ Có ba cách:
 - gõ lệnh `CC` hoặc `CLAUDECHAT`;
 - nhấn **Ctrl+Shift+Space** khi đang ở bản vẽ;
 - bấm icon ClaudeCAD trên thanh trạng thái (góc dưới bên phải cửa sổ AutoCAD).
+
+Từ bản 0.9.19: lần trước khung chat đang mở thì lần sau AutoCAD khởi động (kể cả khi bấm đúp file .dwg trong thư mục),
+khung chat tự mở lại. Đã đóng khung chat bằng ✕ thì lần sau không tự mở. Tắt hẳn ở ⚙ ▸ *Tự mở khi mở AutoCAD*.
 
 Con trỏ được đặt sẵn ở ô nhập. Khung chat là một palette giống Properties: neo trái / phải, tự ẩn (auto-hide), đổi cỡ như
 palette thường. Màu và font lấy theo theme của AutoCAD; đổi theme là khung chat đổi theo ngay.
@@ -329,7 +335,7 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   `Quy tắc ClaudeCAD` giữ nguyên; các đoạn chat đang gắn dự án trở về chưa gắn, lịch sử chat còn. Popup có dòng ⚠ nếu có bộ quy tắc chỉ nằm trên
   máy này (chưa ghi được sang thư mục dự án): xóa là mất bộ đó.
 - **🔍 Tìm trong dự án**: gõ từ khóa, kết quả hiện ngay khi ngừng gõ — không phân biệt dấu / hoa thường (`phong chay` ra
-  "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*). Bấm Enter thì CAD gợi ý thêm cách nói
+  "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*), số kèm đơn vị tìm cả cách viết khác (`1400 mm` ra "1,4 m"). Bấm Enter thì CAD gợi ý thêm cách nói
   cùng nghĩa (một lần cho mỗi từ khóa, lưu lại). Kết quả theo **điều / khoản / mục**, nhóm theo thư mục. Bấm vào kết quả để
   mở file (cụm từ đã chép sẵn: Ctrl+F rồi Ctrl+V); 📂 mở thư mục chứa file. Tích các đoạn rồi *Gửi cho CAD*: chỉ các đoạn
   đó được chèn vào ô nhập. Việc tìm chạy trên máy, không tốn lượt CAD. PDF scan chưa tìm được (liệt kê riêng).
@@ -393,7 +399,8 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   📏 ▸ *Khớp đối tượng với layer / block…*.
   Kết quả do máy đo, vẫn cần cậu kiểm lại.
 - **Kiểm ở những đâu:** phần vẽ trong Model, trong block lồng nhau (ghi "trong block X"), trong bản vẽ nền đã nạp (ghi "trong nền KT.dwg") và chữ trên các
-  trang in. Vi phạm trong bản vẽ nền chỉ được báo, không có nút sửa: mở đúng file nền để sửa. Bản vẽ quá lớn thì CAD ghi rõ đã kiểm bao nhiêu đối tượng.
+  trang in. Vi phạm trong bản vẽ nền chỉ được báo, không có nút sửa: mở đúng file nền để sửa, và không khoanh
+  mây đỏ. Quy tắc mật độ (vd. 1 bình / 50 m²): phòng nằm trong nền chỉ tính cho bản vẽ đang mở khi bản vẽ này đã có ít nhất một thiết bị loại đó. Bản vẽ quá lớn thì CAD ghi rõ đã kiểm bao nhiêu đối tượng.
 - **Khoảng cách giữa đối tượng:** ghi thông số *khoảng cách* (tới cái cùng loại gần nhất, vd. đầu báo ≤ 9 m) hoặc *khoảng cách tới cửa thoát* (tới loại khác).
   Đo theo đường thẳng, chưa tính tường chắn và đường đi thực.
 - **Mật độ:** ghi thành diện tích cho mỗi cái. "Ít nhất 1 bình cho 50 m²" là *diện tích mỗi cái trong phòng* ≤ 50 m2; "không quá 1 cái / 12 m²" là ≥ 12 m2. Phòng phải
@@ -452,6 +459,8 @@ Muốn được hỏi cả việc vừa: ⚙ ▸ **Cách CAD làm việc** ▸ *
 ### 5.11 Tiện ích khác
 
 - **Sửa** trên tin nhắn cuối: sửa câu rồi gửi lại. Nếu lượt trước đã sửa bản vẽ, plugin tự hoàn tác lượt đó trước.
+- **⤢ Mở rộng:** tin có bảng hoặc dài quá nửa khung chat, và các thẻ dài, mở được trong cửa sổ lớn. Nút ở đầu tin, ở cuối tin và theo ở góc phải
+  trên khi cuộn; khung chat hẹp thì chỉ còn icon ⤢.
 - **Copy** từng tin; ⤓ **Xuất** cuộc chat ra file `.md`. Thẻ lỗi có nút **Thử lại** gửi lại đúng yêu cầu vừa rồi.
 - Cỡ chữ: **A− / A+** trong ⚙, hoặc Ctrl + lăn chuột.
 
@@ -461,7 +470,7 @@ Muốn được hỏi cả việc vừa: ⚙ ▸ **Cách CAD làm việc** ▸ *
 | --- | --- |
 | Thẻ xác nhận | Trước khi xóa theo điều kiện hoặc sửa hơn 20 đối tượng, CAD dừng lại hỏi. Thẻ ghi to số đối tượng bị ảnh hưởng. **⌖ Xem trên bản vẽ** chọn sẵn các đối tượng đó để bạn nhìn. Bấm **Đồng ý** hoặc **Hủy**. Đang tick **Tự động** (mục 5.10b) thì không hỏi, chỉ ghi vào báo cáo |
 | Kế hoạch nhiều bước | Việc lớn (cả mặt bằng, cả hệ MEP, khoảng trên 50 đối tượng): CAD trình thẻ **Kế hoạch** với các bước, kích thước, giả định. Chọn **Làm**, **Sửa kế hoạch** hoặc **Bỏ** |
-| Lưu và in | CAD chỉ lưu bản vẽ hoặc xuất PDF khi bạn yêu cầu trong tin nhắn, trong kế hoạch đã duyệt hoặc trên thẻ vừa đồng ý; không thì hỏi trước. Ghi đè một file khác đã có cũng hỏi trước. Bạn tự lưu bằng Ctrl+S thì như thường |
+| Lưu và in | CAD chỉ lưu bản vẽ hoặc xuất PDF khi bạn yêu cầu trong tin nhắn, trong kế hoạch đã duyệt hoặc trên thẻ vừa đồng ý; không thì hỏi trước. Ghi đè một file khác đã có cũng hỏi trước. Bạn tự lưu bằng Ctrl+S thì như thường Trang mới do CAD tạo không gán máy in: tự bấm Plot thì chọn máy in, khổ giấy rồi đặt *Plot offset* X, Y = 0 |
 | Hoàn tác cả lượt | Mọi thay đổi của một lượt là một bước hoàn tác. Gõ `U` một lần, hoặc bấm **Hoàn tác lượt này** dưới câu trả lời mới nhất. Lượt chỉ hỏi / đo không chiếm bước U |
 | Phiên bản DWG | Ngay trước khi chat sửa bản vẽ, nếu bản sao gần nhất đã cũ hơn 30 phút, plugin lưu một bản sao DWG. Giữ 10 bản gần nhất. Bản vẽ đang mở không bị đụng tới |
 | Chỉ xem | Bấm **🔓** (đang sửa được) để chuyển thành **🔒 Chỉ xem**. CAD chỉ đọc, đo, trả lời; không sửa bản vẽ. Lưu riêng cho từng bản vẽ |
@@ -560,7 +569,7 @@ việc**: mức càng cao thì CAD cân nhắc càng kỹ, nhưng chậm hơn v�
 | Kết quả sai | Gõ `U` một lần hoặc bấm **Hoàn tác lượt này**, rồi nói lại rõ hơn (kích thước, layer, vị trí). Hoặc bấm **Sửa** trên tin nhắn cuối: plugin tự hoàn tác lượt trước rồi gửi lại. Đã lỡ chạy nhiều lệnh khác: xem bản cũ ở ⟲ **Phiên bản** |
 | CAD không theo đúng chuẩn công ty | Mở ✦ **Skill**, kiểm tra skill đúng đang ở phần *Đang dùng*, bỏ skill không liên quan. Vẫn lẫn chuẩn cũ thì bấm ⊞ **Chat mới** |
 | ⟲ Phiên bản trống | Bản vẽ chưa lưu (Drawing1), mới chỉ sửa tay, hoặc tính năng đang tắt ở ⚙ ▸ **An toàn bản vẽ** |
-| Mở lại AutoCAD thì mất lịch sử chat | Bản vẽ chưa lưu không giữ lịch sử. Lưu bản vẽ thành file DWG trước khi chat |
+| Mở lại AutoCAD thì mất lịch sử chat | Bản vẽ chưa lưu thì lần sau không tự hiện lại đoạn chat. Trong 14 ngày vẫn tìm được ở ⚙ ▸ **Trợ giúp** ▸ *Tìm đoạn chat cũ*. Nên lưu bản vẽ thành file DWG trước khi chat |
 | Icon trên khung chat hiện ô vuông trống | Rê chuột để xem tooltip tên nút. Báo người hỗ trợ kèm ảnh chụp |
 
 ### Gửi báo cáo lỗi
@@ -583,6 +592,8 @@ tra, log cài đặt. File **không** có lịch sử chat, bản vẽ hay ghi c
 | Dữ liệu | Nơi lưu |
 | --- | --- |
 | Lịch sử chat, bản sao phiên bản DWG, biên bản theo dõi sửa tay | `%LocalAppData%\ClaudeCAD` |
+| Nhật ký chạy của plugin và trợ lý (giữ 14 ngày) | `%LocalAppData%\ClaudeCAD\logs` |
+| Chữ trong tài liệu của thư mục dự án, để tìm kiếm (xóa khi không dự án nào còn dùng thư mục đó) | `%LocalAppData%\ClaudeCAD\index` |
 | Cài đặt, macro, mẫu lệnh riêng | `%AppData%\ClaudeCAD` |
 | Skill | `%AppData%\Autodesk\ApplicationPlugins\ClaudeCAD.bundle\Contents\skills\` |
 | Ghi chú dự án (ô Dự án) | File `ClaudeCAD-ghichu.md` cạnh file DWG |
@@ -613,7 +624,7 @@ phiên bản plugin.
 | `CLAUDECHATRESTART` | Khởi động lại trợ lý khi không phản hồi |
 | `CLAUDECHATUPDATE` | Tải bản mới (cài khi đóng AutoCAD) |
 | `CLAUDECHATSELFTEST` | Tự kiểm tra; báo cáo ✓ / ✗ mở trong Notepad |
-| `CLAUDECHATHISTORY` | Tìm lại đoạn chat cũ: của bản vẽ chưa lưu, của file đã dời chỗ hoặc bị lưu đè |
+| `CLAUDECHATHISTORY` | Tìm lại đoạn chat cũ: mọi đoạn chat gần đây trên máy, của file đã đổi tên, dời chỗ, bị lưu đè hoặc chưa lưu. Cũng có ở ⚙ ▸ **Trợ giúp** ▸ *Tìm đoạn chat cũ*. Đoạn chat của bản vẽ chưa lưu tự xóa sau 14 ngày kể từ tin cuối |
 | `CLAUDECHATLOG` | Mở thư mục log |
 | `U` | Hoàn tác cả lượt chat gần nhất (hoặc cả một lần chạy macro) |
 | Enter / Shift+Enter | Gửi (khi CAD đang làm: Gửi thêm) / xuống dòng |

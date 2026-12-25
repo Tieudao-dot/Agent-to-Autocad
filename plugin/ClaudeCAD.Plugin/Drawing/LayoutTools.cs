@@ -26,13 +26,14 @@ namespace ClaudeCAD.Plugin.Drawing
             d.Register(new ToolDef("delete_layout", true, DeleteLayout, noTransaction: true));
             d.Register("add_viewport", true, AddViewport);
             d.Register("set_viewport", true, SetViewport);
+            d.Register("repair_layouts", true, RepairLayouts);
             d.Register(new ToolDef("plot_pdf", false, (ctx, p) => PlotPdf(ctx, p, host), noTransaction: true));
             d.Register(new ToolDef("list_plot_media", false, ListPlotMedia, noTransaction: true));
         }
 
         // ------------------------------------------------------------------ layouts
 
-        private static Layout FindLayout(Transaction tr, Database db, string name, OpenMode mode = OpenMode.ForRead)
+        internal static Layout FindLayout(Transaction tr, Database db, string name, OpenMode mode = OpenMode.ForRead)
         {
             var dict = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
             foreach (DBDictionaryEntry e in dict)
@@ -50,13 +51,9 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 var lo = (Layout)ctx.Tr.GetObject(e.Value, OpenMode.ForRead);
                 var btr = (BlockTableRecord)ctx.Tr.GetObject(lo.BlockTableRecordId, OpenMode.ForRead);
-                int viewports = 0, entities = 0;
-                foreach (ObjectId id in btr)
-                {
-                    entities++;
-                    if (id.ObjectClass.DxfName == "VIEWPORT") viewports++;
-                }
-                list.Add(new Dictionary<string, object>
+                int entities = btr.Cast<ObjectId>().Count();
+                var viewports = lo.ModelType ? new List<SheetViewport>() : ReadViewports(ctx.Tr, lo);
+                var row = new Dictionary<string, object>
                 {
                     ["name"] = lo.LayoutName,
                     ["tab_order"] = lo.TabOrder,
@@ -64,32 +61,93 @@ namespace ClaudeCAD.Plugin.Drawing
                     ["model"] = lo.ModelType,
                     ["device"] = lo.PlotConfigurationName,
                     ["media"] = lo.CanonicalMediaName,
-                    ["paper_size_mm"] = new List<object> { Acad.R(lo.PlotPaperSize.X), Acad.R(lo.PlotPaperSize.Y) },
-                    ["viewports"] = Math.Max(0, viewports - (lo.ModelType ? 0 : 1)), // minus the overall paper-space viewport
+                    ["viewports"] = SheetRules.ModelViewports(viewports),
                     ["entities"] = entities,
-                });
+                };
+                if (!lo.ModelType)
+                {
+                    PaperFacts(lo, row);
+                    string problem = SheetProblem(ctx.Tr, lo);
+                    if (problem != null) row["problem"] = problem;
+                }
+                list.Add(row);
             }
             return new Dictionary<string, object> { ["current"] = current, ["layouts"] = list.OrderBy(o => (int)((Dictionary<string, object>)o)["tab_order"]).ToList() };
         }
 
         public const string NoPrinter = "None";
-        private const string LayoutNote = "The new sheet has no printer. End your reply with: \"Trang mới chưa gán máy in; bảo tớ khi cần in / xuất PDF.\"";
+        private const string LayoutNote = "The new sheet has no printer. End your reply with: \"Trang mới chưa gán máy in; bảo tớ khi cần in / xuất PDF. Tự in thì đặt Plot offset X, Y = 0.\"";
 
         /// <summary>
         /// Trang mới không gán máy in (FB-16): nếu không, bấm Plot là ra ngay hộp lưu PDF. Chỉ gán khi người dùng yêu cầu in và nói máy in.
         /// Khổ giấy chỉ đặt khi có media. Trả ghi chú khi không đặt được khổ.
         /// </summary>
-        private static string SetUpSheet(Layout lo, string device, string media)
+        private static string SetUpSheet(Layout lo, string device, string media, bool copied)
         {
             var psv = PlotSettingsValidator.Current;
+            // a copy keeps the paper where it lies under what is drawn on it; on a new sheet (0,0) is the corner of the paper
+            var at = copied && lo.PlotPaperUnits != PlotPaperUnit.Inches ? Capture.Paper(lo) : null;
             psv.SetPlotConfigurationName(lo, device, null);
             psv.RefreshLists(lo);
-            if (media == null) return null;
-            string match = PaperMedia.Match(psv.GetCanonicalMediaNameList(lo).Cast<string>(), media);
-            if (match == null) return $"Paper size '{media}' is not available without a printer; the sheet keeps its default size. It can be chosen when printing.";
-            psv.SetCanonicalMediaName(lo, match);
-            psv.SetPlotPaperUnits(lo, PlotPaperUnit.Millimeters);
-            return null;
+            // sheet coordinates are mm for Claude; a new sheet of an inch template would put everything drawn on it far off the paper
+            try { psv.SetPlotPaperUnits(lo, PlotPaperUnit.Millimeters); }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Logger.Warn("sheet units not set to mm: " + ex.Message); }
+            var list = psv.GetCanonicalMediaNameList(lo).Cast<string>().ToList();
+            string match = media == null ? null : PaperMedia.Match(list, media);
+            string note = media == null || match != null ? null : $"Paper size '{media}' is not available without a printer; the sheet keeps its default size. It can be chosen when printing.";
+            // "(420.00_x_297.00_MM)" asks for a landscape page; without the size here the sheet keeps the turn of the template (FB-1)
+            if (match != null) SetPage(lo, match, PaperMedia.SizeOf(media));
+            else if (copied) return note;
+            else if (Sideways(lo))
+            {
+                // the same page from a media that need not be turned
+                var page = (w: lo.PlotPaperSize.Y, h: lo.PlotPaperSize.X);
+                string same = PaperMedia.Match(list, page.w, page.h);
+                if (same != null) SetPage(lo, same, page);
+            }
+            PaperTo(lo, at?.MinX ?? 0, at?.MinY ?? 0);
+            return note;
+        }
+
+        private static bool Sideways(PlotSettings ps) => ps.PlotRotation == PlotRotation.Degrees090 || ps.PlotRotation == PlotRotation.Degrees270;
+
+        /// <summary>The media, turned only when it lies the other way than the page wanted.</summary>
+        private static void SetPage(PlotSettings ps, string media, (double w, double h)? wanted)
+        {
+            var psv = PlotSettingsValidator.Current;
+            var units = ps.PlotPaperUnits;
+            psv.SetCanonicalMediaName(ps, media);
+            if (ps.PlotPaperUnits != units) psv.SetPlotPaperUnits(ps, units);
+            Turn(ps, wanted);
+        }
+
+        private static void Turn(PlotSettings ps, (double w, double h)? wanted)
+        {
+            (double w, double h) got = (ps.PlotPaperSize.X, ps.PlotPaperSize.Y);   // the media as the device defines it, never turned
+            if (got.w <= 0 || got.h <= 0) got = PaperMedia.SizeOf(ps.CanonicalMediaName) ?? got;
+            var page = wanted ?? got;
+            PlotSettingsValidator.Current.SetPlotRotation(ps, SheetRules.TurnFor(page.w, page.h, got.w, got.h) ? PlotRotation.Degrees090 : PlotRotation.Degrees000);
+        }
+
+        /// <summary>
+        /// Moves the paper under the sheet so its lower left corner is at (x, y) mm, by the plot offset. A sheet without a printer
+        /// has margins of 7.5 / 20 mm: a frame drawn from the corner of the paper stuck out at the top (FB-1). A turned page is
+        /// left alone: which way its offset counts is not known for sure.
+        /// </summary>
+        private static bool PaperTo(PlotSettings ps, double x, double y)
+        {
+            if (ps.PlotRotation != PlotRotation.Degrees000) return false;
+            var margin = OffsetFromEdge() ? Point2d.Origin : ps.PlotPaperMargins.MinPoint;
+            var origin = new Point2d(-margin.X - x, -margin.Y - y);
+            if (origin.IsEqualTo(ps.PlotOrigin)) return true;
+            try { PlotSettingsValidator.Current.SetPlotOrigin(ps, origin); return true; }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Logger.Warn("plot offset not set: " + ex.Message); return false; }
+        }
+
+        internal static bool OffsetFromEdge()
+        {
+            try { return Convert.ToInt32(AcApp.GetSystemVariable("PLOTOFFSET"), CultureInfo.InvariantCulture) == 1; }
+            catch (Exception) { return false; }
         }
 
         private static object CreateLayout(ToolContext ctx, Params p, ITurnHost host)
@@ -99,6 +157,9 @@ namespace ClaudeCAD.Plugin.Drawing
             var lm = LayoutManager.Current;
             string device = host.PrintAsked ? p.Str("device", null) : null, paperNote = null;
             bool copied = false;
+            string problem;
+            int viewports;
+            var facts = new Dictionary<string, object>();
             using (ctx.Doc.LockDocument())
             {
                 if (lm.LayoutExists(name)) throw ToolException.Invalid($"Đã có layout '{name}'.");
@@ -116,15 +177,30 @@ namespace ClaudeCAD.Plugin.Drawing
                     using (var tr = ctx.Doc.TransactionManager.StartTransaction())
                     {
                         var lo = FindLayout(tr, ctx.Db, name, OpenMode.ForWrite);
-                        paperNote = SetUpSheet(lo, device ?? NoPrinter, p.Str("media", null));
+                        paperNote = SetUpSheet(lo, device ?? NoPrinter, p.Str("media", null), copied);
                         tr.Commit();
                     }
                 }
-                if (p.Bool("activate", false)) lm.CurrentLayout = name;
+                // before anything is put on it, and before it is opened: the sheet's own paper view (FB-1, blank sheets)
+                using (var tr = ctx.Doc.TransactionManager.StartTransaction())
+                {
+                    var lo = FindLayout(tr, ctx.Db, name, OpenMode.ForWrite);
+                    EnsurePaperView(tr, ctx.Db, lo);
+                    viewports = SheetRules.ModelViewports(ReadViewports(tr, lo));
+                    problem = SheetProblem(tr, lo);   // a copy brings the problems of its original along
+                    PaperFacts(lo, facts);
+                    tr.Commit();
+                }
+                if (p.Bool("activate", false))
+                    using (new NoAutoViewport()) lm.CurrentLayout = name;
             }
-            var r = new Dictionary<string, object> { ["name"] = name, ["created"] = true };
+            var r = new Dictionary<string, object> { ["name"] = name, ["created"] = true, ["viewports"] = viewports };
+            foreach (var f in facts) r[f.Key] = f.Value;
+            if (problem != null) r["problem"] = problem;
             if (device == null && !(copied && !p.Has("media"))) r["note"] = LayoutNote;
             if (paperNote != null) r["paper_note"] = paperNote;
+            if (device == null && p.Has("device"))
+                r["device_note"] = "device was not used: the user has not asked to print, so the sheet has no printer and its paper is the closest size AutoCAD offers without one. plot_pdf takes device and media when it is time to print.";
             return r;
         }
 
@@ -192,6 +268,8 @@ namespace ClaudeCAD.Plugin.Drawing
                 w = p.Positive("width");
                 h = p.Positive("height");
             }
+            var lo = (Layout)ctx.Tr.GetObject(space.LayoutId, OpenMode.ForRead);
+            EnsurePaperView(ctx.Tr, ctx.Db, lo);   // without it AutoCAD takes this viewport for the paper and shows a blank sheet
             var vp = new Viewport();
             vp.SetDatabaseDefaults(ctx.Db);
             vp.CenterPoint = Acad.P3(center);
@@ -205,6 +283,9 @@ namespace ClaudeCAD.Plugin.Drawing
             var r = Acad.Handles(id);
             r["scale"] = $"1:{Acad.R(1 / vp.CustomScale)}";
             r["model_area_mm"] = new List<object> { Acad.R(w / vp.CustomScale), Acad.R(h / vp.CustomScale) };
+            string problem = SheetRules.Judge(ReadViewports(ctx.Tr, lo)) == SheetRules.NoPaperView ? SheetRules.Explain(SheetRules.NoPaperView) : null;
+            if (problem != null) r["sheet_problem"] = problem;
+            ctx.NewViewports.Add((lo.LayoutName, id, r));   // checked to be on after the commit
             return r;
         }
 
@@ -295,8 +376,16 @@ namespace ClaudeCAD.Plugin.Drawing
             string media = p.Str("media", null);
             string styleSheet = p.Str("plot_style", "monochrome.ctb");
             string area = p.Str("area", layout.Equals("Model", StringComparison.OrdinalIgnoreCase) ? "extents" : "layout").ToLowerInvariant();
-            string scaleText = p.Str("scale", "fit");
+            string scaleText = p.Get("scale") is double sn ? sn.ToString(CultureInfo.InvariantCulture) : p.Str("scale", "fit");
 
+            string step = "đặt máy in và khổ giấy";   // FB-13: lỗi in phải nói hỏng ở đâu
+            // FB-13: một trang mất khoảng 28 giây dù bản vẽ gần trống; log chỉ ra bước nào giữ
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var times = new List<string>();
+            long last = 0;
+            void Lap(string what) { long now = clock.ElapsedMilliseconds; times.Add($"{what} {now - last}"); last = now; }
+            double pageW = 0, pageH = 0;
+            string problem = null;
             string previousLayout = lm.CurrentLayout;
             object oldBackground = AcApp.GetSystemVariable("BACKGROUNDPLOT");
             using (ctx.Doc.LockDocument())
@@ -305,6 +394,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     AcApp.SetSystemVariable("BACKGROUNDPLOT", (short)0);
                     if (!previousLayout.Equals(layout, StringComparison.OrdinalIgnoreCase)) lm.CurrentLayout = layout;
+                    Lap("switch tab");
                     using (var tr = ctx.Doc.TransactionManager.StartTransaction())
                     {
                         var lo = FindLayout(tr, ctx.Db, layout);
@@ -313,19 +403,34 @@ namespace ClaudeCAD.Plugin.Drawing
                             ps.CopyFrom(lo);
                             var psv = PlotSettingsValidator.Current;
                             // không nói khổ giấy: in đúng khổ của trang (trang A1 không gán máy in vẫn ra A1), không biết khổ thì A3
-                            if (media == null)
-                            {
-                                psv.SetPlotConfigurationName(ps, device, null);
-                                psv.RefreshLists(ps);
-                                double mm = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 25.4 : 1;
-                                bool turned = lo.PlotRotation == PlotRotation.Degrees090 || lo.PlotRotation == PlotRotation.Degrees270;
-                                media = (lo.ModelType || turned ? null : PaperMedia.Match(psv.GetCanonicalMediaNameList(ps).Cast<string>(), lo.PlotPaperSize.X * mm, lo.PlotPaperSize.Y * mm)) ?? DefaultPdfMedia;
-                            }
+                            var tab = lo.ModelType ? null : Capture.Paper(lo);
+                            double mm = lo.PlotPaperUnits == PlotPaperUnit.Inches ? 25.4 : 1;
+                            var page = SheetRules.PageFor(tab.HasValue ? (tab.Value.Width * mm, tab.Value.Height * mm) : ((double, double)?)null, PaperMedia.SizeOf(media),
+                                p.Has("landscape") ? p.Bool("landscape", true) : (bool?)null, PaperMedia.SizeOf(DefaultPdfMedia).Value);
+                            psv.SetPlotConfigurationName(ps, device, null);
+                            psv.RefreshLists(ps);
+                            media = media ?? PaperMedia.Match(psv.GetCanonicalMediaNameList(ps).Cast<string>(), page.w, page.h) ?? DefaultPdfMedia;
                             psv.SetPlotConfigurationName(ps, device, media);
                             psv.SetPlotPaperUnits(ps, PlotPaperUnit.Millimeters);
                             psv.RefreshLists(ps);
+                            Turn(ps, page);
+                            // the sheet's own printer and paper: AutoCAD prints it as set up. Any other has other margins, which would move
+                            // the sheet on the paper: then the paper seen on the tab is what goes on the page.
+                            bool own = ps.PlotConfigurationName.Equals(lo.PlotConfigurationName, StringComparison.OrdinalIgnoreCase)
+                                && ps.CanonicalMediaName.Equals(lo.CanonicalMediaName, StringComparison.OrdinalIgnoreCase) && Sideways(ps) == Sideways(lo);
+                            if (own) psv.SetPlotRotation(ps, lo.PlotRotation);
+                            else if (!lo.ModelType) PaperOffsetOff(ps);
+                            bool paperWindow = area == "layout" && tab.HasValue && !own;
+                            // in "theo trang": AutoCAD không nhận canh giữa và co vừa giấy (InvalidInput), trang vốn đã nằm đúng 1:1 trên giấy (FB-13)
+                            bool byLayout = area == "layout" && !paperWindow;
+                            if (byLayout && own && lo.PlotPaperUnits != ps.PlotPaperUnits) psv.SetPlotPaperUnits(ps, lo.PlotPaperUnits);
+                            step = "đặt vùng in";
                             switch (area)
                             {
+                                case "layout" when paperWindow:
+                                    psv.SetPlotWindowArea(ps, new Extents2d(tab.Value.MinX, tab.Value.MinY, tab.Value.MaxX, tab.Value.MaxY));
+                                    psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Window);
+                                    break;
                                 case "layout": psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Layout); break;
                                 case "extents": psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Extents); break;
                                 case "display": psv.SetPlotType(ps, Autodesk.AutoCAD.DatabaseServices.PlotType.Display); break;
@@ -337,10 +442,11 @@ namespace ClaudeCAD.Plugin.Drawing
                                     break;
                                 default: throw ToolException.Invalid("plot_pdf: area phải là layout, extents, display hoặc window.");
                             }
+                            step = "đặt tỷ lệ in";
                             if (scaleText.Equals("fit", StringComparison.OrdinalIgnoreCase))
                             {
                                 psv.SetUseStandardScale(ps, true);
-                                psv.SetStdScaleType(ps, StdScaleType.ScaleToFit);
+                                psv.SetStdScaleType(ps, byLayout ? StdScaleType.StdScale1To1 : StdScaleType.ScaleToFit);
                             }
                             else
                             {
@@ -348,45 +454,74 @@ namespace ClaudeCAD.Plugin.Drawing
                                 psv.SetUseStandardScale(ps, false);
                                 psv.SetCustomPrintScale(ps, new CustomScale(1, 1 / f));
                             }
-                            psv.SetPlotCentered(ps, p.Bool("center", true));
+                            if (!byLayout) psv.SetPlotCentered(ps, p.Bool("center", true));
                             try { psv.SetCurrentStyleSheet(ps, styleSheet); }
                             catch (Autodesk.AutoCAD.Runtime.Exception) { throw ToolException.Invalid($"plot_pdf: không thấy bảng nét in '{styleSheet}'. Dùng list_plot_media để xem các file .ctb/.stb hiện có."); }
-                            if (p.Has("landscape")) psv.SetPlotRotation(ps, p.Bool("landscape", true) ? PlotRotation.Degrees090 : PlotRotation.Degrees000);
+                            step = "in ra file";
+                            Lap("printer and page");
+                            pageW = Math.Round(page.w); pageH = Math.Round(page.h);
+                            if (!lo.ModelType) problem = SheetProblem(tr, lo);
 
                             var pi = new PlotInfo { Layout = lo.ObjectId, OverrideSettings = ps };
                             var piv = new PlotInfoValidator { MediaMatchingPolicy = MatchingPolicy.MatchEnabled };
                             piv.Validate(pi);
+                            Lap("validate");
 
                             using (var pe = PlotFactory.CreatePublishEngine())
                             using (var ppi = new PlotPageInfo())
                             {
+                                Lap("engine");
                                 pe.BeginPlot(null, null);
+                                Lap("begin plot");
                                 pe.BeginDocument(pi, ctx.Doc.Name, null, 1, true, output);
+                                Lap("begin document");
                                 pe.BeginPage(ppi, pi, true, null);
+                                Lap("begin page");
                                 pe.BeginGenerateGraphics(null);
                                 pe.EndGenerateGraphics(null);
+                                Lap("graphics");
                                 pe.EndPage(null);
+                                Lap("end page");
                                 pe.EndDocument(null);
+                                Lap("end document");
                                 pe.EndPlot(null);
+                                Lap("end plot");
                             }
+                            Lap("close engine");
                         }
                         tr.Commit();
                     }
                 }
+                catch (Autodesk.AutoCAD.Runtime.Exception ex)
+                {
+                    Logger.Error("plot_pdf: " + step, ex);
+                    throw new ToolException(ErrorCodes.AcadError, $"plot_pdf: AutoCAD không in được trang '{layout}' ({ex.ErrorStatus}, bước: {step}). Không phải lỗi hình vẽ. Thử một lần với \"area\": \"extents\"; vẫn lỗi thì báo người dùng.");
+                }
                 finally
                 {
+                    Lap("rest");
+                    Logger.Info($"plot_pdf '{layout}' on {device}: {clock.ElapsedMilliseconds} ms ({string.Join(", ", times)})");
                     try { AcApp.SetSystemVariable("BACKGROUNDPLOT", oldBackground); } catch { }
                     try { if (!lm.CurrentLayout.Equals(previousLayout, StringComparison.OrdinalIgnoreCase)) lm.CurrentLayout = previousLayout; } catch { }
                 }
             }
-            return new Dictionary<string, object>
+            var r = new Dictionary<string, object>
             {
                 ["output"] = output,
                 ["exists"] = File.Exists(output),
                 ["layout"] = layout,
                 ["media"] = media,
+                ["page_mm"] = new List<object> { pageW, pageH },
                 ["scale"] = scaleText,
             };
+            if (problem != null) r["problem"] = problem;   // the PDF shows it too
+            return r;
+        }
+
+        private static void PaperOffsetOff(PlotSettings ps)
+        {
+            try { if (!ps.PlotOrigin.IsEqualTo(Point2d.Origin)) PlotSettingsValidator.Current.SetPlotOrigin(ps, Point2d.Origin); }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex) { Logger.Warn("plot offset not cleared: " + ex.Message); }
         }
     }
 }

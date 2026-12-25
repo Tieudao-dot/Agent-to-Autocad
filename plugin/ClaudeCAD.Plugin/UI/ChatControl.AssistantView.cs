@@ -46,12 +46,17 @@ namespace ClaudeCAD.Plugin.UI
                 _md.HandleLinkClicked += h => owner.ZoomRequested?.Invoke(h);
                 _toolsCat = new Category("Thao tác", _toolRows, expanded: false) { Visibility = Visibility.Collapsed };
                 var stack = new StackPanel();
-                // ⤢ ở dòng tên: hiện khi câu trả lời có bảng hoặc cao quá nửa vùng trò chuyện (FB-9)
+                // ⤢ ở dòng tên, ở hàng nút cuối tin và theo khi cuộn: hiện khi câu trả lời có bảng hoặc cao quá nửa vùng trò chuyện (FB-9)
                 var speaker = new Grid();
                 speaker.Children.Add(SpeakerLabel("CAD"));
-                _expand = ExpandButton();
+                _expand = owner.ExpandButton();
                 _expand.Visibility = Visibility.Collapsed;
-                _expand.Click += (s, e) => owner.OpenAnswer(this, _text.ToString(), v => _big = v);
+                _expandEnd = owner.ExpandButton("expand-end");
+                _expandEnd.Margin = new Thickness(0, 0, 6, 0);
+                void OpenBig() => owner.OpenAnswer(this, _text.ToString(), v => _big = v);
+                _expand.Click += (s, e) => OpenBig();
+                _expandEnd.Click += (s, e) => OpenBig();
+                _md.SetValue(ExpandTargetProperty, new ExpandTarget { Open = OpenBig, Can = () => _expand.Visibility == Visibility.Visible, Refresh = UpdateExpand });
                 speaker.Children.Add(_expand);
                 stack.Children.Add(speaker);
                 _md.SizeChanged += (s, e) => UpdateExpand();
@@ -87,15 +92,32 @@ namespace ClaudeCAD.Plugin.UI
                     Child = stack,
                     Tag = this,
                 };
+                // bấm đúp vào chỗ trống quanh tin; trong phần chữ thì bấm đúp vẫn là chọn từ để chép
+                Root.MouseLeftButtonDown += (s, e) =>
+                {
+                    if (e.ClickCount != 2 || !ReferenceEquals(e.OriginalSource, Root) || _expand.Visibility != Visibility.Visible) return;
+                    e.Handled = true;
+                    OpenBig();
+                };
                 Theme.Ref(Root, Border.BackgroundProperty, Theme.AssistantBg);
                 Theme.Ref(Root, Border.BorderBrushProperty, Theme.Border);
-                _renderTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-                _renderTimer.Tick += (s, e) => { _renderTimer.Stop(); if (_dirty) { _dirty = false; Show(); } };
+                _renderTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(RenderPace.FastMs) };
+                _renderTimer.Tick += (s, e) => { _renderTimer.Stop(); if (_dirty) { _dirty = false; ShowTimed(); } };
             }
 
-            private readonly Button _expand;
+            private readonly Button _expand, _expandEnd;
             private MarkdownView _big;   // cửa sổ lớn đang mở của câu trả lời này
             private bool _table;
+
+            private double _showMs;   // what the last redraw cost, layout included
+
+            private void ShowTimed()
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                Show();
+                // WPF lays the new text out afterwards, before anything of Loaded priority runs
+                Root.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => _showMs = sw.Elapsed.TotalMilliseconds));
+            }
 
             private void Show()
             {
@@ -108,8 +130,9 @@ namespace ClaudeCAD.Plugin.UI
 
             private void UpdateExpand()
             {
-                bool tall = _owner._scroll.ViewportHeight > 0 && _md.ActualHeight > _owner._scroll.ViewportHeight / 2;
-                _expand.Visibility = _text.Length > 0 && (_table || tall) ? Visibility.Visible : Visibility.Collapsed;
+                bool show = _text.Length > 0 && (_table || _owner.IsTall(_md.ActualHeight));
+                _expand.Visibility = _expandEnd.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                _md.Margin = new Thickness(0, 0, show ? 8 : 0, 0);   // cùng với lề của tin là đủ chỗ cho icon khi khung chat hẹp
             }
 
             public void AddCard(UIElement card) => _cards.Children.Add(card);
@@ -121,7 +144,9 @@ namespace ClaudeCAD.Plugin.UI
             {
                 _text.Append(delta);
                 _dirty = true;
-                if (!_renderTimer.IsEnabled) _renderTimer.Start(); // throttled re-render while streaming
+                if (_renderTimer.IsEnabled) return; // throttled re-render while streaming, slower for a long answer (FB-5)
+                _renderTimer.Interval = TimeSpan.FromMilliseconds(RenderPace.NextMs(_text.Length, _showMs));
+                _renderTimer.Start();
             }
 
             public void Flush()
@@ -315,6 +340,7 @@ namespace ClaudeCAD.Plugin.UI
                 var copy = SmallButton("Copy", "Copy câu trả lời");
                 copy.Click += (s, a) => SafeCopy(MarkdownLite.ToPlainText(e.Text ?? ""));
                 _actions.Children.Add(copy);
+                _actions.Children.Add(_expandEnd);
                 if (canSaveMacro)
                 {
                     var save = SmallButton("💾 Lưu macro", "Lưu các thao tác vẽ của lượt này để chạy lại sau mà không cần CAD (không tốn token)");

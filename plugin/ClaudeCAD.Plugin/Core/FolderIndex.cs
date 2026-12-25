@@ -293,13 +293,13 @@ namespace ClaudeCAD.Plugin.Core
         public int Page;
         public string Snippet;
         public string Matched;    // cụm trong chữ gốc đã khớp (chép vào clipboard để Ctrl+F)
-        public string Kind;       // exact | abbr | words | meaning
+        public string Kind;       // exact | number | abbr | words | meaning
         public string Variant;    // cách viết đã khớp
         public string Text;       // cả đoạn (gửi Claude / tạo quy tắc)
         public double Score;
         public int Order;
 
-        public string KindText => Kind == "exact" ? "đúng chữ" : Kind == "abbr" ? "viết tắt" : Kind == "words" ? "đủ các từ" : Kind == "outline" ? "mục lục" : Kind == "keyword" ? "từ khóa" : "theo nghĩa";
+        public string KindText => Kind == "exact" ? "đúng chữ" : Kind == "abbr" ? "viết tắt" : Kind == "number" ? "cùng số đo" : Kind == "words" ? "đủ các từ" : Kind == "outline" ? "mục lục" : Kind == "keyword" ? "từ khóa" : "theo nghĩa";
         public string Where => Label + (Page > 0 && !Label.StartsWith("Trang ") ? " · trang " + Page : "");
     }
 
@@ -309,7 +309,8 @@ namespace ClaudeCAD.Plugin.Core
     /// </summary>
     public sealed class FolderIndex
     {
-        public const int Version = 1;
+        /// <summary>2 (FB-36): PDF có xuống dòng nên cắt lại được theo điều khoản; chỉ mục cũ tự lập lại.</summary>
+        public const int Version = 2;
         public const int MaxXlsxRows = 5000;
 
         private static readonly Dictionary<string, FolderIndex> Cache = new Dictionary<string, FolderIndex>(StringComparer.OrdinalIgnoreCase);
@@ -610,7 +611,7 @@ namespace ClaudeCAD.Plugin.Core
                 {
                     if (_gone) return;
                     Directory.CreateDirectory(StoreDirectory);
-                    SafeFile.WriteAllText(StoreFile, json);
+                    SafeFile.WriteAllBytes(StoreFile, Pack(json));
                 }
             }
             catch (Exception ex) { Logger.Warn("index save: " + ex.Message); }
@@ -621,7 +622,7 @@ namespace ClaudeCAD.Plugin.Core
             try
             {
                 if (!File.Exists(StoreFile)) return;
-                var d = JsonCodec.ParseObject(File.ReadAllText(StoreFile, Encoding.UTF8));
+                var d = JsonCodec.ParseObject(Unpack(File.ReadAllBytes(StoreFile), out bool packed));
                 if (!(d.TryGetValue("v", out var v) && v is double vd && (int)vd == Version)) return;
                 if (!(d.TryGetValue("root", out var r) && r is string rs && string.Equals(rs, Root, StringComparison.OrdinalIgnoreCase))) return;
                 if (!(d.TryGetValue("files", out var fl) && fl is List<object> files)) return;
@@ -645,8 +646,29 @@ namespace ClaudeCAD.Plugin.Core
                                     f.Segments.Add(new IndexSegment { Label = so[0] as string ?? "", Title = so[1] as string ?? "", Text = so[2] as string ?? "", Page = so[3] is double pg ? (int)pg : 0, Order = f.Segments.Count });
                         _files[f.Path] = f;
                     }
+                if (!packed) Save();   // file của bản trước: ghi lại dạng nén ngay, khỏi chờ tài liệu đổi
             }
             catch (Exception ex) { Logger.Warn("index load: " + ex.Message); }
+        }
+
+        /// <summary>FB-25: chữ tài liệu lặp nhiều, nén gzip còn một phần nhỏ. Nội dung và kết quả tìm không đổi.</summary>
+        internal static byte[] Pack(string json)
+        {
+            var raw = new UTF8Encoding(false).GetBytes(json);
+            using (var ms = new MemoryStream())
+            {
+                using (var gz = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionLevel.Fastest, true)) gz.Write(raw, 0, raw.Length);
+                return ms.ToArray();
+            }
+        }
+
+        /// <summary>Đọc cả file nén và file chữ thường của bản trước.</summary>
+        internal static string Unpack(byte[] data, out bool packed)
+        {
+            packed = data.Length > 2 && data[0] == 0x1F && data[1] == 0x8B;
+            if (!packed) return new UTF8Encoding(false).GetString(data).TrimStart('\uFEFF');
+            using (var gz = new System.IO.Compression.GZipStream(new MemoryStream(data), System.IO.Compression.CompressionMode.Decompress))
+            using (var r = new StreamReader(gz, Encoding.UTF8)) return r.ReadToEnd();
         }
     }
 
@@ -760,14 +782,15 @@ namespace ClaudeCAD.Plugin.Core
         {
             var fc = s.Fold();
             string folded = fc.Folded, titleF = fc.TitleFolded;
-            foreach (var kind in new[] { "exact", "abbr", "meaning" })
+            foreach (var kind in new[] { "exact", "number", "abbr", "meaning" })
                 foreach (var v in vs.Where(x => x.Kind == kind))
                 {
-                    int i = TextMatch.IndexOfWords(folded, v.Folded);
+                    int At(int from) => NumberVariants.Find(folded, fc.Map, s.Text, v.Folded, v.Kind == "number", v.NumberAt, from);
+                    int i = At(0);
                     if (i < 0) continue;
                     int count = 0;
-                    for (int j = i; j >= 0 && count < 20; j = TextMatch.IndexOfWords(folded, v.Folded, j + 1)) count++;
-                    double score = (kind == "exact" ? 3 : kind == "abbr" ? 2.5 : 1.5) + Math.Min(count, 5) * 0.2 + (TextMatch.IndexOfWords(titleF, v.Folded) >= 0 ? 1 : 0);
+                    for (int j = i; j >= 0 && count < 20; j = At(j + 1)) count++;
+                    double score = (kind == "exact" ? 3 : kind == "abbr" || kind == "number" ? 2.5 : 1.5) + Math.Min(count, 5) * 0.2 + (TextMatch.IndexOfWords(titleF, v.Folded) >= 0 ? 1 : 0);
                     return Make(s, fc, i, v.Folded.Length, kind, v.Text, score);
                 }
             // đủ các từ của từ khóa (không liền nhau): yếu hơn

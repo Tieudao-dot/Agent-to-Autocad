@@ -30,12 +30,34 @@ namespace ClaudeCAD.Plugin
             }
         }
 
+        /// <summary>Giờ khởi động của mọi AutoCAD đang chạy, viết như trong khóa "unsaved:…"; null = có cửa sổ không đọc được.</summary>
+        private static System.Collections.Generic.List<string> RunningAcads()
+        {
+            try
+            {
+                var res = new System.Collections.Generic.List<string>();
+                using (var me = System.Diagnostics.Process.GetCurrentProcess())
+                    foreach (var p in System.Diagnostics.Process.GetProcessesByName(me.ProcessName))
+                        using (p) res.Add(p.StartTime.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                return res;
+            }
+            catch (System.Exception ex) { Logger.Warn("running AutoCAD list: " + ex.Message); return null; }
+        }
+
         public void Initialize()
         {
             try
             {
                 MainThread.Initialize();
                 Logger.Info("loaded: " + DrawingService.BuildInfo);
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    var store = new ChatStore(ChatStore.DefaultDirectory);
+                    int logs = Logger.CleanOld(DateTime.Now), chats = store.CleanBlank(DateTime.Now);
+                    var running = RunningAcads();   // null = không biết chắc cửa sổ nào đang mở: lần này không xóa
+                    int unsaved = running == null ? 0 : store.CleanUnsaved(DateTime.Now, running);
+                    if (logs + chats + unsaved > 0) Logger.Info($"{logs} old log file(s), {chats} empty chat file(s) and {unsaved} chat(s) of never saved drawings (over {ChatStore.UnsavedDays} days) removed");
+                });
                 AcApp.QuitWillStart += (s, e) => Shutdown();
                 var settings = PaletteSettings.Load();
                 HotkeyEnabled = settings.Hotkey;
@@ -45,6 +67,7 @@ namespace ClaudeCAD.Plugin
                 TrustBundleFolder();
                 ScheduleStatusTray();
                 ScheduleFirstStart();
+                ScheduleReopen(settings);
                 AcApp.PreTranslateMessage += OnPreTranslateMessage;
                 var ed = AcApp.DocumentManager.MdiActiveDocument?.Editor;
                 ed?.WriteMessage("\nClaudeCAD đã nạp. Gõ CLAUDECHAT để mở khung chat.\n");
@@ -141,6 +164,40 @@ namespace ClaudeCAD.Plugin
             }
         }
 
+        /// <summary>
+        /// FB-4 (0.9.18): the palette was open when AutoCAD was last used, so it opens again by itself, also when AutoCAD starts by
+        /// opening a .dwg from a folder. Waits for a drawing and a moment of rest; the keyboard stays with AutoCAD.
+        /// </summary>
+        private static void ScheduleReopen(PaletteSettings settings)
+        {
+            try
+            {
+                bool firstStart = !System.IO.File.Exists(FirstStartFlag) && Sidecar.PluginPaths.ContentsDirectory != null;
+                if (!PaletteMemory.ShouldReopen(settings.ReopenPalette, PaletteMemory.WasOpen(), firstStart)) return;
+                Stopwatch ready = null;
+                EventHandler onIdle = null;
+                onIdle = (s, e) =>
+                {
+                    if (AcApp.DocumentManager.MdiActiveDocument == null) return; // start tab
+                    if (ready == null) ready = Stopwatch.StartNew();
+                    if (ready.ElapsedMilliseconds < 1000 && _controller == null) return; // the drawing is still coming up
+                    AcApp.Idle -= onIdle;
+                    try
+                    {
+                        if (_controller != null) return; // the user was faster
+                        Controller.ShowPalette(false);
+                        Logger.Info("palette reopened: it was open when AutoCAD was last used");
+                    }
+                    catch (System.Exception ex) { Logger.Error("palette not reopened", ex); }
+                };
+                AcApp.Idle += onIdle;
+            }
+            catch (System.Exception ex)
+            {
+                Logger.Warn("palette reopening not scheduled: " + ex.Message);
+            }
+        }
+
         private const int WM_KEYDOWN = 0x0100;
         private const int VK_SPACE = 0x20;
 
@@ -166,6 +223,7 @@ namespace ClaudeCAD.Plugin
             {
                 try { AcApp.PreTranslateMessage -= OnPreTranslateMessage; } catch { }
                 try { StatusTray.Clicked -= OnTrayClicked; StatusTray.Remove(); } catch { }
+                RegenQueue.Stop();
                 _controller?.Dispose();
                 _controller = null;
             }

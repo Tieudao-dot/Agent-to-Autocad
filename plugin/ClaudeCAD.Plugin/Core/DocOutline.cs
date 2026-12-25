@@ -31,6 +31,9 @@ namespace ClaudeCAD.Plugin.Core
 
         private static readonly Regex NumLabel = new Regex(@"^\d{1,2}(?:\.\d{1,3}){1,4}$");
 
+        /// <summary>"3. Quy định trình bày": tiêu đề Word đánh số một cấp, đứng trên "3.2".</summary>
+        private static readonly Regex OneNumber = new Regex(@"^\d{1,2}[.)]\s*\p{L}");
+
         /// <summary>Cấp của một nhãn; 0 = không phải tiêu đề (không vào mục lục).</summary>
         public static int LevelOf(string label)
         {
@@ -42,6 +45,7 @@ namespace ClaudeCAD.Plugin.Core
             if (l.StartsWith("Mục ", StringComparison.Ordinal)) return 2;
             if (l.StartsWith("Điều ", StringComparison.Ordinal)) return 3;
             if (NumLabel.IsMatch(l)) return Math.Min(4, l.Count(c => c == '.') + 1);
+            if (OneNumber.IsMatch(l)) return 1;
             return 2;   // tiêu đề Markdown của docx (Heading) / tiêu đề khác
         }
 

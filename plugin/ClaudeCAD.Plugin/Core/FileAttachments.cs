@@ -94,6 +94,9 @@ namespace ClaudeCAD.Plugin.Core
         {
             if (DocFormats.IsDocument(path)) return null;
             string ext = Path.GetExtension(path ?? "").ToLowerInvariant();
+            if (ext == ".dwg" || ext == ".dxf")
+                return $"bản vẽ {ext} không gửi kèm tin được. Để file trong thư mục dự án (nút 📁) rồi nhờ CAD đọc hoặc gắn làm nền; hoặc mở thẳng trong AutoCAD. Gửi kèm tin được: {SupportedList}.";
+            if (ext.Length == 0) return $"file không có đuôi nên không biết loại gì. Thêm đúng đuôi vào tên file rồi gửi lại (gửi được: {SupportedList}).";
             string advice = DocFormats.Advice(path);
             return advice != null ? $"file {ext} chưa đọc được. {advice} rồi gửi lại." : $"chưa hỗ trợ loại file \"{ext}\" (gửi được: {SupportedList}).";
         }

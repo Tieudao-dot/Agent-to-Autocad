@@ -21,6 +21,31 @@ namespace ClaudeCAD.Plugin.Core
             public Verdict(bool ok, string detail) { Ok = ok; Detail = detail ?? ""; }
         }
 
+        // ================================================================= not runnable yet (FB-9)
+
+        /// <summary>Lời giải thích bắt đầu bằng cụm này: mục chưa chạy được, báo cáo ghi "–" chứ không ghi lỗi.</summary>
+        public const string NotRun = "chưa kiểm được: ";
+
+        public static bool IsNotRun(string detail) => detail != null && detail.StartsWith(NotRun, StringComparison.Ordinal);
+
+        /// <summary>Trong khoảng này AutoCAD còn đang dựng giao diện (theme, thanh trạng thái).</summary>
+        public const double StartingSeconds = 60;
+
+        public static bool StillStarting(double uptimeSeconds) => uptimeSeconds >= 0 && uptimeSeconds < StartingSeconds;
+
+        /// <summary>Mục phụ thuộc giao diện AutoCAD: không đạt lúc AutoCAD vừa mở thì chưa kết luận được.</summary>
+        public static Verdict WhenSettled(Verdict v, double uptimeSeconds) =>
+            v.Ok || !StillStarting(uptimeSeconds) ? v
+            : new Verdict(false, NotRun + $"AutoCAD mới mở {uptimeSeconds:0} giây, chạy lại sau một phút ({v.Detail})");
+
+        /// <summary>Thông tin phiên Claude chỉ có sau tin nhắn đầu tiên; trước đó trợ lý mới báo nó đã sẵn sàng.</summary>
+        public static Verdict CheckSession(string readyInfo)
+        {
+            if (readyInfo != null && readyInfo.Contains("·")) return new Verdict(true, readyInfo);
+            return new Verdict(false, NotRun + "chưa có thông tin phiên — gửi một tin nhắn rồi chạy lại"
+                                      + (string.IsNullOrEmpty(readyInfo) ? "" : $" (trợ lý đang báo: {readyInfo})"));
+        }
+
         // ================================================================= build ↔ AutoCAD series
 
         public const string Net48 = "net48";
@@ -248,18 +273,28 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>
         /// The drawing that was open when the test started must be exactly as it was: no new handle, same
         /// number of objects, same "modified" flag (DBMOD; -1 = could not be read, not compared).
+        /// <paramref name="created"/> = what the new handles belong to (null = not looked up). A handle used up with no object
+        /// behind it (AutoCAD takes one for something it drops again) changes nothing in the drawing (FB-9). <paramref name="variables"/> = system variables AutoCAD itself stored in the drawing
+        /// meanwhile: it writes MARKUPASSISTMODE into a new drawing when another one comes to the front; the plugin sets none there.
         /// </summary>
         public static Verdict CheckUntouched(string name, string handseedBefore, string handseedAfter,
-            long countBefore, long countAfter, int dbmodBefore, int dbmodAfter)
+            long countBefore, long countAfter, int dbmodBefore, int dbmodAfter, IReadOnlyList<string> created = null, IReadOnlyList<string> variables = null)
         {
             string file = string.IsNullOrEmpty(name) ? "bản vẽ" : Path.GetFileName(name.Replace('\\', '/'));
+            string spent = "";
             if (!string.Equals(handseedBefore, handseedAfter, StringComparison.OrdinalIgnoreCase))
-                return new Verdict(false, $"{file}: có đối tượng mới được tạo trong lúc kiểm tra (handle kế tiếp {handseedBefore} → {handseedAfter}) — đừng lưu, gõ U rồi báo lại");
+            {
+                if (created == null || created.Count > 0)
+                    return new Verdict(false, $"{file}: có đối tượng mới được tạo trong lúc kiểm tra (handle kế tiếp {handseedBefore} → {handseedAfter}{(created == null ? "" : ": " + string.Join(", ", created))}) — đừng lưu, gõ U rồi báo lại");
+                spent = variables?.Count > 0
+                    ? $" (AutoCAD tự ghi biến hệ thống {string.Join(", ", variables)} vào bản vẽ, handle kế tiếp {handseedBefore} → {handseedAfter})"
+                    : $" (handle kế tiếp {handseedBefore} → {handseedAfter} nhưng không có đối tượng nào ở đó)";
+            }
             if (countBefore != countAfter)
                 return new Verdict(false, $"{file}: số đối tượng đổi {countBefore} → {countAfter} — đừng lưu, gõ U rồi báo lại");
             if (dbmodBefore >= 0 && dbmodAfter >= 0 && dbmodBefore != dbmodAfter)
                 return new Verdict(false, $"{file}: trạng thái «đã sửa» đổi (DBMOD {dbmodBefore} → {dbmodAfter}) dù không thêm / bớt đối tượng nào");
-            return new Verdict(true, $"{file}: {countAfter} đối tượng, không thêm / bớt / sửa gì" + (dbmodBefore < 0 || dbmodAfter < 0 ? " (không đọc được DBMOD, chỉ so số đối tượng)" : ""));
+            return new Verdict(true, $"{file}: {countAfter} đối tượng, không thêm / bớt / sửa gì" + spent + (dbmodBefore < 0 || dbmodAfter < 0 ? " (không đọc được DBMOD, chỉ so số đối tượng)" : ""));
         }
     }
 }

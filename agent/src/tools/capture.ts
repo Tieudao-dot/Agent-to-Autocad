@@ -28,7 +28,7 @@ export function toCaptureResult(resp: ToolResponse): CaptureCallResult {
   };
 }
 
-/** "Claude tự nhìn bản vẽ": an off-screen picture of model space (the user's view is not changed). */
+/** "Claude tự nhìn bản vẽ": an off-screen picture of model space or a sheet (the user's view is not changed). */
 export function captureTools(b: ToolBridge): AnyTool[] {
   return [
     tool(
@@ -36,6 +36,7 @@ export function captureTools(b: ToolBridge): AnyTool[] {
       'Look at the drawing: returns a PNG picture of model space (plan view, dark background) plus the WCS window it shows and mm_per_pixel. ' +
         "It renders off-screen: the user's view is not zoomed and nothing is changed. " +
         'Default: the current view. handles: frame those objects (e.g. what you just drew); p1/p2: a WCS window; extents: true for the whole drawing. ' +
+        'layout: a sheet as its tab shows it (title block and the model through each viewport), without opening the tab; with p1/p2 only that part, in sheet mm. ' +
         'Use it after a big drawing task to check your work visually (overlaps, texts on top of each other, doors in the wrong wall, gaps), ' +
         'or when the user asks what is in an area. Each picture costs about 1-1.6k input tokens: use one or two per task, not after every small change. ' +
         'Read exact coordinates with the query tools, not from the picture.',
@@ -44,6 +45,7 @@ export function captureTools(b: ToolBridge): AnyTool[] {
         p1: point.optional(),
         p2: point.optional(),
         extents: z.boolean().optional(),
+        layout: z.string().optional(),
         size: z.number().int().min(384).max(1568).optional().describe('Long side of the picture in pixels (default 1024).'),
       },
       async (args) => {

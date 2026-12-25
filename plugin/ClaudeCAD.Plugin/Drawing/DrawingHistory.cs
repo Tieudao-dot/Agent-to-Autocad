@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.Geometry;
 using ClaudeCAD.Plugin.Core;
 using AcApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
@@ -128,6 +129,7 @@ namespace ClaudeCAD.Plugin.Drawing
             {
                 if (obj is Entity mark && mark.Layer == RuleGate.MarkLayer) return; // đánh dấu bị U / người dùng xóa
                 if (obj is ViewportTableRecord || obj is Viewport) return; // pan / zoom
+                if (obj is BlockBegin || obj is BlockEnd) return; // the ends of a block, not objects of the drawing (FB-10)
                 var listeners = ObjectChanged;
                 if (listeners != null)
                     foreach (Action<Database, DBObject, string, bool> l in listeners.GetInvocationList())
@@ -247,7 +249,8 @@ namespace ClaudeCAD.Plugin.Drawing
             st.Dirty.Clear();
             st.Manual.Clear();
             if (!diff.IsEmpty) st.Carried = diff;
-            Logger.Info($"snapshot compare {Path.GetFileName(path ?? key)}: {diff.Items.Count} changed objects, {diff.LayerCountChanges.Count} layer count changes");
+            Logger.Info($"snapshot compare {Path.GetFileName(path ?? key)}: {diff.Items.Count} changed objects, {diff.LayerCountChanges.Count} layer count changes"
+                        + (diff.Items.Count == 0 ? "" : $" ({diff.Breakdown(baseline, now)})"));
         }
 
         /// <summary>Changed handles → (kind, layer, handle) for objects in model/paper space; attributes count as their block.</summary>
@@ -301,6 +304,12 @@ namespace ClaudeCAD.Plugin.Drawing
                 st.Snapshot = Build(doc.Database, key, tracked);
                 st.LayoutIds = LayoutIds(doc.Database);
             }
+            else if (!st.Snapshot.Full && !LayoutIds(doc.Database).SetEquals(st.LayoutIds))
+            {
+                // a sheet was added or deleted: the layer counts kept by the events miss what went with it (FB-10)
+                st.Snapshot = Build(doc.Database, key, new HashSet<string>(st.Snapshot.Entries.Keys.Concat(st.Dirty), StringComparer.OrdinalIgnoreCase));
+                st.LayoutIds = LayoutIds(doc.Database);
+            }
             else if (st.Snapshot.Full) Refresh(doc.Database, st.Snapshot, st.Dirty);
             else RefreshLarge(doc.Database, st.Snapshot, st.Dirty); // only the changed objects; counts kept by the events
             st.PreLayer.Clear();
@@ -325,6 +334,18 @@ namespace ClaudeCAD.Plugin.Drawing
             try { var f = SideFile(path); if (f != null && File.Exists(f)) File.Delete(f); } catch { }
         }
 
+        private static bool Listed(Entity e) => !(e is Viewport || e is BlockBegin || e is BlockEnd);
+
+        /// <summary>Handles of everything in model space and on the sheets that exist now; nothing but the blocks is opened.</summary>
+        private static HashSet<string> Alive(Transaction tr, Database db)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ObjectId btrId in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+                if (tr.GetObject(btrId, OpenMode.ForRead) is BlockTableRecord btr && btr.IsLayout)
+                    foreach (ObjectId id in btr) set.Add(id.Handle.ToString());
+            return set;
+        }
+
         public static DrawingSnapshot Build(Database db, string key, IEnumerable<string> tracked)
         {
             var s = new DrawingSnapshot { DrawingKey = key, Time = DateTime.Now };
@@ -342,7 +363,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 s.Full = ids.Count <= DrawingSnapshot.FullLimit;
                 foreach (var id in ids)
                 {
-                    if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport) continue;
+                    if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || !Listed(e)) continue;
                     var layer = e.Layer;
                     if (layer == RuleGate.MarkLayer) { s.EntityCount--; continue; }
                     s.LayerCounts[layer] = s.LayerCounts.TryGetValue(layer, out var n) ? n + 1 : 1;
@@ -365,7 +386,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     try
                     {
                         if (!db.TryGetObjectId(new Handle(Convert.ToInt64(h, 16)), out var id) || id.IsNull || id.IsErased) { s.Entries.Remove(h); continue; }
-                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport) continue;
+                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || !Listed(e)) continue;
                         if (!layoutOwner.TryGetValue(e.OwnerId, out var isLayout))
                         {
                             isLayout = tr.GetObject(e.OwnerId, OpenMode.ForRead) is BlockTableRecord btr && btr.IsLayout;
@@ -377,6 +398,13 @@ namespace ClaudeCAD.Plugin.Drawing
                     }
                     catch { s.Entries.Remove(h); }
                 }
+                foreach (var h in s.Reconcile(Alive(tr, db)))
+                    try
+                    {
+                        if (db.TryGetObjectId(new Handle(Convert.ToInt64(h, 16)), out var id) && tr.GetObject(id, OpenMode.ForRead) is Entity e && Listed(e) && e.Layer != RuleGate.MarkLayer)
+                            s.Entries[h] = Entry(tr, e);
+                    }
+                    catch { }
                 tr.Commit();
             }
             s.LayerCounts.Clear();
@@ -395,7 +423,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     try
                     {
                         if (!db.TryGetObjectId(new Handle(Convert.ToInt64(h, 16)), out var id) || id.IsNull || id.IsErased) { s.Entries.Remove(h); continue; }
-                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport) continue;
+                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || !Listed(e)) continue;
                         if (!layoutOwner.TryGetValue(e.OwnerId, out var isLayout))
                         {
                             isLayout = tr.GetObject(e.OwnerId, OpenMode.ForRead) is BlockTableRecord btr && btr.IsLayout;
@@ -418,53 +446,109 @@ namespace ClaudeCAD.Plugin.Drawing
             Sig = DrawingSnapshot.Sig(Parts(tr, e)),
         };
 
-        /// <summary>Properties whose change counts as "modified": geometry (extents, length), style, text, block data.</summary>
+        /// <summary>For CLAUDECHATSELFTEST: type and extents of every object, to see what AutoCAD works out anew when a file is opened.</summary>
+        internal static Dictionary<string, (string type, string box)> ExtentsOf(Database db)
+        {
+            var res = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
+            using (var tr = db.TransactionManager.StartOpenCloseTransaction())
+            {
+                foreach (ObjectId btrId in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+                {
+                    if (!(tr.GetObject(btrId, OpenMode.ForRead) is BlockTableRecord btr) || !btr.IsLayout) continue;
+                    foreach (ObjectId id in btr)
+                    {
+                        if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e) || e is Viewport) continue;
+                        Extents3d? x = null;
+                        try { x = EntityInfo.Extents(e); } catch { }
+                        res[e.Handle.ToString()] = (e.GetType().Name, x.HasValue ? string.Join(";", new[] { x.Value.MinPoint.X, x.Value.MinPoint.Y, x.Value.MaxPoint.X, x.Value.MaxPoint.Y }.Select(DrawingSnapshot.N)) : "-");
+                    }
+                }
+                tr.Commit();
+            }
+            return res;
+        }
+
+        /// <summary>
+        /// Properties whose change counts as "modified". FB-10: only what the drawing stores for the object —
+        /// what AutoCAD works out again when a file is opened (extents of text, blocks, dimensions; the
+        /// anonymous *U name of a dynamic block) would report objects nobody touched.
+        /// </summary>
         private static IEnumerable<string> Parts(Transaction tr, Entity e)
         {
             var parts = new List<string> { e.GetType().Name, e.Layer, e.ColorIndex.ToString(), e.Linetype, ((int)e.LineWeight).ToString(), e.Visible ? "1" : "0" };
-            try
+            void Num(params double[] v) { foreach (var x in v) parts.Add(DrawingSnapshot.N(x)); }
+            void Pt(params Point3d[] v) { foreach (var p in v) Num(p.X, p.Y, p.Z); }
+            // the insertion point of centred / right-aligned text is worked out from the font: its alignment point is what is stored
+            void TextPt(DBText t) => Pt(t.Justify == AttachmentPoint.BaseLeft ? t.Position : t.AlignmentPoint);
+            void Extents()
             {
-                var x = EntityInfo.Extents(e);
-                if (x.HasValue)
+                try
                 {
-                    var a = x.Value.MinPoint;
-                    var b = x.Value.MaxPoint;
-                    parts.AddRange(new[] { DrawingSnapshot.N(a.X), DrawingSnapshot.N(a.Y), DrawingSnapshot.N(a.Z), DrawingSnapshot.N(b.X), DrawingSnapshot.N(b.Y), DrawingSnapshot.N(b.Z) });
+                    var x = EntityInfo.Extents(e);
+                    if (x.HasValue) Pt(x.Value.MinPoint, x.Value.MaxPoint);
                 }
+                catch { }
             }
-            catch { }
             try
             {
                 switch (e)
                 {
                     case DBText t:
-                        parts.Add(t.TextString); parts.Add(DrawingSnapshot.N(t.Height)); parts.Add(DrawingSnapshot.N(t.Rotation)); parts.Add(t.TextStyleName);
+                        parts.Add(t.TextString); Num(t.Height, t.Rotation, t.WidthFactor); parts.Add(t.TextStyleName); parts.Add(t.Justify.ToString());
+                        TextPt(t);
                         break;
                     case MText m:
-                        parts.Add(m.Contents); parts.Add(DrawingSnapshot.N(m.TextHeight)); parts.Add(DrawingSnapshot.N(m.Width));
+                        parts.Add(m.Contents); Num(m.TextHeight, m.Width, m.Rotation); parts.Add(m.Attachment.ToString()); Pt(m.Location);
+                        break;
+                    case Table table: // a BlockReference too, but its content is in the cells, not in the (anonymous) block
+                        Pt(table.Position); Num(table.Rotation, table.Width, table.Rows.Count, table.Columns.Count);
+                        for (int row = 0; row < table.Rows.Count; row++)
+                            for (int col = 0; col < table.Columns.Count; col++) parts.Add(table.Cells[row, col].TextString);
                         break;
                     case BlockReference br:
-                        parts.Add(br.Name); parts.Add(DrawingSnapshot.N(br.Rotation));
-                        parts.Add(DrawingSnapshot.N(br.ScaleFactors.X)); parts.Add(DrawingSnapshot.N(br.ScaleFactors.Y));
-                        parts.Add(DrawingSnapshot.N(br.Position.X)); parts.Add(DrawingSnapshot.N(br.Position.Y));
+                        var def = (BlockTableRecord)tr.GetObject(br.IsDynamicBlock ? br.DynamicBlockTableRecord : br.BlockTableRecord, OpenMode.ForRead);
+                        parts.Add(def.IsAnonymous ? "*" : def.Name); Num(br.Rotation, br.ScaleFactors.X, br.ScaleFactors.Y, br.ScaleFactors.Z); Pt(br.Position);
                         foreach (ObjectId aid in br.AttributeCollection)
-                            if (tr.GetObject(aid, OpenMode.ForRead) is AttributeReference ar) { parts.Add(ar.Tag); parts.Add(ar.TextString); }
+                            if (tr.GetObject(aid, OpenMode.ForRead) is AttributeReference ar) { parts.Add(ar.Tag); parts.Add(ar.TextString); TextPt(ar); }
                         if (br.IsDynamicBlock)
-                            foreach (DynamicBlockReferenceProperty dp in br.DynamicBlockReferencePropertyCollection) { parts.Add(dp.PropertyName); parts.Add(Convert.ToString(dp.Value, System.Globalization.CultureInfo.InvariantCulture)); }
+                            foreach (DynamicBlockReferenceProperty dp in br.DynamicBlockReferencePropertyCollection)
+                            {
+                                parts.Add(dp.PropertyName);
+                                var v = dp.Value;
+                                if (v is double d1) Num(d1);
+                                else if (v is Point2d p2) Num(p2.X, p2.Y);
+                                else if (v is Point3d p3) Pt(p3);
+                                else parts.Add(Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture));
+                            }
                         break;
                     case Dimension d:
-                        parts.Add(d.DimensionText); parts.Add(DrawingSnapshot.N(d.Measurement)); parts.Add(d.DimensionStyleName);
+                        parts.Add(d.DimensionText); Num(d.Measurement); parts.Add(d.DimensionStyleName);
+                        if (!d.UsingDefaultTextPosition) Pt(d.TextPosition);
+                        switch (d)
+                        {
+                            case RotatedDimension r: Pt(r.XLine1Point, r.XLine2Point, r.DimLinePoint); Num(r.Rotation); break;
+                            case AlignedDimension al: Pt(al.XLine1Point, al.XLine2Point, al.DimLinePoint); break;
+                            case RadialDimension ra: Pt(ra.Center, ra.ChordPoint); break;
+                            case DiametricDimension di: Pt(di.ChordPoint, di.FarChordPoint); break;
+                            case LineAngularDimension2 la: Pt(la.XLine1Start, la.XLine1End, la.XLine2Start, la.XLine2End, la.ArcPoint); break;
+                            case Point3AngularDimension pa: Pt(pa.XLine1Point, pa.XLine2Point, pa.CenterPoint, pa.ArcPoint); break;
+                            case OrdinateDimension od: Pt(od.DefiningPoint, od.LeaderEndPoint); break;
+                            default: Extents(); break;
+                        }
                         break;
                     case Hatch hatch:
-                        parts.Add(hatch.PatternName); parts.Add(DrawingSnapshot.N(hatch.PatternScale));
+                        Extents(); parts.Add(hatch.PatternName); Num(hatch.PatternScale);
                         break;
                     case Curve c:
-                        parts.Add(DrawingSnapshot.N(c.GetDistanceAtParameter(c.EndParam)));
+                        Extents(); Num(c.GetDistanceAtParameter(c.EndParam));
                         parts.Add(c.Closed ? "c" : "o");
+                        break;
+                    default:
+                        Extents();
                         break;
                 }
             }
-            catch { /* some objects cannot report a property: extents still count */ }
+            catch { Extents(); /* some objects cannot report a property: extents still count */ }
             return parts;
         }
 
@@ -476,7 +560,7 @@ namespace ClaudeCAD.Plugin.Drawing
         /// <summary>Key of a saved drawing as the chat history uses it (null for unsaved drawings).</summary>
         public static string KeyOf(Document doc)
         {
-            try { return doc != null && doc.IsNamedDrawing ? ChatTranscript.KeyFor(doc.Name) : null; } catch { return null; }
+            try { return doc != null && ChatKeys.HasFile(doc.IsNamedDrawing, doc.Name) ? ChatTranscript.KeyFor(doc.Name) : null; } catch { return null; }
         }
 
         /// <summary>
@@ -529,7 +613,7 @@ namespace ClaudeCAD.Plugin.Drawing
             var f = LocalFile(from);
             if (!File.Exists(f)) return;
             var s = DrawingSnapshot.FromBytes(File.ReadAllBytes(f));
-            if (!string.Equals(s.DrawingKey, from, StringComparison.OrdinalIgnoreCase)) return;
+            if (s.Outdated || !string.Equals(s.DrawingKey, from, StringComparison.OrdinalIgnoreCase)) return;   // ghi lại sẽ mang số phiên bản mới
             s.DrawingKey = to;
             WriteAtomic(LocalFile(to), s.ToBytes());
         }
@@ -571,6 +655,9 @@ namespace ClaudeCAD.Plugin.Drawing
                 try { side = DrawingSnapshot.FromBytes(File.ReadAllBytes(sf)); }
                 catch (Exception ex) { Logger.Warn("shared snapshot unreadable: " + ex.Message); }
             }
+            // the first turn after an update writes a new one; what was edited by hand before that is not reported once
+            if (local?.Outdated == true) local = null;
+            if (side?.Outdated == true) side = null;
             if (local == null) return side;
             if (side == null) return local;
             return side.Time > local.Time ? side : local; // the newest chat turn wins (another computer may be newer)

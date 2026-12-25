@@ -24,13 +24,16 @@ namespace ClaudeCAD.Plugin.Core
 
     public sealed class DrawingSnapshot
     {
-        public const int Version = 1;
+        /// <summary>2 (FB-10): what goes into <see cref="SnapshotEntry.Sig"/> changed.</summary>
+        public const int Version = 2;
         /// <summary>Above this many entities only layer counts + the objects Claude touched are kept.</summary>
         public const int FullLimit = 20000;
         public const int MaxTracked = 20000;
 
         public string DrawingKey = "";
         public DateTime Time = DateTime.Now;
+        /// <summary>Read from a file of another <see cref="Version"/>: cannot be compared (FB-10: those also hold objects of deleted sheets).</summary>
+        public bool Outdated;
         /// <summary>true = every entity of model/paper space is listed; false = large drawing (counts + tracked only).</summary>
         public bool Full = true;
         public int EntityCount;
@@ -78,7 +81,20 @@ namespace ClaudeCAD.Plugin.Core
                 foreach (var row in el.OfType<List<object>>())
                     if (row.Count >= 4 && row[0] is string h)
                         s.Entries[h] = new SnapshotEntry { Type = row[1] as string ?? "", Layer = row[2] as string ?? "0", Sig = row[3] as string ?? "" };
+            s.Outdated = !(d.TryGetValue("version", out var vv) && vv is double vn && (int)vn == Version);
             return s;
+        }
+
+        /// <summary>
+        /// FB-10: AutoCAD deletes a sheet with everything on it without an event for each object, so a snapshot kept up to date
+        /// from the events went on listing them, and the next session reported them as erased by hand. Drops what is not in the
+        /// drawing any more. <paramref name="alive"/> = handles of everything in model space and on the sheets.
+        /// </summary>
+        /// <returns>Handles that are in the drawing but not listed here.</returns>
+        public List<string> Reconcile(ISet<string> alive)
+        {
+            foreach (var h in Entries.Keys.Where(k => !alive.Contains(k)).ToList()) Entries.Remove(h);
+            return alive.Where(h => !Entries.ContainsKey(h)).ToList();
         }
 
         /// <summary>64-bit FNV-1a of the parts → 16 hex characters.</summary>
@@ -101,7 +117,9 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Number formatting for signatures: rounded to 0.01 mm so float noise is not a "change".</summary>
         public static string N(double v)
         {
-            var r = Math.Round(v, 2);
+            // a computed value (length, extents) can come back 1e-12 off: without the first rounding a value halfway
+            // between two hundredths would then fall on the other side
+            var r = Math.Round(Math.Round(v, 6), 2);
             if (r == 0) r = 0; // no "-0"
             return r.ToString("0.##", CultureInfo.InvariantCulture);
         }
@@ -115,6 +133,14 @@ namespace ClaudeCAD.Plugin.Core
         public List<(string layer, int before, int after)> LayerCountChanges = new List<(string, int, int)>();
 
         public bool IsEmpty => Items.Count == 0 && LayerCountChanges.Count == 0;
+
+        /// <summary>For the log, e.g. "modified RotatedDimension 80, added Line 3": says what a surprising number is made of.</summary>
+        public string Breakdown(DrawingSnapshot before, DrawingSnapshot now)
+        {
+            string Type(string h) => now.Entries.TryGetValue(h, out var a) ? a.Type : before.Entries.TryGetValue(h, out var b) ? b.Type : "?";
+            return string.Join(", ", Items.GroupBy(i => i.kind + " " + Type(i.handle)).OrderByDescending(g => g.Count()).Take(8)
+                .Select(g => $"{g.Key} {g.Count()}"));
+        }
 
         public static SnapshotDiff Compare(DrawingSnapshot before, DrawingSnapshot now)
         {

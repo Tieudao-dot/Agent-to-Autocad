@@ -27,6 +27,8 @@ namespace ClaudeCAD.Plugin.Core
     {
         public string Path;
         public string Reason;
+        /// <summary>Plugin cố ý không đọc (thư mục quy tắc của plugin, file / thư mục ẩn, file chứa khóa, file tạm), không phải tài liệu đọc lỗi.</summary>
+        public bool ByRule;
     }
 
     public sealed class FolderListing
@@ -36,7 +38,7 @@ namespace ClaudeCAD.Plugin.Core
         public int Skipped;      // file / thư mục bị bỏ qua (ẩn, file khóa, liên kết)
         public readonly List<FolderSkip> SkippedItems = new List<FolderSkip>();   // từng thứ bị bỏ qua / chưa liệt kê, kèm lý do
 
-        internal void Skip(string path, string reason) { Skipped++; SkippedItems.Add(new FolderSkip { Path = path, Reason = reason }); }
+        internal void Skip(string path, string reason, bool byRule = false) { Skipped++; SkippedItems.Add(new FolderSkip { Path = path, Reason = reason, ByRule = byRule }); }
     }
 
     public sealed class FolderChunk
@@ -214,6 +216,23 @@ namespace ClaudeCAD.Plugin.Core
             catch (Exception) { return name; }
         }
 
+        /// <summary>
+        /// Ném FolderException khi file không được đọc hoặc không có (FB-32). Tên thuộc loại bị chặn (.env, khóa…) luôn nhận cùng một câu dù file có
+        /// hay không, để không lộ file bí mật có tồn tại; chỉ khi chắc chắn không có file mới nói là không có.
+        /// </summary>
+        internal static void CheckReadable(string full)
+        {
+            const string blocked = "File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).";
+            const string missing = "Không có file này (sai tên, hoặc đã bị xóa / dời chỗ): lấy đúng tên từ folder_list.";
+            if (IsSkippedName(System.IO.Path.GetFileName(full)) || IsSkippedName(LongName(full))) throw new FolderException(blocked);
+            try { File.GetAttributes(full); }
+            catch (FileNotFoundException) { throw new FolderException(missing); }
+            catch (DirectoryNotFoundException) { throw new FolderException(missing); }
+            catch (Exception) { throw new FolderException(blocked); }   // không đủ quyền, mất ổ mạng…: không đọc được
+            if (IsHidden(full)) throw new FolderException(blocked);
+            if (!File.Exists(full)) throw new FolderException(missing);   // là thư mục
+        }
+
         internal static bool IsHidden(string path)
         {
             try { return (File.GetAttributes(path) & (FileAttributes.Hidden | FileAttributes.System)) != 0; }
@@ -250,7 +269,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 string name = System.IO.Path.GetFileName(f);
                 string why = SkipReason(name, f);
-                if (why != null) { res.Skip(Relative(rootFull, f), why); continue; }
+                if (why != null) { res.Skip(Relative(rootFull, f), why, why != LinkReason); continue; }
                 if (res.Files.Count >= MaxFiles)
                 {
                     if (!res.Truncated) res.SkippedItems.Add(new FolderSkip { Path = "từ " + Relative(rootFull, f) + " trở đi", Reason = $"thư mục có hơn {MaxFiles} file, phần sau chưa được liệt kê; tách thành thư mục nhỏ hơn" });
@@ -266,7 +285,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 string name = System.IO.Path.GetFileName(d);
                 string why = SkipReason(name, d);
-                if (why != null) { res.Skip(Relative(rootFull, d) + "/", why); continue; }
+                if (why != null) { res.Skip(Relative(rootFull, d) + "/", why, why != LinkReason); continue; }
                 if (depth >= MaxDepth)
                 {
                     res.SkippedItems.Add(new FolderSkip { Path = Relative(rootFull, d) + "/", Reason = $"thư mục sâu hơn {MaxDepth} cấp, chưa được liệt kê" });
@@ -278,6 +297,8 @@ namespace ClaudeCAD.Plugin.Core
             }
         }
 
+        private const string LinkReason = "là liên kết (shortcut / junction), không đi theo";   // có thể là tài liệu của khách: vẫn tính là chưa xem
+
         /// <summary>Vì sao một file / thư mục không được đọc; null = đọc được.</summary>
         private static string SkipReason(string name, string full)
         {
@@ -288,7 +309,7 @@ namespace ClaudeCAD.Plugin.Core
                 if (n.StartsWith("~$") || n == "thumbs.db" || n == "desktop.ini") return "file tạm của Office / Windows";
                 return SecretExt.Contains(System.IO.Path.GetExtension(n)) || n.Contains(".env") || n.StartsWith("id_") ? "file chứa khóa / mật khẩu, không đọc" : "file / thư mục ẩn, không đọc";
             }
-            if (IsReparse(full)) return "là liên kết (shortcut / junction), không đi theo";
+            if (IsReparse(full)) return LinkReason;
             return IsHidden(full) ? "file / thư mục ẩn, không đọc" : null;
         }
 
@@ -313,8 +334,7 @@ namespace ClaudeCAD.Plugin.Core
         public static FolderChunk ReadFile(string full, int part = 1, string sheet = null, int? page = null)
         {
             string name = System.IO.Path.GetFileName(full);
-            if (IsSkippedName(name) || IsSkippedName(LongName(full)) || IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
-            if (!File.Exists(full)) throw new FolderException("Không có file này (đã bị xóa hoặc dời chỗ).");
+            CheckReadable(full);
             long len = new FileInfo(full).Length;
             if (len > MaxFileBytes) throw new FolderException($"File nặng {len / 1024 / 1024} MB, quá giới hạn {MaxFileBytes / 1024 / 1024} MB nên không đọc.");
             string kind = KindOf(name);

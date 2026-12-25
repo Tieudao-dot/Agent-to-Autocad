@@ -29,6 +29,16 @@ namespace ClaudeCAD.Plugin.Core
             return char.ToLowerInvariant(c);
         }
 
+        /// <summary>Bỏ dấu tiếng Việt, giữ nguyên dấu câu, khoảng trắng và hoa / thường ("Phòng KHÁCH 1/A" → "Phong KHACH 1/A").</summary>
+        public static string Plain(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s ?? "";
+            var sb = new StringBuilder(s.Length);
+            foreach (char c in s.Normalize(NormalizationForm.FormD))
+                if (c == 'đ') sb.Append('d'); else if (c == 'Đ') sb.Append('D'); else if (!IsMark(c)) sb.Append(c);
+            return sb.ToString();
+        }
+
         private static bool IsMark(char c)
         {
             var cat = CharUnicodeInfo.GetUnicodeCategory(c);
@@ -113,6 +123,58 @@ namespace ClaudeCAD.Plugin.Core
         public string Text;     // chữ hiện cho người dùng
         public string Folded;   // chữ đã fold để dò
         public string Kind;
+        /// <summary>Kind "number": chỗ của con số trong Folded, để không nhận "4 m" ở giữa "1,4 m".</summary>
+        public int NumberAt;
+    }
+
+    /// <summary>
+    /// FB-38: "1400 mm", "140 cm", "1.4m" tìm ra tài liệu ghi "1,4 m". Chỉ thêm cách viết CÓ đơn vị; số trần từ 100 trở lên coi là mm ("1400"), số trần nhỏ hơn
+    /// không quy đổi.
+    /// </summary>
+    public static class NumberVariants
+    {
+        private static readonly System.Text.RegularExpressions.Regex Rx = new System.Text.RegularExpressions.Regex(@"(?<![\p{L}\p{N}.,:/])(\d{1,6}(?:[.,]\d{1,3})?)(?:\s*(mm|cm|m))?(?![\p{L}\p{N}²])(?![.,:/]\d)", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        public static List<QueryVariant> Of(string query)
+        {
+            var res = new List<QueryVariant>();
+            string q = (query ?? "").Normalize(NormalizationForm.FormC);
+            var m = Rx.Match(q);
+            if (!m.Success || !double.TryParse(m.Groups[1].Value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) || v <= 0) return res;
+            string unit = m.Groups[2].Value.ToLowerInvariant();
+            if (unit.Length == 0 && (v < 100 || v != Math.Floor(v))) return res;
+            double mm = Math.Round(unit == "m" ? v * 1000 : unit == "cm" ? v * 10 : v, 3);
+            string before = TextMatch.Fold(q.Substring(0, m.Index)), after = TextMatch.Fold(q.Substring(m.Index + m.Length)), whole = TextMatch.Fold(q);
+            void Add(string number, string u)
+            {
+                foreach (var sep in new[] { " ", "" })
+                {
+                    string f = (before.Length > 0 ? before + " " : "") + TextMatch.Fold(number + sep + u) + (after.Length > 0 ? " " + after : "");
+                    if (f != whole && res.All(x => x.Folded != f))
+                        res.Add(new QueryVariant { Text = (q.Substring(0, m.Index) + number + " " + u + q.Substring(m.Index + m.Length)).Trim(), Folded = f, Kind = "number", NumberAt = before.Length > 0 ? before.Length + 1 : 0 });
+                }
+            }
+            string N(double x, string format) => x.ToString(format, CultureInfo.InvariantCulture).Replace('.', ',');
+            Add(N(mm / 1000, "0.######"), "m");
+            if (mm % 1000 != 0 && mm % 100 == 0) Add(N(mm / 1000, "0.00"), "m");   // "1,40 m"
+            Add(N(mm / 10, "0.####"), "cm");
+            Add(N(mm, "0.###"), "mm");
+            if (mm >= 1000 && mm == Math.Floor(mm)) Add(((long)mm / 1000).ToString(CultureInfo.InvariantCulture) + "." + ((long)mm % 1000).ToString("000", CultureInfo.InvariantCulture), "mm");   // "1.400 mm"
+            return res;
+        }
+
+        /// <summary>Vị trí khớp của một cách viết trong chữ đã fold; với cách viết quy đổi, số phải là cả con số chứ không phải phần đuôi của "1,4".</summary>
+        public static int Find(string folded, int[] map, string text, string phrase, bool number, int numberAt, int start = 0)
+        {
+            for (int i = TextMatch.IndexOfWords(folded, phrase, start); i >= 0; i = TextMatch.IndexOfWords(folded, phrase, i + 1))
+            {
+                if (!number) return i;
+                int k = map[i + numberAt];
+                bool tail = k >= 2 && (text[k - 1] == ',' || text[k - 1] == '.') && char.IsDigit(text[k - 2]);
+                if (!tail) return i;
+            }
+            return -1;
+        }
     }
 
     /// <summary>
@@ -200,6 +262,13 @@ namespace ClaudeCAD.Plugin.Core
         /// Các cách viết sẽ dò cho từ khóa: chính từ khóa (lớp 1), rồi thay viết tắt ↔ cụm đầy đủ ở mọi chỗ có (lớp 2).
         /// </summary>
         public List<QueryVariant> Expand(string query)
+        {
+            var list = Words(query);
+            if (list.Count > 0) list.AddRange(NumberVariants.Of(query).Where(n => list.All(x => x.Folded != n.Folded)));
+            return list;
+        }
+
+        private List<QueryVariant> Words(string query)
         {
             var list = new List<QueryVariant>();
             string q = TextMatch.Fold(query);

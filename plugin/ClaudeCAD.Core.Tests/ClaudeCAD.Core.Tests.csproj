@@ -78,6 +78,7 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\TextMatch.cs" Link="Core\TextMatch.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\WorkProject.cs" Link="Core\WorkProject.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\FolderIndex.cs" Link="Core\FolderIndex.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\FolderSelfTest.cs" Link="Core\FolderSelfTest.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSet.cs" Link="Core\RuleSet.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleExport.cs" Link="Core\RuleExport.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\ProjectRules.cs" Link="Core\ProjectRules.cs" />
@@ -85,6 +86,15 @@
     <Compile Include="..\ClaudeCAD.Plugin\Core\RequestConflicts.cs" Link="Core\RequestConflicts.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleSkillConflicts.cs" Link="Core\RuleSkillConflicts.cs" />
     <Compile Include="..\ClaudeCAD.Plugin\Core\RuleCheck.cs" Link="Core\RuleCheck.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Sidecar\SidecarManager.cs" Link="Sidecar\SidecarManager.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Sidecar\JobObject.cs" Link="Sidecar\JobObject.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Sidecar\PluginPaths.cs" Link="Sidecar\PluginPaths.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\SheetRules.cs" Link="Core\SheetRules.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\CaptureRules.cs" Link="Core\CaptureRules.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\RenderPace.cs" Link="Core\RenderPace.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\PaletteMemory.cs" Link="Core\PaletteMemory.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\XrefReadCache.cs" Link="Core\XrefReadCache.cs" />
+    <Compile Include="..\ClaudeCAD.Plugin\Core\SaveCheck.cs" Link="Core\SaveCheck.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

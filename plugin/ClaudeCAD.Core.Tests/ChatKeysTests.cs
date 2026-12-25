@@ -92,6 +92,123 @@ namespace ClaudeCAD.Core.Tests
             Assert.Equal("bản vẽ chưa lưu", lost.Where);
         }
 
+        private const string G1 = "{1b2c3d4e-0000-4000-8000-00000000000a}", G2 = "1B2C3D4E-0000-4000-8000-00000000000B";
+        private static ChatTranscript WithGuid(string key, string name, string guid, string said) { var t = Chat(key, name, said); t.DrawingPath = key; t.DrawingGuid = ChatKeys.CleanGuid(guid); return t; }
+
+        [Fact]
+        public void Guid_IsKeptWithTheDrawing_OldFilesWithoutItStillOpen()
+        {
+            Assert.Equal("1B2C3D4E-0000-4000-8000-00000000000A", ChatKeys.CleanGuid(G1));
+            Assert.Null(ChatKeys.CleanGuid(""));
+            Assert.Null(ChatKeys.CleanGuid(null));
+            Assert.Null(ChatKeys.CleanGuid("{00000000-0000-0000-0000-000000000000}"));
+            var a = WithGuid(A, "A.dwg", G1, "một");
+            var b = a.NewTab(); b.Entries.Add(new ChatEntry { Role = "user", Text = "hai" });
+            _s.Save(b);
+            var back = _s.Load(A, "A.dwg");
+            Assert.All(back.Tabs, t => Assert.Equal(ChatKeys.CleanGuid(G1), t.DrawingGuid));
+            _s.Rekey(back, A, B, "B.dwg", B, false, out _);                          // Save As: bản mới mang cùng mã
+            Assert.Equal(ChatKeys.CleanGuid(G1), _s.Peek(B).DrawingGuid);
+            // file lưu từ bản trước: không có trường này
+            string file = Path.Combine(_dir, ChatTranscript.FileNameFor(A));
+            var d = JsonCodec.ParseObject(File.ReadAllText(file));
+            d.Remove("drawing_guid");
+            File.WriteAllText(file, JsonCodec.Serialize(d));
+            Assert.Null(_s.Peek(A).DrawingGuid);
+            Assert.Null(Assert.Single(_s.Find((k, n) => k == A, 5)).Guid);
+            Assert.DoesNotContain(_s.Find((k, n, g) => g == ChatKeys.CleanGuid(G1), 5), x => x.Key == A);
+        }
+
+        [Fact]
+        public void RenamedFile_IsAlwaysOffered_CopiesOnlyWhenFew()
+        {
+            ChatFound F(string key) => new ChatFound { Key = key, Path = key };
+            var gone = F("gone"); var c1 = F("c1");
+            Assert.Equal(new[] { "gone", "c1" }, ChatKeys.SameDrawing(new[] { c1, gone }.ToList(), p => p != "gone").Select(x => x.Key));
+            Assert.Contains("đổi tên", gone.Why);
+            Assert.Contains("vẫn còn", c1.Why);
+            // nhiều file tạo từ một file mẫu, trùng mã: không hỏi về chúng, file đổi tên thì vẫn hỏi
+            var many = Enumerable.Range(0, ChatKeys.MaxCopies + 1).Select(i => F("t" + i)).Concat(new[] { F("gone") }).ToList();
+            Assert.Equal("gone", Assert.Single(ChatKeys.SameDrawing(many, p => p != "gone")).Key);
+        }
+
+        [Fact]
+        public void History_ListsEveryRecentChat_LikelyOnesFirst()
+        {
+            _s.Save(WithGuid(@"d:\khac\x.dwg", "X.dwg", G2, "của bản vẽ khác"));
+            _s.Save(WithGuid(@"d:\cu\ten-cu.dwg", "Ten-cu.dwg", G1, "trước khi đổi tên"));
+            _s.Save(Chat(@"c:\zalo\a.dwg", "A.dwg", "cùng tên"));
+            _s.Save(Chat(Temp, "Drawing1.dwg", "chưa lưu"));
+            _s.Save(WithGuid(A, "A.dwg", G1, "đang mở"));
+            var l = _s.History(A, "a.DWG", ChatKeys.CleanGuid(G1), 20, 20);
+            Assert.Equal(4, l.Count);                                                 // không có chính nó
+            Assert.Equal(("trước khi đổi tên", "cùng bản vẽ gốc"), (l[0].FirstRequest, l[0].Why));
+            Assert.Equal(("của bản vẽ khác", ""), (l[3].FirstRequest, l[3].Why));
+            Assert.Equal("cùng tên file", l.Single(x => x.FirstRequest == "cùng tên").Why);
+            Assert.Equal(4, _s.History(A, "A.dwg", null, 20, 20).Count);              // bản vẽ không đọc được mã: vẫn liệt kê đủ
+        }
+
+        [Theory]
+        [InlineData(true, @"D:\Du an\Drawing2.dwg", true)]
+        [InlineData(true, @"\\server\duan\a.dwg", true)]
+        [InlineData(true, "Drawing2.dwg", false)]          // AutoCAD báo "đã có tên" cho bản vẽ chưa lưu (mở bằng lệnh tự động)
+        [InlineData(false, @"D:\Mau\acad.dwt", false)]
+        [InlineData(true, null, false)]
+        public void UnsavedDrawing_IsNeverKeyedAsAFile(bool named, string name, bool file) => Assert.Equal(file, ChatKeys.HasFile(named, name));
+
+        [Fact]
+        public void ChatsWronglyKeyedByABareName_CountAsUnsaved()
+        {
+            Assert.False(ChatKeys.IsFile("drawing2.dwg"));
+            Assert.True(ChatKeys.IsFile(A) && ChatKeys.IsFile(@"\\server\duan\a.dwg"));
+            Assert.False(ChatKeys.IsFile(Temp) || ChatKeys.IsFile("(none)") || ChatKeys.IsFile("old:1:" + A) || ChatKeys.IsFile(null));
+            _s.Save(Chat("drawing2.dwg", "Drawing2.dwg", "cũ"));
+            var f = Assert.Single(_s.History(A, "A.dwg", null, 20, 20));                 // vẫn tìm lại được
+            Assert.True(f.Unsaved);
+            Assert.Equal("bản vẽ chưa lưu", f.Where);
+        }
+
+        [Fact]
+        public void UnsavedChats_GoAwayAfter14Days_NothingElseDoes()
+        {
+            var now = new DateTime(2026, 12, 25, 12, 0, 0);
+            string Put(string key, double fileDays, double chatDays)
+            {
+                var t = Chat(key, "Drawing1.dwg", "vẽ phòng");
+                foreach (var e in t.Entries) e.Time = now.AddDays(-chatDays);
+                Assert.True(_s.Save(t));
+                var f = Path.Combine(_dir, ChatTranscript.FileNameFor(key));
+                File.SetLastWriteTime(f, now.AddDays(-fileDays));
+                return f;
+            }
+            string old = Put("unsaved:1:drawing1.dwg", 15, 15);
+            var keep = new[]
+            {
+                Put("unsaved:2:drawing1.dwg", 13, 13),
+                Put("unsaved:3:drawing1.dwg", 15, 13),          // tin cuối còn mới
+                Put("unsaved:4:drawing1.dwg", 1, 60),           // file vừa được ghi
+                Put("unsaved:777:drawing1.dwg", 60, 60),        // AutoCAD đó còn đang chạy
+                Put(A, 400, 400),                               // bản vẽ đã lưu: không bao giờ tự xóa
+                Put("old:1:" + A, 400, 400),
+                Put("drawing2.dwg", 400, 400),
+            };
+            string broken = Path.Combine(_dir, "chat-hong.json");
+            File.WriteAllText(broken, "{\"drawing_key\":\"unsaved:1:x\""); File.SetLastWriteTime(broken, now.AddDays(-90));
+
+            Assert.Equal(1, _s.CleanUnsaved(now, new[] { "777" }));
+            Assert.False(File.Exists(old));
+            foreach (var f in keep.Append(broken)) Assert.True(File.Exists(f), f);
+            Assert.Equal(0, new ChatStore(Path.Combine(_dir, "khong-co")).CleanUnsaved(now, null));
+        }
+
+        [Fact]
+        public void UnsavedChats_AreStillInTheHistoryList()
+        {
+            _s.Save(WithGuid(Temp, "Drawing1.dwg", G2, "không liên quan"));
+            _s.Save(Chat("unsaved:2:drawing1.dwg", "Drawing1.dwg", "chưa có mã"));
+            Assert.Equal(2, _s.History(A, "A.dwg", ChatKeys.CleanGuid(G1), 20, 20).Count(f => f.Unsaved));   // CLAUDECHATHISTORY vẫn tìm lại được
+        }
+
         [Fact]
         public void MappedDriveAndShare_AreOneKey()
         {

@@ -235,6 +235,7 @@ namespace ClaudeCAD.Plugin.UI
             _notify = CheckRow(look, "Báo khi lượt xong", "Bong bóng ở icon ClaudeCAD trên thanh trạng thái khi khung chat đang đóng / tự ẩn; và thông báo Windows khi AutoCAD không phải cửa sổ trước mặt");
             _donePopup = CheckRow(look, "Popup khi làm xong", "Vẽ xong, kiểm tra xong, lưu / xuất xong thì hiện popup tóm tắt, đứng yên tới khi cậu bấm Đóng. Popup câu hỏi luôn hiện, không tắt được");
             _hotkey = CheckRow(look, "Phím tắt Ctrl+Shift+Space", "Mở palette và đặt con trỏ vào ô nhập (lệnh tắt: CC)");
+            _reopen = CheckRow(look, "Tự mở khi mở AutoCAD", "Lần trước khung chat đang mở thì lần sau AutoCAD khởi động khung chat tự mở lại. Cậu đóng khung chat thì lần sau không tự mở");
             p.Children.Add(new Category("CHUNG — GIAO DIỆN", look).Root);
 
             // ---- Cách Claude làm việc
@@ -286,6 +287,7 @@ namespace ClaudeCAD.Plugin.UI
             Act(helpButtons, "Gửi báo cáo lỗi", "Gom thông tin máy, log, kết quả tự kiểm tra thành một file .zip trên Desktop để gửi cho người hỗ trợ", () => ReportRequested?.Invoke());
             Act(helpButtons, "Hướng dẫn bắt đầu", "Kiểm tra cài đặt, đăng nhập, tự kiểm tra", () => WelcomeRequested?.Invoke());
             Act(helpButtons, "⟳ Kiểm tra cập nhật", "Hỏi ngay chủ plugin và trang phát hành: có bản mới cho máy này không (tối đa 1 lần mỗi phút)", () => CheckUpdatesRequested?.Invoke());
+            Act(helpButtons, "↺ Tìm đoạn chat cũ", "Xem các đoạn chat đã lưu trên máy và gắn lại vào bản vẽ đang mở (như lệnh CLAUDECHATHISTORY)", () => OldChatsRequested?.Invoke());
             help.Children.Add(helpButtons);
             p.Children.Add(new Category("TRỢ GIÚP", help, expanded: false).Root);
 

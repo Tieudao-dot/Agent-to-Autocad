@@ -31,11 +31,11 @@ namespace ClaudeCAD.Plugin
             if (check != null) item.Rows.AddRange(check.Items.Select(i => new AskRow("• " + i.Message, handles: i.Handles.ToList())));
             if (rules != null)
             {
-                item.Summary += $"\nQuy tắc: {rules.Passed} chỗ đạt, {rules.Violations.Count + rules.Omitted} vi phạm" + (rules.Unchecked.Count > 0 ? $", {rules.Unchecked.Count} quy tắc không kiểm được" : "");
+                item.Summary += $"\nQuy tắc: {rules.Passed} chỗ đạt, {RuleCheck.Tally(rules.Own, rules.InXref)}" + (rules.Unchecked.Count > 0 ? $", {rules.Unchecked.Count} quy tắc không kiểm được" : "");
                 if (kept != null || rules.Violations.Count > 0)
                 {
                     item.Glyph = "⚠";
-                    if (review != null) { item.Title = $"Đã xong, còn {kept.Count} vi phạm quy tắc"; item.MoreLabel = "Xem vi phạm"; item.More = review; }
+                    if (review != null) { item.Title = $"Đã xong, còn {RuleCheck.Title(kept)}"; item.MoreLabel = "Xem vi phạm"; item.More = review; }
                     else item.Title = $"Đã xong, giữ nguyên {(kept ?? rules.Violations).Count} vi phạm theo lựa chọn của cậu";
                     item.Rows.AddRange((kept ?? rules.Violations).Select(f => new AskRow("• " + f.Message, warn: true, handles: f.Handles.ToList())));
                 }

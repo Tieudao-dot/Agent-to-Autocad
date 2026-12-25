@@ -212,6 +212,7 @@ Thử nhanh trên AutoCAD thật (một lượt ~20 phút, xếp theo rủi ro, 
 | D-3 | Mở ⚙ hai lần trong 30 giây → lần hai hiện tài khoản ngay | ⬜ chưa chạy | |
 | D-4 | (bản sau 0.9.14) ⚙ ▸ Model lần lượt chọn **Mặc định**, **Opus**, **Sonnet**, **Haiku**; mỗi lần gửi "vẽ một đường thẳng" → Claude trả lời, không có thẻ đỏ "Fallback model cannot be the same as the main model". Đổi sang Sonnet giữa một đoạn chat đang mở rồi gửi tiếp → không lỗi | ⬜ chưa chạy | Lỗi khách báo trên 0.9.14 (có từ 0.9.9) |
 | D-5 | (bản sau 0.9.16) Chạy `ClaudeCAD-Setup.exe` từ đầu tới cuối: mọi trang (kích hoạt, sẵn sàng, đang cài, hoàn tất), nút, hộp báo đều tiếng Việt. Thử: hủy giữa chừng (hộp "Thoát cài đặt"), cài khi AutoCAD đang mở (hộp Thử lại / Hủy), không nhập key (hộp Cài tiếp / Quay lại nhập key), rồi gỡ cài đặt (Settings ▸ Apps: tên "ClaudeCAD cho AutoCAD"; hộp xác nhận, tiến trình, kết quả). Không còn câu tiếng Anh nào (SmartScreen của Windows nằm ngoài tầm) | ⬜ chưa chạy | FB-11; chỉ có test tĩnh `installer-vi.test.ts` |
+| D-6 | (bản sau 0.9.18) Không treo khi dừng trợ lý. (1) Mở AutoCAD, đợi khung chat nối được trợ lý, gửi một tin rồi thoát AutoCAD: cửa sổ đóng hẳn, trong Task Manager không còn `acad.exe` sau khoảng 10 giây. Lặp 10 lần, vài lần thoát khi Claude đang trả lời. (2) Gõ `CLAUDECHATRESTART` 10 lần: lần nào trợ lý cũng nối lại, AutoCAD không đứng. (3) Tắt `node.exe` của ClaudeCAD trong Task Manager: khung chat báo đang tự khôi phục rồi nối lại. Làm trên một bản 2022–2024 và một bản 2025 trở lên | ⬜ chưa chạy | Lỗi có từ 0.9.1, do thread Làm việc song song phát hiện; test tự động `SidecarManagerTests` |
 | I-1 | Tải `ClaudeCAD-Setup.exe` từ link releases/latest, chạy trên máy **chưa có Node.js và Claude Code** → cài xong không hỏi gì thêm (ngoài SmartScreen) | ⬜ chưa chạy | |
 | I-2 | Mở AutoCAD lần đầu sau khi cài → không có cảnh báo SECURELOAD; khung chat tự mở với thẻ **Bắt đầu** (Node đi kèm ✓, trợ lý ✓, tài khoản ✗) | ⬜ chưa chạy | |
 | I-3 | Bấm **Đăng nhập Claude** → cửa sổ đen + trình duyệt đăng nhập Pro/Max → "✓ Đã đăng nhập Claude", gửi tin nhắn được ngay | ⬜ chưa chạy | |
@@ -597,3 +598,116 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   Mã nguồn = `claude/thu-muc-lam-viec` @08204ca (FB-23 đến FB-26, chốt in / lưu) + số bản thử + `FolderTrialOn=true` + bước đặt file vào Releases (chỉ trên nhánh trial). Tải:
   https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.16.9 . ClaudeCAD-Setup.exe 143377863 byte, SHA-256
   2AF26A1EBBB044C2597826ABC3760AE87DEBCDB1F56B7CAE5D5BC00CF40D747E. Chưa thử trên AutoCAD thật.
+
+## 24/12/2026: tìm lại đoạn chat khi file đổi tên (FB-3 của sổ 0.9.18)
+
+- CI run 51575308006 (b99f9ec): ĐỎ 1 test trợ lý có sẵn trên `main` (`release-channel`, so chữ theo xuống dòng LF, Windows lấy file về là CRLF); lõi và UI chưa chạy. Đã sửa cách đọc file.
+- CI run 51575719697 (d2d43cf): test XANH hết: lõi 890/890, UI 103/103, trợ lý 431 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng artifact. Trên Linux dựng được net48,
+  net8, net10. Chưa thử trên AutoCAD thật.
+
+- CI FB-7, 8, 11, 12 của sổ 0.9.18 (run 51594546074, commit 0960e12): test XANH hết: lõi 899/899, UI 103/103, trợ lý 431 pass / 0 fail / 12 skipped; ĐỎ ở bước tải ảnh chụp vì hết dung lượng
+  artifact. Trên Linux dựng được net48, net8, net10. Chưa thử trên AutoCAD thật.
+
+## 24/12/2026: bài tự kiểm Thư mục làm việc (nhánh `claude/feedback-0.9.18`)
+
+- `FolderSelfTest` (59 mục, 12 nhóm) chạy trong `CLAUDECHATSELFTEST` và trong test lõi `FolderSelfTestTests` (3 test: mọi mục đạt; máy tắt tính năng thì
+  ghi "không chạy" chứ không ghi lỗi; có mục lỗi thì giữ thư mục mẫu).
+- Linux, .NET SDK 8: `dotnet test plugin/ClaudeCAD.Core.Tests` 890/890. Bài tự kiểm: 58 đạt, 1 không chạy (thuộc tính ẩn của Windows).
+- Dựng `ClaudeCAD.Plugin` bản net48 và net8.0-windows: được. Bản net10.0-windows: chưa dựng (không có SDK 10). UI test, CI Windows: chưa chạy.
+- File `FolderSelfTest.cs` biên dịch được ở mức C# 5 (để chạy trên máy khách bằng trình biên dịch có sẵn của Windows, không cần SDK).
+- Chưa chạy trong AutoCAD thật.
+
+
+## 24/12/2026: gộp các bản sửa feedback 0.9.18 và sửa thêm FB-1, 6, 9, 10 (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 926/926; trợ lý 431 đạt / 12 bỏ qua / 0 lỗi; dựng được plugin net48, net8, net10. CI kho chính (run 51596207460) không khởi động vì lỗi thanh toán.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51597211049 @849172e XANH, lõi 926/926, UI 105/105, trợ lý 431 / 0 lỗi / 12 bỏ qua;
+  run 51597214421 @849172e + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 929/929, UI 105/105.
+- Chưa thử trên AutoCAD thật (checklist AF, AR, AW, AX, AY, BA, BB).
+
+## 24/12/2026: FB-13 đến FB-29 (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 950/950; trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được plugin net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính, thread này không tự xem được): run 51602866666 @8e649cd XANH, lõi 950/950, UI 105/105,
+  trợ lý 433 / 0 lỗi / 12 bỏ qua, kèm test trợ lý trên checkout CRLF cũng xanh; run 51602867036 @8e649cd + `claude/fix-sidecar-deadlock` @0589984 XANH,
+  lõi 953/953, UI 105/105, trợ lý 433 / 0 / 12. Test lõi và UI chưa chạy với checkout CRLF.
+- Skill có sẵn của Claude Code: chạy thử một phiên SDK thật (không gọi mô hình), 18 skill khi không tắt, 3 khi tắt.
+- Chưa thử trên AutoCAD thật (checklist BC).
+
+## 25/12/2026: hoàn thiện FB-1, 9, 10, 13, 15, 16, 25, 26 (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 954/954 (gồm bài tự kiểm Thư mục làm việc: mọi mục đạt, trừ thuộc tính ẩn của Windows không chạy trên Linux); trợ lý 433 đạt / 12 bỏ qua / 0 lỗi,
+  gồm một phiên SDK thật chỉ nạp skill của plugin; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51697837167 @f332ffc XANH, lõi 954/954, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua,
+  test trợ lý trên checkout CRLF cũng xanh; run 51697837113 @f332ffc + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 957/957, UI 105/105, trợ lý 433 / 0 / 12.
+- Chỉ mục 500 file: 2.256 KB → 632 KB. Chưa thử trên AutoCAD thật (checklist BD).
+
+## 25/12/2026: FB-1, 9, 10 theo nguyên nhân thật (nhánh `claude/fix-bug-0.9.18`)
+
+- Nguyên nhân do thread Feedback tìm ra trên AutoCAD 2024 của chủ dự án với plugin 0.9.18; bản sửa thì **chưa chạy trên AutoCAD** (checklist BE).
+- Linux: lõi 955/955, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51703611611 @408b135 XANH, lõi 955/955, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua,
+  test trợ lý trên checkout CRLF cũng xanh; run 51703611699 @408b135 + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 958/958, UI 105/105, trợ lý 433 / 0 / 12.
+
+## 25/12/2026: FB-30 đến FB-34 (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 979/979, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51712034975 @71eb410 XANH, lõi 979/979, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua,
+  test trợ lý trên checkout CRLF cũng xanh; run 51712034966 @71eb410 + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 982/982, UI 105/105, trợ lý 433 / 0 / 12.
+  Trước đó @323db97 (chưa có FB-34): run 51711836845 và 51711836828 đều xanh.
+- Chưa thử trên AutoCAD thật (checklist BF). FB-34 làm theo lựa chọn "Tách hẳn phần nền" của chủ dự án.
+
+## 25/12/2026: FB-35 đến FB-39 và phần còn hở của FB-33 (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 1029/1029, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- FB-36 xem tay thêm trên hai PDF tiếng Việt in từ Chromium và LibreOffice: đủ Chương / Điều / khoản / mục, hết chữ dính.
+- CI Windows @4ebd73f (theo thread Gộp nhánh & phát hành): run 51715620373 và 51715620482 đỏ 1 test lõi vì thư mục test nằm trong vùng plugin cấm đọc trên Windows; phần còn lại xanh.
+  Đã sửa test và `XrefName` trên .NET 4.8.
+- CI Windows @5bab44a XANH: run 51716780694 (lõi 1029/1029, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51716780577 (gộp bản vá treo: lõi 1032/1032),
+  run 51716793497 (lõi trên .NET Framework 4.8: 1029/1029).
+- Chưa thử trên AutoCAD thật (checklist BG).
+
+## 25/12/2026: nút "⤢ Mở rộng" (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 1029/1029, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10. Ba UI test mới chỉ biên dịch được trên Linux.
+- CI Windows @7671876 XANH (theo thread Gộp nhánh & phát hành): run 51766881182 (lõi 1029/1029, UI 108/108, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51766880943 (gộp bản vá treo: lõi 1032/1032).
+- Chưa thử trên AutoCAD thật (checklist BH).
+
+## 25/12/2026: bỏ thẻ tự hỏi đoạn chat của bản vẽ chưa lưu (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 1030/1030, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows @cf69a9f XANH (theo thread Gộp nhánh & phát hành): run 51767455879 (lõi 1030/1030, UI 108/108, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51767456346 (gộp bản vá treo: lõi 1033/1033).
+- Chưa thử trên AutoCAD thật (checklist BI).
+
+## 25/12/2026: bộ cài thử 0.9.18.1 (nhánh `claude/ban-thu-0.9.18.1`)
+
+- Chủ dự án yêu cầu ở luồng chính. Mã nguồn = `claude/deploy-product` @d1d983c + số phiên bản (@ab30160); dựng ở kho CI, nhánh `trial/0.9.18.1` @98a6cdc (thêm bước cài đè thử và bước đặt file
+  vào Releases, chỉ ở kho CI). `FolderTrialOn` giữ mặc định false. Không đụng `main`, không tag / Release ở kho chính.
+- Run 51726577870 XANH: lõi 1032/1032, UI 105/105, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng đủ 3 bản plugin, đọc PDF net48 PASS. Ba bước tải artifact báo hết dung lượng (không chặn).
+- **Cài đè trên Windows của CI:** cài ngầm 0.9.18 rồi 0.9.18.1 lên trên: cả 3 DLL là 0.9.18.1, Windows Settings còn đúng 1 mục "ClaudeCAD cho AutoCAD 0.9.18.1", 5863 file trùng hết với bộ cài
+  (không tính thư mục skill, cố ý không ghi đè).
+- Số thứ tư: plugin so phiên bản theo 3 số đầu nên 0.9.18.1 không bị báo "có bản mới" 0.9.18; cột **Phiên bản** trong Sheet ghi `0.9.18` cho máy cài bản này (`Activation.cs` gửi 3 số đầu).
+- Tải: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.18.1 , 143933353 byte, SHA-256 0053E0D1166A314BEF3DAC2CBCDF8B551B63EFC3221D78BC113D4F0ABEBA654E (đã tải về đối chiếu).
+  Chưa thử trên AutoCAD thật: checklist AW, AX, AY, BA đến BG.
+
+## 25/12/2026: bộ cài thử 0.9.18.4 thay 0.9.18.1 (nhánh `claude/ban-thu-0.9.18.4`)
+
+- Số 0.9.18.1 ở mục trên trùng với bộ cài thử vẽ shop ngày 24/12 (kho CI khác, đã dùng 0.9.18.1 đến 0.9.18.3); lúc chọn số chưa kiểm kho đó. Chủ dự án chọn dựng lại dưới số 0.9.18.4.
+  Cùng mã nguồn, chỉ đổi số phiên bản. Trước khi lấy số bản thử: kiểm sổ `bo-cai/luu-tru-bo-cai.md` (nhánh `claude/luu-tru-bo-cai`) và mọi kho CI.
+- Run 51739583550 XANH (kho CI, `trial/0.9.18.4` @a000017): lõi 1032/1032, UI 105/105, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng đủ 3 bản plugin, đọc PDF net48 PASS.
+  Cài đè 0.9.18.4 lên 0.9.18 trên Windows của CI: 3 DLL đều 0.9.18.4, Windows Settings còn 1 mục, 5863 file trùng hết.
+- Tải: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.18.4 , 143939184 byte, SHA-256 BAFBC5AD42DAAFCAC4538E733E16579DA0CCABDC18A752E6BE59DB9E33009B52 (đã tải về đối chiếu).
+  Release `trial-0.9.18.1` giữ nguyên file, đã đổi tên thành "đã thay bằng 0.9.18.4, không dùng". Chưa thử trên AutoCAD thật: checklist AW, AX, AY, BA đến BG.
+
+## 25/12/2026: bản ứng viên 0.9.19 (nhánh `claude/ung-vien-0.9.19`)
+
+- Mã nguồn = `claude/deploy-product` @5671fbf + số phiên bản (@6d3eb47); dựng ở kho CI, nhánh `rc/0.9.19` @cd7e1c3, run 51769118730 XANH: lõi 1033/1033, UI 108/108,
+  trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng đủ 3 bản plugin, đọc PDF net48 PASS. Ba bước tải artifact báo hết dung lượng (không chặn). `FolderTrialOn` mặc định tắt.
+- **Cài đè nối tiếp trên Windows của CI:** 0.9.18 → 0.9.18.4 → 0.9.19: cả 3 DLL là 0.9.19, Windows Settings còn đúng 1 mục, 5863 file trùng hết với bộ cài.
+- Bộ file phát hành: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/rc-0.9.19 (kho riêng tư), đã tải về đối chiếu đủ SHA-256; địa chỉ trong `latest.json` và
+  `update-config.json` trỏ về kho chính.
+  - `ClaudeCAD-Setup.exe` 143936493 byte, SHA-256 7229624746B2B65B1C7EF15D8A27CD9C227BA45667E497561B8A9BD72CE22794
+  - `ClaudeCAD-0.9.19.zip` 208144380 byte, SHA-256 EB802FF79C88BF0FAF816172C1B0708E6A263A56033770C967A374B8D113CE79
+  - `latest.json` 227 byte, SHA-256 CF14B49222F4188F71F78A158243219B850F18C9DB25FA4AD94E8A188C8BE396
+  - `install.ps1` 8571 byte, SHA-256 00D4DE92CD6E72BD16B0B07D3A39C12D797395469886928D449E804B9B8F5787
+- Chưa thử trên AutoCAD thật. Chưa đẩy `main`, chưa phát hành.

@@ -94,6 +94,8 @@ namespace ClaudeCAD.Plugin.UI
         public event Action WelcomeRequested;
         /// <summary>⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật (v0.9.14).</summary>
         public event Action CheckUpdatesRequested;
+        /// <summary>⚙ ▸ Trợ giúp ▸ ↺ Tìm đoạn chat cũ (như lệnh CLAUDECHATHISTORY).</summary>
+        public event Action OldChatsRequested;
         // v0.9.2: account + bug report
         public event Action SettingsOpened;
         public event Action SwitchAccountRequested;
@@ -117,6 +119,7 @@ namespace ClaudeCAD.Plugin.UI
         // ------------------------------------------------------------ layout
         private readonly StackPanel _messages = new StackPanel { Margin = new Thickness(6) };
         private readonly ScrollViewer _scroll;
+        private readonly Button _sticky;
         private readonly TextBox _input;
         private readonly Button _send, _stop, _new, _export, _settingsBtn, _pickSel, _pickPt, _addImg, _addFile;
         private readonly TextBlock _connection, _usage, _toolStatus;
@@ -132,7 +135,7 @@ namespace ClaudeCAD.Plugin.UI
         private List<SkillInfo> _skills = new List<SkillInfo>();
         private HashSet<string> _chatSkills = new HashSet<string>(StringComparer.Ordinal);
         private ComboBox _model, _effort, _theme;
-        private CheckBox _notify, _donePopup, _visualCheck, _planFirst, _askCareful, _suggestCheck, _hotkey, _versionsCheck, _sideSnapshot;
+        private CheckBox _notify, _donePopup, _visualCheck, _planFirst, _askCareful, _suggestCheck, _hotkey, _reopen, _versionsCheck, _sideSnapshot;
         private Button _versionsBtn;
         private Popup _versionsPopup;
         private readonly StackPanel _versionRows = new StackPanel();
@@ -588,6 +591,7 @@ namespace ClaudeCAD.Plugin.UI
             middle.Children.Add(_contextStrip);
             Grid.SetRow(_scroll, 1);
             middle.Children.Add(_scroll);
+            middle.Children.Add(_sticky = StickyExpand());   // "⤢ Mở rộng" theo tin dài đang xem (ChatControl.Expand.cs)
             Grid.SetRowSpan(_toasts, 2);
             middle.Children.Add(_toasts);
             root.Children.Add(middle);

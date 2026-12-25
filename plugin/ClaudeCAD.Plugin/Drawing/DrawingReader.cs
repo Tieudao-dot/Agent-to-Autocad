@@ -26,17 +26,54 @@ namespace ClaudeCAD.Plugin.Drawing
     /// </summary>
     public static class DrawingReader
     {
+        // FB-6: phần đã đọc của bản vẽ nền, giữ cho bản vẽ vừa kiểm (đổi bản vẽ thì đọc lại một lần). Chỉ luồng chính đụng tới.
+        private static XrefReadCache<ObjectId> _xrefCache;
+        private static string _xrefCacheOf;
+
+        private static XrefReadCache<ObjectId> CacheFor(Database db, Transaction tr)
+        {
+            string of = db.UnmanagedObject.ToInt64().ToString(CultureInfo.InvariantCulture) + "|" + db.FingerprintGuid;
+            if (_xrefCache == null || _xrefCacheOf != of) { _xrefCache = new XrefReadCache<ObjectId>(); _xrefCacheOf = of; }
+            _xrefCache.Validate(XrefStamp(db, tr));
+            return _xrefCache;
+        }
+
+        private static string XrefStamp(Database db, Transaction tr)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (ObjectId id in (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead))
+            {
+                if (!(tr.GetObject(id, OpenMode.ForRead) is BlockTableRecord btr) || !(btr.IsFromExternalReference || btr.IsFromOverlayReference)) continue;
+                sb.Append(btr.Name).Append('|').Append(btr.PathName);
+                try
+                {
+                    var path = DrawingService.XrefFile(btr);
+                    if (string.IsNullOrEmpty(path) || !File.Exists(path)) path = HostApplicationServices.Current.FindFile(btr.PathName, db, FindFileHint.Default);
+                    var f = new FileInfo(path);
+                    sb.Append('|').Append(f.LastWriteTimeUtc.Ticks).Append('|').Append(f.Length);
+                }
+                catch (Exception) { }   // không tìm thấy file: dấu theo tên và đường dẫn
+                sb.Append(';');
+            }
+            return sb.ToString();
+        }
+
         /// <param name="handles">null = cả bản vẽ; khác null = các đối tượng này (kèm phần trong block của chúng).</param>
         public static DrawingRead Read(Document doc, List<string> handles, int max)
         {
             var r = new DrawingRead();
             if (doc == null || doc.IsDisposed) { r.Error = "không có bản vẽ nào đang mở"; return r; }
             var db = doc.Database;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            int reused = 0;
             try
             {
                 using (var tr = db.TransactionManager.StartOpenCloseTransaction())
                 {
-                    var c = new Reader(tr, max);
+                    XrefReadCache<ObjectId> cache = null;
+                    try { cache = CacheFor(db, tr); }
+                    catch (Exception ex) { Logger.Warn("xref cache: " + ex.Message); }   // đọc lại như cũ
+                    var c = new Reader(tr, max, cache);
                     var items = new List<BlockItem>();
                     int unread = 0;
                     if (handles != null)
@@ -59,6 +96,7 @@ namespace ClaudeCAD.Plugin.Drawing
                         }
                     }
                     c.ReadContents();
+                    reused = c.Reused;
                     var all = NestedShapes.Expand(items, max);
                     r.Shapes = all.Shapes;
                     r.Total = all.Total + unread;
@@ -69,6 +107,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 r.NoUnits = db.Insunits == UnitsValue.Undefined;
             }
             catch (Exception ex) { Logger.Warn("rule check: " + ex.Message); r.Error = ErrorText.Reason(ex); }
+            if (handles == null) Logger.Info($"rule read: {r.Shapes.Count} object(s), {reused} reused from xrefs, {watch.ElapsedMilliseconds} ms");
             return r;
         }
 
@@ -95,7 +134,13 @@ namespace ClaudeCAD.Plugin.Drawing
             private readonly Queue<(BlockContent c, ObjectId btr, int depth)> _blocks = new Queue<(BlockContent, ObjectId, int)>(), _xrefs = new Queue<(BlockContent, ObjectId, int)>();
             private int _left;   // số đối tượng còn được mở (đọc nền rất lớn không làm đứng AutoCAD)
 
-            public Reader(Transaction tr, int max) { _tr = tr; _left = max; }
+            private readonly XrefReadCache<ObjectId> _cache;
+            private readonly Dictionary<BlockContent, ObjectId> _ids = new Dictionary<BlockContent, ObjectId>();
+
+            /// <summary>Số đối tượng của nền lấy lại từ lần đọc trước.</summary>
+            public int Reused { get; private set; }
+
+            public Reader(Transaction tr, int max, XrefReadCache<ObjectId> cache) { _tr = tr; _left = max; _cache = cache; }
 
             /// <summary>Trả số đối tượng chưa đọc vì hết mức.</summary>
             public int Add(IEnumerable<ObjectId> ids, List<BlockItem> to, int depth, bool inXref)
@@ -133,6 +178,7 @@ namespace ClaudeCAD.Plugin.Drawing
                 var btr = (BlockTableRecord)_tr.GetObject(btrId, OpenMode.ForRead);
                 bool xref = btr.IsFromExternalReference || btr.IsFromOverlayReference;
                 c = _known[btrId] = new BlockContent { Name = name, XrefFile = xref ? FileOf(btr) : null };
+                _ids[c] = btrId;
                 if (xref && (btr.IsUnloaded || !btr.IsResolved)) { c.Problem = "chưa nạp hoặc không tìm thấy file"; return c; }
                 if (depth > NestedShapes.MaxDepth) { c.Problem = $"lồng quá {NestedShapes.MaxDepth} cấp"; return c; }
                 (xref || inXref ? _xrefs : _blocks).Enqueue((c, btrId, depth));
@@ -145,8 +191,44 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     bool fromXref = _blocks.Count == 0;
                     var (c, id, depth) = fromXref ? _xrefs.Dequeue() : _blocks.Dequeue();
-                    c.Unread = Add(((BlockTableRecord)_tr.GetObject(id, OpenMode.ForRead)).Cast<ObjectId>(), c.Items, depth, fromXref);
+                    var btr = (BlockTableRecord)_tr.GetObject(id, OpenMode.ForRead);
+                    if (!fromXref || _cache == null) c.Unread = Add(btr.Cast<ObjectId>(), c.Items, depth, fromXref);
+                    else ReadXref(c, id, btr, depth);
                 }
+            }
+
+            /// <summary>Block của bản vẽ nền: danh sách đối tượng chưa đổi thì lấy lại phần đã đọc, không mở lại từng đối tượng.</summary>
+            private void ReadXref(BlockContent c, ObjectId id, BlockTableRecord btr, int depth)
+            {
+                long signature = 17;
+                // đối tượng của nền giữ nguyên handle khi nạp lại (handle là của file nền), chỉ ObjectId đổi
+                foreach (ObjectId oid in btr) signature = unchecked((signature * 1000003 + oid.Handle.Value) * 1000003 + oid.OldIdPtr.ToInt64());
+                var hit = _cache.Find(id, signature, _left);
+                if (hit != null)
+                {
+                    foreach (var i in hit.Items)
+                    {
+                        var item = new BlockItem { Shape = i.Shape, Matrix = i.Matrix };
+                        if (i.HasChild)
+                            try { item.Content = Content(i.Child, i.Shape.Block, depth + 1, true); }
+                            catch (Exception) { }
+                        c.Items.Add(item);
+                    }
+                    c.Unread = hit.Unread;
+                    _left -= Math.Min(hit.Read, _left);   // cùng mức như đọc thật, để phần còn lại được chia như cũ
+                    Reused += hit.Items.Count;
+                    return;
+                }
+                int before = _left;
+                c.Unread = Add(btr.Cast<ObjectId>(), c.Items, depth, true);
+                var entry = new CachedContent<ObjectId> { Signature = signature, Read = before - _left, Unread = c.Unread };
+                foreach (var i in c.Items)
+                {
+                    var kept = new CachedItem<ObjectId> { Shape = i.Shape, Matrix = i.Matrix };
+                    if (i.Content != null && _ids.TryGetValue(i.Content, out var child)) { kept.HasChild = true; kept.Child = child; }
+                    entry.Items.Add(kept);
+                }
+                _cache.Store(id, entry);
             }
 
             private static string FileOf(BlockTableRecord btr)

@@ -52,6 +52,8 @@ namespace ClaudeCAD.Plugin.Core
         public string SessionId;
         /// <summary>Đường dẫn bản vẽ (đủ chữ hoa / thường) để nói cho người dùng; null = chưa lưu.</summary>
         public string DrawingPath;
+        /// <summary>Mã nhận dạng ghi trong DWG (FINGERPRINTGUID), giữ nguyên khi đổi tên / chép file; null = chưa biết (đoạn chat cũ).</summary>
+        public string DrawingGuid;
         /// <summary>Bản chép của Save As: tin kế tiếp phải tách phiên AI, không ghi tiếp vào phiên của bản cũ.</summary>
         public bool Fork;
         /// <summary>Đã hỏi "dùng lại đoạn chat cũ" và người dùng bỏ qua.</summary>
@@ -62,6 +64,9 @@ namespace ClaudeCAD.Plugin.Core
         public List<string> AbsentObjects = new List<string>();
         /// <summary>Có gì đáng giữ khi bản vẽ đổi tên (skill mặc định của đoạn chat mới không tính).</summary>
         public bool HasContent => Tabs.Count > 1 || Entries.Count > 0 || !string.IsNullOrEmpty(SessionId) || !string.IsNullOrEmpty(Notes) || !string.IsNullOrEmpty(ProjectId) || !string.IsNullOrEmpty(WorkFolder) || ReadOnly;
+        /// <summary>Không có gì để nhớ: chưa nhắn, chưa chọn skill / quy tắc / chế độ nào (FB-16).</summary>
+        public bool IsBlank => !HasContent && Skills == null && !AutoDecide && RulesOff.Count == 0 && RuleChoices.Count == 0 && KeptViolations.Count == 0
+            && AbsentObjects.Count == 0 && !HistoryAsked && (Confirmed == null || Confirmed.IsEmpty);
         /// <summary>"Chỉ xem": Claude may read but not change this drawing.</summary>
         public bool ReadOnly;
         /// <summary>Notes of this drawing sent with every message (project-folder notes live next to the DWG).</summary>
@@ -143,6 +148,7 @@ namespace ClaudeCAD.Plugin.Core
                 ["version"] = 1,
                 ["drawing_key"] = DrawingKey,
                 ["drawing_name"] = DrawingName,
+                ["drawing_guid"] = DrawingGuid,
                 ["session_id"] = SessionId,
                 ["drawing_path"] = string.IsNullOrEmpty(DrawingPath) ? null : DrawingPath,
                 ["fork_session"] = Fork ? (object)true : null,
@@ -204,6 +210,7 @@ namespace ClaudeCAD.Plugin.Core
                 DrawingName = S(d, "drawing_name") ?? "",
                 SessionId = S(d, "session_id"),
                 DrawingPath = S(d, "drawing_path"),
+                DrawingGuid = ChatKeys.CleanGuid(S(d, "drawing_guid")),
                 Fork = d.TryGetValue("fork_session", out var fk) && fk is bool fkb && fkb,
                 HistoryAsked = d.TryGetValue("history_asked", out var ha) && ha is bool hab && hab,
                 KeptViolations = d.TryGetValue("kept_violations", out var kv) && kv is List<object> kvl ? kvl.OfType<string>().ToList() : new List<string>(),
@@ -342,6 +349,7 @@ namespace ClaudeCAD.Plugin.Core
                 {
                     Directory.CreateDirectory(_dir);
                     var file = Path.Combine(_dir, ChatTranscript.FileNameFor(t.DrawingKey));
+                    if (!File.Exists(file)) lock (t) if (t.IsBlank) { Report(null); return true; }   // chỉ mở bản vẽ: không để lại file rỗng
                     // lần đầu bản vẽ có nhiều tab: giữ một bản sao của file một đoạn chat
                     if (t.Tabs.Count > 1 && File.Exists(file) && !File.Exists(file + BeforeTabs)) File.Copy(file, file + BeforeTabs);
                     var tmp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -360,6 +368,67 @@ namespace ClaudeCAD.Plugin.Core
                 Report(ex);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// FB-16: xóa file chat rỗng các bản trước để lại (chỉ mở bản vẽ là đã ghi). Chỉ xóa khi đọc được trọn file và trong đó không có gì
+        /// đáng giữ; file mới hơn một ngày để yên (có thể thuộc cửa sổ AutoCAD khác đang mở).
+        /// </summary>
+        public int CleanBlank(DateTime now)
+        {
+            int n = 0;
+            try
+            {
+                if (!Directory.Exists(_dir)) return 0;
+                foreach (var file in Directory.GetFiles(_dir, "chat-*.json"))
+                    try
+                    {
+                        if (!file.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || (now - File.GetLastWriteTime(file)).TotalDays < 1) continue;
+                        lock (_io)
+                        {
+                            var t = ChatTranscript.FromJson(File.ReadAllText(file, Encoding.UTF8));
+                            if (!t.IsBlank || string.IsNullOrEmpty(t.DrawingKey) || Path.GetFileName(file) != ChatTranscript.FileNameFor(t.DrawingKey)) continue;
+                            File.Delete(file);
+                            n++;
+                        }
+                    }
+                    catch (Exception) { }   // không đọc được / đang mở: giữ nguyên
+            }
+            catch (Exception ex) { Logger.Warn("empty chats not cleaned: " + ex.Message); }
+            return n;
+        }
+
+        /// <summary>Đoạn chat của bản vẽ chưa lưu giữ bấy nhiêu ngày kể từ tin cuối (chủ dự án chọn 25/12).</summary>
+        public const int UnsavedDays = 14;
+
+        /// <summary>
+        /// Xóa đoạn chat của bản vẽ chưa lưu đã cũ hơn <see cref="UnsavedDays"/> ngày. Chỉ đụng khóa "unsaved:…"; cả tin cuối lẫn file đều phải
+        /// cũ. running: giờ khởi động (ticks) của các AutoCAD đang chạy, bản vẽ trong đó có thể còn mở nên giữ lại.
+        /// </summary>
+        public int CleanUnsaved(DateTime now, ICollection<string> running)
+        {
+            int n = 0;
+            try
+            {
+                if (!Directory.Exists(_dir)) return 0;
+                foreach (var file in Directory.GetFiles(_dir, "chat-*.json"))
+                    try
+                    {
+                        if (!file.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || (now - File.GetLastWriteTime(file)).TotalDays <= UnsavedDays) continue;
+                        lock (_io)
+                        {
+                            var t = ChatTranscript.FromJson(File.ReadAllText(file, Encoding.UTF8));
+                            if (!ChatKeys.IsUnsaved(t.DrawingKey) || Path.GetFileName(file) != ChatTranscript.FileNameFor(t.DrawingKey)) continue;
+                            if (running != null && running.Contains(t.DrawingKey.Split(':')[1])) continue;
+                            if (t.Tabs.SelectMany(x => x.Entries).Any(e => (now - e.Time).TotalDays <= UnsavedDays)) continue;
+                            File.Delete(file);
+                            n++;
+                        }
+                    }
+                    catch (Exception) { }   // không đọc được / đang mở: giữ nguyên
+            }
+            catch (Exception ex) { Logger.Warn("unsaved chats not cleaned: " + ex.Message); }
+            return n;
         }
 
         public void Delete(string key)

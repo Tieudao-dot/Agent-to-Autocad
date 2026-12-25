@@ -6,7 +6,7 @@ Spec §11 chỉ liệt kê phạm vi phase 2 (layout/paper space, viewport, in P
 
 | Nhóm | Tool | Ghi chú |
 | --- | --- | --- |
-| Layout | `list_layouts`, `create_layout`, `set_current_layout`, `delete_layout` | dùng `LayoutManager`; `create_layout` có `copy_from`, `device`, `media` |
+| Layout | `list_layouts`, `create_layout`, `set_current_layout`, `delete_layout` | dùng `LayoutManager`; `create_layout` có `copy_from`, `device`, `media`. Từ 0.9.19 (FB-1): trang mới luôn có khung nhìn của chính tờ giấy trước khi đặt gì lên (`Core/SheetRules.cs`, `Drawing/SheetTools.cs`), `create_layout` xoay giấy đúng hướng của khổ được yêu cầu và trả về khổ giấy thật (`paper_size_mm`, `paper_min`, `paper_max`; gốc trang mới = góc giấy, đặt bằng plot offset vì trang không gán máy in có lề 7,5 / 20 mm), `plot_pdf` in đúng vùng giấy thấy trên tab, `repair_layouts` sửa trang thiếu / tắt khung nhìn (`fix_paper` sửa hướng giấy và lề, hỏi trước), `capture_view` có `layout` để nhìn trang giấy |
 | Viewport | `add_viewport`, `set_viewport` | vị trí trên tờ giấy bằng mm; `scale` dạng `"1:100"`; `view_center` là điểm model; khóa viewport; VP freeze/thaw layer |
 | In | `plot_pdf`, `list_plot_media` | `DWG To PDF.pc3`, mặc định A3 full bleed + `monochrome.ctb`, `scale` "fit" hoặc "1:100", area layout/extents/display/window |
 | Xref | `attach_xref`, `list_xrefs`, `reload_xref`, `detach_xref`, `bind_xref` | overlay mặc định; trạng thái từ `GetHostDwgXrefGraph` |

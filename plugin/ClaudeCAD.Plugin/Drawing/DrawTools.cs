@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using ClaudeCAD.Plugin.Core;
@@ -168,16 +169,15 @@ namespace ClaudeCAD.Plugin.Drawing
 
             var hatch = new Hatch();
             var id = Acad.Add(ctx, hatch, p); // must be database-resident before loops are added
-            hatch.Normal = Vector3d.ZAxis;
-            hatch.Elevation = 0;
-            hatch.PatternScale = scale;
-            hatch.PatternAngle = angle;
+            // the order of Autodesk's own sample: into the space, pattern, Associative, boundaries, EvaluateHatch. Nothing else is set
+            // before the pattern (normal and elevation are Z and 0 already)
             try
             {
-                hatch.SetHatchPattern(HatchPatternType.PreDefined, pattern);
+                SetPattern(hatch, pattern, scale, angle);
             }
-            catch (Autodesk.AutoCAD.Runtime.Exception)
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
             {
+                Logger.Warn($"draw_hatch: pattern {pattern} x{scale}: {ex.ErrorStatus}");
                 throw ToolException.Invalid($"draw_hatch: không có mẫu '{pattern}'. Dùng SOLID hoặc tên chuẩn trong acadiso.pat (ANSI31, ANSI32, AR-CONC, AR-SAND, AR-BRSTD, GRAVEL, NET, DOTS...).");
             }
 
@@ -232,6 +232,77 @@ namespace ClaudeCAD.Plugin.Drawing
             }
             hatch.EvaluateHatch(true);
             return Acad.Handles(id);
+        }
+
+        /// <summary>
+        /// FB-26: a new hatch has no pattern yet, and AutoCAD refuses a scale or an angle for it (InvalidInput). So: the pattern, then
+        /// what differs from its defaults, then the pattern again, which is what applies them.
+        /// </summary>
+        internal static void SetPattern(Hatch hatch, string pattern, double scale, double angle)
+        {
+            hatch.SetHatchPattern(HatchPatternType.PreDefined, pattern);
+            if (pattern == "SOLID" || (scale == 1 && angle == 0)) return;
+            if (scale != 1) hatch.PatternScale = scale;
+            if (angle != 0) hatch.PatternAngle = angle;
+            hatch.SetHatchPattern(HatchPatternType.PreDefined, pattern);
+        }
+
+        /// <summary>
+        /// For CLAUDECHATSELFTEST: draw_hatch itself, the ways that failed on 0.9.18 (rectangle, closed polyline, circle, point; ANSI31, SOLID,
+        /// no pattern; with and without a scale), in a millimetre and in an inch drawing. Nothing is kept.
+        /// </summary>
+        internal static (int ok, int all, string failed) HatchSelfTest(Document doc)
+        {
+            int ok = 0, all = 0;
+            var failed = new List<string>();
+            List<object> Pt(double x, double y) => new List<object> { x, y };
+            using (doc.LockDocument())
+                foreach (var units in new[] { UnitsValue.Millimeters, UnitsValue.Inches })
+                    using (var tr = doc.TransactionManager.StartTransaction())
+                    {
+                        doc.Database.Insunits = units;
+                        var ctx = new ToolContext(doc, tr, true, null);
+                        string Keep(Entity e) { var id = ctx.ModelSpace.AppendEntity(e); tr.AddNewlyCreatedDBObject(e, true); return id.Handle.ToString(); }
+                        string poly = Keep(Acad.MakePolyline(new List<double[]> { new[] { 20000.0, 0 }, new[] { 21000.0, 0 }, new[] { 21000.0, 800 }, new[] { 20000.0, 1000 } }, true));
+                        string circle = Keep(new Circle(new Point3d(23000, 500, 0), Vector3d.ZAxis, 500));
+                        using (var view = doc.Editor.GetCurrentView())
+                        {
+                            view.CenterPoint = new Point2d(21500, 500);   // chọn theo điểm: vùng phải đang thấy trên màn hình
+                            view.Width = 6000;
+                            view.Height = 4000;
+                            doc.Editor.SetCurrentView(view);
+                        }
+                        doc.Editor.UpdateScreen();
+                        var borders = new Dictionary<string, (string key, object value)>
+                        {
+                            ["hình chữ nhật"] = ("boundary_points", new List<object> { Pt(25000, 0), Pt(26000, 0), Pt(26000, 1000), Pt(25000, 1000) }),
+                            ["polyline kín"] = ("boundary_handles", new List<object> { poly }),
+                            ["đường tròn"] = ("boundary_handles", new List<object> { circle }),
+                            ["theo điểm"] = ("inside_points", new List<object> { Pt(20500, 400) }),
+                        };
+                        foreach (var b in borders)
+                            foreach (var (pattern, scale) in new[] { ("ANSI31", 20.0), ("ANSI31", 0.0), ("SOLID", 0.0), (null, 0.0) })
+                            {
+                                all++;
+                                var args = new Dictionary<string, object> { [b.Value.key] = b.Value.value };
+                                if (pattern != null) args["pattern"] = pattern;
+                                if (scale > 0) args["scale"] = scale;
+                                try
+                                {
+                                    var r = (Dictionary<string, object>)DrawHatch(ctx, new Params("draw_hatch", args));
+                                    var h = (Hatch)tr.GetObject(Acad.IdFromHandle(doc.Database, (string)r["handle"]), OpenMode.ForRead);
+                                    if (h.NumberOfLoops < 1 || !(h.Area > 1000)) throw new InvalidOperationException($"hatch rỗng (diện tích {h.Area:0})");
+                                    ok++;
+                                }
+                                catch (Exception ex)
+                                {
+                                    Logger.Error($"selftest hatch {units} {b.Key} {pattern} {scale}", ex);
+                                    failed.Add($"{units} · {b.Key} · {pattern ?? "không mẫu"}{(scale > 0 ? " tỷ lệ " + scale : "")}: {ErrorText.Reason(ex)}");
+                                }
+                            }
+                        tr.Abort();
+                    }
+            return (ok, all, string.Join("; ", failed.Take(4)) + (failed.Count > 4 ? $"; và {failed.Count - 4} cách nữa" : ""));
         }
 
         private static object DrawWipeout(ToolContext ctx, Params p)

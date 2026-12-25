@@ -25,7 +25,7 @@ namespace ClaudeCAD.Plugin.UI
             {
                 var info = new StackPanel();
                 info.Children.Add(new TextBlock { Text = $"{c.Name} · {c.Last.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)} · {c.Messages} tin", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-                foreach (var line in new[] { c.Where, c.FirstRequest.Length > 0 ? "\"" + c.FirstRequest + "\"" : "" }.Where(x => x.Length > 0))
+                foreach (var line in new[] { c.Why.Length > 0 ? "↺ " + c.Why : "", c.Where, c.FirstRequest.Length > 0 ? "\"" + c.FirstRequest + "\"" : "" }.Where(x => x.Length > 0))
                 {
                     var m = MutedText(line);
                     m.FontSize = 11; m.TextWrapping = TextWrapping.Wrap; m.TextTrimming = TextTrimming.None;
@@ -46,7 +46,7 @@ namespace ClaudeCAD.Plugin.UI
             AppendMessage(card);
             ScrollToEnd();
             // FB-14: hỏi bằng popup; thẻ chi tiết vẫn ở khung chat
-            var rows = chats.Select(c => new AskRow($"{c.Name} · {c.Last.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)} · {c.Messages} tin · {c.Where}" + (c.FirstRequest.Length > 0 ? $" · \"{c.FirstRequest}\"" : ""))).ToList();
+            var rows = chats.Select(c => new AskRow($"{c.Name} · {c.Last.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)} · {c.Messages} tin · {c.Where}" + (c.Why.Length > 0 ? " · " + c.Why : "") + (c.FirstRequest.Length > 0 ? $" · \"{c.FirstRequest}\"" : ""))).ToList();
             var picks = chats.Take(6).Select((c, i) => (buttons[i], "Dùng " + c.Name + " · " + c.Last.ToString("HH:mm dd/MM", CultureInfo.InvariantCulture), "")).ToList();
             if (chats.Count > 0) AskByCard("↺", title, "Dùng lại đoạn chat nào cho bản vẽ này?", "", rows, null, buttons.ToArray(), picks.Concat(new[] { (skip, skipText, "Các đoạn chat này vẫn giữ trên máy") }).ToArray());
         });
