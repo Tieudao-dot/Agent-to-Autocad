@@ -698,3 +698,16 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   Cài đè 0.9.18.4 lên 0.9.18 trên Windows của CI: 3 DLL đều 0.9.18.4, Windows Settings còn 1 mục, 5863 file trùng hết.
 - Tải: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/trial-0.9.18.4 , 143939184 byte, SHA-256 BAFBC5AD42DAAFCAC4538E733E16579DA0CCABDC18A752E6BE59DB9E33009B52 (đã tải về đối chiếu).
   Release `trial-0.9.18.1` giữ nguyên file, đã đổi tên thành "đã thay bằng 0.9.18.4, không dùng". Chưa thử trên AutoCAD thật: checklist AW, AX, AY, BA đến BG.
+
+## 25/12/2026: bản ứng viên 0.9.19 (nhánh `claude/ung-vien-0.9.19`)
+
+- Mã nguồn = `claude/deploy-product` @5671fbf + số phiên bản (@6d3eb47); dựng ở kho CI, nhánh `rc/0.9.19` @cd7e1c3, run 51769118730 XANH: lõi 1033/1033, UI 108/108,
+  trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng đủ 3 bản plugin, đọc PDF net48 PASS. Ba bước tải artifact báo hết dung lượng (không chặn). `FolderTrialOn` mặc định tắt.
+- **Cài đè nối tiếp trên Windows của CI:** 0.9.18 → 0.9.18.4 → 0.9.19: cả 3 DLL là 0.9.19, Windows Settings còn đúng 1 mục, 5863 file trùng hết với bộ cài.
+- Bộ file phát hành: https://github.com/truongbk/agent-to-autocad-ci/releases/tag/rc-0.9.19 (kho riêng tư), đã tải về đối chiếu đủ SHA-256; địa chỉ trong `latest.json` và
+  `update-config.json` trỏ về kho chính.
+  - `ClaudeCAD-Setup.exe` 143936493 byte, SHA-256 7229624746B2B65B1C7EF15D8A27CD9C227BA45667E497561B8A9BD72CE22794
+  - `ClaudeCAD-0.9.19.zip` 208144380 byte, SHA-256 EB802FF79C88BF0FAF816172C1B0708E6A263A56033770C967A374B8D113CE79
+  - `latest.json` 227 byte, SHA-256 CF14B49222F4188F71F78A158243219B850F18C9DB25FA4AD94E8A188C8BE396
+  - `install.ps1` 8571 byte, SHA-256 00D4DE92CD6E72BD16B0B07D3A39C12D797395469886928D449E804B9B8F5787
+- Chưa thử trên AutoCAD thật. Chưa đẩy `main`, chưa phát hành.
