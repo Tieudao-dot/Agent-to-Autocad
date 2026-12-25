@@ -361,6 +361,23 @@ DLL thử từ `Claudetest` phải thêm thư mục tin cậy (đổi cài đặ
 - **Cần nghiên cứu:** phần nào làm ngữ cảnh mỗi lần gọi lớn dần (lịch sử chat 119–170 tin, kết quả lệnh đọc, ảnh chụp); gợi ý "Nén ngay" có hiện
   đúng lúc không; FB-15 góp bao nhiêu.
 
+#### FB-19: kết quả nghiên cứu (25/12/2026) — TẠM GÁC theo lời chủ dự án ("tạm thời bỏ qua fb này")
+
+Nguồn: log trợ lý 24/12 (39 tin, 330 lần gọi mô hình), `Core/CompactAdvice.cs`, `agent/src/agent/session.ts`, `docs/ke-hoach-giam-token-dot-4.md`.
+
+- **Nguyên nhân:** token đọc lại của một tin = số lần gọi mô hình trong tin × kích thước hội thoại lúc đó. Plugin chỉ tự nén khi hội thoại vượt
+  **600k token** (`CompactAdvice.Threshold`, do chủ dự án chọn 07/12, giữ khi làm nén tự động 23/12), nên đoạn chat thường nằm ở 250–600k. Ngày
+  24/12 có đúng một lần nén: 609.769 → 9.074 token; sau 1,5 giờ đã lên lại 450k.
+- **Số đo 24/12:** mỗi tin gọi mô hình trung vị 5 lần, nhiều nhất 34 lần (riêng tin đó đọc lại 17,4 triệu token, 18 % cả ngày). Hội thoại lớn thêm
+  trung vị 14k token mỗi tin. Một lượt rà soát thư mục làm hội thoại tăng 297k token trong một tin. Phần cố định (lời nhắc + mô tả lệnh, khoảng
+  27k) chỉ chiếm 9 % token đọc lại.
+- **Tính lại trên log 24/12 với ngưỡng thấp hơn** (mô phỏng thô, chưa chạy thật): 400k → giảm 35 %, nén 2 lần; 300k → 47 %, 3 lần; 200k → 59 %,
+  4 lần; 150k → 68 %, 6 lần; 100k → 70 %, 8 lần; 60k → 75 %, 18 lần. Chỉ bỏ nội dung rà soát mà giữ 600k: giảm 6 %.
+- **Cách xử lý đề xuất:** hạ ngưỡng tự nén xuống 150k–200k (đổi một hằng số, kèm test và tài liệu). Rủi ro: Claude quên chi tiết cũ thường hơn;
+  hướng dẫn nén hiện đã giữ thông số đã xác nhận, ghi chú rà soát, handle chính. Việc phụ: ghi log kích thước kết quả từng lệnh để biết 14k mỗi
+  tin đến từ lệnh nào; bớt lệnh gọi lặp (FB-20) và skill thừa (FB-15).
+- **Quyết định:** chủ dự án chưa chọn ngưỡng, tạm gác. Chưa gửi thread nào.
+
 ### FB-20 — Claude gọi lệnh sai lặp lại theo cùng kiểu
 
 Từ 845 lần gọi (31 lần lỗi) và các dòng cảnh báo:
