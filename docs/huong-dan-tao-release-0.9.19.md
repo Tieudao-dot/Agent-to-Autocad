@@ -31,6 +31,8 @@ CF14B49222F4188F71F78A158243219B850F18C9DB25FA4AD94E8A188C8BE396
 Đúng: ô tag ghi `v0.9.19` (kèm dòng báo tag sẽ được tạo khi đăng), **Target** là `main`, tiêu đề là `ClaudeCAD v0.9.19`. Ô tag còn trống thì bấm **Choose a tag**, gõ
 `v0.9.19`, bấm **Create new tag: v0.9.19 on publish**.
 
+**Đừng tạo tag `v0.9.19` riêng ở chỗ khác:** tag có mà Release chưa có thì CI tự mở bản đó cho mọi máy. Làm đúng trang trên thì tag và Release được tạo cùng lúc.
+
 ## Bước 3. Dán mô tả
 
 Chép cả khung dưới, dán vào ô mô tả lớn:
