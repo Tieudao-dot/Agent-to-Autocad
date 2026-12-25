@@ -37,7 +37,7 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
   hướng dẫn cũ.
 - **Không đăng lại bộ cài dưới số phiên bản đã phát hành** (bài học v0.9.9): bản sửa luôn mang số mới.
 - **Số bản thử cũng không dùng lại** (bài học 0.9.18.1 ngày 24–25/12): thread nào dựng bản thử thì **xem bảng tóm tắt
-  của sổ này trước khi lấy số**. Số bản thử đã dùng sau v0.9.18: 0.9.18.1, .2, .3, .4 → số trống kế tiếp: **0.9.18.5**.
+  của sổ này trước khi lấy số**. Số bản thử đã dùng sau v0.9.18: 0.9.18.1, .2, .3, .4 → số trống kế tiếp: **0.9.18.5**. Số 0.9.19 đã dùng cho bản ứng viên rc-0.9.19 (25/12).
 - Kèm kích thước + SHA-256 để người nhận kiểm tra tệp: `Get-FileHash .\ClaudeCAD-Setup.exe` trong PowerShell.
 
 ## Ghi chú chung
@@ -56,7 +56,8 @@ Ghi mọi bộ cài đã build: nguồn, link, hạn tải, trạng thái và c�
 
 | Bộ cài | Phiên bản | Trạng thái | Nguồn | Hạn tải |
 | --- | --- | --- | --- | --- |
-| Bộ cài thử 0.9.18.4 — 25/12/2026 (bản vá + FB-1…39) | 0.9.18.4 | 🧪 **bản thử nên dùng** (pre-release ở kho CI riêng tư `truongbk`, không phát hành; không có vẽ shop) | `claude/ban-thu-0.9.18.4`; `trial/0.9.18.4` @ `a000017` (repo CI riêng), run 51739583550 | không tự hết hạn |
+| Bản ứng viên rc-0.9.19 — 25/12/2026 | 0.9.19 | 🧪 **bản ứng viên, chưa phát hành** (pre-release ở kho CI riêng tư `truongbk`; không có vẽ shop) | `claude/ung-vien-0.9.19` @ `6d3eb47`; `rc/0.9.19` @ `cd7e1c3` (repo CI riêng), run 51769118730 | không tự hết hạn |
+| Bộ cài thử 0.9.18.4 — 25/12/2026 (bản vá + FB-1…39) | 0.9.18.4 | 🧪 bản thử, nay nằm trong rc-0.9.19 (pre-release ở kho CI riêng tư `truongbk`, không phát hành; không có vẽ shop) | `claude/ban-thu-0.9.18.4`; `trial/0.9.18.4` @ `a000017` (repo CI riêng), run 51739583550 | không tự hết hạn |
 | Bộ cài thử 0.9.18.1 — 25/12/2026 (bản vá + FB-1…39) | 0.9.18.1 ⚠️ trùng số với bản thử vẽ shop 24/12 | ⛔ **không dùng** — đã thay bằng 0.9.18.4 (cùng mã nguồn, đổi số) | `claude/ban-thu-0.9.18.1` @ `ab30160`; `trial/0.9.18.1` @ `98a6cdc` (repo CI riêng), run 51726577870 | không tự hết hạn |
 | Bộ cài thử 0.9.18.3 — 24/12/2026 (vẽ shop) | 0.9.18.3 | 🧪 **bản thử riêng** (pre-release ở kho CI riêng tư, không phát hành) — bản thử nên dùng | `claude/optimistic-brown-4npdn8` @ `f2c2311`, run 51516955665 | không tự hết hạn |
 | Bộ cài thử 0.9.18.2 — 24/12/2026 (vẽ shop) | 0.9.18.2 | 🔁 thay thế bởi bộ cài thử 0.9.18.3 | run 51515677316 | không tự hết hạn |
@@ -134,11 +135,41 @@ khi gỡ: tự kiểm ở Sheet https://drive.google.com/drive/search?q=ClaudeCA
 Kết quả đúng: mở lại AutoCAD, khung chat có mục Dự án.
 ---
 
+## Bản ứng viên rc-0.9.19 — 25/12/2026 (chưa phát hành)
+
+| Mục | Giá trị |
+| --- | --- |
+| Trạng thái | 🧪 **Bản ứng viên — CHƯA phát hành.** Pre-release ở kho CI riêng tư `truongbk/agent-to-autocad-ci`; chưa có Release trên kho chính, không báo máy khách. Bản cho người dùng vẫn là **v0.9.18** (thread lưu trữ đã kiểm 25/12). Số 0.9.19 coi như đã dùng |
+| Ngày build | 25/12/2026 (10:28 UTC) |
+| Ngày thử / giao | Cài đè 0.9.18 → 0.9.18.4 → 0.9.19 trên Windows của CI: đạt. **Chưa thử trên AutoCAD thật** / — |
+| Phiên bản | **0.9.19** |
+| Nguồn | `claude/ung-vien-0.9.19` @ `6d3eb47` của kho chính; nhánh dựng `rc/0.9.19` @ `cd7e1c3` ở kho CI riêng. CI run **51769118730** |
+| Link tải | Trang tải: `https://github.com/truongbk/agent-to-autocad-ci/releases/tag/rc-0.9.19` → mục **Assets** → bấm `ClaudeCAD-Setup.exe`. **Kho riêng tư: phải đăng nhập tài khoản GitHub có quyền** (chỉ dùng cho chủ dự án, không đưa client). Khi phát hành chính thức sẽ đổi sang link kho chính |
+| Kiểm tra tệp | `ClaudeCAD-Setup.exe`: 143 936 493 byte · SHA-256 `7229624746B2B65B1C7EF15D8A27CD9C227BA45667E497561B8A9BD72CE22794`. `ClaudeCAD-0.9.19.zip`: 208 144 380 byte · SHA-256 `EB802FF79C88BF0FAF816172C1B0708E6A263A56033770C967A374B8D113CE79`. Kèm `latest.json`, `install.ps1` (số thread phát hành gửi, thread lưu trữ chưa tự tải kiểm) |
+| Hạn tải | Không tự hết hạn (tệp trên Releases của kho CI) |
+| Thay bản nào | Chưa thay bản phát hành nào. Kế tiếp bộ cài thử 0.9.18.4 |
+
+**Gồm:** mọi thứ của bộ cài thử 0.9.18.4 (bản vá treo AutoCAD, FB-1…FB-39 trừ FB-19) + nút **"⤢ Mở rộng"** + bỏ thẻ tự hỏi
+về đoạn chat của bản vẽ chưa lưu (các đoạn đó tự xóa sau 14 ngày).
+
+⚠️ **Không có tính năng vẽ shop.** Máy đang cài bản thử vẽ shop 0.9.18.3 mà cài bản này thì mất phần vẽ shop.
+
+**Cài đặt (từng bước):**
+
+| # | Làm gì (bấm vào đâu) | Link | Kết quả đúng | Tự kiểm |
+| --- | --- | --- | --- | --- |
+| 1 | Đăng nhập tài khoản GitHub có quyền vào kho CI riêng | https://github.com/login | Góc phải trang hiện ảnh đại diện | — |
+| 2 | Mở trang tải, mục **Assets**, bấm **ClaudeCAD-Setup.exe** | `https://github.com/truongbk/agent-to-autocad-ci/releases/tag/rc-0.9.19` | Tải tệp 143 936 493 byte (trang 404 = chưa đăng nhập đúng tài khoản) | `Get-FileHash .\ClaudeCAD-Setup.exe` → `7229624746B2B65B1C7EF15D8A27CD9C227BA45667E497561B8A9BD72CE22794` |
+| 3 | Đóng hết AutoCAD, chạy tệp (Windows cảnh báo thì bấm **More info → Run anyway**), cài đè | — (trên máy) | Cài xong, không phải kích hoạt lại | Win+R → `ms-settings:appsfeatures` → dòng "ClaudeCAD cho AutoCAD" ghi **0.9.19** |
+| 4 | Mở AutoCAD, gõ `CLAUDECHATSELFTEST` | — (trong AutoCAD) | Notepad mở báo cáo | Dòng cuối "Tất cả đều đạt." |
+
+---
+
 ## Bộ cài thử 0.9.18.4 — 25/12/2026 (bản vá treo AutoCAD + FB-1…FB-39, bản thử nên dùng)
 
 | Mục | Giá trị |
 | --- | --- |
-| Trạng thái | 🧪 **Bản thử nên dùng — KHÔNG phải bản phát hành.** Pre-release ở kho CI riêng tư `truongbk/agent-to-autocad-ci`, không báo máy khách. Bản cho người dùng vẫn là **v0.9.18** |
+| Trạng thái | 🧪 **Bản thử (nay đã có bản ứng viên rc-0.9.19 gồm cả bản này) — KHÔNG phải bản phát hành.** Pre-release ở kho CI riêng tư `truongbk/agent-to-autocad-ci`, không báo máy khách. Bản cho người dùng vẫn là **v0.9.18** |
 | Ngày build | 25/12/2026 (06:38 UTC) |
 | Ngày thử / giao | Cài đè 0.9.18 → 0.9.18.4 trên Windows của CI: đạt. **Chưa thử trên AutoCAD thật** / — (không giao client) |
 | Phiên bản | **0.9.18.4** (dựng lại bản 0.9.18.1 ngày 25/12 dưới số mới vì trùng số; chủ dự án chọn) |
