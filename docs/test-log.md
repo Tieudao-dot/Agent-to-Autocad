@@ -644,4 +644,6 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 ## 25/12/2026: FB-1, 9, 10 theo nguyên nhân thật (nhánh `claude/fix-bug-0.9.18`)
 
 - Nguyên nhân do thread Feedback tìm ra trên AutoCAD 2024 của chủ dự án với plugin 0.9.18; bản sửa thì **chưa chạy trên AutoCAD** (checklist BE).
-- Linux: lõi 955/955, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được, CI Windows chưa chạy cho đợt này.
+- Linux: lõi 955/955, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51703611611 @408b135 XANH, lõi 955/955, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua,
+  test trợ lý trên checkout CRLF cũng xanh; run 51703611699 @408b135 + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 958/958, UI 105/105, trợ lý 433 / 0 / 12.
