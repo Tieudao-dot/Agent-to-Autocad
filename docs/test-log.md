@@ -623,3 +623,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   chụp hình trang in (ra ảnh Model). Chi tiết: `docs/feedback-0.9.18.md`, FB-26…FB-29 và phần bổ sung FB-2, 13, 14, 22.
 - Chưa thử: bản vẽ mm thật, giới hạn layer / chuẩn skill / xin xác nhận, `attach_base_drawing`, giao diện, Claude thật.
 
+## 25/12/2026 (08:26–08:31): ba phép thử cho FB-1, FB-9, FB-10 trong AutoCAD 2024 riêng
+
+- Plugin 0.9.18.0 đang cài, máy chủ dự án. FB-9: handle 244 là biến hệ thống `MARKUPASSISTMODE` do AutoCAD ghi khi đổi bản vẽ. FB-10: mở lại / regen
+  không làm lệch biên bản (0 / 618); biên bản đang lưu thừa 121 mục của 8 trang in đã xóa. FB-1: `create_layout` 0.9.18 đặt giấy A3 xoay 90°, ảnh chụp
+  tab trang in cho thấy nội dung tràn khỏi giấy. Chi tiết: `docs/feedback-0.9.18.md`.
+

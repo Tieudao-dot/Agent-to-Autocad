@@ -528,8 +528,25 @@ Chủ dự án yêu cầu: "nghiên cứu sửa tiếp các fb1, fb9, fb10".
 3. FB-1: trên bản vẽ mới, tạo trang đúng như 0.9.18 làm (khung tên 400 × 277, khung nhìn), rồi cho AutoCAD chụp chính tab trang in thành ảnh để
    xem có trắng thật không; đọc hướng giấy, giới hạn giấy.
 
-**Đang kẹt:** thư mục `Claudetest` không còn nằm trong danh sách thư mục chia sẻ của máy chủ dự án (máy đang chia sẻ một thư mục khác, tớ không
-dùng), nên tớ chưa chạy được ba phép thử này.
+**Đã chạy cả ba phép thử (25/12, 08:26–08:31)** sau khi chủ dự án chia sẻ lại `Claudetest`: AutoCAD 2024 riêng, plugin 0.9.18.0 đang cài, bản sao
+bản vẽ thật. AutoCAD của chủ dự án lúc đó không mở; thư mục tin cậy đã trả lại như cũ.
+
+- **FB-9: đã xác định, không phải plugin.** `Drawing1` mới có handle kế tiếp 244. Gọi lệnh đọc bản vẽ: vẫn 244. Tạo một bản vẽ mới, chuyển sang rồi
+  quay lại: 245, cờ "đã sửa" (DBMOD) vẫn 0. Handle 244 là bản ghi biến hệ thống `MARKUPASSISTMODE` (`AcDbDictionaryVar` trong từ điển biến của bản vẽ)
+  do AutoCAD tự ghi khi bản vẽ bị bỏ kích hoạt. Plugin không đặt biến này. Bài tự kiểm cần coi trường hợp này là đạt.
+- **FB-10: tìm ra nguyên nhân thật, khác với nghi ngờ trước.** Mở bản sao, lấy biên bản ngay; đi qua 8 trang in + regen; lấy lại: **0 đối tượng lệch**
+  (618 đối tượng). Vậy chữ canh lề không phải thủ phạm. Biên bản plugin đang lưu của bản vẽ này (ghi 18:21 ngày 24/12) lại có **739** mục: 618 mục
+  trùng bản vẽ, **121 mục thừa** gồm 56 chữ, 32 đường, 9 chữ nhiều dòng, 8 polyline, 8 `BlockBegin`, 8 `BlockEnd`, handle 1C06…22BB, nằm ngay trước 8
+  trang in hiện tại và có đúng thành phần của 8 trang đó. Tức là 8 trang đã bị xóa rồi tạo lại (log 24/12: tạo trang 35 lần, xóa 29 lần); khi xóa
+  trang, biên bản trong phiên không gỡ các đối tượng của trang (AutoCAD không báo xóa từng đối tượng). Lần mở sau, plugin dựng biên bản mới, không
+  thấy các mục cũ, nên báo chúng là "sửa tay". Đây là lỗi thật của plugin, và bản sửa hiện có (đổi cách tính dấu nhận dạng) chưa chữa đúng chỗ.
+- **FB-1: tái hiện được trên bản vẽ mới.** `create_layout` của 0.9.18 với khổ A3 ngang cho ra giấy 420 × 297 nhưng **xoay 90°** (máy in None, lề
+  7,5 / 20). Ảnh AutoCAD tự chụp tab trang in của bản vẽ thật: tờ giấy đứng dọc, khung tên và hình nằm ngang ở nửa dưới và tràn khỏi mép phải
+  khoảng 40 %, nửa trên trống. Trang không trắng hẳn; nội dung nằm lệch khỏi giấy. `zoom_extents` của plugin khi ở trang in không đổi khung nhìn.
+  Ảnh: `Claudetest\tu-kiem\fb1-*.png` (8 ảnh).
+
+Đã gửi cả ba kết quả cho thread "Fix bug feedback 0.9.18" (25/12) kèm việc cần sửa: gỡ mục của trang đã xóa khỏi biên bản và đối chiếu lại trước khi
+ghi (FB-10); coi bản ghi biến hệ thống của AutoCAD là đạt (FB-9); kiểm hướng giấy sau khi tạo trang và việc chữa 8 trang cũ (FB-1).
 
 ## Bài tự kiểm "Thư mục làm việc" (24/12/2026)
 
