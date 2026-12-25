@@ -139,7 +139,7 @@ Kết quả đúng: mở lại AutoCAD, khung chat có mục Dự án.
 
 | Mục | Giá trị |
 | --- | --- |
-| Trạng thái | 🧪 **Bản ứng viên — CHƯA phát hành.** Pre-release ở kho CI riêng tư `truongbk/agent-to-autocad-ci`; chưa có Release trên kho chính, không báo máy khách. Bản cho người dùng vẫn là **v0.9.18** (thread lưu trữ đã kiểm 25/12). Số 0.9.19 coi như đã dùng |
+| Trạng thái | 🧪 **Bản ứng viên — CHƯA phát hành.** Pre-release ở kho CI riêng tư `truongbk/agent-to-autocad-ci`; `main` của kho chính đã lên 0.9.19 (@ `3929565`, 25/12/2026) nhưng **Release v0.9.19 ở kho chính CHƯA có** — chủ dự án sẽ tự tạo bằng đúng 4 tệp của `rc-0.9.19` (kích thước, SHA-256 như bảng này). Không báo máy khách. Bản cho người dùng vẫn là **v0.9.18** (thread lưu trữ đã kiểm 25/12). Số 0.9.19 coi như đã dùng |
 | Ngày build | 25/12/2026 (10:28 UTC) |
 | Ngày thử / giao | Cài đè 0.9.18 → 0.9.18.4 → 0.9.19 trên Windows của CI: đạt. **Chưa thử trên AutoCAD thật** / — |
 | Phiên bản | **0.9.19** |
