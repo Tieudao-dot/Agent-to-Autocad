@@ -648,3 +648,11 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Linux: lõi 955/955, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
 - CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51703611611 @408b135 XANH, lõi 955/955, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua,
   test trợ lý trên checkout CRLF cũng xanh; run 51703611699 @408b135 + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 958/958, UI 105/105, trợ lý 433 / 0 / 12.
+
+## 25/12/2026: FB-30 đến FB-34 (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 979/979, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows ở kho `truongbk/agent-to-autocad-ci` (theo luồng chính): run 51712034975 @71eb410 XANH, lõi 979/979, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua,
+  test trợ lý trên checkout CRLF cũng xanh; run 51712034966 @71eb410 + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 982/982, UI 105/105, trợ lý 433 / 0 / 12.
+  Trước đó @323db97 (chưa có FB-34): run 51711836845 và 51711836828 đều xanh.
+- Chưa thử trên AutoCAD thật (checklist BF). FB-34 làm theo lựa chọn "Tách hẳn phần nền" của chủ dự án.

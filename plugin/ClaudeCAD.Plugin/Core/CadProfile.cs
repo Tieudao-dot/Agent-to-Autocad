@@ -30,6 +30,8 @@ namespace ClaudeCAD.Plugin.Core
         public double[] P1;
         /// <summary>Điểm cuối (đường, polyline hở, cung).</summary>
         public double[] P2;
+        /// <summary>Khung bao thật (góc dưới trái, góc trên phải) khi đọc được; null = chỉ biết P1 / P2.</summary>
+        public double[] Min, Max;
         public double Length;
         public double Radius;
         public bool Closed;
@@ -88,18 +90,25 @@ namespace ClaudeCAD.Plugin.Core
         private static double R(double v, int d = 3) => Math.Round(v, d);
         private static List<object> Pt(double[] p) => p == null ? null : p.Take(2).Select(v => (object)R(v)).ToList();
 
-        /// <summary>Phạm vi thật từ các điểm đã đọc (EXTMIN / EXTMAX trong file có thể cũ).</summary>
+        /// <summary>
+        /// Phạm vi thật từ khung bao của từng đối tượng (EXTMIN / EXTMAX trong file có thể cũ). Không có khung bao thì dùng P1 / P2, vốn thiếu với
+        /// polyline kín, cung, block, chữ (FB-31).
+        /// </summary>
         public static (double[] min, double[] max) Bounds(IEnumerable<CadEntity> ents)
         {
             double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+            bool Good(double[] p) => p != null && p.Length >= 2 && Math.Abs(p[0]) < 1e15 && Math.Abs(p[1]) < 1e15;   // NaN, khung bao rỗng (±1e20): loại
             foreach (var e in ents.Where(x => !x.Xref && x.Type != "PROXY"))   // điểm chèn xref (thường 0,0) không phải hình học của bản vẽ
-                foreach (var p in new[] { e.P1, e.P2 })
+            {
+                bool box = Good(e.Min) && Good(e.Max);
+                foreach (var p in box ? new[] { e.Min, e.Max } : new[] { e.P1, e.P2 })
                 {
-                    if (p == null || p.Length < 2 || double.IsNaN(p[0]) || double.IsNaN(p[1])) continue;
-                    double r = e.Type == "CIRCLE" ? e.Radius : 0;   // đường tròn: P1 là tâm; cung: P1 / P2 là hai đầu
+                    if (!Good(p)) continue;
+                    double r = !box && e.Type == "CIRCLE" ? e.Radius : 0;   // đường tròn: P1 là tâm; cung: P1 / P2 là hai đầu
                     x0 = Math.Min(x0, p[0] - r); y0 = Math.Min(y0, p[1] - r);
                     x1 = Math.Max(x1, p[0] + r); y1 = Math.Max(y1, p[1] + r);
                 }
+            }
             return x0 > x1 ? (null, null) : (new[] { x0, y0 }, new[] { x1, y1 });
         }
 

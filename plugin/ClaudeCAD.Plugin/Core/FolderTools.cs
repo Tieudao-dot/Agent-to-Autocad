@@ -212,7 +212,7 @@ namespace ClaudeCAD.Plugin.Core
                     throw new ToolException("OUT_OF_SCOPE", string.Format(OutOfScope, string.Join(", ", scope.Take(6))));
                 var (fr, rel) = set.Split(path);
                 string full = FolderReader.Resolve(fr.Full, rel);
-                if (FolderReader.IsSkippedName(Path.GetFileName(full)) || FolderReader.IsHidden(full)) throw new FolderException("File này không được đọc.");
+                FolderReader.CheckReadable(full);
                 var f = DocOutline.FileOf(set, path);
                 var r = new Dictionary<string, object> { ["path"] = path, ["data_notice"] = DataNotice };
                 if (f.Status != "ok")
@@ -447,8 +447,7 @@ namespace ClaudeCAD.Plugin.Core
             var (fr, rel) = set.Split(path);
             string full = FolderReader.Resolve(fr.Full, rel);
             string name = Path.GetFileName(full);
-            if (FolderReader.IsSkippedName(name) || FolderReader.IsHidden(full)) throw new FolderException("File này không được đọc (file ẩn hoặc file chứa khóa / mật khẩu).");
-            if (!File.Exists(full)) throw new FolderException("Không có file này trong thư mục làm việc (lấy tên từ folder_list).");
+            FolderReader.CheckReadable(full);
             if (FolderReader.KindOf(name) != "cad") throw new FolderException("Không phải bản vẽ .dwg / .dxf / .dwt / .dws: đọc bằng folder_read.");
             var info = new FileInfo(full);
             if (info.Length > CadProfile.MaxFileBytes)

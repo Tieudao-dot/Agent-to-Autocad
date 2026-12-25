@@ -56,6 +56,21 @@ Sửa thêm cho mục cũ:
 
 **25/12:** chủ dự án yêu cầu hoàn thiện 8 mục còn hở (FB-1, 9, 10, 13, 15, 16, 25, 26); bảng và ghi chú đã cập nhật theo đợt này.
 
+## FB-30 đến FB-34 (25/12)
+
+Bằng chứng: `docs/feedback-0.9.18.md` @46c6c02 (nhánh `claude/feedback-0.9.18`), mục "Đợt thử thứ tư", chạy trên plugin 0.9.18. **Bản sửa chưa thử trên AutoCAD thật.**
+
+| Số | Nguyên nhân | Cách sửa | Test đã thêm | Thử thật |
+| --- | --- | --- | --- | --- |
+| FB-30 | Bản vẽ chưa lưu có `Database.Filename` là file mẫu, nên ghép sai đường dẫn nền và không nhận ra nền đã gắn | So theo file AutoCAD thật sự nạp cho nền; nền chưa nạp mới ghép đường dẫn | `Feedback0918SecondTests`; mục "Gắn bản vẽ gốc làm nền" của `CLAUDECHATSELFTEST` | BF1 |
+| FB-31 | Phạm vi chỉ tính từ điểm đầu / cuối / điểm chèn | Lấy khung bao thật khi đọc file, trừ đường thẳng, đường tròn, điểm (đã đủ số); bỏ xref, proxy, XLINE / RAY, khung bao rỗng | `Feedback0918SecondTests` | BF2 |
+| FB-32 | Mọi lỗi đọc thuộc tính, kể cả file không có, bị coi là "ẩn" | Chắc chắn không có file thì báo không có; tên thuộc loại bị chặn vẫn nhận cùng một câu dù có hay không; không đủ quyền vẫn là không đọc được | `Feedback0918SecondTests` | BF3 |
+| FB-33 | "in" đứng đầu câu luôn là lệnh in | Xét chữ đứng sau: in đậm / nghiêng / hoa / thường là kiểu chữ, có dấu lẫn không dấu. "in dầm", "in hoá đơn", "in thường ngày" vẫn là lệnh in | `PrintIntentTests` | – |
+| FB-34 | Quy tắc mật độ luôn tính cho bản vẽ đang mở, kể cả khi phòng và thiết bị đều ở nền; mây khoanh cả vi phạm trong nền | Theo lựa chọn của chủ dự án "Tách hẳn phần nền": mây chỉ khoanh vi phạm của bản vẽ đang mở; phòng ở nền mà bản vẽ này chưa có thiết bị loại đó thì xếp "trong nền", có ít nhất một thì tính cho bản vẽ; phòng vẽ ở bản vẽ này luôn tính cho bản vẽ | `RuleScopeTests` (Density…, Marks…) | BF4 |
+
+- **FB-31, thời gian đọc:** 0.9.18 đọc 60.000 nét trong 0,2 giây. Nay polyline, chữ, block phải hỏi thêm khung bao, **chưa đo** trên AutoCAD (BF2); giới hạn thời gian đọc có sẵn vẫn giữ.
+- **FB-33, "in dam" gõ không dấu:** có thể là "in đậm" hoặc "in dầm"; coi là kiểu chữ, CAD sẽ hỏi lại nếu người dùng thật sự muốn in.
+
 ## Ghi chú và điểm còn hở
 
 - **FB-1, 8 trang ngày 24/12 (đã làm lại được 25/12 trên máy chủ dự án, plugin 0.9.18):** `create_layout` khổ A3 trên bản vẽ mẫu inch ra giấy 420 × 297 với
@@ -88,6 +103,8 @@ Sửa thêm cho mục cũ:
   - run 51697837113, @f332ffc gộp `claude/fix-sidecar-deadlock` @0589984: lõi 957/957, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
   - run 51703611611, @408b135 (FB-1, 9, 10 theo nguyên nhân thật): lõi 955/955, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
   - run 51703611699, @408b135 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 958/958, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - run 51712034975, @71eb410 (FB-30 đến FB-34): lõi 979/979, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
+  - run 51712034966, @71eb410 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 982/982, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
   - Hai run đầu đặt `core.autocrlf false`, nên chưa chứng minh gì về test CRLF của `release-channel`.
   - CI kho chính (run 51596207460) không khởi động vì lỗi thanh toán / hạn mức của tài khoản.
 - Nhánh này **không gồm** bản vá AutoCAD treo khi dừng trợ lý (`claude/fix-sidecar-deadlock`).

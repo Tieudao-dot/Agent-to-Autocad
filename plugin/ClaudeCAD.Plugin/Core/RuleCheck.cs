@@ -605,20 +605,24 @@ namespace ClaudeCAD.Plugin.Core
                 foreach (var z in hit) inside[z.s].Add(i);
             }
             var texts = model.Where(s => s.Type == "TEXT" && s.Insert != null && !string.IsNullOrWhiteSpace(s.Text) && s.Text.Any(char.IsLetter)).ToList();
+            // FB-34 (chủ dự án chọn 25/12): ranh giới ở nền mà bản vẽ này chưa có thiết bị nào loại đó thì là chuyện của nền, chỉ báo. Đã có ít nhất
+            // một cái thì bản vẽ này đang bố trí loại thiết bị đó: phòng thiếu / thừa tính cho nó
+            bool placedHere = items.Any(i => !i.ReadOnly);
             foreach (var (s, ring) in zones)
             {
+                bool xref = s.ReadOnly && !placedHere;
                 double area = Math.Round((s.Type == "CIRCLE" ? Math.PI * s.Radius * s.Radius : Area(s)) * mmPerUnit * mmPerUnit);
                 int n = inside[s].Count;
                 bool least = r.Op == "<=";
                 int need = least ? (int)Math.Ceiling(area / req - 1e-9) : Math.Max(1, (int)Math.Floor(area / req + 1e-9));
                 rep.Checked++;
                 if (least ? n >= need : n <= need) { rep.Passed++; continue; }
-                if (rep.Violations.Count(v => v.Rule == r) >= MaxFindingsPerRule) { rep.Omitted++; continue; }
+                if (rep.Violations.Count(v => v.Rule == r && v.ReadOnly == xref) >= MaxFindingsPerRule) { rep.Omitted++; if (xref) rep.OmittedInXref++; continue; }
                 var name = texts.Where(t => InBox(s, t.Insert, 0) && Inside(t.Insert, ring)).OrderByDescending(t => t.TextHeight).FirstOrDefault();
                 var f = new RuleFinding { Rule = r, Measured = n, At = Center(s) };
                 f.Message = $"{Cap(zone)}{(name != null ? " \"" + Short(name.Text) + "\"" : "")} {RuleLogic.Fmt(Math.Round(area / 1e6, 2))} m2 có {n} {r.Object}, " + (least ? $"cần ít nhất {need}" : $"tối đa {need}") + $" (1 cái / {RuleLogic.Fmt(r.Value.Value)} m2)";
                 Locate(f, new List<VShape> { s });
-                f.ReadOnly = false;   // ranh giới có thể ở nền, nhưng thêm / bớt thiết bị thì làm được trong bản vẽ này
+                f.ReadOnly = xref;
                 f.Handles.AddRange(inside[s].Take(20).Select(i => i.Handle));
                 f.Layers.AddRange(items.Select(i => i.Layer).Distinct(StringComparer.OrdinalIgnoreCase));
                 rep.Violations.Add(f);

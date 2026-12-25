@@ -49,6 +49,23 @@ namespace ClaudeCAD.Plugin.Core
             return s;
         }
 
+        /// <summary>
+        /// Nền đang gắn có phải file này không (FB-30). loaded = file AutoCAD thật sự đã nạp cho nền: có thì chỉ tin nó. Nền chưa nạp thì ghép
+        /// đường dẫn ghi trong bản vẽ với thư mục của bản vẽ; bản vẽ chưa lưu (hostFile null) thì với thư mục làm việc.
+        /// </summary>
+        public static bool IsSameFile(string file, string loaded, string pathName, string hostFile, string workDir)
+        {
+            if (!string.IsNullOrEmpty(loaded) && System.IO.Path.IsPathRooted(loaded)) return SaveCheck.SameFile(loaded, file);
+            if (string.IsNullOrEmpty(pathName)) return false;
+            try
+            {
+                if (System.IO.Path.IsPathRooted(pathName)) return SaveCheck.SameFile(pathName, file);
+                string dir = string.IsNullOrEmpty(hostFile) ? workDir : System.IO.Path.GetDirectoryName(hostFile);
+                return !string.IsNullOrEmpty(dir) && SaveCheck.SameFile(System.IO.Path.Combine(dir, pathName), file);
+            }
+            catch (ArgumentException) { return false; }
+        }
+
         /// <summary>Tên xref từ tên file: bỏ ký tự AutoCAD không cho trong tên block; trùng thì thêm -2, -3…</summary>
         public static string XrefName(string fileName, Func<string, bool> taken)
         {

@@ -91,6 +91,7 @@ namespace ClaudeCAD.Plugin.Core
             {
                 if (res.Count >= MaxMarks) break;
                 if (f.Layout != null) continue;   // chỉ đánh dấu ở Model
+                if (f.ReadOnly) continue;         // trong nền: chỉ liệt kê, không khoanh chỗ không sửa được ở bản vẽ này (FB-34)
                 double x0, y0, x1, y1;
                 if (f.Gap && f.At != null)
                 {

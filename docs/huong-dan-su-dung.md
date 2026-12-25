@@ -399,7 +399,8 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   📏 ▸ *Khớp đối tượng với layer / block…*.
   Kết quả do máy đo, vẫn cần cậu kiểm lại.
 - **Kiểm ở những đâu:** phần vẽ trong Model, trong block lồng nhau (ghi "trong block X"), trong bản vẽ nền đã nạp (ghi "trong nền KT.dwg") và chữ trên các
-  trang in. Vi phạm trong bản vẽ nền chỉ được báo, không có nút sửa: mở đúng file nền để sửa. Bản vẽ quá lớn thì CAD ghi rõ đã kiểm bao nhiêu đối tượng.
+  trang in. Vi phạm trong bản vẽ nền chỉ được báo, không có nút sửa: mở đúng file nền để sửa, và không khoanh
+  mây đỏ. Quy tắc mật độ (vd. 1 bình / 50 m²): phòng nằm trong nền chỉ tính cho bản vẽ đang mở khi bản vẽ này đã có ít nhất một thiết bị loại đó. Bản vẽ quá lớn thì CAD ghi rõ đã kiểm bao nhiêu đối tượng.
 - **Khoảng cách giữa đối tượng:** ghi thông số *khoảng cách* (tới cái cùng loại gần nhất, vd. đầu báo ≤ 9 m) hoặc *khoảng cách tới cửa thoát* (tới loại khác).
   Đo theo đường thẳng, chưa tính tường chắn và đường đi thực.
 - **Mật độ:** ghi thành diện tích cho mỗi cái. "Ít nhất 1 bình cho 50 m²" là *diện tích mỗi cái trong phòng* ≤ 50 m2; "không quá 1 cái / 12 m²" là ≥ 12 m2. Phòng phải
