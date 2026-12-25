@@ -37,8 +37,8 @@ namespace ClaudeCAD.Plugin.Core
         };
 
         private const string Num = @"(\d[\d ]*(?:[.,]\d+)?)";
-        private static readonly Regex Between = new Regex(@"^(?:tu |trong khoang )?" + Num + @"\s*(?:den|-|–|~)\s*" + Num + @"\s*(.*)$", RegexOptions.Compiled);
-        private static readonly Regex One = new Regex(@"^(.*?)\s*" + Num + @"\s*([^\d]*)$", RegexOptions.Compiled);
+        private static readonly Regex Between = new Regex(@"^(?:tu |trong khoang )?" + Num + @"\s*(mm|cm|m2|m²|m)?\s*(?:den|-|–|—|−|~|÷)\s*" + Num + @"\s*([^\d].*)?$", RegexOptions.Compiled);
+        private static readonly Regex One = new Regex(@"^(.*?)\s*" + Num + @"\s*(m2|[^\d]*)$", RegexOptions.Compiled);   // "≤ 12,5 m2": số 2 thuộc đơn vị
 
         /// <summary>Quy tắc trong các bảng của file; trống = file không có bảng quy tắc. skipped = số dòng trong bảng không dùng được.</summary>
         public static List<Rule> FromFile(string path, string sourceName, string sourcePath, out int skipped)
@@ -143,13 +143,21 @@ namespace ClaudeCAD.Plugin.Core
             string op;
             if (value.Length == 0)
             {
-                string f = TextMatch.Fold(cond).Trim();
-                var b = Between.Match(f);
+                // bỏ dấu tiếng Việt nhưng giữ dấu phẩy / chấm của số: Fold đổi "0,9" thành "0 9", đọc ra 9 (FB-35)
+                var b = Between.Match(TextMatch.Plain(cond).ToLowerInvariant().Trim());
                 if (b.Success)
                 {
-                    if (!Number(b.Groups[1].Value, out var lo) || !Number(b.Groups[2].Value, out var hi)) return false;
+                    if (!Number(b.Groups[1].Value, out var lo) || !Number(b.Groups[3].Value, out var hi)) return false;
                     r.Op = "between"; r.Value = lo; r.Value2 = hi;
-                    return hi > lo && Unit(r, b.Groups[3].Value, unit);
+                    string u = b.Groups[4].Value.Trim().TrimEnd('.', ';', ',');
+                    if (b.Groups[2].Success)
+                    {
+                        // "từ 0,9 m đến 1,2 m": hai đơn vị phải như nhau, khác thì không đoán
+                        string first = RuleLogic.NormUnit(b.Groups[2].Value);
+                        if (first == null || first != RuleLogic.NormUnit(u.Length > 0 ? u : unit.Length > 0 ? unit : b.Groups[2].Value)) return false;
+                        if (u.Length == 0) u = b.Groups[2].Value;
+                    }
+                    return hi > lo && Unit(r, u, unit);
                 }
                 // dấu so sánh có thể bị Fold bỏ: lấy từ chữ gốc
                 var m = One.Match(cond.Trim());

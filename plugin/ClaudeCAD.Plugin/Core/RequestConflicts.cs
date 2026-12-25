@@ -47,6 +47,9 @@ namespace ClaudeCAD.Plugin.Core
         private static readonly Regex WordRx = new Regex(@"[\p{L}\p{N}]+", RegexOptions.Compiled);
         // không nhận "4x6m", "1:100", "3/4", "A1", phần thập phân của số khác
         private static readonly Regex NumRx = new Regex(@"(?<![\p{L}\p{N}.,:/×*])(\d+(?:[.,]\d+)?)(?:\s*(mm|cm|m2|m²|mét|m))?(?![\p{L}\p{N}²])(?![.,:/]\d)(?!\s*[x×*]\s*\d)", RegexOptions.Compiled);
+        // cửa ghi "rộng x cao": 700x2100, 0,7×2,1m; ba số ("300x200x10") thì không phải
+        private static readonly Regex SizeRx = new Regex(@"(?<![\p{L}\p{N}.,:/×*])(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?(?![\p{L}\p{N}²])(?!\s*[x×*]\s*\d)(?![.,:/]\d)", RegexOptions.Compiled);
+        private static readonly HashSet<string> SizeWords = new HashSet<string> { "kich", "thuoc", "kt", "co", "kho", "loai", "la", "moi", "canh", "don", "doi", "mot", "hai", "rong", "cao" };
         private static readonly Regex ClauseRx = new Regex(@"[;\n]|[,.](?=\s|$)|\s(?:và|rồi)\s", RegexOptions.Compiled);
         private static readonly Regex LayerRx = new Regex(@"\blayer\s+[""“']?([A-Za-z0-9_\-$|]+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -86,6 +89,17 @@ namespace ClaudeCAD.Plugin.Core
                 string clause = t.Substring(from, to - from);
                 var words = Words(clause);
                 var nums = NumRx.Matches(clause).Cast<Match>().Select(ToNum).ToList();
+                foreach (var r in measurable)
+                    foreach (var n in DoorWidths(clause, words, r, accented))
+                    {
+                        double? mm = InBase(n, "width", scale);
+                        if (mm == null || RuleSkillConflicts.Satisfies(r, mm.Value)) continue;
+                        Add(res, new RequestConflict
+                        {
+                            Object = r.Object, Param = r.Param, Requested = n.Raw, Required = RuleLogic.Condition(r),
+                            Source = string.IsNullOrEmpty(setName) ? r.Source : $"bộ quy tắc \"{setName}\"" + (string.IsNullOrEmpty(r.Source) ? "" : " · " + r.Source),
+                        });
+                    }
                 foreach (var r in measurable)
                     foreach (var n in nums)
                     {
@@ -149,6 +163,25 @@ namespace ClaudeCAD.Plugin.Core
         }
 
         // ------------------------------------------------------------------ khớp một số với đối tượng + thông số
+
+        /// <summary>
+        /// FB-39: "cửa thoát nạn 700x2100" = rộng 700. Chỉ với cửa / cửa sổ và khi cụm số đứng ngay sau tên cửa: "cửa cạnh cột 700x700", dầm, ống gió thì không.
+        /// Cửa đi mà số đầu lớn hẳn hơn số sau (2100x700) là ghi ngược, không đoán.
+        /// </summary>
+        private static IEnumerable<Num> DoorWidths(string clause, List<Tok> words, Rule r, bool accented)
+        {
+            string obj = " " + TextMatch.Fold(r.Object) + " ";
+            if (RuleLogic.ParamKey(r.Param) != "width" || !obj.Contains(" cua ")) yield break;
+            foreach (Match m in SizeRx.Matches(clause))
+            {
+                var hit = FindLast(words.Where(w => w.End <= m.Index).ToList(), r.Object, accented);
+                if (hit == null || words.Any(w => w.Start >= hit.End && w.End <= m.Index && !SizeWords.Contains(TextMatch.Fold(w.Text)) && !w.Text.All(char.IsDigit))) continue;
+                double V(int g) => double.Parse(m.Groups[g].Value.Replace(',', '.'), CultureInfo.InvariantCulture);
+                string unit = m.Groups[2].Success ? m.Groups[2].Value : m.Groups[4].Success ? m.Groups[4].Value : null;
+                if (!obj.Contains(" cua so ") && V(1) > V(3) * 1.5) continue;
+                yield return new Num { Value = V(1), Unit = unit, Start = m.Index, End = m.Index + m.Length, Raw = m.Value.Trim() };
+            }
+        }
 
         private static bool Applies(List<Tok> words, string obj, string key, Num n, string op, bool accented)
         {

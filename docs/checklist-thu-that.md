@@ -953,3 +953,13 @@ Trong `CLAUDECHATSELFTEST`: *"Xóa trang in rồi ghi biên bản"*, *"Tờ mớ
 | BF2 | Nhờ CAD đọc hồ sơ một bản vẽ gốc có tường là polyline kín, có block và chữ ở mép; thử cả file lớn (trên 50.000 đối tượng) | Phạm vi trùng với đo tay; file lớn vẫn đọc xong trong vài giây (`CLAUDECHATLOG`, dòng `read drawing:`) | |
 | BF3 | "đọc file abc-khong-co.docx trong dự án" | CAD nói không có file này, không nói là file chứa khóa / mật khẩu | |
 | BF4 | Bộ quy tắc có "1 bình / 50 m²". Bản vẽ trống gắn nền có phòng thiếu bình: 📏 ▸ *Kiểm tra bản vẽ*. Đặt một bình vào bản vẽ rồi kiểm lại | Lần đầu: vi phạm nằm ở nhóm "Trong bản vẽ nền", không có mây đỏ. Lần sau: tính cho bản vẽ, có mây | |
+
+## BG. FB-35 đến FB-39 (~10 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| BG1 | Nhập bộ quy tắc từ bảng Word có ô "từ 0,9 đến 1,2 m" và ô "≤ 12,5 m2" | Bảng duyệt ghi 0,9–1,2 m và ≤ 12,5 m² | |
+| BG2 | Dự án có một quy chuẩn PDF (không phải bản scan): tìm một cụm từ trong Điều bất kỳ, rồi bấm 🗂 | Kết quả ghi đúng Điều / khoản, chữ không dính nhau; mục lục có đủ các Điều | |
+| BG3 | File Word có tiêu đề "3. …" và "3.2 …", bấm 🗂 | "3.2" thụt vào dưới "3." | |
+| BG4 | Tài liệu ghi "1,4 m": tìm lần lượt "1,4m", "1400 mm", "140 cm" | Cả ba đều ra đoạn đó | |
+| BG5 | Bật quy tắc cửa thoát nạn rộng ≥ 0,8 m, gõ "thêm cửa thoát nạn 700x2100"; rồi "tạo trang in A3" | Câu đầu hiện thẻ hỏi trái quy tắc; câu sau CAD tạo trang, không coi là đã được phép in | |

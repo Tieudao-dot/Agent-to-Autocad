@@ -335,7 +335,7 @@ Chỉ có ở bộ cài thử của nhánh `claude/tim-kiem-bo-quy-tac` (khi Th�
   `Quy tắc ClaudeCAD` giữ nguyên; các đoạn chat đang gắn dự án trở về chưa gắn, lịch sử chat còn. Popup có dòng ⚠ nếu có bộ quy tắc chỉ nằm trên
   máy này (chưa ghi được sang thư mục dự án): xóa là mất bộ đó.
 - **🔍 Tìm trong dự án**: gõ từ khóa, kết quả hiện ngay khi ngừng gõ — không phân biệt dấu / hoa thường (`phong chay` ra
-  "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*). Bấm Enter thì CAD gợi ý thêm cách nói
+  "phòng cháy"), hiểu viết tắt (PCCC, TCVN, QCVN…; thêm bằng nút *Viết tắt…*), số kèm đơn vị tìm cả cách viết khác (`1400 mm` ra "1,4 m"). Bấm Enter thì CAD gợi ý thêm cách nói
   cùng nghĩa (một lần cho mỗi từ khóa, lưu lại). Kết quả theo **điều / khoản / mục**, nhóm theo thư mục. Bấm vào kết quả để
   mở file (cụm từ đã chép sẵn: Ctrl+F rồi Ctrl+V); 📂 mở thư mục chứa file. Tích các đoạn rồi *Gửi cho CAD*: chỉ các đoạn
   đó được chèn vào ô nhập. Việc tìm chạy trên máy, không tốn lượt CAD. PDF scan chưa tìm được (liệt kê riêng).

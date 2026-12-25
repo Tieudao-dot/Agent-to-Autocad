@@ -29,8 +29,10 @@ namespace ClaudeCAD.Plugin.Core
             public string Text, Folded;
             /// <summary>true = cụm plugin rút từ tài liệu; false = từ khách gõ / viết tắt / cùng nghĩa.</summary>
             public bool Related;
-            /// <summary>exact | abbr | meaning | related</summary>
+            /// <summary>exact | number | abbr | meaning | related</summary>
             public string Kind;
+            internal int NumberAt;
+            internal int Find(IndexSegment s, IndexSegment.FoldCache fc, int start = 0) => NumberVariants.Find(fc.Folded, fc.Map, s.Text, Folded, Kind == "number", NumberAt, start);
             public readonly List<Passage> Passages = new List<Passage>();
             public int Files => Passages.Select(p => p.VPath).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         }
@@ -57,7 +59,7 @@ namespace ClaudeCAD.Plugin.Core
             private static SearchHit ToHit(Passage p, List<Keyword> ks)
             {
                 var fc = p.Segment.Fold();
-                var first = ks.Select(k => (at: TextMatch.IndexOfWords(fc.Folded, k.Folded), len: k.Folded.Length)).Where(x => x.at >= 0).OrderBy(x => x.at).First();
+                var first = ks.Select(k => (at: k.Find(p.Segment, fc), len: k.Folded.Length)).Where(x => x.at >= 0).OrderBy(x => x.at).First();
                 var h = FolderSearch.Make(p.Segment, fc, first.at, first.len, "keyword", string.Join(", ", ks.Select(k => k.Text)), 0);
                 h.VPath = p.VPath; h.Folder = p.Folder; h.File = p.File;
                 return h;
@@ -101,7 +103,7 @@ namespace ClaudeCAD.Plugin.Core
             var res = new Result();
             var asked = new List<Keyword>();
             foreach (var v in variants ?? new List<QueryVariant>())
-                if (!string.IsNullOrEmpty(v.Folded) && v.Folded.Length >= 2 && asked.All(k => k.Folded != v.Folded)) asked.Add(new Keyword { Text = v.Text, Folded = v.Folded, Kind = v.Kind });
+                if (!string.IsNullOrEmpty(v.Folded) && v.Folded.Length >= 2 && asked.All(k => k.Folded != v.Folded)) asked.Add(new Keyword { Text = v.Text, Folded = v.Folded, Kind = v.Kind, NumberAt = v.NumberAt });
             if (asked.Count == 0) return res;
             var cores = Cores(asked);
             var mine = new HashSet<string>(asked.Select(k => k.Folded), StringComparer.Ordinal);
@@ -114,9 +116,10 @@ namespace ClaudeCAD.Plugin.Core
                     var at = new List<(int pos, int len)>();
                     foreach (var c in cores)
                         for (int i = TextMatch.IndexOfWords(fc.Folded, c); i >= 0; i = TextMatch.IndexOfWords(fc.Folded, c, i + 1)) at.Add((i, c.Length));
+                    foreach (var k in asked.Where(x => x.Kind == "number")) for (int i = k.Find(s, fc); i >= 0; i = k.Find(s, fc, i + 1)) at.Add((i, k.Folded.Length));
                     if (at.Count == 0) continue;
                     var p = new Passage { Id = id++, Segment = s, VPath = d.VPath, Folder = d.Folder, File = d.File };
-                    foreach (var k in asked) if (TextMatch.IndexOfWords(fc.Folded, k.Folded) >= 0) k.Passages.Add(p);
+                    foreach (var k in asked) if (k.Find(s, fc) >= 0) k.Passages.Add(p);
                     Mine(s, fc, at, p, mine, phrases);
                 }
             // từ khách gõ luôn hiện (kể cả 0 chỗ); cách viết khác không có trong tài liệu thì bỏ
@@ -128,7 +131,7 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Phần lõi để dò cụm liên quan: cả cụm, và phần đầu / đuôi từ 2 chữ của từ khách gõ ("lối thoát nạn" → "thoát nạn" → "cửa thoát nạn").</summary>
         private static List<string> Cores(List<Keyword> asked)
         {
-            var l = asked.Select(k => k.Folded).ToList();
+            var l = asked.Where(k => k.Kind != "number").Select(k => k.Folded).ToList();
             foreach (var k in asked.Where(x => x.Kind == "exact"))
             {
                 var w = k.Folded.Split(' ');

@@ -57,6 +57,7 @@ namespace ClaudeCAD.Core.Tests
         public void XrefName_CleanAndUnique()
         {
             Assert.Equal("HaTang", BaseRef.XrefName("BanVe/HaTang.dwg", null));
+            Assert.Equal("KT.v2", BaseRef.XrefName(@"D:\Du an\KT.v2.dwg", null));
             Assert.Equal("Ha_Tang_v2", BaseRef.XrefName("Ha|Tang;v2.dwg", null));
             var taken = new HashSet<string> { "HaTang", "HaTang-2" };
             Assert.Equal("HaTang-3", BaseRef.XrefName("HaTang.dwg", taken.Contains));

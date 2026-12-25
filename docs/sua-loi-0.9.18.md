@@ -65,11 +65,28 @@ Bằng chứng: `docs/feedback-0.9.18.md` @46c6c02 (nhánh `claude/feedback-0.9.
 | FB-30 | Bản vẽ chưa lưu có `Database.Filename` là file mẫu, nên ghép sai đường dẫn nền và không nhận ra nền đã gắn | So theo file AutoCAD thật sự nạp cho nền; nền chưa nạp mới ghép đường dẫn | `Feedback0918SecondTests`; mục "Gắn bản vẽ gốc làm nền" của `CLAUDECHATSELFTEST` | BF1 |
 | FB-31 | Phạm vi chỉ tính từ điểm đầu / cuối / điểm chèn | Lấy khung bao thật khi đọc file, trừ đường thẳng, đường tròn, điểm (đã đủ số); bỏ xref, proxy, XLINE / RAY, khung bao rỗng | `Feedback0918SecondTests` | BF2 |
 | FB-32 | Mọi lỗi đọc thuộc tính, kể cả file không có, bị coi là "ẩn" | Chắc chắn không có file thì báo không có; tên thuộc loại bị chặn vẫn nhận cùng một câu dù có hay không; không đủ quyền vẫn là không đọc được | `Feedback0918SecondTests` | BF3 |
-| FB-33 | "in" đứng đầu câu luôn là lệnh in | Xét chữ đứng sau: in đậm / nghiêng / hoa / thường là kiểu chữ, có dấu lẫn không dấu. "in dầm", "in hoá đơn", "in thường ngày" vẫn là lệnh in | `PrintIntentTests` | – |
+| FB-33 | "in" đứng đầu câu luôn là lệnh in | Xét chữ đứng sau: in đậm / nghiêng / hoa / thường là kiểu chữ, có dấu lẫn không dấu. "in dầm", "in hoá đơn", "in thường ngày" vẫn là lệnh in. Bổ sung: "tạo trang in A3" là danh từ, không phải lệnh in | `PrintIntentTests` | – |
 | FB-34 | Quy tắc mật độ luôn tính cho bản vẽ đang mở, kể cả khi phòng và thiết bị đều ở nền; mây khoanh cả vi phạm trong nền | Theo lựa chọn của chủ dự án "Tách hẳn phần nền": mây chỉ khoanh vi phạm của bản vẽ đang mở; phòng ở nền mà bản vẽ này chưa có thiết bị loại đó thì xếp "trong nền", có ít nhất một thì tính cho bản vẽ; phòng vẽ ở bản vẽ này luôn tính cho bản vẽ | `RuleScopeTests` (Density…, Marks…) | BF4 |
 
 - **FB-31, thời gian đọc:** 0.9.18 đọc 60.000 nét trong 0,2 giây. Nay polyline, chữ, block phải hỏi thêm khung bao, **chưa đo** trên AutoCAD (BF2); giới hạn thời gian đọc có sẵn vẫn giữ.
 - **FB-33, "in dam" gõ không dấu:** có thể là "in đậm" hoặc "in dầm"; coi là kiểu chữ, CAD sẽ hỏi lại nếu người dùng thật sự muốn in.
+
+## FB-35 đến FB-39 (25/12)
+
+Bằng chứng: `docs/feedback-0.9.18.md` @c8a489c (nhánh `claude/feedback-0.9.18`), mục "Đợt E". **Bản sửa chưa thử trên máy Windows / AutoCAD thật.**
+
+| Số | Nguyên nhân | Cách sửa | Test đã thêm | Thử thật |
+| --- | --- | --- | --- | --- |
+| FB-35 | Dò khoảng trên chữ đã bỏ dấu phẩy: "0,9" thành 9 | Dò trên chữ còn nguyên dấu phẩy / chấm; nhận thêm "0,9 – 1,2 m", "0,9 m đến 1,2 m". Hai đầu khác đơn vị thì để làm ghi chú, không đoán. Kèm lỗi cùng chỗ: "≤ 12,5 m2" nhập lại bị thành ghi chú vì số 2 của "m2" | `Feedback0918ThirdTests`: nhập khoảng, xuất `.md` / `.docx` rồi nhập lại ra đúng số | BG1 |
+| FB-36 | Lấy nguyên chữ của trang PDF, không có xuống dòng | Ghép chữ thành dòng theo vị trí trên trang: câu bị ngắt dòng được nối lại có dấu cách, tiêu đề điều khoản đứng riêng, hàng của bảng nằm trên một dòng, hai cột đọc lần lượt. Chỉ mục cũ tự lập lại | `Feedback0918ThirdTests` (Pdf…); xem tay hai PDF in từ Chromium và LibreOffice | BG2 |
+| FB-37 | "3. Quy định…" rơi vào nhánh "tiêu đề khác", cấp 2 | Tiêu đề đánh một số là cấp 1 | `Feedback0918ThirdTests` | BG3 |
+| FB-38 | Dò số theo đúng chữ gõ vào | Số kèm đơn vị dài được tìm cả các cách viết khác: liền / cách, chấm / phẩy, m / cm / mm. Kết quả ghi "cùng số đo" và xếp sau kết quả đúng chữ | `Feedback0918ThirdTests` (Search…) | BG4 |
+| FB-39 | Chỉ so chiều rộng khi câu có chữ "rộng" | Cửa đi / cửa sổ ghi "700x2100": số đầu là chiều rộng, so với quy tắc chiều rộng của loại cửa đó | `Feedback0918ThirdTests` (DoorSize…) | BG5 |
+
+- **FB-35, bộ quy tắc đã nhập bằng 0.9.18:** số sai đã lưu trong bộ thì **không tự sửa được**. Bộ nào nhập từ bảng Word / `.md` có khoảng số thập phân cần mở ra kiểm lại hoặc nhập lại.
+- **FB-36:** PDF scan vẫn không đọc được. PDF có bố cục lạ (chữ xoay, bảng mỗi ô nhiều dòng) có thể còn ghép chưa đúng; 20 file PDF thật của chủ dự án chưa được chạy qua bản sửa.
+  Bộ quy tắc cũ có câu gốc chép từ chữ dính vẫn dò ra trong file (có test).
+- **FB-39:** chỉ áp cho cửa. Kích thước "700x2100" của vật khác không rõ số nào là chiều rộng nên không hỏi; kiểm bản vẽ sau lượt vẽ vẫn bắt.
 
 ## Ghi chú và điểm còn hở
 
@@ -105,6 +122,13 @@ Bằng chứng: `docs/feedback-0.9.18.md` @46c6c02 (nhánh `claude/feedback-0.9.
   - run 51703611699, @408b135 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 958/958, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
   - run 51712034975, @71eb410 (FB-30 đến FB-34): lõi 979/979, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
   - run 51712034966, @71eb410 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 982/982, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - run 51715620373 và 51715620482, @4ebd73f (FB-35 đến FB-39; run sau gộp `claude/fix-sidecar-deadlock`): **đỏ 1 test lõi**, `Pdf_LinesAreKept…`. Lỗi ở test: dùng thư mục
+    Temp, trên Windows nằm trong vùng plugin cấm đọc; đã đổi chỗ thư mục test. Đối chứng của thread Gộp nhánh (run 51716112998, chỉ đổi dòng đó): lõi 1029/1029, UI 105/105.
+    Phần còn lại xanh: trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - run 51716232494: test lõi chạy thêm trên .NET Framework 4.8: 1028/1029, test PDF đạt hết. Hỏng `XrefName_CleanAndUnique` (tên file có "|" gây lỗi trên .NET 4.8; tên file thật trên Windows không có ký tự này), đã sửa.
+  - run 51716780694, @5bab44a (sau khi sửa test): lõi 1029/1029, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
+  - run 51716780577, @5bab44a gộp `claude/fix-sidecar-deadlock` @0589984: lõi 1032/1032, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - run 51716793497, @5bab44a, test lõi trên .NET Framework 4.8 (test sửa nhỏ ở kho CI để biên dịch được): 1029/1029.
   - Hai run đầu đặt `core.autocrlf false`, nên chưa chứng minh gì về test CRLF của `release-channel`.
   - CI kho chính (run 51596207460) không khởi động vì lỗi thanh toán / hạn mức của tài khoản.
 - Nhánh này **không gồm** bản vá AutoCAD treo khi dừng trợ lý (`claude/fix-sidecar-deadlock`).

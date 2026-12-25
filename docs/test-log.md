@@ -656,3 +656,13 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   test trợ lý trên checkout CRLF cũng xanh; run 51712034966 @71eb410 + `claude/fix-sidecar-deadlock` @0589984 XANH, lõi 982/982, UI 105/105, trợ lý 433 / 0 / 12.
   Trước đó @323db97 (chưa có FB-34): run 51711836845 và 51711836828 đều xanh.
 - Chưa thử trên AutoCAD thật (checklist BF). FB-34 làm theo lựa chọn "Tách hẳn phần nền" của chủ dự án.
+
+## 25/12/2026: FB-35 đến FB-39 và phần còn hở của FB-33 (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 1029/1029, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- FB-36 xem tay thêm trên hai PDF tiếng Việt in từ Chromium và LibreOffice: đủ Chương / Điều / khoản / mục, hết chữ dính.
+- CI Windows @4ebd73f (theo thread Gộp nhánh & phát hành): run 51715620373 và 51715620482 đỏ 1 test lõi vì thư mục test nằm trong vùng plugin cấm đọc trên Windows; phần còn lại xanh.
+  Đã sửa test và `XrefName` trên .NET 4.8.
+- CI Windows @5bab44a XANH: run 51716780694 (lõi 1029/1029, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51716780577 (gộp bản vá treo: lõi 1032/1032),
+  run 51716793497 (lõi trên .NET Framework 4.8: 1029/1029).
+- Chưa thử trên AutoCAD thật (checklist BG).
