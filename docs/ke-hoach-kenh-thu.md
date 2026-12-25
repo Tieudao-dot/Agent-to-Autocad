@@ -171,6 +171,7 @@ và phần mô tả có dòng **BẢN THỬ**.
 2. Mở <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/new>. **Choose a tag**: gõ `vX.Y.Z` → **Create new tag**.
    **Target**: chọn nhánh hoặc commit được giao. Điền tên "ClaudeCAD vX.Y.Z (bản thử)", dán mô tả, kéo thả đủ 4 file:
    `ClaudeCAD-Setup.exe`, `ClaudeCAD-X.Y.Z.zip`, `latest.json`, `install.ps1`.
+   Tên phải đúng từng chữ: máy có sẵn file cùng tên thì trình duyệt lưu thành `latest (1).json`, GitHub đổi thành `latest.1.json` và link cập nhật báo 404 (gặp ở v0.9.19).
 3. Tích **Set as a pre-release** (không chọn *Set as the latest release*), chờ 4 file tải lên xong rồi bấm
    **Publish release**. Đúng: <https://github.com/Tieudao-dot/Agent-to-Autocad/releases> hiện bản mới với nhãn
    *Pre-release*, còn <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest> vẫn là bản chính thức cũ.

@@ -711,3 +711,12 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   - `latest.json` 227 byte, SHA-256 CF14B49222F4188F71F78A158243219B850F18C9DB25FA4AD94E8A188C8BE396
   - `install.ps1` 8571 byte, SHA-256 00D4DE92CD6E72BD16B0B07D3A39C12D797395469886928D449E804B9B8F5787
 - Chưa thử trên AutoCAD thật. Chưa đẩy `main`, chưa phát hành.
+
+## 25/12/2026: phát hành v0.9.19, mở cho mọi máy
+
+- Chủ dự án tự đăng Release lúc 11:22 UTC (tag `v0.9.19` ở `main` @3929565, không phải Pre-release), bằng đúng bộ file của `rc-0.9.19`.
+- Lần đăng đầu, 3 file mang tên `ClaudeCAD-Setup.1.exe`, `latest.1.json`, `install.1.ps1`, nên link tải bộ cài và `latest.json` báo 404 khoảng 7 phút. Có vẻ do máy đã có sẵn file cùng tên trong
+  Downloads: trình duyệt thêm "(1)", GitHub đổi thành ".1". Chủ dự án tải lên lại đúng tên, 11:29 UTC link chạy. Ba file ".1" thừa còn trong Release, cùng nội dung, không ảnh hưởng.
+- Đã tải thử như khách (không đăng nhập): `latest.json` ghi 0.9.19, 4 file đúng SHA-256.
+- CI kho chính chạy lại được: run 51777226733 của tag XANH (lõi 1033/1033, UI 108/108, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi, đọc PDF net48 PASS), đúng như thiết kế: thấy Release đã có nên không đăng gì.
+- Chưa thử trên AutoCAD thật.
