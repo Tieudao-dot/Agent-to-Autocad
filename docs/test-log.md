@@ -661,5 +661,7 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Linux: lõi 1029/1029, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
 - FB-36 xem tay thêm trên hai PDF tiếng Việt in từ Chromium và LibreOffice: đủ Chương / Điều / khoản / mục, hết chữ dính.
 - CI Windows @4ebd73f (theo thread Gộp nhánh & phát hành): run 51715620373 và 51715620482 đỏ 1 test lõi vì thư mục test nằm trong vùng plugin cấm đọc trên Windows; phần còn lại xanh.
-  Đã sửa test và `XrefName` trên .NET 4.8; chờ chạy lại.
+  Đã sửa test và `XrefName` trên .NET 4.8.
+- CI Windows @5bab44a XANH: run 51716780694 (lõi 1029/1029, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51716780577 (gộp bản vá treo: lõi 1032/1032),
+  run 51716793497 (lõi trên .NET Framework 4.8: 1029/1029).
 - Chưa thử trên AutoCAD thật (checklist BG).
