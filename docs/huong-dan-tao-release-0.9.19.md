@@ -65,28 +65,29 @@ Kiểm tra file tải về (PowerShell: Get-FileHash .\ClaudeCAD-Setup.exe):
 Kéo cả 4 file từ Downloads thả vào khung **Attach binaries by dropping them here or selecting them** ở dưới ô mô tả. Chờ tải lên xong hết. Đúng: danh sách có đủ 4 dòng, không còn thanh
 chạy. **Đừng bấm đăng khi còn file đang tải.**
 
-## Bước 5. Chọn ai nhận được bản này, rồi đăng
+## Bước 5. Đăng cho mọi máy
 
-### Cách A: bản thử, chỉ máy cậu chọn được báo
+Cậu đã chọn **mở cho mọi máy** (25/12/2026). Đăng xong thì mọi máy khách được báo có bản mới, và máy nào cập nhật thì **lần mở AutoCAD đầu tiên xóa hẳn các đoạn chat của bản vẽ chưa lưu đã
+quá 14 ngày**, không lấy lại được. Bản này chưa thử trên AutoCAD thật.
 
-1. Dán thêm dòng này vào **đầu** ô mô tả: `**BẢN THỬ** — chưa mở cho mọi máy. Chỉ máy được chủ plugin chọn mới nhận thông báo cập nhật lên bản này.`
-2. Chọn **Set as a pre-release**, bấm **Publish release**.
-3. Kiểm: <https://github.com/Tieudao-dot/Agent-to-Autocad/releases> có v0.9.19 với nhãn *Pre-release*, còn
-   <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json> vẫn ghi `0.9.18`.
-4. Báo cho máy thử: mở Google Sheet "ClaudeCAD – Thiết bị" (<https://drive.google.com/drive/search?q=ClaudeCAD>), ở dòng của máy đó chọn `0.9.19` trong cột
-   **Cập nhật lên bản**. Lần mở AutoCAD sau, máy đó hiện thẻ "Có phiên bản 0.9.19 cho máy này". Danh sách chưa có 0.9.19 thì gõ thêm vào cột A của trang **Phiên bản**.
-5. Thử xong, muốn mở cho mọi máy: vào <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/edit/v0.9.19>, xóa dòng BẢN THỬ, bỏ *pre-release*, chọn
-   **Set as the latest release**, bấm **Update release**. Không phải tải lại file.
+1. Ở cuối trang: **không** chọn *Set as a pre-release*, chọn **Set as the latest release**.
+2. Nhìn lại lần cuối: tag `v0.9.19`, Target `main`, đủ 4 file. Bấm **Publish release**.
 
-### Cách B: mở cho mọi máy ngay
+## Bước 6. Tự kiểm (2 phút)
 
-1. Chọn **Set as the latest release** (không chọn *pre-release*), bấm **Publish release**.
-2. Kiểm: <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest> hiện **ClaudeCAD v0.9.19** với đủ 4 file, và
-   <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json> ghi `0.9.19` (có thể chậm vài phút).
-3. Từ lúc này mọi máy khách được báo có bản mới (mỗi máy kiểm một lần mỗi ngày). Gửi khách nội dung ở
-   <https://github.com/Tieudao-dot/Agent-to-Autocad/blob/main/docs/cap-nhat-0.9.19-gui-khach.md>.
+1. <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest>: mở ra **ClaudeCAD v0.9.19**, nhãn *Latest*, mục Assets có đủ 4 file (GitHub tự thêm 2 dòng *Source code*, bỏ qua).
+2. <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/latest.json>: file tải về, mở bằng Notepad, ghi `"version": "0.9.19"`. Còn ghi 0.9.18 thì chờ vài phút rồi tải lại.
+3. <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/latest/download/ClaudeCAD-Setup.exe>: trình duyệt bắt đầu tải file khoảng 144 MB (thấy tải là được, có thể hủy).
 
-**Khác nhau quan trọng:** máy nào cài 0.9.19 thì lần mở AutoCAD đầu tiên xóa hẳn các đoạn chat của bản vẽ chưa lưu đã quá 14 ngày, không lấy lại được. Bản này cũng chưa thử trên AutoCAD thật.
+## Bước 7. Google Sheet
+
+Mở bảng "ClaudeCAD – Thiết bị": <https://drive.google.com/drive/search?q=ClaudeCAD>. Không cần dán lại `Code.gs`.
+
+1. Trang **Thiết bị**, cột **Cập nhật lên bản**: máy nào còn ghi `0.9.18` hay bản cũ hơn thì **không** được nhắc bản mới. Xóa trống ô đó, hoặc chọn `0.9.19`. (Danh sách thả xuống tự có 0.9.19 trong
+   vòng 6 giờ; muốn ngay thì gõ `0.9.19` vào cột A của trang **Phiên bản**.)
+2. Cột **Kiểu thông báo**: để trống thì khách chỉ thấy một dòng nhắc mỗi ngày; chọn `Báo + nút Tải về` thì khách thấy thẻ có nút tải. `Không báo` thì máy đó không thấy gì.
+3. Trang **Tổng quan**, ô B4 (bản mới nhất) tự đổi thành 0.9.19 trong vòng 6 giờ.
+4. Gửi khách nội dung ở <https://github.com/Tieudao-dot/Agent-to-Autocad/blob/main/docs/cap-nhat-0.9.19-gui-khach.md>.
 
 ## Sau khi đăng
 
@@ -94,3 +95,5 @@ chạy. **Đừng bấm đăng khi còn file đang tải.**
   *Cancelled* là do thread phát hành chủ động dừng, cứ để yên.
 - Nhắn "đã đăng 0.9.19" ở thread Gộp nhánh & phát hành (<https://claude.ai/code/session_01D56HmErdvF4wWAbxpf9F5t>) để được kiểm file và link.
 - Đăng nhầm cách: sửa ở <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/edit/v0.9.19>. Đừng xóa rồi tạo lại Release hay tag.
+- **Muốn dừng lại sau khi đã mở** (máy thử gặp lỗi): vào <https://github.com/Tieudao-dot/Agent-to-Autocad/releases/edit/v0.9.19>, chọn **Set as a pre-release**, bấm **Update release**. Máy chưa cập nhật sẽ
+  không được nhắc 0.9.19 nữa; máy đã cập nhật giữ nguyên 0.9.19.
