@@ -379,7 +379,22 @@ namespace ClaudeCAD.Plugin.Drawing
                 {
                     lm.CreateLayout(name);
                     string page;
-                    bool landscape;
+                    bool landscape, limitsAgree = true, framed = true;
+                    Box2? paperOf = null;
+                    void Frame(Transaction t, Layout lo)
+                    {
+                        // khung tên như file ngày 24/12: 400 × 277, cách góc giấy 10
+                        var sheet = (BlockTableRecord)t.GetObject(lo.BlockTableRecordId, OpenMode.ForWrite);
+                        var pl = Acad.MakePolyline(new List<double[]> { new[] { 10.0, 10 }, new[] { 410.0, 10 }, new[] { 410.0, 287 }, new[] { 10.0, 287 } }, true);
+                        sheet.AppendEntity(pl);
+                        t.AddNewlyCreatedDBObject(pl, true);
+                    }
+                    string FitOf(Transaction t, Layout lo)
+                    {
+                        var on = Capture.OnSheet(t, lo);
+                        var pp = Capture.Paper(lo);
+                        return on.HasValue && pp.HasValue ? SheetRules.Fit(pp.Value, on.Value) : "?";
+                    }
                     using (var tr = doc.TransactionManager.StartTransaction())
                     {
                         var lo = FindLayout(tr, doc.Database, name, OpenMode.ForWrite);
@@ -387,8 +402,24 @@ namespace ClaudeCAD.Plugin.Drawing
                         added.Add((name, Put(tr, name, true), new Dictionary<string, object>()));
                         var paper = Capture.Paper(lo);
                         landscape = noMedia != null || (paper.HasValue && paper.Value.Width > paper.Value.Height);
+                        paperOf = noMedia == null ? paper : null;
                         page = noMedia != null ? "không có khổ A3" : paper.HasValue
                             ? $"A3 ngang ra {paper.Value.Width:0}×{paper.Value.Height:0}, góc giấy {paper.Value.MinX:0.#};{paper.Value.MinY:0.#}" : "không đọc được khổ giấy";
+                        if (paperOf.HasValue)
+                        {
+                            // FB-1: khung tên và khung nhìn nằm trọn trong giấy; rồi làm hỏng giấy đúng như 0.9.18 (xoay dọc, còn lề) và sửa lại
+                            Frame(tr, lo);
+                            string good = FitOf(tr, lo);
+                            var psv = PlotSettingsValidator.Current;
+                            psv.SetPlotOrigin(lo, Point2d.Origin);
+                            psv.SetPlotRotation(lo, lo.PlotPaperSize.X > lo.PlotPaperSize.Y ? PlotRotation.Degrees090 : PlotRotation.Degrees000);
+                            string bad1 = FitOf(tr, lo);
+                            FixPaper(tr, lo, bad1 == SheetRules.TurnPaper);
+                            string again = FitOf(tr, lo);
+                            framed = good == SheetRules.Ok && bad1 == SheetRules.TurnPaper && again == SheetRules.Ok;
+                            page += $"; khung tên + khung nhìn trong giấy: {good}, giấy dọc như 0.9.18: {bad1}, sửa xong: {again}";
+                            paperOf = Capture.Paper(lo);
+                        }
                         tr.Commit();
                     }
                     SwitchOnViewports(doc, added);
@@ -400,6 +431,9 @@ namespace ClaudeCAD.Plugin.Drawing
                             var a = (Point2d)AcApp.GetSystemVariable("LIMMIN");
                             var b = (Point2d)AcApp.GetSystemVariable("LIMMAX");
                             page += $" (AutoCAD báo {a.X:0.#};{a.Y:0.#} đến {b.X:0.#};{b.Y:0.#})";
+                            if (paperOf is Box2 q)
+                                limitsAgree = Math.Abs(q.MinX - a.X) < 1 && Math.Abs(q.MinY - a.Y) < 1 && Math.Abs(q.MaxX - b.X) < 1 && Math.Abs(q.MaxY - b.Y) < 1;
+                            if (!limitsAgree) page += " ← KHÁC chỗ plugin tính";
                         });
                     }
                     catch (Exception ex) { Logger.Warn("self-test: limits not read: " + ex.Message); }
@@ -420,7 +454,7 @@ namespace ClaudeCAD.Plugin.Drawing
                     SwitchOnViewports(doc, ctxDone);
                     string mended = State(broken, out var v3, out int n3);
                     // v2 only tells how this AutoCAD treats a sheet made the 0.9.18 way ("ok" = it adds the paper view itself)
-                    bool ok = landscape && v1 == SheetRules.Ok && n1 == 1 && v3 == SheetRules.Ok && n3 == 1 && shot.Png.Length > 500;
+                    bool ok = landscape && framed && limitsAgree && v1 == SheetRules.Ok && n1 == 1 && v3 == SheetRules.Ok && n3 == 1 && shot.Png.Length > 500;
                     return (ok, $"tờ mới: {page}, {made}; tờ làm theo cách cũ: {bad}{(v2 == SheetRules.Ok ? " (AutoCAD này tự thêm)" : "")}; sau khi sửa: {mended}; ảnh {shot.Width}×{shot.Height}", shot.Png);
                 }
                 finally

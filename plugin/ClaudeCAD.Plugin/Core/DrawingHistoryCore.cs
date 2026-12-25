@@ -108,7 +108,9 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Number formatting for signatures: rounded to 0.01 mm so float noise is not a "change".</summary>
         public static string N(double v)
         {
-            var r = Math.Round(v, 2);
+            // a computed value (length, extents) can come back 1e-12 off: without the first rounding a value halfway
+            // between two hundredths would then fall on the other side
+            var r = Math.Round(Math.Round(v, 6), 2);
             if (r == 0) r = 0; // no "-0"
             return r.ToString("0.##", CultureInfo.InvariantCulture);
         }

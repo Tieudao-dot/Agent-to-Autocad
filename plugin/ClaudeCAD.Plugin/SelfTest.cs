@@ -281,28 +281,10 @@ namespace ClaudeCAD.Plugin
                 return new SelfTestRules.Verdict(ok, ok ? detail + ", file nền không đổi" : "sai: " + detail);
             });
 
-            Do("Tô hatch: SOLID, ANSI31 có tỷ lệ và góc", () =>
+            Check("Tô hatch: chữ nhật, polyline, đường tròn, theo điểm; bản vẽ mm và inch (FB-26)", () =>
             {
-                using (doc.LockDocument())
-                using (var tr = doc.TransactionManager.StartTransaction())
-                {
-                    var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(doc.Database), OpenMode.ForWrite);
-                    foreach (var (pattern, scale, angle) in new[] { ("SOLID", 1.0, 0.0), ("ANSI31", 1.0, 0.0), ("ANSI31", 20.0, Math.PI / 4) })
-                    {
-                        var h = new Hatch();
-                        h.SetDatabaseDefaults(doc.Database);
-                        ms.AppendEntity(h);
-                        tr.AddNewlyCreatedDBObject(h, true);
-                        DrawingService.SetPattern(h, pattern, scale, angle);
-                        var pts = new Point2dCollection { new Point2d(0, 0), new Point2d(1000, 0), new Point2d(1000, 1000), new Point2d(0, 1000), new Point2d(0, 0) };
-                        h.AppendLoop(HatchLoopTypes.Polyline, pts, new DoubleCollection { 0, 0, 0, 0, 0 });
-                        h.EvaluateHatch(true);
-                        if (Math.Abs(h.Area - 1e6) > 1) throw new InvalidOperationException($"{pattern}: diện tích {h.Area:0}, cần 1000000");
-                        if (pattern != "SOLID" && Math.Abs(h.PatternScale - scale) > 1e-9) throw new InvalidOperationException($"{pattern}: tỷ lệ {h.PatternScale}, cần {scale}");
-                    }
-                    tr.Abort();
-                }
-                return "3 kiểu tô được";
+                var (ok, all, failed) = DrawingService.HatchSelfTest(doc);
+                return new SelfTestRules.Verdict(ok == all, $"{ok}/{all} cách tô được" + (failed.Length > 0 ? " · lỗi: " + failed : ""));
             });
 
             Do("Nhóm hoàn tác theo lượt (StartUndoMark / EndUndoMark)", () =>
@@ -423,6 +405,40 @@ namespace ClaudeCAD.Plugin
                 return $"{read.Shapes.Count} đối tượng, hình tròn {c.Place}, chữ trên layout {t.Layout}";
             });
 
+            // FB-10: 137 đối tượng bị báo "sửa tay" sau khi mở lại file. Bài này cho câu trả lời trên AutoCAD thật: không sửa gì thì phải là 0,
+            // và nói luôn khung bao của bao nhiêu đối tượng bị tính lại khác đi khi mở (thứ bản 0.9.18 đem so)
+            Check("Lưu, mở lại không sửa gì → 0 đối tượng \"sửa tay\" (FB-10)", () =>
+            {
+                using (doc.LockDocument()) AddRoundTripObjects(doc);
+                var before = DrawingHistory.Build(doc.Database, "selftest", null);
+                var boxes = DrawingHistory.ExtentsOf(doc.Database);
+                string file = Path.Combine(dir, "mo-lai.dwg");
+                using (doc.LockDocument())
+                using (var copy = doc.Database.Wblock()) { }   // như lúc chụp phiên bản: không được làm đổi bản vẽ
+                using (doc.LockDocument()) doc.Database.SaveAs(file, DwgVersion.Current);
+                before = DrawingSnapshot.FromBytes(before.ToBytes());   // qua file biên bản như thật
+                versionDoc = DocumentCollectionExtension.Open(dm, file, true);
+                SnapshotDiff diff;
+                DrawingSnapshot now;
+                Dictionary<string, (string type, string box)> reopened;
+                try
+                {
+                    now = DrawingHistory.Build(versionDoc.Database, "selftest", null);
+                    reopened = DrawingHistory.ExtentsOf(versionDoc.Database);
+                    diff = SnapshotDiff.Compare(before, now);
+                }
+                finally
+                {
+                    DocumentExtension.CloseAndDiscard(versionDoc);
+                    versionDoc = null;
+                    dm.MdiActiveDocument = doc;
+                }
+                var moved = boxes.Where(b => reopened.TryGetValue(b.Key, out var x) && x.box != b.Value.box).GroupBy(b => b.Value.type).Select(g => g.Key + " " + g.Count()).ToList();
+                string detail = $"{before.Entries.Count} đối tượng, báo sửa tay {diff.Items.Count}" + (diff.Items.Count > 0 ? " (" + diff.Breakdown(before, now) + ")" : "")
+                                + $" · khung bao khác sau khi mở lại: {(moved.Count == 0 ? "không có" : string.Join(", ", moved))}";
+                return new SelfTestRules.Verdict(before.Entries.Count > 10 && diff.IsEmpty, detail);
+            });
+
             Do("Phím tắt Ctrl+Shift+Space", () => PluginApp.HotkeyEnabled ? "đã bật (thử bấm sau khi test xong)" : "đang tắt trong ⚙");
 
             FolderChecks();
@@ -443,7 +459,8 @@ namespace ClaudeCAD.Plugin
                     if (original == null || original.IsDisposed)
                         return new SelfTestRules.Verdict(false, "bản vẽ đang mở lúc bắt đầu đã bị đóng trong lúc kiểm tra");
                     var after = DrawingState.Of(original);
-                    var v = SelfTestRules.CheckUntouched(before.Name, before.Handseed, after.Handseed, before.Count, after.Count, before.Dbmod, after.Dbmod);
+                    var v = SelfTestRules.CheckUntouched(before.Name, before.Handseed, after.Handseed, before.Count, after.Count, before.Dbmod, after.Dbmod,
+                        NewObjects(original.Database, before.Seed, after.Seed));
                     // lỗi thật vẫn là lỗi: chỉ nhắc chạy lại, vì lúc mới mở AutoCAD còn tự tạo đối tượng
                     if (!v.Ok && SelfTestRules.StillStarting(Uptime())) v.Detail += " — AutoCAD vừa mở, chạy lại sau một phút để chắc";
                     return v;
@@ -491,11 +508,80 @@ namespace ClaudeCAD.Plugin
             collect("Kiểm tra kết nối", () => PluginApp.Controller.Diagnostics());
         }
 
+        /// <summary>Chữ (canh giữa, canh phải), kích thước, bảng, chữ trên trang chưa mở…: những thứ AutoCAD tính lại khi mở file.</summary>
+        private static void AddRoundTripObjects(Document doc)
+        {
+            var db = doc.Database;
+            using (var tr = doc.TransactionManager.StartTransaction())
+            {
+                var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
+                void Put(BlockTableRecord space, Entity e) { e.SetDatabaseDefaults(db); space.AppendEntity(e); tr.AddNewlyCreatedDBObject(e, true); }
+                foreach (var j in new[] { AttachmentPoint.BaseLeft, AttachmentPoint.MiddleCenter, AttachmentPoint.BaseRight })
+                {
+                    var t = new DBText { Height = 250, TextString = "Phòng khách " + j };
+                    Put(ms, t);
+                    t.Justify = j;
+                    if (j == AttachmentPoint.BaseLeft) t.Position = new Point3d(30000, 0, 0); else t.AlignmentPoint = new Point3d(30000, 1000 * (int)j, 0);
+                    t.AdjustAlignment(db);
+                }
+                Put(ms, new MText { Location = new Point3d(30000, 9000, 0), TextHeight = 200, Width = 3000, Contents = "Ghi chú nhiều dòng\\P{\\fArial;dòng hai: 1,4 m}" });
+                Put(ms, new RotatedDimension(0, new Point3d(30000, 12000, 0), new Point3d(33333.335, 12000, 0), new Point3d(31000, 12800, 0), "", db.Dimstyle));
+                Put(ms, new AlignedDimension(new Point3d(30000, 14000, 0), new Point3d(33000, 15000, 0), new Point3d(31000, 15500, 0), "", db.Dimstyle));
+                Put(ms, new RadialDimension(new Point3d(36000, 14000, 0), new Point3d(36500, 14000, 0), 300, "", db.Dimstyle));
+                Put(ms, Acad.MakePolyline(new List<double[]> { new[] { 30000.0, 17000 }, new[] { 31000.125, 17000 }, new[] { 31000.125, 18000.005 } }, true));
+                var table = new Table { TableStyle = db.Tablestyle, Position = new Point3d(36000, 9000, 0) };
+                table.SetSize(3, 2);
+                Put(ms, table);
+                for (int r = 0; r < 3; r++) for (int c = 0; c < 2; c++) table.Cells[r, c].TextString = $"Ô {r + 1}.{c + 1}";
+                table.GenerateLayout();
+                // mọi trang giấy, kể cả trang chưa mở lần nào
+                foreach (DBDictionaryEntry e in (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead))
+                {
+                    var lo = (Layout)tr.GetObject(e.Value, OpenMode.ForRead);
+                    if (lo.ModelType) continue;
+                    var sheet = (BlockTableRecord)tr.GetObject(lo.BlockTableRecordId, OpenMode.ForWrite);
+                    var t = new DBText { Height = 5, TextString = "Tên trang " + lo.LayoutName };
+                    Put(sheet, t);
+                    t.Justify = AttachmentPoint.MiddleCenter;
+                    t.AlignmentPoint = new Point3d(100, 20, 0);
+                    t.AdjustAlignment(db);
+                    Put(sheet, new RotatedDimension(0, new Point3d(20, 50, 0), new Point3d(120, 50, 0), new Point3d(60, 60, 0), "", db.Dimstyle));
+                }
+                tr.Commit();
+            }
+        }
+
+        /// <summary>FB-9: handle mới trong bản vẽ của người dùng thuộc về cái gì. null = không tra được.</summary>
+        private static List<string> NewObjects(Database db, long from, long to)
+        {
+            try
+            {
+                var res = new List<string>();
+                if (to <= from) return res;
+                if (to - from > 1000) return null;
+                using (var tr = db.TransactionManager.StartOpenCloseTransaction())
+                {
+                    for (long h = from; h < to; h++)
+                    {
+                        if (!db.TryGetObjectId(new Handle(h), out var id) || id.IsNull || id.IsErased) continue;
+                        var o = tr.GetObject(id, OpenMode.ForRead);
+                        string name = o is SymbolTableRecord rec ? " \"" + rec.Name + "\"" : "";
+                        string owner = o.OwnerId.IsNull ? "" : " trong " + tr.GetObject(o.OwnerId, OpenMode.ForRead).GetRXClass().Name;
+                        res.Add($"{h:X} {o.GetRXClass().Name}{name}{owner}");
+                    }
+                    tr.Commit();
+                }
+                return res;
+            }
+            catch (Exception ex) { Logger.Warn("selftest: new handles not read: " + ex.Message); return null; }
+        }
+
         /// <summary>What must not change in the user's drawing while the test runs on another one.</summary>
         private sealed class DrawingState
         {
             public string Name;
             public string Handseed;
+            public long Seed;
             public long Count = -1;
             public int Dbmod = -1;
 
@@ -503,7 +589,7 @@ namespace ClaudeCAD.Plugin
             {
                 if (d == null || d.IsDisposed) return null;
                 var db = d.Database;
-                var s = new DrawingState { Name = d.Name, Handseed = db.Handseed.ToString() };
+                var s = new DrawingState { Name = d.Name, Handseed = db.Handseed.ToString(), Seed = db.Handseed.Value };
                 try
                 {
                     // ids only, nothing is opened for write: model space and every layout
