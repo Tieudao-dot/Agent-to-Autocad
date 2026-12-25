@@ -30,6 +30,20 @@ namespace ClaudeCAD.Plugin
             }
         }
 
+        /// <summary>Giờ khởi động của mọi AutoCAD đang chạy, viết như trong khóa "unsaved:…"; null = có cửa sổ không đọc được.</summary>
+        private static System.Collections.Generic.List<string> RunningAcads()
+        {
+            try
+            {
+                var res = new System.Collections.Generic.List<string>();
+                using (var me = System.Diagnostics.Process.GetCurrentProcess())
+                    foreach (var p in System.Diagnostics.Process.GetProcessesByName(me.ProcessName))
+                        using (p) res.Add(p.StartTime.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                return res;
+            }
+            catch (System.Exception ex) { Logger.Warn("running AutoCAD list: " + ex.Message); return null; }
+        }
+
         public void Initialize()
         {
             try
@@ -38,8 +52,11 @@ namespace ClaudeCAD.Plugin
                 Logger.Info("loaded: " + DrawingService.BuildInfo);
                 System.Threading.Tasks.Task.Run(() =>
                 {
-                    int logs = Logger.CleanOld(DateTime.Now), chats = new ChatStore(ChatStore.DefaultDirectory).CleanBlank(DateTime.Now);
-                    if (logs + chats > 0) Logger.Info($"{logs} old log file(s) and {chats} empty chat file(s) removed");
+                    var store = new ChatStore(ChatStore.DefaultDirectory);
+                    int logs = Logger.CleanOld(DateTime.Now), chats = store.CleanBlank(DateTime.Now);
+                    var running = RunningAcads();   // null = không biết chắc cửa sổ nào đang mở: lần này không xóa
+                    int unsaved = running == null ? 0 : store.CleanUnsaved(DateTime.Now, running);
+                    if (logs + chats + unsaved > 0) Logger.Info($"{logs} old log file(s), {chats} empty chat file(s) and {unsaved} chat(s) of never saved drawings (over {ChatStore.UnsavedDays} days) removed");
                 });
                 AcApp.QuitWillStart += (s, e) => Shutdown();
                 var settings = PaletteSettings.Load();

@@ -974,3 +974,13 @@ Trong `CLAUDECHATSELFTEST`: *"Xóa trang in rồi ghi biên bản"*, *"Tờ mớ
 | BH4 | Thu hẹp khung chat hết cỡ | Nút chỉ còn ⤢, rê chuột thấy "Mở trong cửa sổ lớn", không che chữ | |
 | BH5 | *Kiểm tra bản vẽ* ra nhiều vi phạm, cuộn thẻ | Nút theo như tin dài, có thêm nút ở cuối thẻ; dòng đầu của thẻ không bị nút đè | |
 | BH6 | Bấm đúp vào lề trống quanh tin dài; bấm đúp vào một chữ | Lề: mở cửa sổ lớn. Chữ: chọn từ đó | |
+
+## BI. Không tự hỏi đoạn chat của bản vẽ chưa lưu (~5 phút)
+
+| Bước | Làm gì | Kết quả đúng | ✅/❌ |
+| --- | --- | --- | --- |
+| BI1 | Chat ở Drawing1 chưa lưu, đóng không lưu; mở một file khác chưa từng chat | Không có thẻ hỏi | |
+| BI2 | Chat ở Drawing1, Save As thành a.dwg | Lịch sử theo sang a.dwg, không hỏi | |
+| BI3 | ⚙ ▸ Trợ giúp ▸ *Tìm đoạn chat cũ*; rồi gõ `CLAUDECHATHISTORY` | Cùng ra danh sách, có đoạn của BI1, ghi "tự xóa sau 14 ngày" | |
+| BI4 | Máy có đoạn chat của bản vẽ chưa lưu cũ hơn 14 ngày: mở AutoCAD, xem `CLAUDECHATLOG` | Log ghi số đoạn đã xóa; đoạn chat của bản vẽ đã lưu còn đủ | |
+| BI5 | Chép một file đã chat sang thư mục khác, mở; để yên thẻ hỏi, đóng rồi mở lại | Lần đầu hỏi, lần sau không hỏi nữa | |

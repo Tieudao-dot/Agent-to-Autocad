@@ -669,5 +669,11 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 ## 25/12/2026: nút "⤢ Mở rộng" (nhánh `claude/fix-bug-0.9.18`)
 
 - Linux: lõi 1029/1029, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10. Ba UI test mới chỉ biên dịch được trên Linux.
-- CI Windows: chưa có kết quả cho đợt này.
+- CI Windows @7671876 XANH (theo thread Gộp nhánh & phát hành): run 51766881182 (lõi 1029/1029, UI 108/108, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51766880943 (gộp bản vá treo: lõi 1032/1032).
 - Chưa thử trên AutoCAD thật (checklist BH).
+
+## 25/12/2026: bỏ thẻ tự hỏi đoạn chat của bản vẽ chưa lưu (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 1030/1030, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows: chưa có kết quả cho đợt này.
+- Chưa thử trên AutoCAD thật (checklist BI).

@@ -169,15 +169,44 @@ namespace ClaudeCAD.Core.Tests
         }
 
         [Fact]
-        public void UnsavedChats_AreOfferedOnlyForTheirOwnDrawing()
+        public void UnsavedChats_GoAwayAfter14Days_NothingElseDoes()
         {
-            ChatFound F(int day) => new ChatFound { Key = "unsaved:" + day, Last = new DateTime(2026, 12, day) };
-            Assert.Equal("unsaved:20", Assert.Single(ChatKeys.LostFirstSave(new[] { F(20), F(10) }.ToList(), new DateTime(2026, 12, 15))).Key);   // đoạn đã bỏ qua lần trước thì thôi
-            Assert.Empty(ChatKeys.LostFirstSave(Enumerable.Range(1, ChatKeys.MaxCopies + 1).Select(F).ToList(), DateTime.MinValue));             // trùng mã vì cùng file mẫu
-            // khác mã, hoặc đoạn chat cũ chưa có mã: không hỏi
+            var now = new DateTime(2026, 12, 25, 12, 0, 0);
+            string Put(string key, double fileDays, double chatDays)
+            {
+                var t = Chat(key, "Drawing1.dwg", "vẽ phòng");
+                foreach (var e in t.Entries) e.Time = now.AddDays(-chatDays);
+                Assert.True(_s.Save(t));
+                var f = Path.Combine(_dir, ChatTranscript.FileNameFor(key));
+                File.SetLastWriteTime(f, now.AddDays(-fileDays));
+                return f;
+            }
+            string old = Put("unsaved:1:drawing1.dwg", 15, 15);
+            var keep = new[]
+            {
+                Put("unsaved:2:drawing1.dwg", 13, 13),
+                Put("unsaved:3:drawing1.dwg", 15, 13),          // tin cuối còn mới
+                Put("unsaved:4:drawing1.dwg", 1, 60),           // file vừa được ghi
+                Put("unsaved:777:drawing1.dwg", 60, 60),        // AutoCAD đó còn đang chạy
+                Put(A, 400, 400),                               // bản vẽ đã lưu: không bao giờ tự xóa
+                Put("old:1:" + A, 400, 400),
+                Put("drawing2.dwg", 400, 400),
+            };
+            string broken = Path.Combine(_dir, "chat-hong.json");
+            File.WriteAllText(broken, "{\"drawing_key\":\"unsaved:1:x\""); File.SetLastWriteTime(broken, now.AddDays(-90));
+
+            Assert.Equal(1, _s.CleanUnsaved(now, new[] { "777" }));
+            Assert.False(File.Exists(old));
+            foreach (var f in keep.Append(broken)) Assert.True(File.Exists(f), f);
+            Assert.Equal(0, new ChatStore(Path.Combine(_dir, "khong-co")).CleanUnsaved(now, null));
+        }
+
+        [Fact]
+        public void UnsavedChats_AreStillInTheHistoryList()
+        {
             _s.Save(WithGuid(Temp, "Drawing1.dwg", G2, "không liên quan"));
             _s.Save(Chat("unsaved:2:drawing1.dwg", "Drawing1.dwg", "chưa có mã"));
-            Assert.Empty(_s.Find((k, n, g) => !ChatKeys.IsFile(k) && g == ChatKeys.CleanGuid(G1), 20));
+            Assert.Equal(2, _s.History(A, "A.dwg", ChatKeys.CleanGuid(G1), 20, 20).Count(f => f.Unsaved));   // CLAUDECHATHISTORY vẫn tìm lại được
         }
 
         [Fact]

@@ -94,6 +94,8 @@ namespace ClaudeCAD.Plugin.UI
         public event Action WelcomeRequested;
         /// <summary>⚙ ▸ Trợ giúp ▸ ⟳ Kiểm tra cập nhật (v0.9.14).</summary>
         public event Action CheckUpdatesRequested;
+        /// <summary>⚙ ▸ Trợ giúp ▸ ↺ Tìm đoạn chat cũ (như lệnh CLAUDECHATHISTORY).</summary>
+        public event Action OldChatsRequested;
         // v0.9.2: account + bug report
         public event Action SettingsOpened;
         public event Action SwitchAccountRequested;

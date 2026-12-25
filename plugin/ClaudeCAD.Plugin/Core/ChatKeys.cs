@@ -75,6 +75,8 @@ namespace ClaudeCAD.Plugin.Core
         /// <summary>Khóa cũ kiểu "drawing2.dwg" (bản vẽ chưa lưu bị ghi nhầm trước 24/12/2026) không phải là file.</summary>
         public static bool IsFile(string key) => HasFolder(key) && !key.StartsWith(UnsavedPrefix, StringComparison.Ordinal) && !key.StartsWith(AsidePrefix, StringComparison.Ordinal);
 
+        public static bool IsUnsaved(string key) => key != null && key.StartsWith(UnsavedPrefix, StringComparison.Ordinal);
+
         /// <summary>FINGERPRINTGUID viết hoa, bỏ ngoặc; null = trống hoặc toàn số 0.</summary>
         public static string CleanGuid(string s) => System.Guid.TryParse(s, out var g) && g != System.Guid.Empty ? g.ToString("D").ToUpperInvariant() : null;
 
@@ -99,13 +101,6 @@ namespace ClaudeCAD.Plugin.Core
             if (copies.Count <= MaxCopies) res.AddRange(copies);
             return res;
         }
-
-        /// <summary>
-        /// Đoạn chat của bản chưa lưu (đã lọc cùng mã với bản vẽ đang mở) đáng hỏi: chưa bị bỏ qua lần trước, và ít thôi; nhiều đoạn trùng mã là
-        /// do cùng một file mẫu.
-        /// </summary>
-        public static List<ChatFound> LostFirstSave(List<ChatFound> sameGuid, DateTime seen) =>
-            sameGuid.Count > MaxCopies ? new List<ChatFound>() : sameGuid.Where(x => x.Last > seen).ToList();
 
         internal static void ResetDrives() { lock (Drives) Drives.Clear(); }
     }

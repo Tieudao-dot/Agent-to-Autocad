@@ -32,8 +32,6 @@ namespace ClaudeCAD.Plugin.Core
         public List<string> LastSkills;
         /// <summary>"Sửa" on a skill opens it this way: app (default .md app) | openwith (Windows "Open with") | word (v0.9.8).</summary>
         public string SkillEditMode = "app";
-        /// <summary>Đã bỏ qua các đoạn chat của bản vẽ chưa lưu tới thời điểm này (ISO): không hỏi lại.</summary>
-        public string OrphansSeen = "";
         public bool FolderNoticeShown;      // "Thư mục làm việc": câu báo lần đầu đã hiện
         public bool SnapshotNextToDrawing;  // also write the "biên bản" next to the DWG (shared project folders)
         public List<string> History = new List<string>(); // feature 10, newest last
@@ -88,7 +86,6 @@ namespace ClaudeCAD.Plugin.Core
             ["history"] = History.Cast<object>().ToList(),
             ["last_skills"] = LastSkills?.Cast<object>().ToList(),
             ["skill_edit_mode"] = SkillEditMode,
-            ["orphans_seen"] = OrphansSeen,
         });
 
         public static PaletteSettings FromJson(string json)
@@ -103,7 +100,6 @@ namespace ClaudeCAD.Plugin.Core
             s.Effort = Str("effort", "");
             if (!Efforts.Contains(s.Effort)) s.Effort = "";
             s.Theme = Str("theme", "auto");
-            s.OrphansSeen = Str("orphans_seen", "");
             if (d.TryGetValue("font_size", out var fs) && fs is double f) s.FontSize = s.ClampFont(f);
             bool Bool(string k, bool def) => d.TryGetValue(k, out var v) && v is bool x ? x : def;
             s.FontAuto = Bool("font_auto", true);
