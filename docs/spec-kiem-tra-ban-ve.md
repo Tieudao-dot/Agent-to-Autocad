@@ -92,7 +92,7 @@ Trước khi báo XONG VIỆC, plugin rà bản vẽ theo TOÀN BỘ quy tắc c
 - Toàn bộ sửa trong một nhóm hoàn tác (U một lần).
 4.10 Báo cáo và đánh dấu:
 - Popup thêm tóm tắt: số quy tắc kiểm được / đạt / vi phạm / không kiểm được, số đối tượng đã đọc. Nhóm "Không kiểm được" có lý do cụ thể từng quy tắc.
-- Đánh dấu: mây đỏ (revcloud) + nhãn ngắn ("Hành lang 1 200 < 1 400 mm · QCVN06 Đ3.2.1") trên layer `CLAUDECAD-KIEMTRA`, đỏ, KHÔNG IN.
+- Đánh dấu: mây đỏ (revcloud) + nhãn ngắn ("Hành lang 1 200 < 1 400 mm · QCVN06 Đ3.2.1") trên layer `CLAUDECAD-KIEMTRA`, đỏ, KHÔNG IN. Chỉ khoanh vi phạm của bản vẽ đang mở, vi phạm trong nền chỉ liệt kê (FB-34, 25/12/2026).
 - Nút Xóa đánh dấu (popup + menu 📏); lần kiểm mới thay đánh dấu cũ; đánh dấu ngoài nhóm hoàn tác của lượt vẽ.
 - Chat ghi lại tóm tắt + bảng.
 4.11 Hiệu năng: chạy nền tới mức có thể; phần phải chạy luồng chính AutoCAD thì chia nhỏ, có tiến độ + nút Dừng; đường đi thực có giới hạn thời gian, quá thì báo "chưa kiểm xong", không treo AutoCAD.
