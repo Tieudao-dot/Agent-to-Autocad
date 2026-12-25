@@ -186,6 +186,7 @@ namespace ClaudeCAD.Plugin
             ui.OpenVersionsFolderRequested += () => Guard("versions folder", OpenVersionsFolder);
             ui.LoginRequested += () => Guard("login", Login);
             ui.SelfTestRequested += () => Guard("self-test", () => MainThread.Post(() => AcApp.DocumentManager.MdiActiveDocument?.SendStringToExecute("_CLAUDECHATSELFTEST ", true, false, false)));
+            ui.OldChatsRequested += () => Guard("old chats", ShowOldChats);
             ui.WelcomeRequested += () => Guard("welcome", ShowWelcome);
             ui.SettingsOpened += () => Guard("account status", RefreshAccountStatus);
             ui.SwitchAccountRequested += () => Guard("switch account", SwitchAccount);

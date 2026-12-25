@@ -219,7 +219,7 @@ phụ thuộc thứ tự.
 | Khung chat – bản vẽ gốc | `ChatControl.BaseDrawing.cs` | | Thẻ "Chuẩn từ bản vẽ gốc" (duyệt chuẩn dự án, đưa cỡ chữ vào bộ quy tắc) |
 | Khung chat – bố cục gọn | `ChatControl.Layout.cs` | | Thêm 21/12 (FB-2): dòng trạng thái một dòng (tooltip kèm "Lượt vừa rồi"), dòng mờ "Đang dùng: skill · quy tắc" ở đầu vùng chat, chỗ đặt các hàng cuộn ngang |
 | Khung chat – thẻ hỏi khi trái quy tắc | `ChatControl.Deviation.cs` | | Thêm 22/12 (FB-6): thẻ yêu cầu / quy tắc / nguồn với 2 nút *Vẽ theo quy tắc*, *Vẽ theo yêu cầu* |
-| Khung chat – mở cửa sổ lớn | `ChatControl.Expand.cs` | | Thêm 22/12 (FB-9): nút ⤢ của thẻ / câu trả lời, thông báo dài |
+| Khung chat – mở cửa sổ lớn | `ChatControl.Expand.cs` | | Thêm 22/12 (FB-9): nút "⤢ Mở rộng" của thẻ / câu trả lời, nút theo khi cuộn, thông báo dài |
 | Khung chat – ô Tự động làm | `ChatControl.AutoDecide.cs` | | Thêm 23/12 (FB-24): ô tick cạnh Gửi, dòng báo đang bật |
 | Khung chat – thanh tab | `ChatControl.Tabs.cs` | | Thêm 23/12 (FB-17): thanh tab đoạn chat, đổi tên, popup hỏi khi đóng |
 | Khung chat – dùng lại đoạn chat cũ | `ChatControl.OldChats.cs` | | Thêm 22/12 (FB-12): thẻ chọn đoạn chat cũ |

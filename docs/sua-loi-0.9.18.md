@@ -88,6 +88,31 @@ Bằng chứng: `docs/feedback-0.9.18.md` @c8a489c (nhánh `claude/feedback-0.9.
   Bộ quy tắc cũ có câu gốc chép từ chữ dính vẫn dò ra trong file (có test).
 - **FB-39:** chỉ áp cho cửa. Kích thước "700x2100" của vật khác không rõ số nào là chiều rộng nên không hỏi; kiểm bản vẽ sau lượt vẽ vẫn bắt.
 
+## Nút "⤢ Mở rộng" (25/12, chưa có số FB)
+
+Nguồn: chủ dự án báo qua thread QnA: tin dài thì nút mở cửa sổ lớn nằm tít trên cùng, khó dùng; icon phải đi kèm chữ. **Chưa thử trên AutoCAD thật.**
+
+| Nguyên nhân | Cách sửa | Test đã thêm | Thử thật |
+| --- | --- | --- | --- |
+| Nút chỉ có ở dòng tên "CAD" đầu tin / góc trên của thẻ; trả lời xong khung chat đứng ở cuối tin | Nút ghi "⤢ Mở rộng". Đầu tin cuộn khuất thì nút theo ở góc phải trên vùng đang xem; có thêm nút ở hàng nút cuối tin và cuối thẻ dài. Vùng chat hẹp dưới 320 thì chỉ còn icon, có tooltip | `CardWindowUiTests`: tin dài, khung hẹp, thẻ dài (chạy trên CI Windows) | BH |
+
+- Điều kiện hiện như cũ: tin có bảng hoặc dài quá nửa vùng chat. Thẻ vẫn luôn có nút ở góc; nút theo và nút cuối chỉ có khi thẻ dài quá nửa vùng chat.
+- Nút theo có nền đặc, nằm trên phần chữ của dòng đầu đang thấy; khung hẹp thì icon nằm gọn trong lề.
+- Bấm đúp vào lề trống quanh tin cũng mở. Bấm đúp vào phần chữ vẫn là chọn từ để chép.
+
+## Bỏ thẻ tự hỏi đoạn chat của bản vẽ chưa lưu (25/12, bên QnA gọi là FB-24)
+
+Nguồn: chủ dự án báo qua thread QnA: khách thấy phiền vì plugin cứ hỏi lại danh sách bản vẽ chưa lưu. **Chưa thử trên AutoCAD thật.**
+
+| Việc | Cách làm | Test | Thử thật |
+| --- | --- | --- | --- |
+| Không tự hỏi nữa | FB-8 đã bỏ phần lớn (chỉ còn hỏi khi trùng mã bản vẽ); nay bỏ hẳn. Tìm lại bằng `CLAUDECHATHISTORY` hoặc ⚙ ▸ Trợ giúp ▸ *Tìm đoạn chat cũ* | `ChatKeysTests` | BI1, BI3 |
+| Lưu lần đầu thì chat theo file | Đọc lại code: đã có từ trước (kể cả khi lưu lúc đóng bản vẽ), không phải sửa | `ChatKeysTests` có sẵn | BI2 |
+| Dọn đoạn chat cũ của bản vẽ chưa lưu | Chủ dự án chọn: tự xóa sau 14 ngày kể từ tin cuối, xét mỗi lần mở AutoCAD. Không đụng bản vẽ đã lưu, bản vẽ trong AutoCAD đang chạy, file không đọc được | `ChatKeysTests` | BI4 |
+| File cùng tên / đổi tên | Vẫn hỏi, nhưng một lần cho mỗi bản vẽ, tính từ lúc thẻ hiện | – | BI5 |
+
+- **Xóa là mất hẳn:** quá 14 ngày thì `CLAUDECHATHISTORY` cũng không tìm lại được. Danh sách đoạn chat cũ có ghi điều này. Lần mở AutoCAD đầu tiên sau khi cập nhật sẽ dọn ngay các đoạn đã quá hạn.
+
 ## Ghi chú và điểm còn hở
 
 - **FB-1, 8 trang ngày 24/12 (đã làm lại được 25/12 trên máy chủ dự án, plugin 0.9.18):** `create_layout` khổ A3 trên bản vẽ mẫu inch ra giấy 420 × 297 với
@@ -129,6 +154,10 @@ Bằng chứng: `docs/feedback-0.9.18.md` @c8a489c (nhánh `claude/feedback-0.9.
   - run 51716780694, @5bab44a (sau khi sửa test): lõi 1029/1029, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
   - run 51716780577, @5bab44a gộp `claude/fix-sidecar-deadlock` @0589984: lõi 1032/1032, UI 105/105, trợ lý 433 / 12 / 0, dựng 0 lỗi.
   - run 51716793497, @5bab44a, test lõi trên .NET Framework 4.8 (test sửa nhỏ ở kho CI để biên dịch được): 1029/1029.
+  - run 51766881182, @7671876 (nút "⤢ Mở rộng"): lõi 1029/1029, UI 108/108, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
+  - run 51766880943, @7671876 gộp `claude/fix-sidecar-deadlock` @0589984: lõi 1032/1032, UI 108/108, trợ lý 433 / 12 / 0, dựng 0 lỗi.
+  - run 51767455879, @cf69a9f (bỏ thẻ tự hỏi đoạn chat chưa lưu): lõi 1030/1030, UI 108/108, trợ lý 433 / 12 / 0, dựng 0 lỗi; checkout CRLF cũng xanh.
+  - run 51767456346, @cf69a9f gộp `claude/fix-sidecar-deadlock` @0589984: lõi 1033/1033, UI 108/108, trợ lý 433 / 12 / 0, dựng 0 lỗi.
   - Hai run đầu đặt `core.autocrlf false`, nên chưa chứng minh gì về test CRLF của `release-channel`.
   - CI kho chính (run 51596207460) không khởi động vì lỗi thanh toán / hạn mức của tài khoản.
 - Nhánh này **không gồm** bản vá AutoCAD treo khi dừng trợ lý (`claude/fix-sidecar-deadlock`).

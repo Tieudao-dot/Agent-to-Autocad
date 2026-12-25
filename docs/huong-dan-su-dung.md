@@ -459,6 +459,8 @@ Muốn được hỏi cả việc vừa: ⚙ ▸ **Cách CAD làm việc** ▸ *
 ### 5.11 Tiện ích khác
 
 - **Sửa** trên tin nhắn cuối: sửa câu rồi gửi lại. Nếu lượt trước đã sửa bản vẽ, plugin tự hoàn tác lượt đó trước.
+- **⤢ Mở rộng:** tin có bảng hoặc dài quá nửa khung chat, và các thẻ dài, mở được trong cửa sổ lớn. Nút ở đầu tin, ở cuối tin và theo ở góc phải
+  trên khi cuộn; khung chat hẹp thì chỉ còn icon ⤢.
 - **Copy** từng tin; ⤓ **Xuất** cuộc chat ra file `.md`. Thẻ lỗi có nút **Thử lại** gửi lại đúng yêu cầu vừa rồi.
 - Cỡ chữ: **A− / A+** trong ⚙, hoặc Ctrl + lăn chuột.
 
@@ -567,7 +569,7 @@ việc**: mức càng cao thì CAD cân nhắc càng kỹ, nhưng chậm hơn v�
 | Kết quả sai | Gõ `U` một lần hoặc bấm **Hoàn tác lượt này**, rồi nói lại rõ hơn (kích thước, layer, vị trí). Hoặc bấm **Sửa** trên tin nhắn cuối: plugin tự hoàn tác lượt trước rồi gửi lại. Đã lỡ chạy nhiều lệnh khác: xem bản cũ ở ⟲ **Phiên bản** |
 | CAD không theo đúng chuẩn công ty | Mở ✦ **Skill**, kiểm tra skill đúng đang ở phần *Đang dùng*, bỏ skill không liên quan. Vẫn lẫn chuẩn cũ thì bấm ⊞ **Chat mới** |
 | ⟲ Phiên bản trống | Bản vẽ chưa lưu (Drawing1), mới chỉ sửa tay, hoặc tính năng đang tắt ở ⚙ ▸ **An toàn bản vẽ** |
-| Mở lại AutoCAD thì mất lịch sử chat | Bản vẽ chưa lưu không giữ lịch sử. Lưu bản vẽ thành file DWG trước khi chat |
+| Mở lại AutoCAD thì mất lịch sử chat | Bản vẽ chưa lưu thì lần sau không tự hiện lại đoạn chat. Trong 14 ngày vẫn tìm được ở ⚙ ▸ **Trợ giúp** ▸ *Tìm đoạn chat cũ*. Nên lưu bản vẽ thành file DWG trước khi chat |
 | Icon trên khung chat hiện ô vuông trống | Rê chuột để xem tooltip tên nút. Báo người hỗ trợ kèm ảnh chụp |
 
 ### Gửi báo cáo lỗi
@@ -622,7 +624,7 @@ phiên bản plugin.
 | `CLAUDECHATRESTART` | Khởi động lại trợ lý khi không phản hồi |
 | `CLAUDECHATUPDATE` | Tải bản mới (cài khi đóng AutoCAD) |
 | `CLAUDECHATSELFTEST` | Tự kiểm tra; báo cáo ✓ / ✗ mở trong Notepad |
-| `CLAUDECHATHISTORY` | Tìm lại đoạn chat cũ: mọi đoạn chat gần đây trên máy, của file đã đổi tên, dời chỗ, bị lưu đè hoặc chưa lưu |
+| `CLAUDECHATHISTORY` | Tìm lại đoạn chat cũ: mọi đoạn chat gần đây trên máy, của file đã đổi tên, dời chỗ, bị lưu đè hoặc chưa lưu. Cũng có ở ⚙ ▸ **Trợ giúp** ▸ *Tìm đoạn chat cũ*. Đoạn chat của bản vẽ chưa lưu tự xóa sau 14 ngày kể từ tin cuối |
 | `CLAUDECHATLOG` | Mở thư mục log |
 | `U` | Hoàn tác cả lượt chat gần nhất (hoặc cả một lần chạy macro) |
 | Enter / Shift+Enter | Gửi (khi CAD đang làm: Gửi thêm) / xuống dòng |

@@ -666,3 +666,15 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - CI Windows @5bab44a XANH: run 51716780694 (lõi 1029/1029, UI 105/105, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51716780577 (gộp bản vá treo: lõi 1032/1032),
   run 51716793497 (lõi trên .NET Framework 4.8: 1029/1029).
 - Chưa thử trên AutoCAD thật (checklist BG).
+
+## 25/12/2026: nút "⤢ Mở rộng" (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 1029/1029, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10. Ba UI test mới chỉ biên dịch được trên Linux.
+- CI Windows @7671876 XANH (theo thread Gộp nhánh & phát hành): run 51766881182 (lõi 1029/1029, UI 108/108, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51766880943 (gộp bản vá treo: lõi 1032/1032).
+- Chưa thử trên AutoCAD thật (checklist BH).
+
+## 25/12/2026: bỏ thẻ tự hỏi đoạn chat của bản vẽ chưa lưu (nhánh `claude/fix-bug-0.9.18`)
+
+- Linux: lõi 1030/1030, trợ lý 433 đạt / 12 bỏ qua / 0 lỗi; dựng được net48, net8, net10; UI test chỉ biên dịch được.
+- CI Windows @cf69a9f XANH (theo thread Gộp nhánh & phát hành): run 51767455879 (lõi 1030/1030, UI 108/108, trợ lý 433 / 0 lỗi / 12 bỏ qua), run 51767456346 (gộp bản vá treo: lõi 1033/1033).
+- Chưa thử trên AutoCAD thật (checklist BI).

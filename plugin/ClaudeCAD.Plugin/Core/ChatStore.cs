@@ -398,6 +398,39 @@ namespace ClaudeCAD.Plugin.Core
             return n;
         }
 
+        /// <summary>Đoạn chat của bản vẽ chưa lưu giữ bấy nhiêu ngày kể từ tin cuối (chủ dự án chọn 25/12).</summary>
+        public const int UnsavedDays = 14;
+
+        /// <summary>
+        /// Xóa đoạn chat của bản vẽ chưa lưu đã cũ hơn <see cref="UnsavedDays"/> ngày. Chỉ đụng khóa "unsaved:…"; cả tin cuối lẫn file đều phải
+        /// cũ. running: giờ khởi động (ticks) của các AutoCAD đang chạy, bản vẽ trong đó có thể còn mở nên giữ lại.
+        /// </summary>
+        public int CleanUnsaved(DateTime now, ICollection<string> running)
+        {
+            int n = 0;
+            try
+            {
+                if (!Directory.Exists(_dir)) return 0;
+                foreach (var file in Directory.GetFiles(_dir, "chat-*.json"))
+                    try
+                    {
+                        if (!file.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || (now - File.GetLastWriteTime(file)).TotalDays <= UnsavedDays) continue;
+                        lock (_io)
+                        {
+                            var t = ChatTranscript.FromJson(File.ReadAllText(file, Encoding.UTF8));
+                            if (!ChatKeys.IsUnsaved(t.DrawingKey) || Path.GetFileName(file) != ChatTranscript.FileNameFor(t.DrawingKey)) continue;
+                            if (running != null && running.Contains(t.DrawingKey.Split(':')[1])) continue;
+                            if (t.Tabs.SelectMany(x => x.Entries).Any(e => (now - e.Time).TotalDays <= UnsavedDays)) continue;
+                            File.Delete(file);
+                            n++;
+                        }
+                    }
+                    catch (Exception) { }   // không đọc được / đang mở: giữ nguyên
+            }
+            catch (Exception ex) { Logger.Warn("unsaved chats not cleaned: " + ex.Message); }
+            return n;
+        }
+
         public void Delete(string key)
         {
             try

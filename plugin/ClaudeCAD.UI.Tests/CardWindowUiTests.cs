@@ -55,12 +55,22 @@ namespace ClaudeCAD.UI.Tests
             return c;
         }
 
-        private static void Lay(ChatControl c)
+        private static void Lay(ChatControl c, double width = 360)
         {
             Pump();
-            c.Measure(new Size(360, 700)); c.Arrange(new Rect(0, 0, 360, 700)); c.UpdateLayout();
+            c.Width = width;
+            c.Measure(new Size(width, 700)); c.Arrange(new Rect(0, 0, width, 700)); c.UpdateLayout();
             Pump();
         }
+
+        private static void ScrollTo(ChatControl c, double y, double width = 360)
+        {
+            c.ScrollForTest.ScrollToVerticalOffset(y);
+            for (int i = 0; i < 3; i++) Lay(c, width);
+        }
+
+        private static Button Tagged(ChatControl c, string tag) => All<Button>(c).LastOrDefault(b => b.Tag as string == tag && b.Visibility == Visibility.Visible);
+        private static Rect In(FrameworkElement e, UIElement view) => new Rect(e.TranslatePoint(new Point(0, 0), view), new Size(e.ActualWidth, e.ActualHeight));
 
         private static void Click(ButtonBase b) => b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         private static Button Expand(ChatControl c) => All<Button>(c).Last(b => b.Tag as string == "expand" && b.Visibility == Visibility.Visible);
@@ -146,6 +156,92 @@ namespace ClaudeCAD.UI.Tests
                 w.Close(); Pump();
                 Click(Expand(c)); Pump();                            // nhớ cỡ chữ
                 Assert.Equal(1.5, c.OpenCardWindowsForTest.Single().Zoom);
+                c.ClearHistory();
+            });
+        }
+
+        [Fact]
+        public void LongAnswer_ButtonHasALabel_FollowsTheScroll_AndIsAtTheEnd()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.EndAssistant(new ChatEntry { Role = "assistant", Text = string.Join("\n\n", Enumerable.Range(0, 80).Select(i => "Đoạn " + i + ": tường 220, cửa đi 900, cửa sổ 1200, dầm 220x400.")) }, false);
+                var view = c.ScrollForTest;
+                ScrollTo(c, 0);
+                Assert.True(view.ScrollableHeight > 700, "cuộn được " + view.ScrollableHeight);
+                Assert.Equal(ChatControl.ExpandText, Tagged(c, "expand").Content);
+                Assert.Null(Tagged(c, "expand-sticky"));                 // nút ở dòng tên còn trong tầm nhìn
+
+                ScrollTo(c, view.ScrollableHeight / 2);
+                var sticky = Tagged(c, "expand-sticky");
+                Assert.NotNull(sticky);
+                Assert.Equal(ChatControl.ExpandText, sticky.Content);
+                var r = In(sticky, view);
+                Assert.True(r.Top >= 0 && r.Bottom < 40 && r.Right <= view.ViewportWidth + 0.5 && r.Left > view.ViewportWidth / 2, "chỗ nút: " + r);
+                Click(sticky); Pump();
+                Assert.Contains("Đoạn 79", All<MarkdownView>(c.OpenCardWindowsForTest.Single()).Single().Markdown);
+                c.OpenCardWindowsForTest.Single().Close(); Pump();
+
+                ScrollTo(c, view.ScrollableHeight);
+                var end = Tagged(c, "expand-end");
+                Assert.Equal(ChatControl.ExpandText, end.Content);
+                r = In(end, view);
+                Assert.True(r.Top > 0 && r.Bottom <= view.ViewportHeight, "nút cuối tin: " + r);
+                Click(end); Pump();
+                Assert.Equal(1, c.CardWindowsForTest);
+                c.ClearHistory(); Lay(c);
+                Assert.Null(Tagged(c, "expand-sticky"));
+            });
+        }
+
+        [Fact]
+        public void NarrowPalette_IconOnly_NextToTheText()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.EndAssistant(new ChatEntry { Role = "assistant", Text = string.Join("\n\n", Enumerable.Range(0, 80).Select(i => "Đoạn " + i + ": tường 220, cửa đi 900, cửa sổ 1200.")) }, false);
+                Lay(c, 300);
+                ScrollTo(c, 600, 300);
+                var sticky = Tagged(c, "expand-sticky");
+                Assert.Equal("⤢", sticky.Content);
+                Assert.Equal("Mở trong cửa sổ lớn", sticky.ToolTip);
+                double text = In(All<MarkdownView>(c).Last(), c.ScrollForTest).Right, left = In(sticky, c.ScrollForTest).Left;
+                Assert.True(left >= text - 0.5, $"nút che chữ: nút từ {left}, chữ tới {text}");
+                ScrollTo(c, 600);                                        // kéo rộng ra thì có chữ lại
+                Assert.Equal(ChatControl.ExpandText, Tagged(c, "expand-sticky").Content);
+                c.ClearHistory();
+            });
+        }
+
+        [Fact]
+        public void LongCard_SameButtons_ShortOnesOnlyTheCorner()
+        {
+            Sta(() =>
+            {
+                var c = Palette();
+                c.EndAssistant(new ChatEntry { Role = "assistant", Text = "ngắn" }, false);
+                c.AddRuleCheckResult("📏 Kiểm tra: 1 vi phạm", new List<string>(), new List<(string, List<string>)> { ("vi phạm", new List<string>()) }, null);
+                Lay(c); Lay(c);
+                Assert.Null(Tagged(c, "expand-end"));
+                var corner = Tagged(c, "expand");
+                var head = All<TextBlock>(c).Single(t => t.Text == "📏 Kiểm tra: 1 vi phạm");
+                Assert.True(In(head, c).Right <= In(corner, c).Left + 0.5, "nút đè dòng đầu của thẻ");
+
+                c.AddRuleCheckResult("📏 Kiểm tra: 40 vi phạm", new List<string>(), Enumerable.Range(0, 40).Select(i => ("vi phạm " + i, new List<string>())).ToList(), null);
+                Lay(c);
+                ScrollTo(c, c.ScrollForTest.ScrollableHeight);
+                Assert.NotNull(Tagged(c, "expand-end"));
+                var sticky = Tagged(c, "expand-sticky");
+                Assert.NotNull(sticky);
+                Click(sticky); Pump(); Lay(c); Lay(c);
+                var w = c.OpenCardWindowsForTest.Single();
+                Assert.Contains(All<TextBlock>(w), t => t.Text == "• vi phạm 39");
+                Assert.Null(Tagged(c, "expand-sticky"));                 // thẻ đang ở cửa sổ lớn
+                Assert.Null(Tagged(c, "expand-end"));
+                w.Close(); Lay(c); Lay(c);
+                Assert.NotNull(Tagged(c, "expand-end"));
                 c.ClearHistory();
             });
         }
