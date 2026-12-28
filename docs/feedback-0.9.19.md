@@ -17,7 +17,9 @@ Test & Feedback 0.9.19 ghi sổ, nhánh `claude/test-feedback-0.9.19`. Kết qu�
 
 | Số | Ngày | Tóm tắt | Thread nên nhận | Ước giờ | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| | | (chưa có mục nào) | | | |
+| FB-1 | 28/12 | `CLAUDECHATSELFTEST` báo tô hatch 0/32: 24 cách do chính bài kiểm đọc sai tên kết quả, 8 cách "theo điểm" chưa rõ | Fix bug feedback 0.9.18 | 0,5–1 giờ (bài kiểm); phần "theo điểm" chưa ước | CHƯA GỬI |
+| FB-2 | 28/12 | Lưu, mở lại không sửa gì: bảng (Table) bị báo "sửa tay" 1 | Fix bug feedback 0.9.18 | 1–2 giờ | CHƯA GỬI |
+| FB-3 | 28/12 | Không đọc được theme palette của AutoCAD, khung chat dùng màu dự phòng (đã có từ 0.9.18) | Fix bug feedback 0.9.18 | 1–2 giờ | CHƯA GỬI |
 
 ## Chi tiết theo đợt
 
@@ -37,3 +39,37 @@ Test & Feedback 0.9.19 ghi sổ, nhánh `claude/test-feedback-0.9.19`. Kết qu�
 - **Thread nên nhận:**
 - **Trạng thái:** CHƯA GỬI
 -->
+
+## Đợt 1 — 28/12/2026 (tự kiểm trên máy thật)
+
+Nguồn: báo cáo lỗi chủ dự án xuất lúc 09:40 ngày 28/12 (`selftest-20261228-093939.txt`, `claudecad-20261228.log`).
+ClaudeCAD 0.9.19.0, AutoCAD 2024 (net48).
+
+### FB-1 — Tự kiểm báo tô hatch 0/32
+
+- **Đã thấy trong code:** `Drawing/DrawTools.cs` `HatchSelfTest` đọc `r["handle"]`, còn `DrawHatch` trả `handles` (danh sách,
+  `Acad.Handles`, `Drawing/Acad.cs:32`). Nên 24 cách (chữ nhật, polyline, đường tròn × 4 kiểu × mm / inch) ném
+  `KeyNotFoundException` **sau khi** `DrawHatch` đã chạy xong; bước kiểm số vòng và diện tích không bao giờ chạy.
+- **8 cách "theo điểm":** `DrawHatch` báo "không có vùng kín quanh [20500, 400]" (`TraceBoundary` không trả gì).
+  **Phỏng đoán:** đường bao mới thêm, chưa commit nên chưa "đang thấy trên màn hình". Chưa biết tô theo điểm khi dùng
+  thật có lỗi không.
+- **Hệ quả:** FB-26 của 0.9.18 chưa được xác nhận trên AutoCAD thật; log 25/12 không có lượt tô hatch nào. Cần chạy BC4.
+- **Yêu cầu sửa (tớ tự đặt):** bài kiểm đọc đúng `handles`; tìm nguyên nhân nhánh "theo điểm".
+- **Cách tự kiểm:** `CLAUDECHATSELFTEST` ra 32/32.
+- **Trạng thái:** CHƯA GỬI
+
+### FB-2 — Bảng bị báo "sửa tay" sau khi lưu, mở lại
+
+- **Báo cáo:** "18 đối tượng, báo sửa tay 1 (modified Table 1) · khung bao khác sau khi mở lại: không có".
+- **Đã thấy trong code:** `Drawing/DrawingHistory.cs:503` so Table theo vị trí, góc xoay, bề rộng, số hàng, số cột, chữ từng ô.
+- **Phỏng đoán:** một trong các giá trị đó (nghi bề rộng) bị AutoCAD tính lại khi mở file. Chưa xác định được giá trị nào.
+- **Ảnh hưởng:** người dùng có bảng trong bản vẽ có thể bị báo đã sửa tay dù không sửa.
+- **Cách tự kiểm:** dòng "Lưu, mở lại không sửa gì" ra 0; bước BB4, BB5.
+- **Trạng thái:** CHƯA GỬI
+
+### FB-3 — Không đọc được theme palette của AutoCAD
+
+- **Báo cáo:** "không đọc được theme palette của AutoCAD (COLORTHEME = 0 (tối)) → khung chat dùng màu dự phòng".
+- **Đã thấy:** hai báo cáo 0.9.18 ngày 25/12 cũng có đúng dòng ✗ này, nên không phải lỗi mới của 0.9.19.
+- **Chưa biết:** nguyên nhân (chưa đọc hết `UI/AcadTheme.cs`), và màu khung chat có lệch thấy được bằng mắt không.
+- **Trạng thái:** CHƯA GỬI

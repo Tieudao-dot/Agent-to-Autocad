@@ -717,3 +717,15 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 - Kiểm bản cài (chỉ đọc): ClaudeCAD **0.9.19** (PackageContents và 3 DLL đều 0.9.19), cài 25/12, máy có AutoCAD 2024 nên nạp bản net48.
 - Chưa đọc log: máy chặn phiên cloud đọc `%LocalAppData%\ClaudeCAD`. Chờ chủ dự án xuất báo cáo lỗi (⚙ ▸ Gửi báo cáo lỗi) vào thư mục làm việc.
 - Chưa chạy mục checklist nào.
+
+`CLAUDECHATSELFTEST` 09:39 ngày 28/12 (0.9.19.0, AutoCAD 2024): 3 mục ✗, 2 mục không chạy (tắt tính năng, phiên Claude).
+
+| Mục | Kết quả | Ghi chú |
+| --- | --- | --- |
+| BA1 | ✅ | 59 dòng "Thư mục làm việc": 58 ✓, 1 dòng – (tắt tính năng, vì máy đang bật) |
+| BA2 | ⚠️ | Báo cáo ghi đã xóa thư mục mẫu; chưa mở thư mục người dùng để kiểm |
+| BA3, BA5 | ⬜ | Chưa chạy |
+| AW (bước kiểm trước) | ✅ | "Tờ mới…" A3 ngang 420×297, khung tên trong giấy. Các bước AW chưa làm |
+| BB3 | ❌ | Theme ✗ (FB-3); biên bản, gắn nền, icon đều ✓ |
+| BD1 | ❌ | Hatch 0/32 (FB-1), "Lưu, mở lại" báo sửa tay 1 (FB-2); "Tờ mới", "Bản vẽ của cậu" ✓ |
+| BE (bước kiểm trước) | ✅ | Ba dòng yêu cầu đều ✓. BE1–BE3 chưa làm |
