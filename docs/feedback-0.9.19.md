@@ -20,7 +20,7 @@ Test & Feedback 0.9.19 ghi sổ, nhánh `claude/test-feedback-0.9.19`. Kết qu�
 | FB-1 | 28/12 | `CLAUDECHATSELFTEST` báo tô hatch 0/32: 24 cách do chính bài kiểm đọc sai tên kết quả, 8 cách "theo điểm" chưa rõ | Fix bug feedback 0.9.18 | 0,5–1 giờ (bài kiểm); phần "theo điểm" chưa ước | CHƯA GỬI |
 | FB-2 | 28/12 | Lưu, mở lại không sửa gì: bảng (Table) bị báo "sửa tay" 1 | Fix bug feedback 0.9.18 | 1–2 giờ | CHƯA GỬI |
 | FB-3 | 28/12 | Không đọc được theme palette của AutoCAD, khung chat dùng màu dự phòng (đã có từ 0.9.18) | Fix bug feedback 0.9.18 | 1–2 giờ | CHƯA GỬI |
-| FB-4 | 28/12 | Việc CAD vừa vẽ bị báo là "sửa ngoài khung chat" ở tin kế tiếp, gần như mọi lượt vẽ | Fix bug feedback 0.9.18 | 2–3 giờ | CHƯA GỬI, **nặng**, cần thử lại bằng tay |
+| FB-4 | 28/12 | Plugin không nhận ra thay đổi do chính CAD làm: báo nhầm là sửa tay, mất thẻ *Thay đổi*, tự kiểm có lần "kiểm 0" | Fix bug feedback 0.9.18 | 1–2 giờ | CHƯA GỬI, **nặng**, đã tái hiện |
 
 ## Chi tiết theo đợt
 
@@ -78,15 +78,22 @@ ClaudeCAD 0.9.19.0, AutoCAD 2024 (net48).
 - **Chưa biết:** nguyên nhân (chưa đọc hết `UI/AcadTheme.cs`), và màu khung chat có lệch thấy được bằng mắt không.
 - **Trạng thái:** CHƯA GỬI
 
-### FB-4 — Việc CAD vừa vẽ bị báo là "sửa ngoài khung chat"
+### FB-4 — Plugin không nhận ra thay đổi do chính CAD làm
 
-- **Thấy khi tự chạy L1–L4 (28/12):** sau hầu hết lượt vẽ, tin kế tiếp hiện "✎ Bản vẽ đã được sửa ngoài khung chat từ lượt chat
-  trước", với số trùng đúng số đối tượng CAD vừa vẽ: 45 (lưới trục), 3 (phòng), 5 (dim), 24 (ghế), xóa 24, thêm 24… Không ai sửa tay.
-  Lượt vẽ rồi bị `U` thì không báo.
-- **Ảnh hưởng:** CAD được bảo đọc lại đối tượng của chính nó (tốn thêm token), và sửa tay thật bị lẫn vào.
-- **Đã thấy trong code:** `Drawing/DrawingHistory.cs:145` chỉ bỏ qua thay đổi của CAD khi `TurnDb` đúng bản vẽ **và** bản vẽ không nằm
-  trong `_userCommand`. `_userCommand` được thêm ở `CommandWillStart`, chỉ gỡ ở `CommandEnded / Cancelled / Failed`.
-- **Phỏng đoán:** một lệnh có bắt đầu mà không có sự kiện kết thúc, nên bản vẽ bị coi là "đang chạy lệnh của người dùng" mãi.
-- **Chưa loại trừ:** bản vẽ thử do tớ mở qua COM (`Documents.Add`), có thể chính cách mở này gây ra. **Thử lại bằng tay:** mở bản vẽ mới
-  bằng nút New, nhờ vẽ một hình, nhắn thêm một tin; có dòng ✎ là lỗi thật với mọi người dùng.
+- **Tái hiện 28/12, 100 %:** `Drawing3` (mở qua COM) và `Drawing4` (mở bằng nút ＋ như người dùng). Vẽ một hình, nhắn tin kế tiếp là có
+  "✎ Bản vẽ đã được sửa ngoài khung chat từ lượt chat trước: thêm 1". Lặp lại 3/3 lượt vẽ trên `Drawing4`. Không ai sửa tay.
+- **Ba triệu chứng thấy được:**
+  1. Đối tượng CAD vừa vẽ bị báo là sửa tay (`DrawingHistory.cs:145`).
+  2. Thẻ *Thay đổi: Thêm · Sửa · Xóa* không hiện dưới câu trả lời (`ChatController.cs:319`).
+  3. `verify_drawing` gọi ngay sau khi vẽ mà không nêu đối tượng thì "kiểm 0" (lượt vẽ phòng, ghi chữ): nó lấy danh sách từ
+     `TurnChanges()` (`Drawing/VerifyTools.cs:27`, `:83`), cùng nguồn với thẻ. Khi danh sách rỗng thì tự sửa cũng tắt.
+     Kiểm theo bộ quy tắc sau lượt cũng đọc nguồn này (`ChatController.RuleGate.cs:90`), chưa thử.
+- **Nguyên nhân (bằng chứng mạnh, chưa đo trực tiếp):** cả hai chỗ so bản vẽ bằng `ReferenceEquals(db, …)`. `db` lấy lúc bắt đầu theo dõi bản
+  vẽ, vế kia lấy từ `doc.Database` lúc gửi tin. AutoCAD .NET có thể trả hai đối tượng bọc khác nhau cho cùng một bản vẽ, nên phép so luôn
+  sai. Hai triệu chứng 1 và 2 chỉ có chung phép so này.
+- **Đã bác bỏ:** cờ `_userCommand` bị kẹt (chạy trọn `REGEN` rồi vẫn lỗi; `ChatController.cs:319` không dùng cờ này mà vẫn hỏng); do mở qua COM.
+- **Có từ khi nào:** cả hai dòng so đã có trong 0.9.18.
+- **Yêu cầu sửa (tớ tự đặt):** so bằng `==` / `Equals` của `Database` thay cho `ReferenceEquals` ở `DrawingHistory.cs:145`, `:596` và
+  `ChatController.cs:319`; thêm bài tự kiểm "CAD vẽ thì 0 sửa tay, thẻ Thay đổi có 1".
+- **Cách tự kiểm:** làm lại như trên: không có dòng ✎, thẻ hiện "Thêm 1"; sửa tay một chữ thì vẫn báo đúng 1.
 - **Trạng thái:** CHƯA GỬI

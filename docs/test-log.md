@@ -743,7 +743,7 @@ Gửi lệnh vào khung chat thật bằng UI Automation, chấm bằng cách đ
 | L1.5 | ✅ | ANSI31 tỷ lệ 20, phủ đúng chữ nhật (nói "hình vừa vẽ", không quét chọn) | 17 |
 | L1.6 | ✅ | SOLID phủ đúng đường tròn; chưa biết CAD tô theo biên hay theo điểm | 17 |
 | L1.7 | ✅ | Bảng 3 × 2, đúng dấu; nội dung do CAD giả định, có ghi | 33 |
-| L1.8 | ⚠️ | Mỗi lượt "Tự kiểm không lỗi" và có nút xem; thẻ *Thay đổi* chưa mở kiểm | – |
+| L1.8 | ❌ | Có *Tự kiểm* và *Xem kết quả*; thẻ *Thay đổi* không hiện (FB-4) | – |
 
 ### Luồng L2 đến L4 (28/12, tự chạy như L1, cùng bản vẽ)
 
