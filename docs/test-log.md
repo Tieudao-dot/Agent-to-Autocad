@@ -767,3 +767,30 @@ Gửi lệnh vào khung chat thật bằng UI Automation, chấm bằng cách đ
 
 Lỗi thấy khi chạy: FB-4 (báo sửa tay sai gần như mọi lượt vẽ), FB-1 (tô theo điểm hỏng cả khi dùng thật). Đính chính L1.6: lần
 tô đầu theo điểm bị từ chối, CAD tự đổi sang tô theo biên rồi mới được.
+
+### Luồng L5 đến L9 (28/12, tự chạy)
+
+| Mã | Kết quả | Đo được |
+| --- | --- | --- |
+| L5.1 | ✅ | Đúng 2 phòng 4000 + 3000 × 5000, 2 cửa 900 đúng vị trí; CAD tự dời bảng cũ bị đè, có ghi giả định |
+| L5.2 | ✅ | Mô tả đúng vùng đang xem |
+| L5.3 | ⬜ | Chưa chạy: clipboard của chủ dự án đang giữ dữ liệu không phải chữ |
+| L5.4 | ✅ | 37 l/s, trang 2 |
+| L6.1 | ✅ | A3 ngang 420 × 297, khung tên 400 × 277, khung nhìn 1:50 bật, vẫn ở Model |
+| L6.2 | ✅ | PDF ngang, đủ bốn cạnh; `plot_pdf` 28,9 giây (FB-7), lời hỏi ghi sai lý do (FB-6) |
+| L6.3 | ✅ | T2 không trắng |
+| L6.4 | ✅ | Chỉ đổi kiểu chữ, không in |
+| L7.1 | ✅ | Lưu đúng chỗ, đoạn chat đi theo |
+| L7.2 | ❌ | Khung chat tự mở, đoạn chat cũ còn; nhưng khởi động nguội bằng file thì file không mở (FB-8), 2/2 lần |
+| L7.3 | ✅ | Không báo sửa tay dù bản vẽ có bảng (FB-2 không hiện khi dùng thật) |
+| L7.4, L7.5 | ✅ | Tab mới trống, tab cũ còn; lịch sử có Drawing4 và ghi "tự xóa sau 14 ngày" |
+| L8.1 | ✅ | Esc dừng sau 0,2 giây |
+| L8.2 | ✅ | Tin gửi thêm vào hàng chờ, tự chạy |
+| L8.3 | ✅ | Macro tại điểm đúng hình (điểm chọn = góc dưới trái), một `U` xóa hết |
+| L8.4, L8.5 | ✅ | Thu gọn không mất tin; cửa sổ lớn mở được |
+| L8.6 | ⬜ | Chưa chạy: cần biết bảng layer của skill đang bật |
+| L9.1 | ⚠️ | Lệnh đọc 0,4 giây, không treo; chưa đọc câu trả lời để đối chiếu 110 layer / 5184 đối tượng |
+| L9.2 | ⚠️ | Đúng chỗ, không treo; cả lượt 23 giây (ngưỡng tự đặt 10), riêng chụp ảnh 1,1 giây |
+| L9.3 | ✅ | Mã băm file gốc và bản sao không đổi |
+
+AutoCAD thoát sau 1–2 giây ở cả hai lần, không treo, không sót tiến trình trợ lý.

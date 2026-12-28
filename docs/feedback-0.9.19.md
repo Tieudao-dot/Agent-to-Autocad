@@ -9,6 +9,7 @@ Test & Feedback 0.9.19 ghi sổ, nhánh `claude/test-feedback-0.9.19`. Kết qu�
 - Đánh số **FB-1, FB-2…** riêng của 0.9.19, không nối tiếp số của 0.9.18. Lỗi tìm thấy khi test cũng ghi thành một mục FB.
 - Mỗi đợt: ghi sổ, nghiên cứu (chỉ đọc code), báo cáo một lượt rồi dừng.
 - Ghi sổ **không** có nghĩa là đi làm. Mục mới luôn ở trạng thái **CHƯA GỬI**.
+- **28/12:** mục mới phải liệt kê cho chủ dự án check trước, duyệt mục nào mới gửi mục đó.
 - Chỉ chuyển sang thread khác khi chủ dự án cho phép rõ (nêu số FB hoặc "gửi hết"). Gửi xong đổi thành
   **ĐÃ GỬI <ngày>**.
 - Thread này không sửa code plugin / trợ lý, không đụng `main`, không chạy CI phát hành.
@@ -21,6 +22,10 @@ Test & Feedback 0.9.19 ghi sổ, nhánh `claude/test-feedback-0.9.19`. Kết qu�
 | FB-2 | 28/12 | Lưu, mở lại không sửa gì: bảng (Table) bị báo "sửa tay" 1 | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 28/12, chưa cho sửa (chờ chủ dự án check) |
 | FB-3 | 28/12 | Không đọc được theme palette của AutoCAD, khung chat dùng màu dự phòng (đã có từ 0.9.18) | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 28/12, chưa cho sửa (chờ chủ dự án check) |
 | FB-4 | 28/12 | Plugin không nhận ra thay đổi do chính CAD làm: báo nhầm là sửa tay, mất thẻ *Thay đổi*, tự kiểm có lần "kiểm 0" | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI CHI TIẾT 28/12, **chưa cho sửa** (chờ chủ dự án check), **nặng** |
+| FB-5 | 28/12 | Link nằm trong chữ đậm hiện mã thô `[Tường 220](handle:425)`, không bấm được | Fix bug feedback 0.9.18 | 0,5–1 giờ | CHƯA GỬI, chờ chủ dự án check |
+| FB-6 | 28/12 | Hỏi trước khi in nhưng ghi lý do "sửa / xóa nhiều đối tượng" | Fix bug feedback 0.9.18 | 0,5 giờ | CHƯA GỬI, chờ chủ dự án check |
+| FB-7 | 28/12 | `plot_pdf` vẫn mất 28,9 giây cho một trang A3 đơn giản (FB-13 của 0.9.18) | Fix bug feedback 0.9.18 | chưa ước | CHƯA GỬI, chờ chủ dự án check |
+| FB-8 | 28/12 | AutoCAD chưa chạy, mở file .dwg từ thư mục: chỉ hiện Drawing1 trống | chưa rõ (có thể không do plugin) | chưa ước | CHƯA GỬI, chờ chủ dự án check |
 
 ## Chi tiết theo đợt
 
@@ -97,3 +102,22 @@ ClaudeCAD 0.9.19.0, AutoCAD 2024 (net48).
   `ChatController.cs:319`; thêm bài tự kiểm "CAD vẽ thì 0 sửa tay, thẻ Thay đổi có 1".
 - **Cách tự kiểm:** làm lại như trên: không có dòng ✎, thẻ hiện "Thêm 1"; sửa tay một chữ thì vẫn báo đúng 1.
 - **Trạng thái:** ĐÃ GỬI CHI TIẾT 28/12 sang thread Fix bug feedback 0.9.18, dặn chưa sửa code; chờ chủ dự án check lại
+
+### FB-5 — Link trong chữ đậm hiện mã thô
+
+- **Thấy:** cửa sổ kết quả L5.1 hiện "**[Tường 220](handle:425)** trên layer A-WALL"; link không đậm thì vẫn đúng.
+- **Đã thấy trong code:** `UI/MarkdownView.cs:137` in nguyên chữ của đoạn đậm (`new Bold(new Run(i.Text))`), không xử lý link bên trong.
+
+### FB-6 — Lời hỏi trước khi in ghi sai lý do
+
+- **Thấy:** nhờ in T1 ra PDF, thẻ xác nhận ghi "Vì sao dừng: thao tác này sửa / xóa nhiều đối tượng có sẵn". Hỏi trước khi in là đúng thiết kế, chỉ sai lý do.
+
+### FB-7 — In PDF vẫn chậm
+
+- **Thấy:** `plot_pdf` 28 878 ms cho một trang A3 có 1 khung nhìn. FB-13 của 0.9.18 cũng ghi khoảng 29 giây. Log có thời gian từng bước (BD2), chưa đọc.
+
+### FB-8 — Khởi động nguội bằng file .dwg thì file không mở
+
+- **Thấy 2/2 lần** (`don.dwg`, `ban-sao-HAM.dwg`): AutoCAD mở với Drawing1 trống. Mở lại file khi AutoCAD đang chạy thì được ngay.
+- **Đã biết:** `acad.exe` được gọi không kèm tên file, trình mở của Autodesk gửi sau. Code plugin không mở / đóng bản vẽ lúc khởi động.
+- **Chưa biết:** có do plugin không (cần thử một lần khi tắt plugin). Tớ mở file bằng lệnh `Invoke-Item`, chưa thử bấm đúp bằng chuột.
