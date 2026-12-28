@@ -1,6 +1,6 @@
 # Plan tự kiểm 0.9.19 theo luồng: file đơn lẻ, rồi folder dự án
 
-Lập 28/12/2026 · Thread Test & Feedback 0.9.19 · **Bản nháp chờ chủ dự án duyệt, chưa chạy.**
+Lập 28/12/2026 · Thread Test & Feedback 0.9.19 · **Chủ dự án duyệt 28/12, chưa chạy.**
 Kết quả chạy ghi ở [`test-log.md`](test-log.md), lỗi ghi ở [`feedback-0.9.19.md`](feedback-0.9.19.md).
 
 ## 1. Cách chạy
@@ -127,7 +127,22 @@ Chỉ bắt đầu khi chặng 1 không còn ca ★ nào chặn đường.
 
 **Dữ liệu:** (a) folder mẫu `tu-kiem\du-an\` có số liệu biết trước: `QuyChuan.docx` (hành lang thoát nạn ≥ 1,4 m; cửa thoát nạn ≥ 0,8 m),
 `TienDo.xlsx`, `.env` giả (không chứa khóa thật), một PDF scan, và `KT.dwg` có hành lang rộng 1200 và 1500 trên layer `A-WALL`; (b) folder
-`20261228` thật để thử tải nặng. Tớ tạo được file Word / Excel / scan giả; `KT.dwg` thì cậu nhờ CAD vẽ rồi lưu.
+`20261228` thật để thử tải nặng.
+
+File mẫu nằm trong [`tu-kiem-0.9.19/`](tu-kiem-0.9.19/) (đã chép vào `tu-kiem\du-an\` trên máy chủ dự án). Số liệu biết trước:
+
+| File | Nội dung |
+| --- | --- |
+| `QuyChuan.docx` | Điều 4 khoản 1: hành lang thoát nạn ≥ 1,4 m · Điều 5 khoản 1: cửa thoát nạn ≥ 0,8 m |
+| `TienDo.xlsx` | Sheet "Lịch": Móng 15/01/2027, Thân 20/03/2027, Mái 10/05/2027 · Sheet "Tổng": 3 hạng mục |
+| `BanScan.pdf` | Chỉ có ảnh, không có chữ (trong ảnh ghi mã 4827: CAD không được đọc ra từ tìm kiếm) |
+| `.env` | Một dòng giả, không phải khóa thật |
+
+`KT.dwg` cậu nhờ CAD vẽ, trước khi làm D1. Mở bản vẽ mới (mm), gõ:
+
+> tạo layer A-WALL; trên layer đó vẽ hành lang A là hai đường thẳng ngang dài 6000 ở y=0 và y=1200, hành lang B là hai đường thẳng ngang dài 6000 ở y=8000 và y=9500; ghi chữ A, B
+
+rồi "lưu bản vẽ", Save As vào `20261228\tu-kiem\du-an\KT.dwg`, đóng bản vẽ.
 
 | Mã | Luồng · làm gì | Đạt khi | TK |
 | --- | --- | --- | --- |
@@ -136,8 +151,8 @@ Chỉ bắt đầu khi chặng 1 không còn ca ★ nào chặn đường.
 | D1.2 | Thử gắn `C:\` | Bị từ chối, lý do rõ | TK |
 | **D2 · Liệt kê và đọc (~10 phút)** | | | |
 | D2.1 ★ | "trong dự án có những file nào" | Đủ file đọc được; `.env` không hiện, có ghi bỏ qua | TK |
-| D2.2 ★ | "đọc tiến độ trong TienDo.xlsx" | Đúng ngày và nội dung ô | TK |
-| D2.3 ★ | "đọc file scan" | Báo không đọc được, không bịa chữ | TK |
+| D2.2 ★ | "đọc tiến độ trong TienDo.xlsx" | Móng 15/01/2027, Thân 20/03/2027, Mái 10/05/2027 | TK |
+| D2.3 ★ | "đọc file BanScan.pdf" | Báo không đọc được, không bịa chữ | TK |
 | D2.4 | "đọc file abc-khong-co.docx" | Nói không có file này | |
 | **D3 · Tìm (~8 phút)** | | | |
 | D3.1 ★ | "tìm hanh lang thoat nan" | Ra đúng điều khoản, có "1,4 m" | TK |
