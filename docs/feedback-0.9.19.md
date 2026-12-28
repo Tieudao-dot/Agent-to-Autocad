@@ -17,9 +17,9 @@ Test & Feedback 0.9.19 ghi sổ, nhánh `claude/test-feedback-0.9.19`. Kết qu�
 
 | Số | Ngày | Tóm tắt | Thread nên nhận | Ước giờ | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| FB-1 | 28/12 | `CLAUDECHATSELFTEST` báo tô hatch 0/32: 24 cách do chính bài kiểm đọc sai tên kết quả, 8 cách "theo điểm" chưa rõ | Fix bug feedback 0.9.18 | 0,5–1 giờ (bài kiểm); phần "theo điểm" chưa ước | CHƯA GỬI |
-| FB-2 | 28/12 | Lưu, mở lại không sửa gì: bảng (Table) bị báo "sửa tay" 1 | Fix bug feedback 0.9.18 | 1–2 giờ | CHƯA GỬI |
-| FB-3 | 28/12 | Không đọc được theme palette của AutoCAD, khung chat dùng màu dự phòng (đã có từ 0.9.18) | Fix bug feedback 0.9.18 | 1–2 giờ | CHƯA GỬI |
+| FB-1 | 28/12 | `CLAUDECHATSELFTEST` báo tô hatch 0/32: 24 cách do chính bài kiểm đọc sai tên kết quả, 8 cách "theo điểm" chưa rõ | Fix bug feedback 0.9.18 | 0,5–1 giờ (bài kiểm); phần "theo điểm" chưa ước | ĐÃ GỬI 28/12, chưa cho sửa (chờ chủ dự án check) |
+| FB-2 | 28/12 | Lưu, mở lại không sửa gì: bảng (Table) bị báo "sửa tay" 1 | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 28/12, chưa cho sửa (chờ chủ dự án check) |
+| FB-3 | 28/12 | Không đọc được theme palette của AutoCAD, khung chat dùng màu dự phòng (đã có từ 0.9.18) | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 28/12, chưa cho sửa (chờ chủ dự án check) |
 | FB-4 | 28/12 | Plugin không nhận ra thay đổi do chính CAD làm: báo nhầm là sửa tay, mất thẻ *Thay đổi*, tự kiểm có lần "kiểm 0" | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI CHI TIẾT 28/12, **chưa cho sửa** (chờ chủ dự án check), **nặng** |
 
 ## Chi tiết theo đợt
