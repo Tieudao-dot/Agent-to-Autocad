@@ -744,3 +744,26 @@ Gửi lệnh vào khung chat thật bằng UI Automation, chấm bằng cách đ
 | L1.6 | ✅ | SOLID phủ đúng đường tròn; chưa biết CAD tô theo biên hay theo điểm | 17 |
 | L1.7 | ✅ | Bảng 3 × 2, đúng dấu; nội dung do CAD giả định, có ghi | 33 |
 | L1.8 | ⚠️ | Mỗi lượt "Tự kiểm không lỗi" và có nút xem; thẻ *Thay đổi* chưa mở kiểm | – |
+
+### Luồng L2 đến L4 (28/12, tự chạy như L1, cùng bản vẽ)
+
+| Mã | Kết quả | Đo được |
+| --- | --- | --- |
+| L2.1 | ✅ | Lệnh đếm trả 24 (đọc ở dòng thao tác, chưa đọc câu trả lời) |
+| L2.2 | ✅ | 21,85 m² (3,78 × 5,78) |
+| L2.3 | ✅ | 16000 mm |
+| L2.4 | ✅ | Gõ không dấu tìm ra "Phòng khách"; có link bấm để zoom, không tự zoom |
+| L2.5 | ✅ | Bốn câu chỉ đọc: 0 thêm / sửa / xóa |
+| L3.1 | ✅ | 9 đối tượng, cách đúng 8000 |
+| L3.2 | ✅ | Một `U` về đúng 83 đối tượng |
+| L3.3 | ✅ | Hỏi, nêu 24 INSERT; Không → còn 24; Đồng ý → 0 |
+| L3.4 | ✅ | 24 ghế trở lại |
+| L3.5 | ✅ | Trả lời "Phòng ngủ", nhận ra chữ bị sửa ngoài khung chat |
+| L3.6 | ✅ | Chỉ xem: 0 đối tượng mới, nói rõ cách tắt |
+| L4.1 | ⚠️ | Đúng 2 ghế đổi đỏ, nhưng CAD định nghĩa lại block GHE (màu ByBlock) mới đổi được; định nghĩa dùng chung cho cả 24 ghế |
+| L4.2 | ✅ | ✛ chèn `[42000, 5000]`; cột 400 × 400 đúng tâm |
+| L4.3 | ✅ | Chữ và bảng trên A-TEXT gấp đôi, 18 chữ trục giữ nguyên |
+| L4.4 | ✅ | `@` ra 12 layer + block GHE; `/` ra mẫu lệnh |
+
+Lỗi thấy khi chạy: FB-4 (báo sửa tay sai gần như mọi lượt vẽ), FB-1 (tô theo điểm hỏng cả khi dùng thật). Đính chính L1.6: lần
+tô đầu theo điểm bị từ chối, CAD tự đổi sang tô theo biên rồi mới được.

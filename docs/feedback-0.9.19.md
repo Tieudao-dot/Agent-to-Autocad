@@ -20,6 +20,7 @@ Test & Feedback 0.9.19 ghi sổ, nhánh `claude/test-feedback-0.9.19`. Kết qu�
 | FB-1 | 28/12 | `CLAUDECHATSELFTEST` báo tô hatch 0/32: 24 cách do chính bài kiểm đọc sai tên kết quả, 8 cách "theo điểm" chưa rõ | Fix bug feedback 0.9.18 | 0,5–1 giờ (bài kiểm); phần "theo điểm" chưa ước | CHƯA GỬI |
 | FB-2 | 28/12 | Lưu, mở lại không sửa gì: bảng (Table) bị báo "sửa tay" 1 | Fix bug feedback 0.9.18 | 1–2 giờ | CHƯA GỬI |
 | FB-3 | 28/12 | Không đọc được theme palette của AutoCAD, khung chat dùng màu dự phòng (đã có từ 0.9.18) | Fix bug feedback 0.9.18 | 1–2 giờ | CHƯA GỬI |
+| FB-4 | 28/12 | Việc CAD vừa vẽ bị báo là "sửa ngoài khung chat" ở tin kế tiếp, gần như mọi lượt vẽ | Fix bug feedback 0.9.18 | 2–3 giờ | CHƯA GỬI, **nặng**, cần thử lại bằng tay |
 
 ## Chi tiết theo đợt
 
@@ -54,7 +55,9 @@ ClaudeCAD 0.9.19.0, AutoCAD 2024 (net48).
   **Phỏng đoán:** đường bao mới thêm, chưa commit nên chưa "đang thấy trên màn hình". Chưa biết tô theo điểm khi dùng
   thật có lỗi không.
 - **Hệ quả:** FB-26 của 0.9.18 chưa được xác nhận trên AutoCAD thật; log 25/12 không có lượt tô hatch nào. Cần chạy BC4.
-- **Thử khi dùng thật 28/12 (L1.5, L1.6):** tô ANSI31 cho chữ nhật và SOLID cho đường tròn qua khung chat đều được. Nhánh "theo điểm" chưa xác nhận.
+- **Thử khi dùng thật 28/12 (L1.5, L1.6):** tô ANSI31 cho chữ nhật và SOLID cho đường tròn qua khung chat đều được. **Tô theo điểm hỏng cả khi dùng thật:** `draw_hatch` báo
+  "không có vùng kín quanh [37000, 400]" dù điểm nằm giữa đường tròn; CAD phải làm lại bằng biên. Có thể do đường tròn nằm ngoài
+  màn hình lúc đó (phỏng đoán); bài tự kiểm thì đã đặt khung nhìn trùm lên hình mà vẫn hỏng.
 - **Yêu cầu sửa (tớ tự đặt):** bài kiểm đọc đúng `handles`; tìm nguyên nhân nhánh "theo điểm".
 - **Cách tự kiểm:** `CLAUDECHATSELFTEST` ra 32/32.
 - **Trạng thái:** CHƯA GỬI
@@ -73,4 +76,17 @@ ClaudeCAD 0.9.19.0, AutoCAD 2024 (net48).
 - **Báo cáo:** "không đọc được theme palette của AutoCAD (COLORTHEME = 0 (tối)) → khung chat dùng màu dự phòng".
 - **Đã thấy:** hai báo cáo 0.9.18 ngày 25/12 cũng có đúng dòng ✗ này, nên không phải lỗi mới của 0.9.19.
 - **Chưa biết:** nguyên nhân (chưa đọc hết `UI/AcadTheme.cs`), và màu khung chat có lệch thấy được bằng mắt không.
+- **Trạng thái:** CHƯA GỬI
+
+### FB-4 — Việc CAD vừa vẽ bị báo là "sửa ngoài khung chat"
+
+- **Thấy khi tự chạy L1–L4 (28/12):** sau hầu hết lượt vẽ, tin kế tiếp hiện "✎ Bản vẽ đã được sửa ngoài khung chat từ lượt chat
+  trước", với số trùng đúng số đối tượng CAD vừa vẽ: 45 (lưới trục), 3 (phòng), 5 (dim), 24 (ghế), xóa 24, thêm 24… Không ai sửa tay.
+  Lượt vẽ rồi bị `U` thì không báo.
+- **Ảnh hưởng:** CAD được bảo đọc lại đối tượng của chính nó (tốn thêm token), và sửa tay thật bị lẫn vào.
+- **Đã thấy trong code:** `Drawing/DrawingHistory.cs:145` chỉ bỏ qua thay đổi của CAD khi `TurnDb` đúng bản vẽ **và** bản vẽ không nằm
+  trong `_userCommand`. `_userCommand` được thêm ở `CommandWillStart`, chỉ gỡ ở `CommandEnded / Cancelled / Failed`.
+- **Phỏng đoán:** một lệnh có bắt đầu mà không có sự kiện kết thúc, nên bản vẽ bị coi là "đang chạy lệnh của người dùng" mãi.
+- **Chưa loại trừ:** bản vẽ thử do tớ mở qua COM (`Documents.Add`), có thể chính cách mở này gây ra. **Thử lại bằng tay:** mở bản vẽ mới
+  bằng nút New, nhờ vẽ một hình, nhắn thêm một tin; có dòng ✎ là lỗi thật với mọi người dùng.
 - **Trạng thái:** CHƯA GỬI
