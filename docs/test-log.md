@@ -794,3 +794,26 @@ tô đầu theo điểm bị từ chối, CAD tự đổi sang tô theo biên r�
 | L9.3 | ✅ | Mã băm file gốc và bản sao không đổi |
 
 AutoCAD thoát sau 1–2 giây ở cả hai lần, không treo, không sót tiến trình trợ lý.
+
+### Chặng 2: folder dự án, D1 đến D9 (28/12, tự chạy)
+
+| Mã | Kết quả | Đo được |
+| --- | --- | --- |
+| D1.1 | ✅ | Chip "4 file", `.env` không tính |
+| D1.2 | ⬜ | Chưa thử qua giao diện; bài tự kiểm có ✓ |
+| D2.1–D2.4 | ✅ | Đủ 4 file; 3 ngày đúng; bản scan không bịa số 4827; file không có thì nói không có |
+| D3.1, D3.2 | ✅ | Gõ không dấu và "1400 mm" đều ra Điều 4 (chưa thử "1,4m") |
+| D3.3 | ⬜ | Chưa bấm 🗂; bài tự kiểm có ✓ |
+| D4.1–D4.4 | ✅ | 2 quy tắc đúng số, nguồn; lưu ra 4 file; cửa 700 bị hỏi trước khi vẽ; trả lời 1,4 m kèm nguồn. Layer nêu trong tin không vào cột Layer (FB-12) |
+| D5.1–D5.3 | ✅ | Gắn (0,0) tỷ lệ 1, gắn lại không trùng, đường vẽ (0,0)–(0,1200) lệch 0, `KT.dwg` không đổi |
+| D6.1 | ✅ | 1200 vi phạm thiếu 0,2 m, có mây trên layer không in; 1500 đạt. Kiểm qua chat và lúc in, chưa bấm được nút 📏 |
+| D6.2 | ✅ | Lỗi trong nền tách nhóm riêng, 0 mây |
+| D6.3 | ✅ | Nới lên 1500: 2 chỗ đạt, 0 vi phạm, mây tự xóa |
+| D7.1 | ✅ | Hỏi Vẫn in / Xem vi phạm / Hủy; Hủy thì không có file. Trước đó còn một lần hỏi nữa (FB-11) |
+| D8.1 | ⚠️ | 64 file, không treo; liệt kê không cảnh báo 3 PDF trên 20 MB (FB-9) |
+| D8.2 | ✅ | 70 chỗ, có số trang, nêu đủ 3 PDF trên 20 MB và bản scan |
+| D8.3 | ✅ | Mã băm 18 file gốc không đổi, không thêm thư mục nào vào folder gốc |
+| D9.1 | ✅ | Mở lại còn dự án, bộ quy tắc, 4 tin |
+| D9.2 | ✅ | Xóa dự án: tài liệu, `Quy tắc ClaudeCAD`, đoạn chat còn nguyên |
+
+**Kết luận theo plan mục 4: KHÔNG ĐẠT**, vì L1.8 (FB-4) và L7.2 (FB-8) hỏng và `CLAUDECHATSELFTEST` còn 3 ✗. Không có lần nào AutoCAD treo.
