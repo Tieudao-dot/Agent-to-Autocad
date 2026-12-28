@@ -22,14 +22,14 @@ Test & Feedback 0.9.19 ghi sổ, nhánh `claude/test-feedback-0.9.19`. Kết qu�
 | FB-2 | 28/12 | Lưu, mở lại không sửa gì: bảng (Table) bị báo "sửa tay" 1 | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 28/12, chưa cho sửa (chờ chủ dự án check) |
 | FB-3 | 28/12 | Không đọc được theme palette của AutoCAD, khung chat dùng màu dự phòng (đã có từ 0.9.18) | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI 28/12, chưa cho sửa (chờ chủ dự án check) |
 | FB-4 | 28/12 | Plugin không nhận ra thay đổi do chính CAD làm: báo nhầm là sửa tay, mất thẻ *Thay đổi*, tự kiểm có lần "kiểm 0" | Fix bug feedback 0.9.18 | 1–2 giờ | ĐÃ GỬI CHI TIẾT 28/12, **chưa cho sửa** (chờ chủ dự án check), **nặng** |
-| FB-5 | 28/12 | Link nằm trong chữ đậm hiện mã thô `[Tường 220](handle:425)`, không bấm được | Fix bug feedback 0.9.18 | 0,5–1 giờ | CHƯA GỬI, chờ chủ dự án check |
-| FB-6 | 28/12 | Hỏi trước khi in nhưng ghi lý do "sửa / xóa nhiều đối tượng" | Fix bug feedback 0.9.18 | 0,5 giờ | CHƯA GỬI, chờ chủ dự án check |
-| FB-7 | 28/12 | `plot_pdf` vẫn mất 28,9 giây cho một trang A3 đơn giản (FB-13 của 0.9.18) | Fix bug feedback 0.9.18 | chưa ước | CHƯA GỬI, chờ chủ dự án check |
-| FB-8 | 28/12 | AutoCAD chưa chạy, mở file .dwg từ thư mục: chỉ hiện Drawing1 trống | chưa rõ (có thể không do plugin) | chưa ước | CHƯA GỬI, chờ chủ dự án check |
-| FB-9 | 28/12 | Liệt kê dự án không cảnh báo file quá 20 MB sẽ không đọc / không tìm được | Fix bug feedback 0.9.18 | 0,5–1 giờ | CHƯA GỬI, chờ chủ dự án check |
-| FB-10 | 28/12 | CAD viết "công cụ kiểm tra không đo hành lang trong nền" trong khi plugin báo đúng lỗi đó ngay bên dưới | Fix bug feedback 0.9.18 | 0,5–1 giờ | CHƯA GỬI, chờ chủ dự án check |
-| FB-11 | 28/12 | In khi còn vi phạm: phải xác nhận hai lần liên tiếp | Fix bug feedback 0.9.18 | 1 giờ | CHƯA GỬI, chờ chủ dự án check |
-| FB-12 | 28/12 | Lập bộ quy tắc: layer nêu trong tin rơi vào cột Phạm vi, cột Layer trống | Fix bug feedback 0.9.18 | 0,5–1 giờ | CHƯA GỬI, chờ chủ dự án check |
+| FB-5 | 28/12 | Link nằm trong chữ đậm hiện mã thô `[Tường 220](handle:425)`, không bấm được | Fix bug feedback 0.9.18 | 0,5–1 giờ | ĐÃ GỬI 28/12, chờ chủ dự án cho bắt đầu sửa |
+| FB-6 | 28/12 | Hỏi trước khi in nhưng ghi lý do "sửa / xóa nhiều đối tượng" | Fix bug feedback 0.9.18 | 0,5 giờ | ĐÃ GỬI 28/12, chờ chủ dự án cho bắt đầu sửa |
+| FB-7 | 28/12 | `plot_pdf` vẫn mất 28,9 giây cho một trang A3 đơn giản (FB-13 của 0.9.18) | Fix bug feedback 0.9.18 | chưa ước | ĐÃ GỬI 28/12, chờ chủ dự án cho bắt đầu sửa |
+| FB-8 | 28/12 | AutoCAD chưa chạy, mở file .dwg từ thư mục: chỉ hiện Drawing1 trống | chưa rõ (có thể không do plugin) | chưa ước | ĐÃ GỬI 28/12, chờ chủ dự án cho bắt đầu sửa |
+| FB-9 | 28/12 | Liệt kê dự án không cảnh báo file quá 20 MB sẽ không đọc / không tìm được | Fix bug feedback 0.9.18 | 0,5–1 giờ | ĐÃ GỬI 28/12, chờ chủ dự án cho bắt đầu sửa |
+| FB-10 | 28/12 | CAD viết "công cụ kiểm tra không đo hành lang trong nền" trong khi plugin báo đúng lỗi đó ngay bên dưới | Fix bug feedback 0.9.18 | 0,5–1 giờ | ĐÃ GỬI 28/12, chờ chủ dự án cho bắt đầu sửa |
+| FB-11 | 28/12 | In khi còn vi phạm: phải xác nhận hai lần liên tiếp | Fix bug feedback 0.9.18 | 1 giờ | ĐÃ GỬI 28/12, chờ chủ dự án cho bắt đầu sửa |
+| FB-12 | 28/12 | Lập bộ quy tắc: layer nêu trong tin rơi vào cột Phạm vi, cột Layer trống | Fix bug feedback 0.9.18 | 0,5–1 giờ | ĐÃ GỬI 28/12, chờ chủ dự án cho bắt đầu sửa |
 
 ## Chi tiết theo đợt
 
