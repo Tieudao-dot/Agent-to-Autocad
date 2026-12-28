@@ -711,3 +711,9 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
   - `latest.json` 227 byte, SHA-256 CF14B49222F4188F71F78A158243219B850F18C9DB25FA4AD94E8A188C8BE396
   - `install.ps1` 8571 byte, SHA-256 00D4DE92CD6E72BD16B0B07D3A39C12D797395469886928D449E804B9B8F5787
 - Chưa thử trên AutoCAD thật. Chưa đẩy `main`, chưa phát hành.
+
+## 28/12/2026: thử 0.9.19 trên máy chủ dự án (thread Test & Feedback 0.9.19)
+
+- Kiểm bản cài (chỉ đọc): ClaudeCAD **0.9.19** (PackageContents và 3 DLL đều 0.9.19), cài 25/12, máy có AutoCAD 2024 nên nạp bản net48.
+- Chưa đọc log: máy chặn phiên cloud đọc `%LocalAppData%\ClaudeCAD`. Chờ chủ dự án xuất báo cáo lỗi (⚙ ▸ Gửi báo cáo lỗi) vào thư mục làm việc.
+- Chưa chạy mục checklist nào.
