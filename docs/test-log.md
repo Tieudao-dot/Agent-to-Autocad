@@ -729,3 +729,18 @@ Chủ dự án yêu cầu (qua luồng chính): chữ hiển thị gọi AI là 
 | BB3 | ❌ | Theme ✗ (FB-3); biên bản, gắn nền, icon đều ✓ |
 | BD1 | ❌ | Hatch 0/32 (FB-1), "Lưu, mở lại" báo sửa tay 1 (FB-2); "Tờ mới", "Bản vẽ của cậu" ✓ |
 | BE (bước kiểm trước) | ✅ | Ba dòng yêu cầu đều ✓. BE1–BE3 chưa làm |
+
+### Luồng L1 (28/12, 0.9.19, AutoCAD 2024): tự chạy qua điều khiển từ xa
+
+Gửi lệnh vào khung chat thật bằng UI Automation, chấm bằng cách đọc đối tượng qua COM. Bản vẽ mới mm, chưa lưu.
+
+| Mã | Kết quả | Đo được | Giây |
+| --- | --- | --- | --- |
+| L1.1 | ✅ | 5 + 4 trục, 16000 × 10800, bong bóng 1–5 và A–D hai đầu | 36 |
+| L1.2 | ✅ | Tim tường 4000 × 6000, tường 220, lỗ cửa 900 ở cạnh dài, cánh + cung 90°; CAD tự chọn vị trí phòng, ghi giả định | 31 |
+| L1.3 | ✅ | Dim 4000, 6000, 2550–900–2550; chữ 2,5 ở tỷ lệ 100. Chữ đè: chỉ theo tự kiểm, chưa nhìn bằng mắt | 26 |
+| L1.4 | ✅ | 24 block GHE 400 × 400, bước 600 × 900 | 32 |
+| L1.5 | ✅ | ANSI31 tỷ lệ 20, phủ đúng chữ nhật (nói "hình vừa vẽ", không quét chọn) | 17 |
+| L1.6 | ✅ | SOLID phủ đúng đường tròn; chưa biết CAD tô theo biên hay theo điểm | 17 |
+| L1.7 | ✅ | Bảng 3 × 2, đúng dấu; nội dung do CAD giả định, có ghi | 33 |
+| L1.8 | ⚠️ | Mỗi lượt "Tự kiểm không lỗi" và có nút xem; thẻ *Thay đổi* chưa mở kiểm | – |

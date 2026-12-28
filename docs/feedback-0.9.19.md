@@ -54,6 +54,7 @@ ClaudeCAD 0.9.19.0, AutoCAD 2024 (net48).
   **Phỏng đoán:** đường bao mới thêm, chưa commit nên chưa "đang thấy trên màn hình". Chưa biết tô theo điểm khi dùng
   thật có lỗi không.
 - **Hệ quả:** FB-26 của 0.9.18 chưa được xác nhận trên AutoCAD thật; log 25/12 không có lượt tô hatch nào. Cần chạy BC4.
+- **Thử khi dùng thật 28/12 (L1.5, L1.6):** tô ANSI31 cho chữ nhật và SOLID cho đường tròn qua khung chat đều được. Nhánh "theo điểm" chưa xác nhận.
 - **Yêu cầu sửa (tớ tự đặt):** bài kiểm đọc đúng `handles`; tìm nguyên nhân nhánh "theo điểm".
 - **Cách tự kiểm:** `CLAUDECHATSELFTEST` ra 32/32.
 - **Trạng thái:** CHƯA GỬI
