@@ -113,7 +113,7 @@ Làm lần lượt trên **một bản vẽ mới, đơn vị mm**. Luồng sau 
 
 ### L9. Bản vẽ thật, nặng (~8 phút)
 
-Dùng **bản sao** `260602-SD_TAHK_HAM.dwg` trong `tu-kiem\`.
+Dùng bản sao `20261228\tu-kiem\ban-sao-HAM.dwg` (chép từ `260602-SD_TAHK_HAM.dwg`, đã tạo sẵn).
 
 | Mã | Làm gì | Đạt khi |
 | --- | --- | --- |
